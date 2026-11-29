@@ -31,7 +31,6 @@ import {
   readSharedDraft,
   writeSharedDraft,
 } from "./lix";
-import { closeLix, openLixInMemory } from "@lix-js/sdk";
 import {
   loadFolioContentSnapshotFromIdb,
   saveSharedRecoveryToIdb,
@@ -174,6 +173,8 @@ export async function joinSharedLix(
   const serverUrl = lixServerUrl();
   // Both candidates stay unsynced until the writer has reviewed differences.
   // The cached copy (including an unmirrored IndexedDB tail) remains intact.
+  const { closeLix, openLixInMemory } = await import("@lix-js/sdk");
+  if (!isCurrent()) return null;
   const cached = await openCachedSharedLix(lixId, meta.folioId);
   const cachedDraft = cached
     ? await readSharedDraft(cached, meta.folioId)

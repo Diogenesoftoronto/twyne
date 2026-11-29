@@ -3,6 +3,7 @@ import {
   accountDisplayName,
   accountAvatarUrl,
 } from "../../utils/account-display";
+import { announceStartupSettled } from "../ui/after-startup";
 import {
   component$,
   useStore,
@@ -12,40 +13,39 @@ import {
   noSerialize,
   $,
 } from "@qwik.dev/core";
-import { StarterKit } from "@tiptap/starter-kit";
-import { Placeholder } from "@tiptap/extension-placeholder";
-import { Highlight } from "@tiptap/extension-highlight";
-import { Underline } from "@tiptap/extension-underline";
-import { TextAlign } from "@tiptap/extension-text-align";
-import { Link as TiptapLink } from "@tiptap/extension-link";
-import { Typography } from "@tiptap/extension-typography";
-import { TaskList } from "@tiptap/extension-task-list";
-import { TaskItem } from "@tiptap/extension-task-item";
-import { TextStyleKit } from "@tiptap/extension-text-style";
-import { Subscript } from "@tiptap/extension-subscript";
-import { Superscript } from "@tiptap/extension-superscript";
-import type { Editor } from "@tiptap/core";
-import { loadEditorRuntime } from "../../utils/editor-runtime";
+import { Editor as TiptapEditor, type Editor } from "@tiptap/core";
+import {
+  discardDraftSheet,
+  positionAtTextOffset,
+  rememberDraftSheetGeometry,
+  takeDraftSheet,
+  takeEarlyEditor,
+} from "./draft-sheet";
+import {
+  manuscriptEditorOptions,
+  type ManuscriptBindings,
+} from "./manuscript-editor";
+import { pageGeometryVars } from "./page-geometry-vars";
 import { TextSelection } from "@tiptap/pm/state";
 import type {
   CitationInsertionDetail,
   CitationInsertionResult,
   DraftContentDetail,
   LayoutSettings,
+  Persona,
   PersonaNotePayload,
   PersonaReply,
 } from "../../types";
 import {
   DEFAULT_LAYOUT,
   DOC_WIDTH_REM,
-  resolveMargins,
   resolvePageSetup,
   resolveOpeningInitial,
 } from "../../types";
 import { computePageGeometry } from "./pagination-geometry";
 import { markTyping } from "../../utils/motion";
 import { pxToRem, rootFontSize } from "../../utils/css-units";
-import { downloadBlob } from "../../utils/exchange";
+import { downloadBlob } from "../../utils/download-blob";
 import { isFileDrag } from "../../utils/file-drag";
 import { buildFolioExportPayload } from "../../utils/folio-export";
 import {
@@ -70,16 +70,17 @@ import {
 } from "../../utils/live-voice-workspace";
 import { createRevisionSnapshot } from "../../utils/revision-history";
 import { MANUSCRIPT_READING_ID, ManuscriptPanel } from "./manuscript-panel";
+import { WorkspaceLoading } from "./manuscript-opening";
 import { SuggestionPanel } from "./suggestion-panel";
 import { UserCommentPanel } from "./user-comment-panel";
 import { PersonaNotePanel } from "./persona-note-panel";
 import { bindPersonaNoteHover } from "./persona-note-hover";
 import type { NoteEvidence } from "../../utils/note-evidence";
-import {
-  REVEAL_QUOTE_EVENT,
+import type {
   resolveQuotationForReveal,
-  type RevealQuoteDetail,
+  RevealQuoteDetail,
 } from "../../utils/quote-grounding";
+import { REVEAL_QUOTE_EVENT } from "../../utils/quote-events";
 import { InsertPanels } from "./insert-panels";
 import { CompositorPanel } from "./compositor-panel";
 import {
@@ -111,8 +112,8 @@ import {
   threadInstrumentController,
   threadInstrumentSnapshot,
 } from "../../utils/thread-instrument";
-import { inFlowController } from "./extensions/struggle-tracker";
-import { researchSelection } from "../../utils/background-research";
+import { inFlowController } from "./extensions/in-flow-anchor";
+import { researchSelection } from "../../utils/background-work";
 
 /**
  * The reading the toolbar owns. Stable rather than derived from the
@@ -172,48 +173,23 @@ import { reconcileCurrentCommentAnchors } from "../../utils/comment-reconciliati
 import { bindNetworkStatusEvents } from "../../utils/convex-sync";
 import { applyDocumentMeta } from "../../utils/document";
 import {
-  CommentMark,
   removeCommentMarkById,
   syncCommentMarkResolution,
 } from "./extensions/comment-mark";
-import {
-  PersonaNoteMark,
-  removePersonaNoteMarkById,
-} from "./extensions/persona-note-mark";
-import { SuggestionMark } from "./extensions/suggestion-mark";
-import { MermaidDiagram } from "./extensions/mermaid-node";
+import { removePersonaNoteMarkById } from "./extensions/persona-note-mark";
 import type { NoteKind } from "./extensions/endnote-node";
-import { InlineNoteNode } from "./extensions/inline-note-popover";
-import { FindReplace } from "./extensions/find-replace";
 import {
-  Alternatives,
   alternativesController,
   alternativesSnapshot,
 } from "./extensions/alternatives";
 import { AlternativesPalette } from "./alternatives-palette";
-import { MathExtensions } from "./extensions/math";
-import { SectionReorder } from "./extensions/section-reorder";
-import { WetInk } from "./extensions/wet-ink";
 import { FindReplacePanel } from "./find-replace-panel";
 import { GrammarPanel } from "./grammar-panel";
 import { ShortcutDialog } from "./shortcut-dialog";
 import { EDITOR_KEYBINDINGS, chordMatches } from "../../utils/keybindings";
 import { DocumentOutline } from "./document-outline";
 import { buildDocumentOutline } from "../../utils/document-outline";
-import { RemoteCursors } from "./extensions/remote-cursors";
 import { type RemoteCursor } from "./extensions/remote-cursors";
-import { Indent } from "./extensions/indent";
-import { MarkAnchorWidgets } from "./extensions/mark-anchor-widgets";
-import { QuickReview, startQuickReview } from "./extensions/quick-review";
-import { InFlowAnchor, startInFlowTools } from "./extensions/struggle-tracker";
-import { startFlowConductor } from "./extensions/flow-conductor";
-import {
-  LivingDeskDecorations,
-  startLivingDesk,
-} from "./extensions/living-desk";
-import { PageBreakNode } from "./extensions/page-break-node";
-import { EditorialRoles } from "./extensions/editorial-roles";
-import { CodeBlockLines } from "./extensions/code-block-lines";
 import { resolveKit, type KitId } from "../../utils/typst/kits";
 import {
   FOLIO_CONTENT_SAVED,
@@ -221,10 +197,7 @@ import {
   saveFolioKitToIdb,
   type FolioContentSavedDetail,
 } from "../../utils/idb";
-import { RawTypst, RawTypstInline } from "./extensions/raw-typst";
 import { TypstWorkspace } from "./typst-workspace";
-import { ParagraphFormat } from "./extensions/paragraph-format";
-import { IlluminatedInitial } from "./extensions/illuminated-initial";
 import {
   DRAFT_SNAPSHOT_REQUEST,
   type DraftSnapshotRequest,
@@ -234,7 +207,6 @@ import {
   watchRemoteChanges,
   stopWatchingRemote,
 } from "../../utils/collaboration";
-import mermaid from "mermaid";
 import { initializeTwyneMermaid } from "./mermaid-theme";
 import {
   syncDraftToLix,
@@ -257,22 +229,19 @@ import {
   EMPTY_TABLE_TOOLBAR_SNAPSHOT,
   FloatingTableToolbar,
   TableInsertionGrid,
-  createTableCoreExtensions,
   createTableToolbarController,
   runTableToolbarIntent,
   type TableToolbarIntent,
 } from "./table-core";
 import {
-  TableCellFormat,
   runTableCellFormatIntent,
   type TableCellFormatIntent,
 } from "./extensions/table-cell-format";
 import { TableCellFormatControls } from "./table-cell-format-controls";
-import { SlashCommand, getSlashCommandState } from "./extensions/slash-command";
+import { getSlashCommandState } from "./extensions/slash-command";
 import { SlashCommandMenu } from "./slash-command-menu";
 import type { EditorCommandId } from "../../utils/editor-commands";
 import {
-  ImageNode,
   chooseAndInsertImages,
   retryImageUpload,
   type ImageNodeAttributes,
@@ -353,6 +322,7 @@ export const TwyneEditor = component$(
     activeFolioId,
     activeFolio,
     brief,
+    dossierPending = false,
     sharedLixId,
     readOnly = false,
     onCopyPassages$,
@@ -371,6 +341,7 @@ export const TwyneEditor = component$(
     const editorRoot = useSignal<HTMLDivElement>();
     const threadRequest = useSignal(0);
     const startupFailed = useSignal(false);
+    const supportingReady = useSignal(false);
     const store = useStore<EditorStore>({
       editor: null,
       meta: {
@@ -541,40 +512,14 @@ export const TwyneEditor = component$(
       const editor = track(() => store.editor);
       editor?.commands.setOpeningInitial(resolveOpeningInitial(layout));
       const root = document.documentElement;
-      const m = resolveMargins(layout);
-      const setup = resolvePageSetup(layout);
-
-      if (setup.pagination === "paginated") {
-        // The sheet, not the writer's column preference, decides how wide the
-        // canvas is. `--doc-width` is a border-box max-width, so it carries
-        // the full page — margins included — and the padding below carves the
-        // text column out of it.
-        const g = computePageGeometry(layout, rootFontSize());
-        root.style.setProperty("--doc-width", `${g.pageW}px`);
-        root.style.setProperty("--doc-pad-left", `${g.marginLeft}px`);
-        root.style.setProperty("--doc-pad-right", `${g.marginRight}px`);
-        root.style.setProperty("--doc-pad-y", `${g.marginTop}px`);
-        root.style.setProperty("--doc-pad-bottom", `${g.marginBottom}px`);
-        // Read by the sheet paint and by the `img { max-height }` rule that
-        // stops a plate from being taller than the page it sits on.
-        root.style.setProperty("--page-h", `${g.pageH}px`);
-        root.style.setProperty("--page-w", `${g.pageW}px`);
-        root.style.setProperty("--page-gap", `${g.gap}px`);
-        root.style.setProperty("--page-content-h", `${g.contentH}px`);
-      } else {
-        root.style.setProperty(
-          "--doc-width",
-          `${DOC_WIDTH_REM[layout.width]}rem`,
-        );
-        root.style.setProperty("--doc-pad-left", `${m.left}rem`);
-        root.style.setProperty("--doc-pad-right", `${m.right}rem`);
-        root.style.setProperty("--doc-pad-y", `${m.top}rem`);
-        root.style.setProperty("--doc-pad-bottom", `${m.bottom}rem`);
-        root.style.removeProperty("--page-h");
-        root.style.removeProperty("--page-w");
-        root.style.removeProperty("--page-gap");
-        root.style.removeProperty("--page-content-h");
-      }
+      const vars = pageGeometryVars(layout, rootFontSize());
+      for (const [name, value] of Object.entries(vars.set))
+        root.style.setProperty(name, value);
+      for (const name of vars.remove) root.style.removeProperty(name);
+      rememberDraftSheetGeometry(store.activeFolioId, vars.set, {
+        zen: track(() => store.zenMode),
+        paginated: resolvePageSetup(layout).pagination === "paginated",
+      });
     });
 
     // Capture replies before Qwik loads a lazy event handler or another thread
@@ -937,1917 +882,1971 @@ export const TwyneEditor = component$(
     });
 
     // eslint-disable-next-line qwik/no-use-visible-task
-    useVisibleTask$(({ cleanup }) => {
-      let disposed = false;
+    useVisibleTask$(({ track, cleanup }) => {
+      const editor = track(() => store.editor);
+      const pending = track(() => dossierPending);
+      const context = track(() => brief) ?? null;
+      if (!editor || pending || !activeFolioId || readOnly) return;
+      // The background readers (living desk, quick review), the in-flow
+      // tools and the flow conductor bring judgement clients, the tool
+      // catalogue and the AI client; load them once the editor is open.
+      let stopped = false;
+      const stops: Array<() => void> = [];
       cleanup(() => {
-        disposed = true;
+        stopped = true;
+        for (const stop of stops) stop();
       });
-      const runtime = Promise.all([
-        loadEditorRuntime(),
-        import("../../utils/idb").then(({ loadPersonasFromIdb }) =>
-          loadPersonasFromIdb(),
-        ),
-      ]);
-      const initialize = ([{ Editor }, personas]: Awaited<typeof runtime>) => {
-        if (disposed) return;
-        const el = editorRoot.value?.querySelector<HTMLElement>(
-          "#twyne-editor-mount",
+      void Promise.all([
+        import("./extensions/struggle-tracker"),
+        import("./extensions/flow-conductor"),
+        import("./extensions/living-desk"),
+        import("./extensions/quick-review"),
+      ])
+        .then(
+          ([
+            { startInFlowTools },
+            { startFlowConductor },
+            { startLivingDesk },
+            { startQuickReview },
+          ]) => {
+            if (stopped) return;
+            stops.push(
+              startLivingDesk(editor, {
+                getClient: () => clientSig.value,
+                folioId: activeFolioId,
+                getReviewContext: () => ({
+                  brief: JSON.stringify(brief?.answers ?? {}),
+                }),
+                getAccountKey: () => auth.value.user?.id ?? null,
+              }),
+              startQuickReview(
+                editor,
+                () => clientSig.value,
+                activeFolioId,
+                context,
+              ),
+              startInFlowTools(editor, {
+                getClient: () => clientSig.value,
+                isSignedIn: () => hasAuthenticatedConvexIdentity(auth.value),
+                folioId: activeFolioId,
+                brief: context,
+                openPanel: (panel) => void onEditorialContext$?.(panel),
+                onAskRoom: (request, anchor) =>
+                  askInstrumentRoom(request, anchor),
+              }),
+              startFlowConductor(editor, {
+                getClient: () => clientSig.value,
+                folioId: activeFolioId,
+                brief: context,
+              }),
+            );
+          },
+        )
+        .catch((error) =>
+          reportApplicationDiagnostic("twyne:editor:in-flow-tools", error),
         );
-        if (!el) {
-          throw new Error("Editor mount is missing");
-        }
-        const anchorCast = personas ?? [];
-        const offlineImageAdapter = createImageUploadAdapter({
-          mode: "offline",
+    });
+
+    // eslint-disable-next-line qwik/no-use-visible-task
+    useVisibleTask$(
+      ({ cleanup }) => {
+        let disposed = false;
+        cleanup(() => {
+          disposed = true;
         });
-        const imageUploadAdapter: ImageUploadAdapter = {
-          mode: navigator.onLine ? "online" : "offline",
-          upload(file, onProgress) {
-            if (!navigator.onLine) {
-              return offlineImageAdapter.upload(file, onProgress);
-            }
-            const client = clientSig.value;
-            if (!client) {
-              return Promise.reject(
-                new Error(
-                  "Image storage is not connected yet. Try again shortly.",
-                ),
+        const initialize = ({ Editor }: { Editor: typeof TiptapEditor }) => {
+          if (disposed) return;
+          performance.mark("twyne:editor-runtime-ready");
+          const el = editorRoot.value?.querySelector<HTMLElement>(
+            "#twyne-editor-mount",
+          );
+          if (!el) throw new Error("The manuscript editor mount is missing.");
+          let anchorCast: Persona[] = [];
+          const offlineImageAdapter = createImageUploadAdapter({
+            mode: "offline",
+          });
+          const imageUploadAdapter: ImageUploadAdapter = {
+            mode: navigator.onLine ? "online" : "offline",
+            upload(file, onProgress) {
+              if (!navigator.onLine) {
+                return offlineImageAdapter.upload(file, onProgress);
+              }
+              const client = clientSig.value;
+              if (!client) {
+                return Promise.reject(
+                  new Error(
+                    "Image storage is not connected yet. Try again shortly.",
+                  ),
+                );
+              }
+              return createImageUploadAdapter({
+                mode: "online",
+                client,
+                folioId: () => store.activeFolioId,
+              }).upload(file, onProgress);
+            },
+          };
+          store.imageUploadAdapter = noSerialize(imageUploadAdapter);
+          // ── The update path ────────────────────────────────────────────────
+          //
+          // `onUpdate` fires on every keystroke, so nothing O(document) may run
+          // in it directly. Two schedulers sit behind it:
+          //
+          //   scheduleLiveMeta  throttled, cheap  — keeps the word count moving
+          //                                         while the writer types
+          //   scheduleDerive    debounced, heavy  — one `getHTML()` feeding
+          //                                         persistence, comments, the
+          //                                         Lix mirror and citations
+          //
+          // `getHTML()` is a full DOMSerializer pass over the manuscript and is
+          // the most expensive call in the path, so it belongs in the second
+          // group only. The debounce carries a max-wait so a writer who never
+          // pauses still gets persisted on a bounded schedule.
+          const LIVE_META_THROTTLE_MS = 200;
+          const DERIVE_DEBOUNCE_MS = 500;
+          const DERIVE_MAX_WAIT_MS = 2500;
+
+          let liveMetaTimer: ReturnType<typeof setTimeout> | null = null;
+          const scheduleLiveMeta = (e: Editor) => {
+            if (liveMetaTimer) return; // leading-edge throttle: counts keep moving
+            liveMetaTimer = setTimeout(() => {
+              liveMetaTimer = null;
+              applyDocumentMeta(store.meta, e.getText());
+            }, LIVE_META_THROTTLE_MS);
+          };
+
+          let deriveTimer: ReturnType<typeof setTimeout> | null = null;
+          let deriveDeadline = 0;
+          const runDerive = (e: Editor) => {
+            if (deriveTimer) clearTimeout(deriveTimer);
+            deriveTimer = null;
+            deriveDeadline = 0;
+
+            const text = e.getText();
+            const html = e.getHTML();
+
+            applyDocumentMeta(store.meta, text);
+            reconcileCommentsDebounced();
+            mirrorDraft(html);
+
+            const citations = detectCitations(text);
+            if (citations.length > 0) {
+              window.dispatchEvent(
+                new CustomEvent("twyne:citations", { detail: citations }),
               );
             }
-            return createImageUploadAdapter({
-              mode: "online",
-              client,
-              folioId: () => store.activeFolioId,
-            }).upload(file, onProgress);
-          },
-        };
-        store.imageUploadAdapter = noSerialize(imageUploadAdapter);
-        // ── The update path ────────────────────────────────────────────────
-        //
-        // `onUpdate` fires on every keystroke, so nothing O(document) may run
-        // in it directly. Two schedulers sit behind it:
-        //
-        //   scheduleLiveMeta  throttled, cheap  — keeps the word count moving
-        //                                         while the writer types
-        //   scheduleDerive    debounced, heavy  — one `getHTML()` feeding
-        //                                         persistence, comments, the
-        //                                         Lix mirror and citations
-        //
-        // `getHTML()` is a full DOMSerializer pass over the manuscript and is
-        // the most expensive call in the path, so it belongs in the second
-        // group only. The debounce carries a max-wait so a writer who never
-        // pauses still gets persisted on a bounded schedule.
-        const LIVE_META_THROTTLE_MS = 200;
-        const DERIVE_DEBOUNCE_MS = 500;
-        const DERIVE_MAX_WAIT_MS = 2500;
 
-        let liveMetaTimer: ReturnType<typeof setTimeout> | null = null;
-        const scheduleLiveMeta = (e: Editor) => {
-          if (liveMetaTimer) return; // leading-edge throttle: counts keep moving
-          liveMetaTimer = setTimeout(() => {
-            liveMetaTimer = null;
-            applyDocumentMeta(store.meta, e.getText());
-          }, LIVE_META_THROTTLE_MS);
-        };
-
-        let deriveTimer: ReturnType<typeof setTimeout> | null = null;
-        let deriveDeadline = 0;
-        const runDerive = (e: Editor) => {
-          if (deriveTimer) clearTimeout(deriveTimer);
-          deriveTimer = null;
-          deriveDeadline = 0;
-
-          const text = e.getText();
-          const html = e.getHTML();
-
-          applyDocumentMeta(store.meta, text);
-          reconcileCommentsDebounced();
-          mirrorDraft(html);
-
-          const citations = detectCitations(text);
-          if (citations.length > 0) {
+            // Consumers read the derived fields off the detail. None of them
+            // should run regexes back over `html` to recover prose or counts.
             window.dispatchEvent(
-              new CustomEvent("twyne:citations", { detail: citations }),
+              new CustomEvent<DraftContentDetail>("twyne:content", {
+                detail: { html, text, wordCount: store.meta.wordCount },
+              }),
             );
-          }
+          };
+          const scheduleDerive = (e: Editor) => {
+            const now = Date.now();
+            if (!deriveDeadline) deriveDeadline = now + DERIVE_MAX_WAIT_MS;
+            if (deriveTimer) clearTimeout(deriveTimer);
+            deriveTimer = setTimeout(
+              () => runDerive(e),
+              Math.max(0, Math.min(DERIVE_DEBOUNCE_MS, deriveDeadline - now)),
+            );
+          };
+          cleanup(() => {
+            if (liveMetaTimer) clearTimeout(liveMetaTimer);
+            if (deriveTimer) clearTimeout(deriveTimer);
+          });
 
-          // Consumers read the derived fields off the detail. None of them
-          // should run regexes back over `html` to recover prose or counts.
-          window.dispatchEvent(
-            new CustomEvent<DraftContentDetail>("twyne:content", {
-              detail: { html, text, wordCount: store.meta.wordCount },
-            }),
-          );
-        };
-        const scheduleDerive = (e: Editor) => {
-          const now = Date.now();
-          if (!deriveDeadline) deriveDeadline = now + DERIVE_MAX_WAIT_MS;
-          if (deriveTimer) clearTimeout(deriveTimer);
-          deriveTimer = setTimeout(
-            () => runDerive(e),
-            Math.max(0, Math.min(DERIVE_DEBOUNCE_MS, deriveDeadline - now)),
-          );
-        };
-        cleanup(() => {
-          if (liveMetaTimer) clearTimeout(liveMetaTimer);
-          if (deriveTimer) clearTimeout(deriveTimer);
-        });
-
-        // A debounce that never fires is lost work. If the writer closes the
-        // tab mid-window, derive now so the route can persist the last
-        // keystrokes — it flushes straight to disk once the page is hidden.
-        const flushDerive = () => {
-          if (deriveTimer) runDerive(editor);
-        };
-        const cancelDerive = () => {
-          if (deriveTimer) clearTimeout(deriveTimer);
-          deriveTimer = null;
-          deriveDeadline = 0;
-        };
-        const cancelReplacedDerive = (event: Event) => {
-          const detail = (
-            event as CustomEvent<{ folioId: string; origin?: string }>
-          ).detail;
-          if (
-            detail.folioId === store.activeFolioId &&
-            detail.origin !== "local"
-          )
-            cancelDerive();
-        };
-        window.addEventListener("pagehide", flushDerive);
-        document.addEventListener("visibilitychange", flushDerive);
-        window.addEventListener("twyne:typst-applying", cancelReplacedDerive);
-        window.addEventListener(
-          "twyne:folio-content-saved",
-          cancelReplacedDerive,
-        );
-        cleanup(() => {
-          window.removeEventListener("pagehide", flushDerive);
-          document.removeEventListener("visibilitychange", flushDerive);
-          window.removeEventListener(
-            "twyne:typst-applying",
-            cancelReplacedDerive,
-          );
-          window.removeEventListener(
+          // A debounce that never fires is lost work. If the writer closes the
+          // tab mid-window, derive now so the route can persist the last
+          // keystrokes — it flushes straight to disk once the page is hidden.
+          const flushDerive = () => {
+            if (deriveTimer) runDerive(editor);
+          };
+          const cancelDerive = () => {
+            if (deriveTimer) clearTimeout(deriveTimer);
+            deriveTimer = null;
+            deriveDeadline = 0;
+          };
+          const cancelReplacedDerive = (event: Event) => {
+            const detail = (
+              event as CustomEvent<{ folioId: string; origin?: string }>
+            ).detail;
+            if (
+              detail.folioId === store.activeFolioId &&
+              detail.origin !== "local"
+            )
+              cancelDerive();
+          };
+          window.addEventListener("pagehide", flushDerive);
+          window.addEventListener("twyne:flush-manuscript", flushDerive);
+          document.addEventListener("visibilitychange", flushDerive);
+          window.addEventListener("twyne:typst-applying", cancelReplacedDerive);
+          window.addEventListener(
             "twyne:folio-content-saved",
             cancelReplacedDerive,
           );
-        });
+          cleanup(() => {
+            window.removeEventListener("pagehide", flushDerive);
+            window.removeEventListener("twyne:flush-manuscript", flushDerive);
+            document.removeEventListener("visibilitychange", flushDerive);
+            window.removeEventListener(
+              "twyne:typst-applying",
+              cancelReplacedDerive,
+            );
+            window.removeEventListener(
+              "twyne:folio-content-saved",
+              cancelReplacedDerive,
+            );
+          });
 
-        // The route stamps this once content is actually on disk locally.
-        const onDraftSaved = () => {
-          store.lastSavedAt = Date.now();
-        };
-        window.addEventListener("twyne:draft-saved", onDraftSaved);
-        cleanup(() =>
-          window.removeEventListener("twyne:draft-saved", onDraftSaved),
-        );
+          // The route stamps this once content is actually on disk locally.
+          const onDraftSaved = () => {
+            store.lastSavedAt = Date.now();
+          };
+          window.addEventListener("twyne:draft-saved", onDraftSaved);
+          cleanup(() =>
+            window.removeEventListener("twyne:draft-saved", onDraftSaved),
+          );
 
-        // Mirror of the manuscript into Lix key_value blocks, so editor
-        // branches (proposed edits) have real content to fork from.
-        //
-        // Only a shared session needs a *continuous* mirror: `watchRemoteChanges`
-        // is the sole reader, and it only runs when `sharedLixId` is set. Solo
-        // writers were paying for a full DOMParser re-parse plus one SQLite
-        // round trip per block, on the main thread, every time they paused
-        // typing — to populate rows nobody read. The accept-suggestion flow
-        // syncs on demand right before it needs the blocks, so it stays correct
-        // either way.
-        let mirrorTimer: ReturnType<typeof setTimeout> | null = null;
-        const mirrorDraft = (html: string) => {
-          if (!sharedLixId) return;
-          if (mirrorTimer) clearTimeout(mirrorTimer);
-          mirrorTimer = setTimeout(() => {
-            void syncDraftToLix(store.activeFolioId, html);
-          }, 1200);
-        };
-        const mirrorSourceCommit = (event: Event) => {
-          const detail = (
-            event as CustomEvent<{
-              folioId: string;
-              source: string;
-              html: string;
-            }>
-          ).detail;
-          if (!sharedLixId || detail.folioId !== store.activeFolioId) return;
-          if (mirrorTimer) clearTimeout(mirrorTimer);
-          mirrorTimer = null;
-          void syncDraftToLix(detail.folioId, detail.html, detail.source).catch(
-            (error) =>
+          // Mirror of the manuscript into Lix key_value blocks, so editor
+          // branches (proposed edits) have real content to fork from.
+          //
+          // Only a shared session needs a *continuous* mirror: `watchRemoteChanges`
+          // is the sole reader, and it only runs when `sharedLixId` is set. Solo
+          // writers were paying for a full DOMParser re-parse plus one SQLite
+          // round trip per block, on the main thread, every time they paused
+          // typing — to populate rows nobody read. The accept-suggestion flow
+          // syncs on demand right before it needs the blocks, so it stays correct
+          // either way.
+          let mirrorTimer: ReturnType<typeof setTimeout> | null = null;
+          const mirrorDraft = (html: string) => {
+            if (!sharedLixId) return;
+            if (mirrorTimer) clearTimeout(mirrorTimer);
+            mirrorTimer = setTimeout(() => {
+              void syncDraftToLix(store.activeFolioId, html);
+            }, 1200);
+          };
+          const mirrorSourceCommit = (event: Event) => {
+            const detail = (
+              event as CustomEvent<{
+                folioId: string;
+                source: string;
+                html: string;
+              }>
+            ).detail;
+            if (!sharedLixId || detail.folioId !== store.activeFolioId) return;
+            if (mirrorTimer) clearTimeout(mirrorTimer);
+            mirrorTimer = null;
+            void syncDraftToLix(
+              detail.folioId,
+              detail.html,
+              detail.source,
+            ).catch((error) =>
               reportApplicationDiagnostic(
                 "twyne:editor:source-collaboration",
                 error,
                 { operation: "sync" },
               ),
-          );
-        };
-        window.addEventListener(
-          "twyne:typst-source-committed",
-          mirrorSourceCommit,
-        );
-        cleanup(() => {
-          if (mirrorTimer) clearTimeout(mirrorTimer);
-          window.removeEventListener(
+            );
+          };
+          window.addEventListener(
             "twyne:typst-source-committed",
             mirrorSourceCommit,
           );
-        });
+          cleanup(() => {
+            if (mirrorTimer) clearTimeout(mirrorTimer);
+            window.removeEventListener(
+              "twyne:typst-source-committed",
+              mirrorSourceCommit,
+            );
+          });
 
-        // Reconciliation of writer comments against the current document.
-        // A deleted anchor means its thread has no remaining manuscript
-        // subject, so remove it too rather than leaving unreachable ghosts
-        // in Marginalia. Debouncing avoids walking the document per keypress.
-        let reconcileTimer: ReturnType<typeof setTimeout> | null = null;
-        let reconcileGeneration = 0;
-        const reconcileCommentsDebounced = () => {
-          if (reconcileTimer) clearTimeout(reconcileTimer);
-          const generation = ++reconcileGeneration;
-          const folioId = store.activeFolioId;
-          const account = auth.value.user?.id ?? null;
-          reconcileTimer = setTimeout(() => {
-            reconcileTimer = null;
-            void (async () => {
-              const current = () =>
-                !!folioId &&
-                generation === reconcileGeneration &&
-                store.activeFolioId === folioId &&
-                (auth.value.user?.id ?? null) === account &&
-                store.editor === editor &&
-                !editor.isDestroyed &&
-                editor.isEditable;
-              if (!current() || !folioId) return;
-              // The typing snapshot may predate a fresh invitation. Read the
-              // actual marks after storage returns, before identifying ghosts.
-              const markIds = () =>
-                collectCommentMarkIdsFromHtml(editor.getHTML());
-              let result = await reconcileCurrentCommentAnchors({
-                folioId,
-                loadThreads: loadUserComments,
-                isCurrent: current,
-                currentMarkIds: markIds,
-              });
-              if (!result) return;
-              if (result.ghost.length > 0) {
-                const candidates = result.ghost.map((thread) => thread.id);
-                let deletionMarks: Set<string> | null = null;
-                const retained = await deleteUserComments(
-                  candidates,
-                  (thread) => {
-                    if (!current() || thread.folioId !== folioId) return false;
-                    // deleteUserComments has another async read. An undo or a
-                    // new mark during that read must still preserve the body.
-                    deletionMarks ??= new Set(markIds());
-                    return !deletionMarks.has(thread.id);
-                  },
-                );
-                if (!current()) return;
-                const retainedIds = new Set(
-                  retained.map((thread) => thread.id),
-                );
-                const deletedIds = candidates.filter(
-                  (id) => !retainedIds.has(id),
-                );
-                result = reconcileCommentAnchors(
-                  retained.filter((thread) => thread.folioId === folioId),
-                  markIds(),
-                );
-                const client = clientSig.value;
-                if (
-                  deletedIds.length &&
-                  client &&
-                  hasAuthenticatedConvexIdentity(auth.value)
-                ) {
-                  await Promise.all(
-                    deletedIds.map(async (commentId) => {
-                      try {
-                        await client.mutation(api.userComments.deleteComment, {
-                          commentId,
-                        });
-                      } catch (err) {
-                        reportCommentSyncError("delete-orphan-comment", err);
-                      }
-                    }),
+          // Reconciliation of writer comments against the current document.
+          // A deleted anchor means its thread has no remaining manuscript
+          // subject, so remove it too rather than leaving unreachable ghosts
+          // in Marginalia. Debouncing avoids walking the document per keypress.
+          let reconcileTimer: ReturnType<typeof setTimeout> | null = null;
+          let reconcileGeneration = 0;
+          const reconcileCommentsDebounced = () => {
+            if (reconcileTimer) clearTimeout(reconcileTimer);
+            const generation = ++reconcileGeneration;
+            const folioId = store.activeFolioId;
+            const account = auth.value.user?.id ?? null;
+            reconcileTimer = setTimeout(() => {
+              reconcileTimer = null;
+              void (async () => {
+                const current = () =>
+                  !!folioId &&
+                  generation === reconcileGeneration &&
+                  store.activeFolioId === folioId &&
+                  (auth.value.user?.id ?? null) === account &&
+                  store.editor === editor &&
+                  !editor.isDestroyed &&
+                  editor.isEditable;
+                if (!current() || !folioId) return;
+                // The typing snapshot may predate a fresh invitation. Read the
+                // actual marks after storage returns, before identifying ghosts.
+                const markIds = () =>
+                  collectCommentMarkIdsFromHtml(editor.getHTML());
+                let result = await reconcileCurrentCommentAnchors({
+                  folioId,
+                  loadThreads: loadUserComments,
+                  isCurrent: current,
+                  currentMarkIds: markIds,
+                });
+                if (!result) return;
+                if (result.ghost.length > 0) {
+                  const candidates = result.ghost.map((thread) => thread.id);
+                  let deletionMarks: Set<string> | null = null;
+                  const retained = await deleteUserComments(
+                    candidates,
+                    (thread) => {
+                      if (!current() || thread.folioId !== folioId)
+                        return false;
+                      // deleteUserComments has another async read. An undo or a
+                      // new mark during that read must still preserve the body.
+                      deletionMarks ??= new Set(markIds());
+                      return !deletionMarks.has(thread.id);
+                    },
                   );
-                }
-                if (!current()) return;
-                if (
-                  store.userCommentPopover?.id &&
-                  deletedIds.includes(store.userCommentPopover.id)
-                ) {
-                  store.userCommentPopover = null;
-                }
-                if (deletedIds.length)
-                  window.dispatchEvent(
-                    new CustomEvent("twyne:user-comments-changed"),
+                  if (!current()) return;
+                  const retainedIds = new Set(
+                    retained.map((thread) => thread.id),
                   );
-              }
-              if (!current()) return;
-              window.dispatchEvent(
-                new CustomEvent("twyne:comments-reconciled", {
-                  detail: result,
-                }),
-              );
-            })();
-          }, 400);
-        };
-        const editor = new Editor({
-          element: el,
-          editable: !readOnly,
-          extensions: [
-            StarterKit.configure({
-              heading: { levels: [1, 2, 3] },
-              // Replaced by CodeBlockLines, which adds highlighted lines.
-              codeBlock: false,
-              // Configured explicitly below so there is one extension name
-              // and one command surface for each feature.
-              link: false,
-              underline: false,
-              // `color: false` suppresses prosemirror-dropcursor's inline
-              // background so the whole appearance comes from the stylesheet.
-              // The default is a 1px `currentColor` hairline, which is nearly
-              // invisible against body text — and this caret is the only thing
-              // telling a writer where their dragged selection will land.
-              dropcursor: {
-                color: false,
-                width: 2,
-                class: "twyne-dropcursor",
-              },
-            }),
-            ImageNode.configure({
-              uploadAdapter: imageUploadAdapter,
-              onUploadError: (error) => {
-                store.imageUploadError = error.message;
-              },
-            }),
-            ...createTableCoreExtensions({ resizable: true }),
-            TableCellFormat,
-            Placeholder.configure({
-              placeholder:
-                "Begin writing from the brief. The room of editors is listening...",
-            }),
-            Highlight.configure({ multicolor: true }),
-            Underline,
-            Subscript,
-            Superscript,
-            // Line height is a paragraph property, not a character one — a
-            // writer setting "double spaced" means the whole paragraph, not
-            // the three words they had selected. The rest of the kit stays on
-            // the default textStyle mark, where it belongs.
-            TextStyleKit.configure({
-              // TipTap 3.22's bundled LineHeight command always writes a
-              // textStyle mark even when configured with paragraph types.
-              // ParagraphFormat owns line height so a three-word selection
-              // cannot make half a paragraph "double spaced".
-              lineHeight: false,
-            }),
-            TextAlign.configure({
-              types: ["heading", "paragraph"],
-              alignments: ["left", "center", "right", "justify"],
-            }),
-            TiptapLink.configure({
-              openOnClick: true,
-              autolink: true,
-              HTMLAttributes: {
-                class: "editor-link",
-                target: "_blank",
-                rel: "noopener noreferrer",
-              },
-            }),
-            Typography,
-            IlluminatedInitial.configure({
-              settings: resolveOpeningInitial(store.layout),
-            }),
-            TaskList.configure({
-              HTMLAttributes: { class: "twyne-task-list" },
-            }),
-            TaskItem.configure({ nested: true }),
-            CommentMark,
-            PersonaNoteMark,
-            SuggestionMark,
-            MermaidDiagram,
-            InlineNoteNode,
-            RemoteCursors.configure({ cursors: [] }),
-            MarkAnchorWidgets.configure({
-              writer: () => ({
-                personaId: "writer",
-                name: auth.value.user
-                  ? accountDisplayName(auth.value.user)
-                  : "You",
-                imageUrl: accountAvatarUrl(auth.value.user?.image),
-              }),
-              personas: () =>
-                anchorCast.map((persona) => ({
-                  personaId: persona.id,
-                  name: persona.name,
-                  color: persona.color,
-                  imageUrl: persona.imageUrl,
-                })),
-            }),
-            QuickReview,
-            InFlowAnchor,
-            LivingDeskDecorations,
-            Indent,
-            FindReplace,
-            Alternatives,
-            SlashCommand,
-            ...MathExtensions,
-            SectionReorder,
-            WetInk,
-            ParagraphFormat,
-            PageBreakNode,
-            ...EditorialRoles,
-            CodeBlockLines,
-            RawTypst,
-            RawTypstInline,
-          ],
-          content: initialContent,
-          editorProps: {
-            attributes: {
-              class: "ProseMirror",
-            },
-            handleDrop: (view, event, _slice, moved) => {
-              if (moved) return false;
-              const coords = { left: event.clientX, top: event.clientY };
-              const pos = view.posAtCoords(coords);
-              if (!pos) return false;
-
-              const html = event.dataTransfer?.getData("text/html");
-              if (html) {
-                if (html.includes("<table") || html.includes("<img")) {
-                  const tempDiv = document.createElement("div");
-                  tempDiv.innerHTML = html;
-                  const img = tempDiv.querySelector("img");
-                  if (img?.src) {
-                    const node = view.state.schema.nodes.image.create({
-                      src: img.src,
-                      alt: img.alt || "",
-                    });
-                    const tr = view.state.tr.insert(pos.pos, node);
-                    view.dispatch(tr);
-                    return true;
+                  const deletedIds = candidates.filter(
+                    (id) => !retainedIds.has(id),
+                  );
+                  result = reconcileCommentAnchors(
+                    retained.filter((thread) => thread.folioId === folioId),
+                    markIds(),
+                  );
+                  const client = clientSig.value;
+                  if (
+                    deletedIds.length &&
+                    client &&
+                    hasAuthenticatedConvexIdentity(auth.value)
+                  ) {
+                    await Promise.all(
+                      deletedIds.map(async (commentId) => {
+                        try {
+                          await client.mutation(
+                            api.userComments.deleteComment,
+                            {
+                              commentId,
+                            },
+                          );
+                        } catch (err) {
+                          reportCommentSyncError("delete-orphan-comment", err);
+                        }
+                      }),
+                    );
                   }
+                  if (!current()) return;
+                  if (
+                    store.userCommentPopover?.id &&
+                    deletedIds.includes(store.userCommentPopover.id)
+                  ) {
+                    store.userCommentPopover = null;
+                  }
+                  if (deletedIds.length)
+                    window.dispatchEvent(
+                      new CustomEvent("twyne:user-comments-changed"),
+                    );
                 }
-              }
-
-              return false;
+                if (!current()) return;
+                window.dispatchEvent(
+                  new CustomEvent("twyne:comments-reconciled", {
+                    detail: result,
+                  }),
+                );
+              })();
+            }, 400);
+          };
+          // The workspace may arrive to find the manuscript already open: an
+          // early editor (manuscript-boot.ts) built from the draft sheet, or the
+          // sheet itself holding keystrokes. Adopt whichever is there.
+          const manuscriptBindings: ManuscriptBindings = {
+            uploadAdapter: imageUploadAdapter,
+            onUploadError: (error) => {
+              store.imageUploadError = error.message;
             },
-          },
-          onUpdate: ({ editor: e }) => {
-            scheduleLiveMeta(e);
-            scheduleDerive(e);
-          },
-        });
-
-        if (activeFolioId && !readOnly) {
-          cleanup(
-            startLivingDesk(editor, {
-              getClient: () => clientSig.value,
-              folioId: activeFolioId,
-              getReviewContext: () => ({
-                brief: JSON.stringify(brief?.answers ?? {}),
-              }),
-              getAccountKey: () => auth.value.user?.id ?? null,
+            writer: () => ({
+              personaId: "writer",
+              name: auth.value.user
+                ? accountDisplayName(auth.value.user)
+                : "You",
+              imageUrl: accountAvatarUrl(auth.value.user?.image),
             }),
+            personas: () =>
+              anchorCast.map((persona) => ({
+                personaId: persona.id,
+                name: persona.name,
+                color: persona.color,
+                imageUrl: persona.imageUrl,
+              })),
+            onUpdate: (e) => {
+              scheduleLiveMeta(e);
+              scheduleDerive(e);
+            },
+          };
+          const early = takeEarlyEditor(store.activeFolioId);
+          const draftSheet = early ? null : takeDraftSheet(store.activeFolioId);
+          performance.mark("twyne:editor-construct-start");
+          let editor: Editor;
+          if (early) {
+            editor = early.editor;
+            const hadFocus = editor.view.dom.contains(document.activeElement);
+            early.bind(manuscriptBindings);
+            el.appendChild(editor.view.dom);
+            (editor.options as { element?: Element }).element = el;
+            early.wrap.remove();
+            editor.setEditable(!readOnly);
+            if (hadFocus) editor.view.focus();
+            // Edits made before the workspace arrived are saved like any other.
+            if (early.dirty) scheduleDerive(editor);
+          } else {
+            editor = new Editor({
+              element: el,
+              editable: !readOnly,
+              ...manuscriptEditorOptions(
+                manuscriptBindings,
+                resolveOpeningInitial(store.layout),
+              ),
+              content: draftSheet?.html ?? initialContent,
+            });
+          }
+          performance.mark("twyne:editor-constructed");
+          if (draftSheet) {
+            if (draftSheet.caret !== null) {
+              editor.commands.setTextSelection(
+                positionAtTextOffset(editor.state.doc, draftSheet.caret),
+              );
+              // Focus now, while the sheet still holds focus: Tiptap's focus
+              // command waits a frame, and keys pressed in between would land
+              // on <body> once the sheet is removed.
+              editor.view.focus();
+              editor.commands.scrollIntoView();
+            }
+            // Same task as construction: no keystroke can land in between.
+            draftSheet.remove();
+            // Edits typed into the sheet are saved like any other edit.
+            if (draftSheet.html !== null) scheduleDerive(editor);
+          }
+          // While the rest of the workspace mounts, Qwik may move DOM around
+          // the editor, which drops focus to nothing. A writer who is already
+          // typing (after the draft sheet, or straight away) must keep it, so
+          // put it back once that update has finished. A deliberate move
+          // elsewhere has a related target and is kept.
+          const keepFocusUntil = Date.now() + 5000;
+          const keepFocus = (event: FocusEvent) => {
+            if (event.relatedTarget || Date.now() > keepFocusUntil) return;
+            queueMicrotask(() => {
+              const active = document.activeElement;
+              if (!editor.isDestroyed && (!active || active === document.body))
+                editor.view.focus();
+            });
+          };
+          editor.view.dom.addEventListener("focusout", keepFocus);
+          setTimeout(
+            () => editor.view.dom.removeEventListener("focusout", keepFocus),
+            5000,
           );
-          cleanup(
-            startQuickReview(
-              editor,
-              () => clientSig.value,
-              activeFolioId,
-              brief ?? null,
+
+          // ProseMirror handles pointer events inside its own managed DOM and
+          // can stop them before Qwik's delegated listener reaches the mount
+          // wrapper. A drag selection is only final on pointer release, so
+          // keep the action card out of the transaction churn until then.
+          let selectionPointerActive = false;
+          let nativeTextDragActive = false;
+          const dismissEditorialFurniture = () => {
+            store.showImageInput = false;
+            store.selectionAction = null;
+            const comment = store.userCommentPopover;
+            store.userCommentPopover =
+              comment?.mode === "compose"
+                ? { ...comment, visible: false }
+                : null;
+            store.openPicker = null;
+            void onManuscriptFocus$?.();
+          };
+
+          // Sharing must serialize the exact document Tiptap owns, including
+          // edits still inside the route's persistence debounce. The share
+          // control requests this snapshot synchronously immediately before it
+          // mirrors and serializes Lix.
+          const provideDraftSnapshot = (event: Event) => {
+            const detail = (event as CustomEvent<DraftSnapshotRequest>).detail;
+            if (detail.folioId === store.activeFolioId) {
+              detail.html = editor.getHTML();
+            }
+          };
+          window.addEventListener(DRAFT_SNAPSHOT_REQUEST, provideDraftSnapshot);
+          cleanup(() =>
+            window.removeEventListener(
+              DRAFT_SNAPSHOT_REQUEST,
+              provideDraftSnapshot,
             ),
           );
-          cleanup(
-            startInFlowTools(editor, {
-              getClient: () => clientSig.value,
-              isSignedIn: () => hasAuthenticatedConvexIdentity(auth.value),
-              folioId: activeFolioId,
-              brief: brief ?? null,
-              openPanel: (panel) => void onEditorialContext$?.(panel),
-              onAskRoom: (request, anchor) =>
-                askInstrumentRoom(request, anchor),
-            }),
-          );
-          cleanup(
-            startFlowConductor(editor, {
-              getClient: () => clientSig.value,
-              folioId: activeFolioId,
-              brief: brief ?? null,
-            }),
-          );
-        }
 
-        // ProseMirror handles pointer events inside its own managed DOM and
-        // can stop them before Qwik's delegated listener reaches the mount
-        // wrapper. A drag selection is only final on pointer release, so
-        // keep the action card out of the transaction churn until then.
-        let selectionPointerActive = false;
-        let nativeTextDragActive = false;
-        const dismissEditorialFurniture = () => {
-          store.showImageInput = false;
-          store.selectionAction = null;
-          const comment = store.userCommentPopover;
-          store.userCommentPopover =
-            comment?.mode === "compose" ? { ...comment, visible: false } : null;
-          store.openPicker = null;
-          void onManuscriptFocus$?.();
-        };
-
-        // Sharing must serialize the exact document Tiptap owns, including
-        // edits still inside the route's persistence debounce. The share
-        // control requests this snapshot synchronously immediately before it
-        // mirrors and serializes Lix.
-        const provideDraftSnapshot = (event: Event) => {
-          const detail = (event as CustomEvent<DraftSnapshotRequest>).detail;
-          if (detail.folioId === store.activeFolioId) {
-            detail.html = editor.getHTML();
-          }
-        };
-        window.addEventListener(DRAFT_SNAPSHOT_REQUEST, provideDraftSnapshot);
-        cleanup(() =>
-          window.removeEventListener(
-            DRAFT_SNAPSHOT_REQUEST,
-            provideDraftSnapshot,
-          ),
-        );
-
-        /** Record the finished text range as a durable manuscript action. */
-        const refreshSelectionAction = () => {
-          if (
-            nativeTextDragActive ||
-            threadInstrumentSnapshot().open ||
-            alternativesSnapshot()
-          ) {
-            store.selectionAction = null;
-            return;
-          }
-          const { from, to } = editor.state.selection;
-          store.hasSelection = from !== to;
-          if (from !== to && editor.state.selection instanceof TextSelection) {
-            const text = editor.state.doc.textBetween(from, to, " ").trim();
-            if (text) {
-              const start = editor.view.coordsAtPos(from);
-              const end = editor.view.coordsAtPos(to);
-              const cardHalfWidth = Math.min(
-                16 * rootFontSize(),
-                window.innerWidth / 2 - 8,
-              );
-              const center =
-                (Math.min(start.left, end.left) +
-                  Math.max(start.right, end.right)) /
-                2;
-              const x = Math.max(
-                cardHalfWidth,
-                Math.min(window.innerWidth - cardHalfWidth, center),
-              );
-              const placement = start.top > 112 ? "above" : "below";
-              const prior = store.selectionAction;
-              store.selectionAction = {
-                from,
-                to,
-                text,
-                x,
-                y: placement === "above" ? start.top - 10 : end.bottom + 10,
-                placement,
-                error:
-                  prior?.from === from && prior.to === to ? prior.error : null,
-              };
+          /** Record the finished text range as a durable manuscript action. */
+          const refreshSelectionAction = () => {
+            if (
+              nativeTextDragActive ||
+              threadInstrumentSnapshot().open ||
+              alternativesSnapshot()
+            ) {
+              store.selectionAction = null;
+              return;
+            }
+            const { from, to } = editor.state.selection;
+            store.hasSelection = from !== to;
+            if (
+              from !== to &&
+              editor.state.selection instanceof TextSelection
+            ) {
+              const text = editor.state.doc.textBetween(from, to, " ").trim();
+              if (text) {
+                const start = editor.view.coordsAtPos(from);
+                const end = editor.view.coordsAtPos(to);
+                const cardHalfWidth = Math.min(
+                  16 * rootFontSize(),
+                  window.innerWidth / 2 - 8,
+                );
+                const center =
+                  (Math.min(start.left, end.left) +
+                    Math.max(start.right, end.right)) /
+                  2;
+                const x = Math.max(
+                  cardHalfWidth,
+                  Math.min(window.innerWidth - cardHalfWidth, center),
+                );
+                const placement = start.top > 112 ? "above" : "below";
+                const prior = store.selectionAction;
+                store.selectionAction = {
+                  from,
+                  to,
+                  text,
+                  x,
+                  y: placement === "above" ? start.top - 10 : end.bottom + 10,
+                  placement,
+                  error:
+                    prior?.from === from && prior.to === to
+                      ? prior.error
+                      : null,
+                };
+              } else {
+                store.selectionAction = null;
+              }
             } else {
               store.selectionAction = null;
             }
-          } else {
-            store.selectionAction = null;
-          }
-        };
+          };
 
-        const finishSelectionPointer = () => {
-          selectionPointerActive = false;
-          document.removeEventListener("pointerup", finishSelectionPointer);
-          document.removeEventListener("pointercancel", finishSelectionPointer);
-          // Browser selection and ProseMirror selection settle after pointerup.
-          // Waiting one frame makes the menu deterministic for a drag that
-          // ends over either text or the manuscript's empty page area.
-          requestAnimationFrame(refreshSelectionAction);
-        };
-        const beginSelectionPointer = () => {
-          selectionPointerActive = true;
-          dismissEditorialFurniture();
-          document.addEventListener("pointerup", finishSelectionPointer);
-          document.addEventListener("pointercancel", finishSelectionPointer);
-        };
-        // A native text drag emits pointercancel. It is not a completed selection:
-        // reopening the action card here covers the paragraph the writer wants to drop onto.
-        const beginTextDrag = () => {
-          nativeTextDragActive = true;
-          store.selectionAction = null;
-        };
-        const finishTextDrag = () => {
-          nativeTextDragActive = false;
-          selectionPointerActive = false;
-          requestAnimationFrame(refreshSelectionAction);
-        };
-        editor.view.dom.addEventListener("dragstart", beginTextDrag, true);
-        document.addEventListener("dragend", finishTextDrag);
-        editor.view.dom.addEventListener(
-          "pointerdown",
-          beginSelectionPointer,
-          true,
-        );
-        cleanup(() => {
-          editor.view.dom.removeEventListener("dragstart", beginTextDrag, true);
-          document.removeEventListener("dragend", finishTextDrag);
-          editor.view.dom.removeEventListener(
+          const finishSelectionPointer = () => {
+            selectionPointerActive = false;
+            document.removeEventListener("pointerup", finishSelectionPointer);
+            document.removeEventListener(
+              "pointercancel",
+              finishSelectionPointer,
+            );
+            // Browser selection and ProseMirror selection settle after pointerup.
+            // Waiting one frame makes the menu deterministic for a drag that
+            // ends over either text or the manuscript's empty page area.
+            requestAnimationFrame(refreshSelectionAction);
+          };
+          const beginSelectionPointer = () => {
+            selectionPointerActive = true;
+            dismissEditorialFurniture();
+            document.addEventListener("pointerup", finishSelectionPointer);
+            document.addEventListener("pointercancel", finishSelectionPointer);
+          };
+          // A native text drag emits pointercancel. It is not a completed selection:
+          // reopening the action card here covers the paragraph the writer wants to drop onto.
+          const beginTextDrag = () => {
+            nativeTextDragActive = true;
+            store.selectionAction = null;
+          };
+          const finishTextDrag = () => {
+            nativeTextDragActive = false;
+            selectionPointerActive = false;
+            requestAnimationFrame(refreshSelectionAction);
+          };
+          editor.view.dom.addEventListener("dragstart", beginTextDrag, true);
+          document.addEventListener("dragend", finishTextDrag);
+          editor.view.dom.addEventListener(
             "pointerdown",
             beginSelectionPointer,
             true,
           );
-          document.removeEventListener("pointerup", finishSelectionPointer);
-          document.removeEventListener("pointercancel", finishSelectionPointer);
-        });
-
-        // ── Mod-A is always the document, never the page ──
-        // ProseMirror's own keymap selects the document on Mod-A, but only
-        // when the key reaches it: once focus sits on a toolbar button, the
-        // page margin, or a widget inside the manuscript, the browser falls
-        // through to a page-wide selection instead. Capture at the document —
-        // ahead of every other listener — so the outcome is deterministic
-        // wherever the writer is working:
-        //   field (input/textarea/select), another editable, or a dialog
-        //                                → native selection there
-        //   anywhere else on the page    → the whole manuscript, focused
-        const selectManuscript = (e: KeyboardEvent) => {
-          if (e.key.toLowerCase() !== "a" || e.shiftKey || e.altKey) return;
-          if (!e.ctrlKey && !e.metaKey) return;
-          if (editor.isDestroyed) return;
-          const target = e.target instanceof Element ? e.target : null;
-          if (
-            target &&
-            !editor.view.dom.contains(target) &&
-            (target.closest(
-              "input, textarea, select, [role='dialog'], dialog",
-            ) ||
-              (target instanceof HTMLElement && target.isContentEditable))
-          ) {
-            return;
-          }
-          if (
-            target &&
-            editor.view.dom.contains(target) &&
-            target.matches("input, textarea, select")
-          ) {
-            return;
-          }
-          e.preventDefault();
-          e.stopPropagation();
-          editor
-            .chain()
-            .focus(null, { scrollIntoView: false })
-            .selectAll()
-            .run();
-        };
-        document.addEventListener("keydown", selectManuscript, true);
-        cleanup(() => {
-          document.removeEventListener("keydown", selectManuscript, true);
-        });
-
-        const refreshActive = () => {
-          if (!selectionPointerActive) refreshSelectionAction();
-          const active = {
-            bold: editor.isActive("bold"),
-            italic: editor.isActive("italic"),
-            underline: editor.isActive("underline"),
-            strike: editor.isActive("strike"),
-            highlight: editor.isActive("highlight"),
-            h1: editor.isActive("heading", { level: 1 }),
-            h2: editor.isActive("heading", { level: 2 }),
-            h3: editor.isActive("heading", { level: 3 }),
-            bullet: editor.isActive("bulletList"),
-            ordered: editor.isActive("orderedList"),
-            taskList: editor.isActive("taskList"),
-            blockquote: editor.isActive("blockquote"),
-            code: editor.isActive("codeBlock"),
-            left: editor.isActive({ textAlign: "left" }),
-            center: editor.isActive({ textAlign: "center" }),
-            right: editor.isActive({ textAlign: "right" }),
-            justify: editor.isActive({ textAlign: "justify" }),
-            superscript: editor.isActive("superscript"),
-            subscript: editor.isActive("subscript"),
-            isInTable: editor.isActive("table"),
-            canMergeCells:
-              editor.isActive("table") && editor.can().mergeCells(),
-            canSplitCell: editor.isActive("table") && editor.can().splitCell(),
-          };
-          // Keep formatting subscribers quiet while typing in an unchanged
-          // style; replacing this object invalidated the entire compositor.
-          Object.assign(store.active, active);
-          store.selectedImage = editor.isActive("image")
-            ? (editor.getAttributes("image") as ImageNodeAttributes)
-            : null;
-          // Current values, as opposed to on/off states — the pickers show
-          // what is applied here rather than merely whether anything is.
-          const attrs = editor.getAttributes("textStyle");
-          store.currentColor = attrs.color ?? null;
-          store.currentFontFamily = attrs.fontFamily ?? null;
-          store.currentFontSize = attrs.fontSize ?? null;
-          store.currentHighlight =
-            editor.getAttributes("highlight").color ?? null;
-          const paragraphAttrs = editor.isActive("heading")
-            ? editor.getAttributes("heading")
-            : editor.getAttributes("paragraph");
-          store.currentLineHeight = paragraphAttrs.lineHeight ?? null;
-          store.currentSpaceBefore =
-            paragraphAttrs.spaceBefore == null
-              ? null
-              : Number(paragraphAttrs.spaceBefore);
-          store.currentSpaceAfter =
-            paragraphAttrs.spaceAfter == null
-              ? null
-              : Number(paragraphAttrs.spaceAfter);
-          store.currentKeepWithNext =
-            paragraphAttrs.keepWithNext === true || editor.isActive("heading");
-          // History availability — driven by the Tiptap history
-          // extension, which the StarterKit includes by default.
-          // `can().undo()` / `can().redo()` are safe on every transaction.
-          store.canUndo = editor.can().undo();
-          store.canRedo = editor.can().redo();
-        };
-        // `transaction` already covers selection-only changes, so registering
-        // `selectionUpdate` too just ran this — and its four `editor.can()`
-        // dry-run transactions — a second time per keystroke.
-        editor.on("transaction", refreshActive);
-
-        // Walk the doc for endnote/footnote atoms so the bottom-of-manuscript
-        // notes panel stays in sync — numbered per kind, in reading order,
-        // matching the CSS-counter numbering of the inline markers.
-        const refreshNotes = () => {
-          const notes: EditorNote[] = [];
-          let endnoteCount = 0;
-          let footnoteCount = 0;
-          editor.state.doc.descendants((node, pos) => {
-            if (node.type.name !== "endnote") return;
-            const kind: NoteKind =
-              node.attrs.kind === "footnote" ? "footnote" : "endnote";
-            const number =
-              kind === "footnote" ? ++footnoteCount : ++endnoteCount;
-            notes.push({ kind, number, text: node.attrs.text ?? "", pos });
-          });
-          store.notes = notes;
-        };
-
-        const refreshOutline = () => {
-          store.outline = buildDocumentOutline(editor.state.doc);
-        };
-
-        // The outline rail, the notes panel and the diagram renderer each walk
-        // or re-render the whole document. None of them has to keep up with
-        // the keyboard — they only have to be right once the writer pauses.
-        // Previously all three ran on every transaction, so moving the caret
-        // through a long manuscript re-walked it twice and re-ran Mermaid.
-        const STRUCTURE_DEBOUNCE_MS = 300;
-        let structureTimer: ReturnType<typeof setTimeout> | null = null;
-        const scheduleStructureRefresh = () => {
-          if (structureTimer) clearTimeout(structureTimer);
-          structureTimer = setTimeout(() => {
-            structureTimer = null;
-            refreshOutline();
-            refreshNotes();
-            renderMermaid();
-          }, STRUCTURE_DEBOUNCE_MS);
-        };
-        editor.on("update", scheduleStructureRefresh);
-        cleanup(() => {
-          if (structureTimer) clearTimeout(structureTimer);
-        });
-
-        refreshNotes();
-        refreshOutline();
-
-        const refreshSlashMenu = () => {
-          const slash = getSlashCommandState(editor.state);
-          store.slashOpen = slash.open;
-          store.slashQuery = slash.query;
-          if (!slash.open) return;
-          try {
-            const coords = editor.view.coordsAtPos(slash.to);
-            store.slashLeft = coords.left;
-            store.slashTop = coords.bottom + 6;
-          } catch {
-            store.slashOpen = false;
-          }
-        };
-        editor.on("transaction", refreshSlashMenu);
-        refreshSlashMenu();
-
-        // Seed the colophon (word count, folios) from the loaded draft.
-        applyDocumentMeta(store.meta, editor.getText());
-
-        // ── Mermaid rendering ──
-        // Shared theme with the insert-dialog preview, so the manuscript and
-        // the preview never drift apart. Renders wait for the theme so the
-        // first paint isn't unthemed.
-        const mermaidReady = initializeTwyneMermaid();
-        function renderMermaid() {
-          // Most manuscripts contain no diagram at all; there is no reason to
-          // schedule a frame and hand Mermaid the document to scan for one.
-          let hasDiagram = false;
-          editor.state.doc.descendants((node) => {
-            if (hasDiagram) return false;
-            if (node.type.name === "mermaidDiagram") hasDiagram = true;
-            return !hasDiagram;
-          });
-          if (!hasDiagram) return;
-          void mermaidReady.then(() => {
-            requestAnimationFrame(() => {
-              mermaid
-                .run({ querySelector: ".twyne-mermaid-diagram" })
-                .catch(() => {
-                  // Mermaid syntax errors are benign; leave the source visible.
-                });
-            });
-          });
-        }
-        renderMermaid();
-
-        // ── Multiplayer: presence + remote cursors + remote content sync ──
-        if (sharedLixId && clientSig.value) {
-          const mpClient = clientSig.value;
-          const folioForSync = activeFolioId ?? "";
-
-          startPresence(mpClient, sharedLixId);
-          watchRemoteChanges(editor, folioForSync);
-
-          // Report local cursor + selection to the presence layer.
-          const reportCursor = () => {
-            const { from, to } = editor.state.selection;
-            updateCursor(
-              mpClient,
-              from,
-              from !== to ? from : undefined,
-              from !== to ? to : undefined,
+          cleanup(() => {
+            editor.view.dom.removeEventListener(
+              "dragstart",
+              beginTextDrag,
+              true,
             );
-          };
-          editor.on("selectionUpdate", reportCursor);
-
-          // Poll presence → update remote cursor decorations.
-          const pollPresence = async () => {
-            try {
-              const presence = (await mpClient.query(
-                api.collaboration.getPresence,
-                { lixId: sharedLixId },
-              )) as RemoteCursor[];
-              editor.commands.setRemoteCursors(presence);
-            } catch {
-              // best-effort
-            }
-          };
-          void pollPresence();
-          const presenceTimer = setInterval(pollPresence, 3000);
-
-          // Cleanup
-          const origDestroy = editor.destroy.bind(editor);
-          editor.destroy = () => {
-            clearInterval(presenceTimer);
-            stopPresence();
-            stopWatchingRemote();
-            origDestroy();
-          };
-        }
-
-        // Build a persona-note popover in the manuscript's outside margin.
-        // Position is computed by the same pure geometry used for writer
-        // comments, so both authors share one interaction grammar. Splitting attribute
-        // read from geometry lets us re-use the same attribute
-        // extractor when opening from the mark-anchor chip (where the
-        // chip's own rect is the anchor, not the marked text's rect).
-        const buildNotePopoverFromRect = (
-          rect: DOMRect,
-          attrs: {
-            id: string;
-            author: string;
-            color: string;
-            label: string;
-            note: string;
-            quote?: string;
-            briefTitle?: string;
-          },
-          pinned: boolean,
-        ): NotePopover => {
-          const pageRect = el
-            .closest<HTMLElement>(".page-canvas")
-            ?.getBoundingClientRect();
-          const geom = computeMarginCardGeometry({
-            vw: window.innerWidth,
-            vh: window.innerHeight,
-            rect: {
-              left: rect.left,
-              top: rect.top,
-              bottom: rect.bottom,
-            },
-            page: pageRect
-              ? { left: pageRect.left, right: pageRect.right }
-              : { left: rect.left, right: rect.right },
-          });
-          return {
-            id: attrs.id,
-            author: attrs.author,
-            color: attrs.color,
-            label: attrs.label,
-            note: attrs.note,
-            quote: attrs.quote,
-            briefTitle: attrs.briefTitle,
-            draft: threadDrafts[noteItemId(attrs.id)] ?? "",
-            dismissed: false,
-            pinned,
-            x: geom.x,
-            top: geom.top,
-            bottom: geom.bottom,
-            maxH: geom.maxH,
-            placement: geom.placement,
-            thread: [],
-            replying: false,
-            streamingReply: "",
-            error: null,
-          };
-        };
-
-        const readPersonaNoteAttrs = (noteSpan: HTMLElement) => ({
-          id: noteSpan.getAttribute("data-persona-note-id") ?? "",
-          author: noteSpan.getAttribute("data-persona-note-author") ?? "",
-          color:
-            noteSpan.getAttribute("data-persona-note-color") ??
-            "var(--color-vermilion)",
-          label: noteSpan.getAttribute("data-persona-note-label") ?? "",
-          note: noteSpan.getAttribute("data-persona-note-note") ?? "",
-          quote: noteSpan.getAttribute("data-persona-note-quote") ?? undefined,
-          briefTitle:
-            noteSpan.getAttribute("data-persona-note-brief") ?? undefined,
-        });
-
-        const buildNotePopover = (
-          noteSpan: HTMLElement,
-          pinned: boolean,
-        ): NotePopover =>
-          buildNotePopoverFromRect(
-            noteSpan.getBoundingClientRect(),
-            readPersonaNoteAttrs(noteSpan),
-            pinned,
-          );
-        // When a new popover is born, ask the personas panel for any
-        // existing reply thread for this note so the popover can
-        // render the conversation inline. The panel mirrors it back
-        // via `twyne:persona-reply-thread`.
-        const requestThreadFor = (noteId: string) => {
-          if (!noteId) return;
-          window.dispatchEvent(
-            new CustomEvent("twyne:request-persona-thread", {
-              detail: { noteId },
-            }),
-          );
-        };
-        const buildAndPin = (noteSpan: HTMLElement, pinned: boolean) => {
-          const pop = buildNotePopover(noteSpan, pinned);
-          store.notePopover = pop;
-          requestThreadFor(pop.id);
-        };
-
-        // Open a persona note's conversation. While the flow surface is
-        // carrying the margin, the note already has a card there, so the
-        // conversation unfolds in that card's slot rather than floating in
-        // a second place.
-        const openNoteThread = async (
-          noteSpan: HTMLElement,
-          anchorRect: DOMRect,
-        ) => {
-          const token = ++threadRequest.value;
-          const attrs = readPersonaNoteAttrs(noteSpan);
-          const itemId = noteItemId(attrs.id);
-          const slot = await marginSurface()?.reveal(
-            itemId,
-            noteSpan.getBoundingClientRect().top,
-          );
-          if (token !== threadRequest.value || !noteSpan.isConnected) return;
-          const pop = buildNotePopoverFromRect(anchorRect, attrs, true);
-          // One conversation at a time — but never throw away a reply the
-          // writer has started.
-          store.userCommentPopover = null;
-          store.suggestionPopover = null;
-          store.selectionAction = null;
-          store.notePopover = slot
-            ? {
-                ...pop,
-                ...slotPlacement(slot),
-                placement: "below",
-                margin: itemId,
-              }
-            : pop;
-          requestThreadFor(pop.id);
-        };
-
-        // Open the suggestion card from any source (click on the
-        // marked text, click on its mark-anchor chip). The chip's own
-        // rect is usually a better anchor than the marked text's (it
-        // sits at the end of the run and is unambiguous), so we accept
-        // an explicit `anchorEl` when one is available.
-        const openSuggestionPopover = (
-          suggestionSpan: HTMLElement,
-          anchorEl?: HTMLElement,
-        ) => {
-          const token = ++threadRequest.value;
-          const target = anchorEl ?? suggestionSpan;
-          const rect = target.getBoundingClientRect();
-          const pageRect = el
-            .closest<HTMLElement>(".page-canvas")
-            ?.getBoundingClientRect();
-          // A proposed rewrite is read beside its passage, like any note —
-          // never over a dimmed page.
-          const geom = computeMarginCardGeometry({
-            vw: window.innerWidth,
-            vh: window.innerHeight,
-            rect: { left: rect.left, top: rect.top, bottom: rect.bottom },
-            page: pageRect
-              ? { left: pageRect.left, right: pageRect.right }
-              : { left: rect.left, right: rect.right },
-          });
-          const id = suggestionSpan.getAttribute("data-suggestion-id") ?? "";
-          store.notePopover = null;
-          store.userCommentPopover = null;
-          store.selectionAction = null;
-          store.suggestionPopover = {
-            id,
-            versionId:
-              suggestionSpan.getAttribute("data-suggestion-versionId") ?? "",
-            author: suggestionSpan.getAttribute("data-suggestion-author") ?? "",
-            color:
-              suggestionSpan.getAttribute("data-suggestion-color") ??
-              "var(--color-vermilion)",
-            original: suggestionSpan.textContent ?? "",
-            replacement:
-              suggestionSpan.getAttribute("data-suggestion-replacement") ?? "",
-            rationale:
-              suggestionSpan.getAttribute("data-suggestion-rationale") ?? "",
-            x: geom.x,
-            top: geom.top,
-            bottom: geom.bottom,
-            maxH: geom.maxH,
-            busy: false,
-          };
-          const itemId = suggestionItemId(id);
-          void marginSurface()
-            ?.reveal(itemId, suggestionSpan.getBoundingClientRect().top)
-            .then((slot) => {
-              if (
-                !slot ||
-                token !== threadRequest.value ||
-                store.suggestionPopover?.id !== id
-              )
-                return;
-              store.suggestionPopover = {
-                ...store.suggestionPopover,
-                ...slotPlacement(slot),
-                margin: itemId,
-              };
-            });
-        };
-
-        // ── Hover: preview a persona note below its sentence ──
-        // Non-blocking rules:
-        //   1. A short hover-intent delay avoids accidental previews;
-        //      a grace period keeps them reachable across the margin.
-        //   2. Typing disarm — once the writer types (or deletes /
-        //      hits Enter), the next hover is suppressed. We re-arm
-        //      only on real mouse motion (>3px), filtering the
-        //      synthetic mousemove that scroll-under-cursor fires.
-        //   3. Pinned / replying / has-thread cards never close from
-        //      mouseout alone.
-        // `openUserCommentPopover` is declared further down the component,
-        // after this task, so the optimizer cannot hand it to this closure.
-        // Ask for it by event; the task beside its declaration answers.
-        const openWriterComment = (commentId: string, markEl: HTMLElement) =>
-          window.dispatchEvent(
-            new CustomEvent<OpenWriterCommentDetail>(
-              OPEN_WRITER_COMMENT_EVENT,
-              {
-                detail: { commentId, markEl },
-              },
-            ),
-          );
-        let hoverTimer: ReturnType<typeof setTimeout> | null = null;
-        let hoverArmed = true;
-        let hoveredWriterCommentId: string | null = null;
-        let lastMouse = { x: 0, y: 0 };
-        const clearHoverTimer = () => {
-          if (hoverTimer) {
-            clearTimeout(hoverTimer);
-            hoverTimer = null;
-          }
-        };
-        const noteHover = bindPersonaNoteHover(el, {
-          canOpen: () =>
-            !store.zenMode &&
-            !marginSurface() &&
-            !store.notePopover?.pinned &&
-            hoverArmed &&
-            editor.state.selection.empty,
-          openId: () => store.notePopover?.id,
-          open: (mark) => buildAndPin(mark, false),
-          canClose: () => {
-            const note = store.notePopover;
-            return (
-              !!note &&
-              !note.pinned &&
-              !note.replying &&
-              note.thread.length === 0 &&
-              !note.draft.trim()
+            document.removeEventListener("dragend", finishTextDrag);
+            editor.view.dom.removeEventListener(
+              "pointerdown",
+              beginSelectionPointer,
+              true,
             );
-          },
-          close: () => {
-            store.notePopover = null;
-          },
-        });
-        el.addEventListener("mouseover", (e) => {
-          if (store.zenMode) {
-            clearHoverTimer();
-            return;
-          }
-          const target = e.target as HTMLElement;
-          const writerCommentSpan = target.closest(
-            '.twyne-comment-mark:not([data-comment-resolved="true"])',
-          ) as HTMLElement | null;
-          if (!writerCommentSpan) return;
-          // With the margin carrying notes, pointing at a passage peeks its
-          // card there (the flow surface draws the connection); the floating
-          // preview would be a second copy of the same note.
-          if (marginSurface()) {
-            clearHoverTimer();
-            return;
-          }
-          if (writerCommentSpan) {
-            if (store.userCommentPopover?.visible) return;
-            if (!hoverArmed) return;
-            const commentId =
-              writerCommentSpan.getAttribute("data-comment-id") ?? "";
-            if (!commentId) return;
-            clearHoverTimer();
-            hoverTimer = setTimeout(() => {
-              if (store.zenMode) return;
-              hoveredWriterCommentId = commentId;
-              openWriterComment(commentId, writerCommentSpan);
-            }, 350);
-            return;
-          }
-        });
-        el.addEventListener("mouseout", (e) => {
-          const related = (e as MouseEvent).relatedTarget as HTMLElement | null;
-          // Stay open while moving onto the card, the marked span, or
-          // its corresponding anchor chip (text → chip → card).
-          if (related?.closest(".manuscript-comment-card")) return;
-          if (related?.closest(".twyne-persona-note")) return;
-          if (related?.closest(".twyne-comment-mark")) return;
-          if (related?.closest(".twyne-mark-anchor")) return;
-          // Even when we don't close, cancel any pending hover-open
-          // timer so a fast pass-through doesn't surprise the writer.
-          clearHoverTimer();
-          if (hoveredWriterCommentId) {
+            document.removeEventListener("pointerup", finishSelectionPointer);
+            document.removeEventListener(
+              "pointercancel",
+              finishSelectionPointer,
+            );
+          });
+
+          // ── Mod-A is always the document, never the page ──
+          // ProseMirror's own keymap selects the document on Mod-A, but only
+          // when the key reaches it: once focus sits on a toolbar button, the
+          // page margin, or a widget inside the manuscript, the browser falls
+          // through to a page-wide selection instead. Capture at the document —
+          // ahead of every other listener — so the outcome is deterministic
+          // wherever the writer is working:
+          //   field (input/textarea/select), another editable, or a dialog
+          //                                → native selection there
+          //   anywhere else on the page    → the whole manuscript, focused
+          const selectManuscript = (e: KeyboardEvent) => {
+            if (e.key.toLowerCase() !== "a" || e.shiftKey || e.altKey) return;
+            if (!e.ctrlKey && !e.metaKey) return;
+            if (editor.isDestroyed) return;
+            const target = e.target instanceof Element ? e.target : null;
             if (
-              store.userCommentPopover?.id === hoveredWriterCommentId &&
-              !store.userCommentPopover.draft.trim()
+              target &&
+              !editor.view.dom.contains(target) &&
+              (target.closest(
+                "input, textarea, select, [role='dialog'], dialog",
+              ) ||
+                (target instanceof HTMLElement && target.isContentEditable))
             ) {
-              store.userCommentPopover = null;
-            }
-            hoveredWriterCommentId = null;
-            return;
-          }
-        });
-
-        // ── Click handler: anchor-chip routes by data-anchor-kind; mark
-        // clicks fall through to ProseMirror (caret placement, no popover). ──
-        el.addEventListener("click", (e) => {
-          dismissEditorialFurniture();
-          noteHover.cancel();
-          const target = e.target as HTMLElement;
-
-          // Anchor chip first — must preventDefault so clicking the
-          // chip doesn't also place the caret.
-          const chip = target.closest(
-            ".twyne-mark-anchor",
-          ) as HTMLElement | null;
-          if (chip) {
-            e.preventDefault();
-            const kind = chip.getAttribute("data-anchor-kind");
-            const id = chip.getAttribute("data-anchor-id") ?? "";
-            if (!id) return;
-            const chipRect = chip.getBoundingClientRect();
-            if (kind === "comment") {
-              hoveredWriterCommentId = null;
-              const span = el.querySelector(
-                `.twyne-comment-mark[data-comment-id="${CSS.escape(id)}"]`,
-              ) as HTMLElement | null;
-              if (span) openWriterComment(id, span);
-            } else if (kind === "suggestion") {
-              const span = el.querySelector(
-                `.twyne-suggestion[data-suggestion-id="${CSS.escape(id)}"]`,
-              ) as HTMLElement | null;
-              if (span) openSuggestionPopover(span, chip);
-            } else if (kind === "note") {
-              const span = el.querySelector(
-                `.twyne-persona-note[data-persona-note-id="${CSS.escape(id)}"]`,
-              ) as HTMLElement | null;
-              if (span) void openNoteThread(span, chipRect);
-            }
-            return;
-          }
-
-          // Plain click on a marked span — defer to ProseMirror for
-          // caret placement. Only act to close stray cards (click-away).
-          if (!target.closest(".persona-note-card")) {
-            const inNote = !!target.closest(".twyne-persona-note");
-            if (!inNote) store.notePopover = null;
-          }
-          if (
-            !target.closest(".twyne-suggestion") &&
-            !target.closest(".suggestion-card")
-          ) {
-            store.suggestionPopover = null;
-          }
-          if (
-            !target.closest(".twyne-comment-mark") &&
-            !target.closest(".user-comment-card")
-          ) {
-            store.userCommentPopover = null;
-          }
-        });
-
-        // ── Double-click on a comment mark: dismiss the popover and drop
-        // the caret into the marked passage. Now a safety net since the
-        // single-click path no longer opens the popover for marked text. ──
-        el.addEventListener("dblclick", (e) => {
-          const target = e.target as HTMLElement;
-          const commentMark = target.closest(
-            ".twyne-comment-mark",
-          ) as HTMLElement | null;
-          if (!commentMark) return;
-          store.userCommentPopover = null;
-          const pos = editor.view.posAtDOM(commentMark, 0);
-          if (typeof pos === "number" && pos >= 0) {
-            editor.commands.focus(pos);
-          } else {
-            editor.commands.focus();
-          }
-        });
-
-        // ── Typing suppression: disarm hover, close no-thread previews ──
-        // We listen on the editor element rather than
-        // `editor.on("transaction")` so that remote multiplayer
-        // transactions don't disarm hover based on *someone else's*
-        // keystrokes.
-        el.addEventListener("keydown", (e) => {
-          if (e.ctrlKey || e.metaKey || e.altKey) return;
-          const k = e.key;
-          const isPrintable = k.length === 1;
-          if (
-            !isPrintable &&
-            k !== "Backspace" &&
-            k !== "Delete" &&
-            k !== "Enter"
-          ) {
-            return;
-          }
-          hoverArmed = false;
-          clearHoverTimer();
-          noteHover.cancel();
-          // Ambient life (the desk lamp, idle wobble) rests for the burst.
-          markTyping();
-          // An unpinned preview (no thread, not replying) closes — but a
-          // pinned card or one that's mid-thread stays open so the
-          // conversation can continue.
-          const p = store.notePopover;
-          if (p && !p.pinned && !p.replying && p.thread.length === 0) {
-            store.notePopover = null;
-          }
-        });
-        // Re-arm hover only on real mouse motion (not synthetic scroll
-        // mousemove events). Listener on `document` so moving out of the
-        // editor area still re-arms.
-        const rearmOnMove = (e: MouseEvent) => {
-          const dx = e.clientX - lastMouse.x;
-          const dy = e.clientY - lastMouse.y;
-          lastMouse = { x: e.clientX, y: e.clientY };
-          if (Math.hypot(dx, dy) > 3) {
-            hoverArmed = true;
-          }
-        };
-        document.addEventListener("mousemove", rearmOnMove);
-
-        // ── Global Escape: close any of the three popovers ──
-        // Listens on `window` so it works even when focus is in the
-        // reply textarea.
-        const onGlobalKeydown = (e: KeyboardEvent) => {
-          const target = e.target as HTMLElement | null;
-          const editingField =
-            !!target &&
-            (target.matches("input, textarea, select") ||
-              (target.isContentEditable && !target.closest(".ProseMirror")));
-          const key = e.key.toLowerCase();
-          // Tab indents only in the manuscript. On a button, link or panel
-          // it is how keyboard writers move between controls.
-          const tabOutsideText =
-            key === "tab" && !target?.closest(".ProseMirror");
-
-          if (
-            !editingField &&
-            !tabOutsideText &&
-            !e.defaultPrevented &&
-            !store.typstSourcePending &&
-            (!store.typstView || store.typstView === "write")
-          ) {
-            const matched = EDITOR_KEYBINDINGS.find((binding) =>
-              chordMatches(
-                {
-                  key,
-                  metaKey: e.metaKey,
-                  ctrlKey: e.ctrlKey,
-                  altKey: e.altKey,
-                  shiftKey: e.shiftKey,
-                },
-                binding.shortcut,
-              ),
-            );
-            if (matched) {
-              e.preventDefault();
-              window.dispatchEvent(
-                new CustomEvent("twyne:editor-shortcut", {
-                  detail: matched.commandId,
-                }),
-              );
               return;
             }
-          }
-          if (e.key !== "Escape") return;
-          clearHoverTimer();
-          noteHover.cancel();
-          threadRequest.value++;
-          store.selectionAction = null;
-          if (store.notePopover) store.notePopover = null;
-          if (store.userCommentPopover) store.userCommentPopover = null;
-          if (store.suggestionPopover) store.suggestionPopover = null;
-          if (store.openPicker) store.openPicker = null;
-          store.showFindReplace = false;
-          store.showOutline = false;
-        };
-        window.addEventListener("keydown", onGlobalKeydown);
-
-        const openGrammar = () => {
-          if (!onEditorialContext$) return;
-          store.showGrammar = false;
-          void onEditorialContext$("tools").then(() => {
-            window.dispatchEvent(new CustomEvent("twyne:open-grammar"));
+            if (
+              target &&
+              editor.view.dom.contains(target) &&
+              target.matches("input, textarea, select")
+            ) {
+              return;
+            }
+            e.preventDefault();
+            e.stopPropagation();
+            editor
+              .chain()
+              .focus(null, { scrollIntoView: false })
+              .selectAll()
+              .run();
+          };
+          document.addEventListener("keydown", selectManuscript, true);
+          cleanup(() => {
+            document.removeEventListener("keydown", selectManuscript, true);
           });
-        };
-        window.addEventListener("twyne:request-grammar", openGrammar);
-        cleanup(() =>
-          window.removeEventListener("twyne:request-grammar", openGrammar),
-        );
-        store.editor = editor;
-        cleanup(registerVoiceEditor(editor));
-        if (editorSignal) editorSignal.value = noSerialize(editor);
-        const tableToolbarController = createTableToolbarController(
-          editor,
-          (snapshot, cellFormat) => {
-            store.tableToolbar = snapshot;
-            store.cellFormat = cellFormat;
-          },
-        );
 
-        // ── Vertical (row-height) resize on the header row ──
-        // Tiptap's Table extension only ships a column-resize handle
-        // (the 3px vertical strip on the right edge of each cell).
-        // Header rows are tall by default and the writer often wants
-        // them shorter — so we attach a thin horizontal grip along
-        // the bottom of each <th> in the first row and translate
-        // vertical mouse drags into row.style.height.
-        const REFRESH = () => refreshRowResizeHandles(el);
-        editor.on("update", REFRESH);
-        REFRESH();
+          const refreshActive = () => {
+            if (!selectionPointerActive) refreshSelectionAction();
+            const active = {
+              bold: editor.isActive("bold"),
+              italic: editor.isActive("italic"),
+              underline: editor.isActive("underline"),
+              strike: editor.isActive("strike"),
+              highlight: editor.isActive("highlight"),
+              h1: editor.isActive("heading", { level: 1 }),
+              h2: editor.isActive("heading", { level: 2 }),
+              h3: editor.isActive("heading", { level: 3 }),
+              bullet: editor.isActive("bulletList"),
+              ordered: editor.isActive("orderedList"),
+              taskList: editor.isActive("taskList"),
+              blockquote: editor.isActive("blockquote"),
+              code: editor.isActive("codeBlock"),
+              left: editor.isActive({ textAlign: "left" }),
+              center: editor.isActive({ textAlign: "center" }),
+              right: editor.isActive({ textAlign: "right" }),
+              justify: editor.isActive({ textAlign: "justify" }),
+              superscript: editor.isActive("superscript"),
+              subscript: editor.isActive("subscript"),
+              isInTable: editor.isActive("table"),
+              canMergeCells:
+                editor.isActive("table") && editor.can().mergeCells(),
+              canSplitCell:
+                editor.isActive("table") && editor.can().splitCell(),
+            };
+            // Keep formatting subscribers quiet while typing in an unchanged
+            // style; replacing this object invalidated the entire compositor.
+            Object.assign(store.active, active);
+            store.selectedImage = editor.isActive("image")
+              ? (editor.getAttributes("image") as ImageNodeAttributes)
+              : null;
+            // Current values, as opposed to on/off states — the pickers show
+            // what is applied here rather than merely whether anything is.
+            const attrs = editor.getAttributes("textStyle");
+            store.currentColor = attrs.color ?? null;
+            store.currentFontFamily = attrs.fontFamily ?? null;
+            store.currentFontSize = attrs.fontSize ?? null;
+            store.currentHighlight =
+              editor.getAttributes("highlight").color ?? null;
+            const paragraphAttrs = editor.isActive("heading")
+              ? editor.getAttributes("heading")
+              : editor.getAttributes("paragraph");
+            store.currentLineHeight = paragraphAttrs.lineHeight ?? null;
+            store.currentSpaceBefore =
+              paragraphAttrs.spaceBefore == null
+                ? null
+                : Number(paragraphAttrs.spaceBefore);
+            store.currentSpaceAfter =
+              paragraphAttrs.spaceAfter == null
+                ? null
+                : Number(paragraphAttrs.spaceAfter);
+            store.currentKeepWithNext =
+              paragraphAttrs.keepWithNext === true ||
+              editor.isActive("heading");
+            // History availability — driven by the Tiptap history
+            // extension, which the StarterKit includes by default.
+            // `can().undo()` / `can().redo()` are safe on every transaction.
+            store.canUndo = editor.can().undo();
+            store.canRedo = editor.can().redo();
+          };
+          // `transaction` already covers selection-only changes, so registering
+          // `selectionUpdate` too just ran this — and its four `editor.can()`
+          // dry-run transactions — a second time per keystroke.
+          editor.on("transaction", refreshActive);
 
-        el.addEventListener("mousedown", (e) => {
-          const handle = (e.target as HTMLElement).closest(
-            ".row-resize-handle",
-          ) as HTMLElement | null;
-          if (!handle) return;
-          e.preventDefault();
-          e.stopPropagation();
-          const th = handle.closest("th") as HTMLElement | null;
-          const tr = th?.closest("tr") as HTMLTableRowElement | null;
-          if (!tr) return;
-          const startY = e.clientY;
-          const startH = tr.getBoundingClientRect().height;
-          const minH = 24;
-          const onMove = (ev: MouseEvent) => {
-            const next = Math.max(minH, startH + (ev.clientY - startY));
-            tr.style.height = `${next}px`;
-            for (const cell of Array.from(tr.children)) {
-              (cell as HTMLElement).style.height = `${next}px`;
+          // Walk the doc for endnote/footnote atoms so the bottom-of-manuscript
+          // notes panel stays in sync — numbered per kind, in reading order,
+          // matching the CSS-counter numbering of the inline markers.
+          const refreshNotes = () => {
+            const notes: EditorNote[] = [];
+            let endnoteCount = 0;
+            let footnoteCount = 0;
+            editor.state.doc.descendants((node, pos) => {
+              if (node.type.name !== "endnote") return;
+              const kind: NoteKind =
+                node.attrs.kind === "footnote" ? "footnote" : "endnote";
+              const number =
+                kind === "footnote" ? ++footnoteCount : ++endnoteCount;
+              notes.push({ kind, number, text: node.attrs.text ?? "", pos });
+            });
+            store.notes = notes;
+          };
+
+          const refreshOutline = () => {
+            store.outline = buildDocumentOutline(editor.state.doc);
+          };
+
+          // The outline rail, the notes panel and the diagram renderer each walk
+          // or re-render the whole document. None of them has to keep up with
+          // the keyboard — they only have to be right once the writer pauses.
+          // Previously all three ran on every transaction, so moving the caret
+          // through a long manuscript re-walked it twice and re-ran Mermaid.
+          const STRUCTURE_DEBOUNCE_MS = 300;
+          let structureTimer: ReturnType<typeof setTimeout> | null = null;
+          const scheduleStructureRefresh = () => {
+            if (structureTimer) clearTimeout(structureTimer);
+            structureTimer = setTimeout(() => {
+              structureTimer = null;
+              refreshOutline();
+              refreshNotes();
+              renderMermaid();
+            }, STRUCTURE_DEBOUNCE_MS);
+          };
+          editor.on("update", scheduleStructureRefresh);
+          cleanup(() => {
+            if (structureTimer) clearTimeout(structureTimer);
+          });
+
+          refreshNotes();
+          refreshOutline();
+
+          const refreshSlashMenu = () => {
+            const slash = getSlashCommandState(editor.state);
+            store.slashOpen = slash.open;
+            store.slashQuery = slash.query;
+            if (!slash.open) return;
+            try {
+              const coords = editor.view.coordsAtPos(slash.to);
+              store.slashLeft = coords.left;
+              store.slashTop = coords.bottom + 6;
+            } catch {
+              store.slashOpen = false;
             }
           };
-          const onUp = () => {
-            document.removeEventListener("mousemove", onMove);
-            document.removeEventListener("mouseup", onUp);
-            el.classList.remove("row-resize-cursor");
-          };
-          document.addEventListener("mousemove", onMove);
-          document.addEventListener("mouseup", onUp);
-          el.classList.add("row-resize-cursor");
-        });
+          editor.on("transaction", refreshSlashMenu);
+          refreshSlashMenu();
 
-        // ── Listen for folio switches ──
-        const onLoadFolio = (e: Event) => {
-          invalidateVoiceWorkspace();
-          cancelDerive();
-          const content = (e as CustomEvent).detail as string;
-          editor.commands.setContent(content, { emitUpdate: false });
+          // Seed the colophon (word count, folios) from the loaded draft.
           applyDocumentMeta(store.meta, editor.getText());
-        };
-        window.addEventListener("twyne:load-folio", onLoadFolio);
 
-        // ── Hand the live draft text to whoever asks (personas panel) ──
-        const onRequestDraft = () => {
-          window.dispatchEvent(
-            new CustomEvent("twyne:draft-text", { detail: editor.getText() }),
-          );
-        };
-        window.addEventListener("twyne:request-draft", onRequestDraft);
-
-        // ── Hand the live draft HTML to whoever asks (export menu) ──
-        const onRequestDraftHtml = () => {
-          window.dispatchEvent(
-            new CustomEvent("twyne:draft-html", { detail: editor.getHTML() }),
-          );
-        };
-        window.addEventListener("twyne:request-draft-html", onRequestDraftHtml);
-
-        // ── Place a citation beside the passage it actually supports ──
-        const onInsertCitation = (event: Event) => {
-          const detail = (event as CustomEvent<CitationInsertionDetail>).detail;
-          if (!detail?.sourceId || !detail.text) return;
-
-          let target = detail.anchor
-            ? findTextRange(editor.state.doc, detail.anchor)
-            : null;
-          if (!target && detail.sourceUrl) {
-            target = findTextRange(editor.state.doc, detail.sourceUrl);
+          // ── Mermaid rendering ──
+          // Shared theme with the insert-dialog preview, so the manuscript and
+          // the preview never drift apart. Renders wait for the theme so the
+          // first paint isn't unthemed.
+          function renderMermaid() {
+            const nodes = editor.view.dom.querySelectorAll<HTMLElement>(
+              ".twyne-mermaid-diagram:not([data-processed])",
+            );
+            if (!nodes.length) return;
+            void initializeTwyneMermaid()
+              .then((mermaid) => {
+                if (disposed) return;
+                return mermaid.run({ nodes });
+              })
+              .catch(() => {
+                // Keep the diagram source visible if rendering fails.
+              });
           }
-          if (
-            !target &&
-            detail.allowSelectionFallback &&
-            !editor.state.selection.empty
-          ) {
-            target = {
-              from: editor.state.selection.from,
-              to: editor.state.selection.to,
+          let supportTimer: ReturnType<typeof setTimeout> | undefined;
+          const supportFrame = requestAnimationFrame(() => {
+            supportTimer = setTimeout(() => {
+              if (disposed) return;
+              performance.mark("twyne:supporting-ready");
+              supportingReady.value = true;
+              announceStartupSettled();
+              renderMermaid();
+              void import("../../utils/idb")
+                .then(({ loadPersonasFromIdb }) => loadPersonasFromIdb())
+                .then((personas) => {
+                  if (disposed || !personas.length) return;
+                  anchorCast = personas;
+                  editor.view.dispatch(
+                    editor.state.tr.setMeta("twyneAnchorIdentity", true),
+                  );
+                })
+                .catch((error) =>
+                  reportApplicationDiagnostic(
+                    "twyne:editor:anchor-cast",
+                    error,
+                  ),
+                );
+            }, 0);
+          });
+          cleanup(() => {
+            cancelAnimationFrame(supportFrame);
+            clearTimeout(supportTimer);
+          });
+
+          // ── Multiplayer: presence + remote cursors + remote content sync ──
+          if (sharedLixId && clientSig.value) {
+            const mpClient = clientSig.value;
+            const folioForSync = activeFolioId ?? "";
+
+            startPresence(mpClient, sharedLixId);
+            watchRemoteChanges(editor, folioForSync);
+
+            // Report local cursor + selection to the presence layer.
+            const reportCursor = () => {
+              const { from, to } = editor.state.selection;
+              updateCursor(
+                mpClient,
+                from,
+                from !== to ? from : undefined,
+                from !== to ? to : undefined,
+              );
+            };
+            editor.on("selectionUpdate", reportCursor);
+
+            // Poll presence → update remote cursor decorations.
+            const pollPresence = async () => {
+              try {
+                const presence = (await mpClient.query(
+                  api.collaboration.getPresence,
+                  { lixId: sharedLixId },
+                )) as RemoteCursor[];
+                editor.commands.setRemoteCursors(presence);
+              } catch {
+                // best-effort
+              }
+            };
+            void pollPresence();
+            const presenceTimer = setInterval(pollPresence, 3000);
+
+            // Cleanup
+            const origDestroy = editor.destroy.bind(editor);
+            editor.destroy = () => {
+              clearInterval(presenceTimer);
+              stopPresence();
+              stopWatchingRemote();
+              origDestroy();
             };
           }
 
-          if (!target) {
+          // Build a persona-note popover in the manuscript's outside margin.
+          // Position is computed by the same pure geometry used for writer
+          // comments, so both authors share one interaction grammar. Splitting attribute
+          // read from geometry lets us re-use the same attribute
+          // extractor when opening from the mark-anchor chip (where the
+          // chip's own rect is the anchor, not the marked text's rect).
+          const buildNotePopoverFromRect = (
+            rect: DOMRect,
+            attrs: {
+              id: string;
+              author: string;
+              color: string;
+              label: string;
+              note: string;
+              quote?: string;
+              briefTitle?: string;
+            },
+            pinned: boolean,
+          ): NotePopover => {
+            const pageRect = el
+              .closest<HTMLElement>(".page-canvas")
+              ?.getBoundingClientRect();
+            const geom = computeMarginCardGeometry({
+              vw: window.innerWidth,
+              vh: window.innerHeight,
+              rect: {
+                left: rect.left,
+                top: rect.top,
+                bottom: rect.bottom,
+              },
+              page: pageRect
+                ? { left: pageRect.left, right: pageRect.right }
+                : { left: rect.left, right: rect.right },
+            });
+            return {
+              id: attrs.id,
+              author: attrs.author,
+              color: attrs.color,
+              label: attrs.label,
+              note: attrs.note,
+              quote: attrs.quote,
+              briefTitle: attrs.briefTitle,
+              draft: threadDrafts[noteItemId(attrs.id)] ?? "",
+              dismissed: false,
+              pinned,
+              x: geom.x,
+              top: geom.top,
+              bottom: geom.bottom,
+              maxH: geom.maxH,
+              placement: geom.placement,
+              thread: [],
+              replying: false,
+              streamingReply: "",
+              error: null,
+            };
+          };
+
+          const readPersonaNoteAttrs = (noteSpan: HTMLElement) => ({
+            id: noteSpan.getAttribute("data-persona-note-id") ?? "",
+            author: noteSpan.getAttribute("data-persona-note-author") ?? "",
+            color:
+              noteSpan.getAttribute("data-persona-note-color") ??
+              "var(--color-vermilion)",
+            label: noteSpan.getAttribute("data-persona-note-label") ?? "",
+            note: noteSpan.getAttribute("data-persona-note-note") ?? "",
+            quote:
+              noteSpan.getAttribute("data-persona-note-quote") ?? undefined,
+            briefTitle:
+              noteSpan.getAttribute("data-persona-note-brief") ?? undefined,
+          });
+
+          const buildNotePopover = (
+            noteSpan: HTMLElement,
+            pinned: boolean,
+          ): NotePopover =>
+            buildNotePopoverFromRect(
+              noteSpan.getBoundingClientRect(),
+              readPersonaNoteAttrs(noteSpan),
+              pinned,
+            );
+          // When a new popover is born, ask the personas panel for any
+          // existing reply thread for this note so the popover can
+          // render the conversation inline. The panel mirrors it back
+          // via `twyne:persona-reply-thread`.
+          const requestThreadFor = (noteId: string) => {
+            if (!noteId) return;
+            window.dispatchEvent(
+              new CustomEvent("twyne:request-persona-thread", {
+                detail: { noteId },
+              }),
+            );
+          };
+          const buildAndPin = (noteSpan: HTMLElement, pinned: boolean) => {
+            const pop = buildNotePopover(noteSpan, pinned);
+            store.notePopover = pop;
+            requestThreadFor(pop.id);
+          };
+
+          // Open a persona note's conversation. While the flow surface is
+          // carrying the margin, the note already has a card there, so the
+          // conversation unfolds in that card's slot rather than floating in
+          // a second place.
+          const openNoteThread = async (
+            noteSpan: HTMLElement,
+            anchorRect: DOMRect,
+          ) => {
+            const token = ++threadRequest.value;
+            const attrs = readPersonaNoteAttrs(noteSpan);
+            const itemId = noteItemId(attrs.id);
+            const slot = await marginSurface()?.reveal(
+              itemId,
+              noteSpan.getBoundingClientRect().top,
+            );
+            if (token !== threadRequest.value || !noteSpan.isConnected) return;
+            const pop = buildNotePopoverFromRect(anchorRect, attrs, true);
+            // One conversation at a time — but never throw away a reply the
+            // writer has started.
+            store.userCommentPopover = null;
+            store.suggestionPopover = null;
+            store.selectionAction = null;
+            store.notePopover = slot
+              ? {
+                  ...pop,
+                  ...slotPlacement(slot),
+                  placement: "below",
+                  margin: itemId,
+                }
+              : pop;
+            requestThreadFor(pop.id);
+          };
+
+          // Open the suggestion card from any source (click on the
+          // marked text, click on its mark-anchor chip). The chip's own
+          // rect is usually a better anchor than the marked text's (it
+          // sits at the end of the run and is unambiguous), so we accept
+          // an explicit `anchorEl` when one is available.
+          const openSuggestionPopover = (
+            suggestionSpan: HTMLElement,
+            anchorEl?: HTMLElement,
+          ) => {
+            const token = ++threadRequest.value;
+            const target = anchorEl ?? suggestionSpan;
+            const rect = target.getBoundingClientRect();
+            const pageRect = el
+              .closest<HTMLElement>(".page-canvas")
+              ?.getBoundingClientRect();
+            // A proposed rewrite is read beside its passage, like any note —
+            // never over a dimmed page.
+            const geom = computeMarginCardGeometry({
+              vw: window.innerWidth,
+              vh: window.innerHeight,
+              rect: { left: rect.left, top: rect.top, bottom: rect.bottom },
+              page: pageRect
+                ? { left: pageRect.left, right: pageRect.right }
+                : { left: rect.left, right: rect.right },
+            });
+            const id = suggestionSpan.getAttribute("data-suggestion-id") ?? "";
+            store.notePopover = null;
+            store.userCommentPopover = null;
+            store.selectionAction = null;
+            store.suggestionPopover = {
+              id,
+              versionId:
+                suggestionSpan.getAttribute("data-suggestion-versionId") ?? "",
+              author:
+                suggestionSpan.getAttribute("data-suggestion-author") ?? "",
+              color:
+                suggestionSpan.getAttribute("data-suggestion-color") ??
+                "var(--color-vermilion)",
+              original: suggestionSpan.textContent ?? "",
+              replacement:
+                suggestionSpan.getAttribute("data-suggestion-replacement") ??
+                "",
+              rationale:
+                suggestionSpan.getAttribute("data-suggestion-rationale") ?? "",
+              x: geom.x,
+              top: geom.top,
+              bottom: geom.bottom,
+              maxH: geom.maxH,
+              busy: false,
+            };
+            const itemId = suggestionItemId(id);
+            void marginSurface()
+              ?.reveal(itemId, suggestionSpan.getBoundingClientRect().top)
+              .then((slot) => {
+                if (
+                  !slot ||
+                  token !== threadRequest.value ||
+                  store.suggestionPopover?.id !== id
+                )
+                  return;
+                store.suggestionPopover = {
+                  ...store.suggestionPopover,
+                  ...slotPlacement(slot),
+                  margin: itemId,
+                };
+              });
+          };
+
+          // ── Hover: preview a persona note below its sentence ──
+          // Non-blocking rules:
+          //   1. A short hover-intent delay avoids accidental previews;
+          //      a grace period keeps them reachable across the margin.
+          //   2. Typing disarm — once the writer types (or deletes /
+          //      hits Enter), the next hover is suppressed. We re-arm
+          //      only on real mouse motion (>3px), filtering the
+          //      synthetic mousemove that scroll-under-cursor fires.
+          //   3. Pinned / replying / has-thread cards never close from
+          //      mouseout alone.
+          // `openUserCommentPopover` is declared further down the component,
+          // after this task, so the optimizer cannot hand it to this closure.
+          // Ask for it by event; the task beside its declaration answers.
+          const openWriterComment = (commentId: string, markEl: HTMLElement) =>
+            window.dispatchEvent(
+              new CustomEvent<OpenWriterCommentDetail>(
+                OPEN_WRITER_COMMENT_EVENT,
+                {
+                  detail: { commentId, markEl },
+                },
+              ),
+            );
+          let hoverTimer: ReturnType<typeof setTimeout> | null = null;
+          let hoverArmed = true;
+          let hoveredWriterCommentId: string | null = null;
+          let lastMouse = { x: 0, y: 0 };
+          const clearHoverTimer = () => {
+            if (hoverTimer) {
+              clearTimeout(hoverTimer);
+              hoverTimer = null;
+            }
+          };
+          const noteHover = bindPersonaNoteHover(el, {
+            canOpen: () =>
+              !store.zenMode &&
+              !marginSurface() &&
+              !store.notePopover?.pinned &&
+              hoverArmed &&
+              editor.state.selection.empty,
+            openId: () => store.notePopover?.id,
+            open: (mark) => buildAndPin(mark, false),
+            canClose: () => {
+              const note = store.notePopover;
+              return (
+                !!note &&
+                !note.pinned &&
+                !note.replying &&
+                note.thread.length === 0 &&
+                !note.draft.trim()
+              );
+            },
+            close: () => {
+              store.notePopover = null;
+            },
+          });
+          el.addEventListener("mouseover", (e) => {
+            if (store.zenMode) {
+              clearHoverTimer();
+              return;
+            }
+            const target = e.target as HTMLElement;
+            const writerCommentSpan = target.closest(
+              '.twyne-comment-mark:not([data-comment-resolved="true"])',
+            ) as HTMLElement | null;
+            if (!writerCommentSpan) return;
+            // With the margin carrying notes, pointing at a passage peeks its
+            // card there (the flow surface draws the connection); the floating
+            // preview would be a second copy of the same note.
+            if (marginSurface()) {
+              clearHoverTimer();
+              return;
+            }
+            if (writerCommentSpan) {
+              if (store.userCommentPopover?.visible) return;
+              if (!hoverArmed) return;
+              const commentId =
+                writerCommentSpan.getAttribute("data-comment-id") ?? "";
+              if (!commentId) return;
+              clearHoverTimer();
+              hoverTimer = setTimeout(() => {
+                if (store.zenMode) return;
+                hoveredWriterCommentId = commentId;
+                openWriterComment(commentId, writerCommentSpan);
+              }, 350);
+              return;
+            }
+          });
+          el.addEventListener("mouseout", (e) => {
+            const related = (e as MouseEvent)
+              .relatedTarget as HTMLElement | null;
+            // Stay open while moving onto the card, the marked span, or
+            // its corresponding anchor chip (text → chip → card).
+            if (related?.closest(".manuscript-comment-card")) return;
+            if (related?.closest(".twyne-persona-note")) return;
+            if (related?.closest(".twyne-comment-mark")) return;
+            if (related?.closest(".twyne-mark-anchor")) return;
+            // Even when we don't close, cancel any pending hover-open
+            // timer so a fast pass-through doesn't surprise the writer.
+            clearHoverTimer();
+            if (hoveredWriterCommentId) {
+              if (
+                store.userCommentPopover?.id === hoveredWriterCommentId &&
+                !store.userCommentPopover.draft.trim()
+              ) {
+                store.userCommentPopover = null;
+              }
+              hoveredWriterCommentId = null;
+              return;
+            }
+          });
+
+          // ── Click handler: anchor-chip routes by data-anchor-kind; mark
+          // clicks fall through to ProseMirror (caret placement, no popover). ──
+          el.addEventListener("click", (e) => {
+            dismissEditorialFurniture();
+            noteHover.cancel();
+            const target = e.target as HTMLElement;
+
+            // Anchor chip first — must preventDefault so clicking the
+            // chip doesn't also place the caret.
+            const chip = target.closest(
+              ".twyne-mark-anchor",
+            ) as HTMLElement | null;
+            if (chip) {
+              e.preventDefault();
+              const kind = chip.getAttribute("data-anchor-kind");
+              const id = chip.getAttribute("data-anchor-id") ?? "";
+              if (!id) return;
+              const chipRect = chip.getBoundingClientRect();
+              if (kind === "comment") {
+                hoveredWriterCommentId = null;
+                const span = el.querySelector(
+                  `.twyne-comment-mark[data-comment-id="${CSS.escape(id)}"]`,
+                ) as HTMLElement | null;
+                if (span) openWriterComment(id, span);
+              } else if (kind === "suggestion") {
+                const span = el.querySelector(
+                  `.twyne-suggestion[data-suggestion-id="${CSS.escape(id)}"]`,
+                ) as HTMLElement | null;
+                if (span) openSuggestionPopover(span, chip);
+              } else if (kind === "note") {
+                const span = el.querySelector(
+                  `.twyne-persona-note[data-persona-note-id="${CSS.escape(id)}"]`,
+                ) as HTMLElement | null;
+                if (span) void openNoteThread(span, chipRect);
+              }
+              return;
+            }
+
+            // Plain click on a marked span — defer to ProseMirror for
+            // caret placement. Only act to close stray cards (click-away).
+            if (!target.closest(".persona-note-card")) {
+              const inNote = !!target.closest(".twyne-persona-note");
+              if (!inNote) store.notePopover = null;
+            }
+            if (
+              !target.closest(".twyne-suggestion") &&
+              !target.closest(".suggestion-card")
+            ) {
+              store.suggestionPopover = null;
+            }
+            if (
+              !target.closest(".twyne-comment-mark") &&
+              !target.closest(".user-comment-card")
+            ) {
+              store.userCommentPopover = null;
+            }
+          });
+
+          // ── Double-click on a comment mark: dismiss the popover and drop
+          // the caret into the marked passage. Now a safety net since the
+          // single-click path no longer opens the popover for marked text. ──
+          el.addEventListener("dblclick", (e) => {
+            const target = e.target as HTMLElement;
+            const commentMark = target.closest(
+              ".twyne-comment-mark",
+            ) as HTMLElement | null;
+            if (!commentMark) return;
+            store.userCommentPopover = null;
+            const pos = editor.view.posAtDOM(commentMark, 0);
+            if (typeof pos === "number" && pos >= 0) {
+              editor.commands.focus(pos);
+            } else {
+              editor.commands.focus();
+            }
+          });
+
+          // ── Typing suppression: disarm hover, close no-thread previews ──
+          // We listen on the editor element rather than
+          // `editor.on("transaction")` so that remote multiplayer
+          // transactions don't disarm hover based on *someone else's*
+          // keystrokes.
+          el.addEventListener("keydown", (e) => {
+            if (e.ctrlKey || e.metaKey || e.altKey) return;
+            const k = e.key;
+            const isPrintable = k.length === 1;
+            if (
+              !isPrintable &&
+              k !== "Backspace" &&
+              k !== "Delete" &&
+              k !== "Enter"
+            ) {
+              return;
+            }
+            hoverArmed = false;
+            clearHoverTimer();
+            noteHover.cancel();
+            // Ambient life (the desk lamp, idle wobble) rests for the burst.
+            markTyping();
+            // An unpinned preview (no thread, not replying) closes — but a
+            // pinned card or one that's mid-thread stays open so the
+            // conversation can continue.
+            const p = store.notePopover;
+            if (p && !p.pinned && !p.replying && p.thread.length === 0) {
+              store.notePopover = null;
+            }
+          });
+          // Re-arm hover only on real mouse motion (not synthetic scroll
+          // mousemove events). Listener on `document` so moving out of the
+          // editor area still re-arms.
+          const rearmOnMove = (e: MouseEvent) => {
+            const dx = e.clientX - lastMouse.x;
+            const dy = e.clientY - lastMouse.y;
+            lastMouse = { x: e.clientX, y: e.clientY };
+            if (Math.hypot(dx, dy) > 3) {
+              hoverArmed = true;
+            }
+          };
+          document.addEventListener("mousemove", rearmOnMove);
+
+          // ── Global Escape: close any of the three popovers ──
+          // Listens on `window` so it works even when focus is in the
+          // reply textarea.
+          const onGlobalKeydown = (e: KeyboardEvent) => {
+            const target = e.target as HTMLElement | null;
+            const editingField =
+              !!target &&
+              (target.matches("input, textarea, select") ||
+                (target.isContentEditable && !target.closest(".ProseMirror")));
+            const key = e.key.toLowerCase();
+            // Tab indents only in the manuscript. On a button, link or panel
+            // it is how keyboard writers move between controls.
+            const tabOutsideText =
+              key === "tab" && !target?.closest(".ProseMirror");
+
+            if (
+              !editingField &&
+              !tabOutsideText &&
+              !e.defaultPrevented &&
+              !store.typstSourcePending &&
+              (!store.typstView || store.typstView === "write")
+            ) {
+              const matched = EDITOR_KEYBINDINGS.find((binding) =>
+                chordMatches(
+                  {
+                    key,
+                    metaKey: e.metaKey,
+                    ctrlKey: e.ctrlKey,
+                    altKey: e.altKey,
+                    shiftKey: e.shiftKey,
+                  },
+                  binding.shortcut,
+                ),
+              );
+              if (matched) {
+                e.preventDefault();
+                window.dispatchEvent(
+                  new CustomEvent("twyne:editor-shortcut", {
+                    detail: matched.commandId,
+                  }),
+                );
+                return;
+              }
+            }
+            if (e.key !== "Escape") return;
+            clearHoverTimer();
+            noteHover.cancel();
+            threadRequest.value++;
+            store.selectionAction = null;
+            if (store.notePopover) store.notePopover = null;
+            if (store.userCommentPopover) store.userCommentPopover = null;
+            if (store.suggestionPopover) store.suggestionPopover = null;
+            if (store.openPicker) store.openPicker = null;
+            store.showFindReplace = false;
+            store.showOutline = false;
+          };
+          window.addEventListener("keydown", onGlobalKeydown);
+
+          const openGrammar = () => {
+            if (!onEditorialContext$) return;
+            store.showGrammar = false;
+            void onEditorialContext$("tools").then(() => {
+              window.dispatchEvent(new CustomEvent("twyne:open-grammar"));
+            });
+          };
+          window.addEventListener("twyne:request-grammar", openGrammar);
+          cleanup(() =>
+            window.removeEventListener("twyne:request-grammar", openGrammar),
+          );
+          store.editor = editor;
+          cleanup(registerVoiceEditor(editor));
+          if (editorSignal) editorSignal.value = noSerialize(editor);
+          const tableToolbarController = createTableToolbarController(
+            editor,
+            (snapshot, cellFormat) => {
+              store.tableToolbar = snapshot;
+              store.cellFormat = cellFormat;
+            },
+          );
+
+          // ── Vertical (row-height) resize on the header row ──
+          // Tiptap's Table extension only ships a column-resize handle
+          // (the 3px vertical strip on the right edge of each cell).
+          // Header rows are tall by default and the writer often wants
+          // them shorter — so we attach a thin horizontal grip along
+          // the bottom of each <th> in the first row and translate
+          // vertical mouse drags into row.style.height.
+          const REFRESH = () => refreshRowResizeHandles(el);
+          editor.on("update", REFRESH);
+          REFRESH();
+
+          el.addEventListener("mousedown", (e) => {
+            const handle = (e.target as HTMLElement).closest(
+              ".row-resize-handle",
+            ) as HTMLElement | null;
+            if (!handle) return;
+            e.preventDefault();
+            e.stopPropagation();
+            const th = handle.closest("th") as HTMLElement | null;
+            const tr = th?.closest("tr") as HTMLTableRowElement | null;
+            if (!tr) return;
+            const startY = e.clientY;
+            const startH = tr.getBoundingClientRect().height;
+            const minH = 24;
+            const onMove = (ev: MouseEvent) => {
+              const next = Math.max(minH, startH + (ev.clientY - startY));
+              tr.style.height = `${next}px`;
+              for (const cell of Array.from(tr.children)) {
+                (cell as HTMLElement).style.height = `${next}px`;
+              }
+            };
+            const onUp = () => {
+              document.removeEventListener("mousemove", onMove);
+              document.removeEventListener("mouseup", onUp);
+              el.classList.remove("row-resize-cursor");
+            };
+            document.addEventListener("mousemove", onMove);
+            document.addEventListener("mouseup", onUp);
+            el.classList.add("row-resize-cursor");
+          });
+
+          // ── Listen for folio switches ──
+          const onLoadFolio = (e: Event) => {
+            invalidateVoiceWorkspace();
+            cancelDerive();
+            const content = (e as CustomEvent).detail as string;
+            editor.commands.setContent(content, { emitUpdate: false });
+            applyDocumentMeta(store.meta, editor.getText());
+          };
+          window.addEventListener("twyne:load-folio", onLoadFolio);
+
+          // ── Hand the live draft text to whoever asks (personas panel) ──
+          const onRequestDraft = () => {
+            window.dispatchEvent(
+              new CustomEvent("twyne:draft-text", { detail: editor.getText() }),
+            );
+          };
+          window.addEventListener("twyne:request-draft", onRequestDraft);
+
+          // ── Hand the live draft HTML to whoever asks (export menu) ──
+          const onRequestDraftHtml = () => {
+            window.dispatchEvent(
+              new CustomEvent("twyne:draft-html", { detail: editor.getHTML() }),
+            );
+          };
+          window.addEventListener(
+            "twyne:request-draft-html",
+            onRequestDraftHtml,
+          );
+
+          // ── Place a citation beside the passage it actually supports ──
+          const onInsertCitation = (event: Event) => {
+            const detail = (event as CustomEvent<CitationInsertionDetail>)
+              .detail;
+            if (!detail?.sourceId || !detail.text) return;
+
+            let target = detail.anchor
+              ? findTextRange(editor.state.doc, detail.anchor)
+              : null;
+            if (!target && detail.sourceUrl) {
+              target = findTextRange(editor.state.doc, detail.sourceUrl);
+            }
+            if (
+              !target &&
+              detail.allowSelectionFallback &&
+              !editor.state.selection.empty
+            ) {
+              target = {
+                from: editor.state.selection.from,
+                to: editor.state.selection.to,
+              };
+            }
+
+            if (!target) {
+              window.dispatchEvent(
+                new CustomEvent<CitationInsertionResult>(
+                  "twyne:citation-inserted",
+                  {
+                    detail: {
+                      sourceId: detail.sourceId,
+                      inserted: false,
+                      reason: detail.anchor
+                        ? "anchor-not-found"
+                        : "select-passage",
+                    },
+                  },
+                ),
+              );
+              return;
+            }
+
+            const inserted = editor
+              .chain()
+              .focus()
+              .setTextSelection(target.to)
+              .setFootnote({ text: detail.text })
+              .run();
             window.dispatchEvent(
               new CustomEvent<CitationInsertionResult>(
                 "twyne:citation-inserted",
                 {
-                  detail: {
-                    sourceId: detail.sourceId,
-                    inserted: false,
-                    reason: detail.anchor
-                      ? "anchor-not-found"
-                      : "select-passage",
-                  },
+                  detail: { sourceId: detail.sourceId, inserted },
                 },
               ),
             );
-            return;
-          }
-
-          const inserted = editor
-            .chain()
-            .focus()
-            .setTextSelection(target.to)
-            .setFootnote({ text: detail.text })
-            .run();
-          window.dispatchEvent(
-            new CustomEvent<CitationInsertionResult>(
-              "twyne:citation-inserted",
-              {
-                detail: { sourceId: detail.sourceId, inserted },
-              },
-            ),
-          );
-        };
-        window.addEventListener("twyne:insert-citation", onInsertCitation);
-
-        // ── Persona notes: pin feedback to the passages it concerns ──
-        const onPersonaNotes = (e: Event) => {
-          const notes = (e as CustomEvent).detail as PersonaNotePayload[];
-          for (const n of notes) {
-            const range = findTextRange(editor.state.doc, n.quote);
-            if (!range) continue;
-            editor
-              .chain()
-              .setTextSelection(range)
-              .setPersonaNote({
-                id: n.id,
-                author: n.author,
-                color: n.color,
-                label: n.label,
-                note: n.note,
-                quote: n.quote,
-                briefTitle: n.briefTitle,
-              })
-              .setTextSelection(range.to)
-              .run();
-          }
-        };
-        window.addEventListener("twyne:persona-notes", onPersonaNotes);
-
-        const onClearPersonaNotes = () => {
-          removeAllPersonaNotes(editor);
-          store.notePopover = null;
-        };
-        window.addEventListener(
-          "twyne:clear-persona-notes",
-          onClearPersonaNotes,
-        );
-
-        const onScrollToNote = (e: Event) => {
-          const id = (e as CustomEvent).detail as string;
-          flashMarkedElement(el, `[data-persona-note-id="${CSS.escape(id)}"]`);
-        };
-        window.addEventListener("twyne:scroll-to-persona-note", onScrollToNote);
-
-        // ── A quotation inside a note, sent to the passage it quotes ──
-        // Resolved again against the live document, so an edit since the
-        // note rendered can never send the writer to the wrong sentence.
-        const onRevealQuote = (e: Event) => {
-          const detail = (e as CustomEvent<RevealQuoteDetail>).detail;
-          if (!detail?.quote) return;
-          const range = findQuotationRange(
-            editor.state.doc,
-            detail.quote,
-            detail.context,
-            detail,
-          );
-          if (!range) return;
-          editor.chain().focus().setTextSelection(range).run();
-          const { node } = editor.view.domAtPos(range.from);
-          const element =
-            node instanceof Element ? node : (node.parentElement ?? null);
-          element?.scrollIntoView({
-            block: "center",
-            behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
-              .matches
-              ? "auto"
-              : "smooth",
-          });
-        };
-        window.addEventListener(REVEAL_QUOTE_EVENT, onRevealQuote);
-
-        // ── Inline reply thread, mirrored from the personas panel ──
-        // The popover is a live conversation: the panel sends the writer's
-        // optimistic reply, the persona's response, an in-flight flag, and
-        // any error string. We patch the popover in place — but only when
-        // the open popover is for the same note — so the writer sees the
-        // thread right where they wrote it.
-        const onReplyThread = (e: Event) => {
-          const detail = (e as CustomEvent).detail as {
-            noteId?: string;
-            replies?: PersonaReply[];
-            evidence?: NoteEvidence;
-            replyFailure?: { replyId: string; message: string } | null;
-            replying?: boolean;
-            filedWriterText?: string;
           };
-          if (!detail?.noteId) return;
-          const draftKey = noteItemId(detail.noteId);
-          const clearDraft =
-            detail.filedWriterText !== undefined &&
-            threadDrafts[draftKey]?.trim() === detail.filedWriterText.trim();
-          if (clearDraft) threadDrafts[draftKey] = "";
-          if (detail.noteId !== store.notePopover?.id) return;
-          store.notePopover = {
-            ...store.notePopover,
-            thread: detail.replies ?? [],
-            ...(clearDraft ? { draft: "" } : {}),
-            ...(detail.replyFailure !== undefined
-              ? {
-                  error: detail.replyFailure?.message ?? null,
-                  retryReplyId: detail.replyFailure?.replyId,
-                }
-              : {}),
-            ...(detail.replying !== undefined
-              ? { replying: detail.replying }
-              : {}),
-            ...(detail.evidence ? { evidence: detail.evidence } : {}),
-          };
-        };
-        const onReplying = (e: Event) => {
-          const detail = (e as CustomEvent).detail as {
-            noteId?: string;
-            replying?: boolean;
-          };
-          if (!detail?.noteId || !store.notePopover) return;
-          if (detail.noteId !== store.notePopover.id) return;
-          store.notePopover = {
-            ...store.notePopover,
-            replying: !!detail.replying,
-          };
-        };
-        // The reply as the editor writes it. Arrives as the full visible text
-        // each time, so a discarded-and-regenerated answer simply resets.
-        const onReplyStream = (e: Event) => {
-          const detail = (e as CustomEvent).detail as {
-            noteId?: string;
-            text?: string;
-          };
-          if (!detail?.noteId || !store.notePopover) return;
-          if (detail.noteId !== store.notePopover.id) return;
-          store.notePopover = {
-            ...store.notePopover,
-            streamingReply: detail.text ?? "",
-          };
-        };
-        const onReplyError = (e: Event) => {
-          const detail = (e as CustomEvent).detail as {
-            noteId?: string;
-            message?: string;
-            replyId?: string;
-          };
-          if (!detail?.noteId || !store.notePopover) return;
-          if (detail.noteId !== store.notePopover.id) return;
-          store.notePopover = {
-            ...store.notePopover,
-            error: detail.message ?? null,
-            retryReplyId: detail.replyId,
-          };
-        };
-        // A card in the margin asked for its conversation.
-        const onOpenMarginThread = (e: Event) => {
-          const detail = (e as CustomEvent<OpenMarginThreadDetail>).detail;
-          if (!detail?.id) return;
-          hoveredWriterCommentId = null;
-          if (detail.kind === "comment") {
-            const span = el.querySelector<HTMLElement>(
-              `.twyne-comment-mark[data-comment-id="${CSS.escape(detail.id)}"]`,
-            );
-            if (!span) return;
-            openWriterComment(detail.id, span);
-          } else {
-            const span = el.querySelector<HTMLElement>(
-              `.twyne-persona-note[data-persona-note-id="${CSS.escape(detail.id)}"]`,
-            );
-            if (span) void openNoteThread(span, span.getBoundingClientRect());
-          }
-        };
-        // The slot follows its passage as the page scrolls or reflows.
-        const onMarginSlot = (e: Event) => {
-          const { itemId, slot } = (e as CustomEvent<MarginSlotDetail>).detail;
-          const place = slotPlacement(slot);
-          if (store.notePopover?.margin === itemId)
-            store.notePopover = { ...store.notePopover, ...place };
-          if (store.userCommentPopover?.margin === itemId)
-            store.userCommentPopover = {
-              ...store.userCommentPopover,
-              ...place,
-            };
-          if (store.suggestionPopover?.margin === itemId)
-            store.suggestionPopover = { ...store.suggestionPopover, ...place };
-        };
-        window.addEventListener(OPEN_MARGIN_THREAD_EVENT, onOpenMarginThread);
-        window.addEventListener(MARGIN_SLOT_EVENT, onMarginSlot);
-        window.addEventListener("twyne:persona-reply-thread", onReplyThread);
-        window.addEventListener("twyne:persona-replying", onReplying);
-        window.addEventListener("twyne:persona-reply-stream", onReplyStream);
-        window.addEventListener("twyne:persona-reply-error", onReplyError);
+          window.addEventListener("twyne:insert-citation", onInsertCitation);
 
-        // Phase 4: the sync dot and the "Saved Xs ago" line read
-        // the browser's online/offline events. Wire them once at
-        // mount; the function is idempotent.
-        bindNetworkStatusEvents();
-
-        // ── Suggestions: pin an editor's proposed rewrite to its passage ──
-        const applySuggestionMark = (s: SuggestionPayload) => {
-          const range = findTextRange(editor.state.doc, s.quote);
-          if (!range) return;
-          editor
-            .chain()
-            .setTextSelection(range)
-            .setSuggestion({
-              id: s.id,
-              versionId: s.versionId,
-              author: s.author,
-              color: s.color,
-              replacement: s.replacement,
-              rationale: s.rationale,
-            })
-            .setTextSelection(range.to)
-            .run();
-        };
-        const onSuggestions = (e: Event) => {
-          for (const s of (e as CustomEvent).detail as SuggestionPayload[]) {
-            applySuggestionMark(s);
-          }
-        };
-        window.addEventListener("twyne:suggestions", onSuggestions);
-
-        // ── Propose-edit: the panel produced a rewrite; we own the doc, so we
-        // locate the block, open a Lix branch for the edit, persist the
-        // proposal, and render the inline tracked change. ──
-        const onProposeEdit = (e: Event) => {
-          const d = (e as CustomEvent).detail as {
-            id: string;
-            personaId: string;
-            personaName: string;
-            color: string;
-            original: string;
-            replacement: string;
-            rationale: string;
-            kind: Suggestion["kind"];
-          };
-          void (async () => {
-            const folioId = store.activeFolioId;
-            const html = editor.getHTML();
-            await syncDraftToLix(folioId, html);
-            const norm = (s: string) => s.replace(/\s+/g, " ").trim();
-            const stripHtml = (h: string) => {
-              const tmp = document.createElement("div");
-              tmp.innerHTML = h;
-              return tmp.textContent ?? "";
-            };
-            const blocks = splitBlocks(html);
-            const target =
-              blocks.find((b) =>
-                norm(stripHtml(b.html)).includes(norm(d.original)),
-              ) ?? blocks[0];
-            const blockId = target?.id ?? "b0";
-            const newBlockHtml = target
-              ? target.html.replace(d.original, d.replacement)
-              : `<p>${d.replacement}</p>`;
-
-            let versionId = "";
-            try {
-              versionId = await proposeBlockEdit({
-                folioId,
-                personaName: d.personaName,
-                blockId,
-                html: newBlockHtml,
-              });
-            } catch (err) {
-              console.warn("[twyne:suggestion] proposeBlockEdit failed", err);
+          // ── Persona notes: pin feedback to the passages it concerns ──
+          const onPersonaNotes = (e: Event) => {
+            const notes = (e as CustomEvent).detail as PersonaNotePayload[];
+            for (const n of notes) {
+              const range = findTextRange(editor.state.doc, n.quote);
+              if (!range) continue;
+              editor
+                .chain()
+                .setTextSelection(range)
+                .setPersonaNote({
+                  id: n.id,
+                  author: n.author,
+                  color: n.color,
+                  label: n.label,
+                  note: n.note,
+                  quote: n.quote,
+                  briefTitle: n.briefTitle,
+                })
+                .setTextSelection(range.to)
+                .run();
             }
+          };
+          window.addEventListener("twyne:persona-notes", onPersonaNotes);
 
-            const suggestion: Suggestion = {
-              id: d.id,
-              folioId,
-              versionId,
-              personaId: d.personaId,
-              personaName: d.personaName,
-              color: d.color,
-              blockId,
-              original: d.original,
-              replacement: d.replacement,
-              rationale: d.rationale,
-              kind: d.kind,
-              status: "open",
-              createdAt: Date.now(),
-            };
-            await saveSuggestionLocally(suggestion, folioId);
-            const client = clientSig.value;
-            if (client) {
-              try {
-                await client.mutation(api.sync.putSuggestion, {
-                  folioId,
-                  suggestionId: suggestion.id,
-                  versionId: suggestion.versionId,
-                  personaId: suggestion.personaId,
-                  personaName: suggestion.personaName,
-                  color: suggestion.color,
-                  blockId: suggestion.blockId,
-                  original: suggestion.original,
-                  replacement: suggestion.replacement,
-                  rationale: suggestion.rationale,
-                  kind: suggestion.kind,
-                  status: "open",
-                });
-              } catch {
-                /* sync will retry */
-              }
-            }
-            applySuggestionMark({
-              id: suggestion.id,
-              versionId: suggestion.versionId,
-              author: suggestion.personaName,
-              color: suggestion.color,
-              original: suggestion.original,
-              replacement: suggestion.replacement,
-              rationale: suggestion.rationale,
-              quote: suggestion.original,
-            });
-          })();
-        };
-        window.addEventListener("twyne:propose-edit", onProposeEdit);
-
-        const onClearSuggestions = () => {
-          removeAllSuggestions(editor);
-          store.suggestionPopover = null;
-        };
-        window.addEventListener("twyne:clear-suggestions", onClearSuggestions);
-
-        const onScrollToSuggestion = (e: Event) => {
-          const id = (e as CustomEvent).detail as string;
-          flashMarkedElement(el, `[data-suggestion-id="${CSS.escape(id)}"]`);
-        };
-        window.addEventListener(
-          "twyne:scroll-to-suggestion",
-          onScrollToSuggestion,
-        );
-
-        // ── The juice: a vermilion approval stamp on accept ──
-        let stampTimer: ReturnType<typeof setTimeout> | null = null;
-        const onStamp = () => {
-          store.stampVisible = false;
-          // next tick so the animation restarts even on rapid accepts
-          requestAnimationFrame(() => {
-            store.stampVisible = true;
-          });
-          if (stampTimer) clearTimeout(stampTimer);
-          stampTimer = setTimeout(() => {
-            store.stampVisible = false;
-          }, 1400);
-        };
-        window.addEventListener("twyne:stamp", onStamp);
-
-        cleanup(() => {
-          store.imageUploadAdapter = null;
-          if (stampTimer) clearTimeout(stampTimer);
-          window.removeEventListener("twyne:stamp", onStamp);
-          window.removeEventListener("twyne:load-folio", onLoadFolio);
-          window.removeEventListener("twyne:request-draft", onRequestDraft);
-          window.removeEventListener(
-            "twyne:request-draft-html",
-            onRequestDraftHtml,
-          );
-          window.removeEventListener("twyne:insert-citation", onInsertCitation);
-          window.removeEventListener("twyne:persona-notes", onPersonaNotes);
-          window.removeEventListener(
+          const onClearPersonaNotes = () => {
+            removeAllPersonaNotes(editor);
+            store.notePopover = null;
+          };
+          window.addEventListener(
             "twyne:clear-persona-notes",
             onClearPersonaNotes,
           );
-          window.removeEventListener(
+
+          const onScrollToNote = (e: Event) => {
+            const id = (e as CustomEvent).detail as string;
+            flashMarkedElement(
+              el,
+              `[data-persona-note-id="${CSS.escape(id)}"]`,
+            );
+          };
+          window.addEventListener(
             "twyne:scroll-to-persona-note",
             onScrollToNote,
           );
-          window.removeEventListener(REVEAL_QUOTE_EVENT, onRevealQuote);
-          window.removeEventListener(
-            "twyne:persona-reply-thread",
-            onReplyThread,
-          );
-          window.removeEventListener("twyne:persona-replying", onReplying);
-          window.removeEventListener(
-            "twyne:persona-reply-stream",
-            onReplyStream,
-          );
-          window.removeEventListener("twyne:persona-reply-error", onReplyError);
-          window.removeEventListener(
-            OPEN_MARGIN_THREAD_EVENT,
-            onOpenMarginThread,
-          );
-          window.removeEventListener(MARGIN_SLOT_EVENT, onMarginSlot);
-          window.removeEventListener("twyne:suggestions", onSuggestions);
-          window.removeEventListener("twyne:propose-edit", onProposeEdit);
-          window.removeEventListener(
+
+          // ── A quotation inside a note, sent to the passage it quotes ──
+          // Resolved again against the live document, so an edit since the
+          // note rendered can never send the writer to the wrong sentence.
+          const onRevealQuote = async (e: Event) => {
+            const detail = (e as CustomEvent<RevealQuoteDetail>).detail;
+            if (!detail?.quote) return;
+            // Quote matching (and its Markdown renderer) loads on first use.
+            const { resolveQuotationForReveal } = await import(
+              "../../utils/quote-grounding"
+            );
+            if (editor.isDestroyed) return;
+            const range = findQuotationRange(
+              editor.state.doc,
+              detail.quote,
+              detail.context,
+              resolveQuotationForReveal,
+              detail,
+            );
+            if (!range) return;
+            editor.chain().focus().setTextSelection(range).run();
+            const { node } = editor.view.domAtPos(range.from);
+            const element =
+              node instanceof Element ? node : (node.parentElement ?? null);
+            element?.scrollIntoView({
+              block: "center",
+              behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
+                .matches
+                ? "auto"
+                : "smooth",
+            });
+          };
+          window.addEventListener(REVEAL_QUOTE_EVENT, onRevealQuote);
+
+          // ── Inline reply thread, mirrored from the personas panel ──
+          // The popover is a live conversation: the panel sends the writer's
+          // optimistic reply, the persona's response, an in-flight flag, and
+          // any error string. We patch the popover in place — but only when
+          // the open popover is for the same note — so the writer sees the
+          // thread right where they wrote it.
+          const onReplyThread = (e: Event) => {
+            const detail = (e as CustomEvent).detail as {
+              noteId?: string;
+              replies?: PersonaReply[];
+              evidence?: NoteEvidence;
+              replyFailure?: { replyId: string; message: string } | null;
+              replying?: boolean;
+              filedWriterText?: string;
+            };
+            if (!detail?.noteId) return;
+            const draftKey = noteItemId(detail.noteId);
+            const clearDraft =
+              detail.filedWriterText !== undefined &&
+              threadDrafts[draftKey]?.trim() === detail.filedWriterText.trim();
+            if (clearDraft) threadDrafts[draftKey] = "";
+            if (detail.noteId !== store.notePopover?.id) return;
+            store.notePopover = {
+              ...store.notePopover,
+              thread: detail.replies ?? [],
+              ...(clearDraft ? { draft: "" } : {}),
+              ...(detail.replyFailure !== undefined
+                ? {
+                    error: detail.replyFailure?.message ?? null,
+                    retryReplyId: detail.replyFailure?.replyId,
+                  }
+                : {}),
+              ...(detail.replying !== undefined
+                ? { replying: detail.replying }
+                : {}),
+              ...(detail.evidence ? { evidence: detail.evidence } : {}),
+            };
+          };
+          const onReplying = (e: Event) => {
+            const detail = (e as CustomEvent).detail as {
+              noteId?: string;
+              replying?: boolean;
+            };
+            if (!detail?.noteId || !store.notePopover) return;
+            if (detail.noteId !== store.notePopover.id) return;
+            store.notePopover = {
+              ...store.notePopover,
+              replying: !!detail.replying,
+            };
+          };
+          // The reply as the editor writes it. Arrives as the full visible text
+          // each time, so a discarded-and-regenerated answer simply resets.
+          const onReplyStream = (e: Event) => {
+            const detail = (e as CustomEvent).detail as {
+              noteId?: string;
+              text?: string;
+            };
+            if (!detail?.noteId || !store.notePopover) return;
+            if (detail.noteId !== store.notePopover.id) return;
+            store.notePopover = {
+              ...store.notePopover,
+              streamingReply: detail.text ?? "",
+            };
+          };
+          const onReplyError = (e: Event) => {
+            const detail = (e as CustomEvent).detail as {
+              noteId?: string;
+              message?: string;
+              replyId?: string;
+            };
+            if (!detail?.noteId || !store.notePopover) return;
+            if (detail.noteId !== store.notePopover.id) return;
+            store.notePopover = {
+              ...store.notePopover,
+              error: detail.message ?? null,
+              retryReplyId: detail.replyId,
+            };
+          };
+          // A card in the margin asked for its conversation.
+          const onOpenMarginThread = (e: Event) => {
+            const detail = (e as CustomEvent<OpenMarginThreadDetail>).detail;
+            if (!detail?.id) return;
+            hoveredWriterCommentId = null;
+            if (detail.kind === "comment") {
+              const span = el.querySelector<HTMLElement>(
+                `.twyne-comment-mark[data-comment-id="${CSS.escape(detail.id)}"]`,
+              );
+              if (!span) return;
+              openWriterComment(detail.id, span);
+            } else {
+              const span = el.querySelector<HTMLElement>(
+                `.twyne-persona-note[data-persona-note-id="${CSS.escape(detail.id)}"]`,
+              );
+              if (span) void openNoteThread(span, span.getBoundingClientRect());
+            }
+          };
+          // The slot follows its passage as the page scrolls or reflows.
+          const onMarginSlot = (e: Event) => {
+            const { itemId, slot } = (e as CustomEvent<MarginSlotDetail>)
+              .detail;
+            const place = slotPlacement(slot);
+            if (store.notePopover?.margin === itemId)
+              store.notePopover = { ...store.notePopover, ...place };
+            if (store.userCommentPopover?.margin === itemId)
+              store.userCommentPopover = {
+                ...store.userCommentPopover,
+                ...place,
+              };
+            if (store.suggestionPopover?.margin === itemId)
+              store.suggestionPopover = {
+                ...store.suggestionPopover,
+                ...place,
+              };
+          };
+          window.addEventListener(OPEN_MARGIN_THREAD_EVENT, onOpenMarginThread);
+          window.addEventListener(MARGIN_SLOT_EVENT, onMarginSlot);
+          window.addEventListener("twyne:persona-reply-thread", onReplyThread);
+          window.addEventListener("twyne:persona-replying", onReplying);
+          window.addEventListener("twyne:persona-reply-stream", onReplyStream);
+          window.addEventListener("twyne:persona-reply-error", onReplyError);
+
+          // Phase 4: the sync dot and the "Saved Xs ago" line read
+          // the browser's online/offline events. Wire them once at
+          // mount; the function is idempotent.
+          bindNetworkStatusEvents();
+
+          // ── Suggestions: pin an editor's proposed rewrite to its passage ──
+          const applySuggestionMark = (s: SuggestionPayload) => {
+            const range = findTextRange(editor.state.doc, s.quote);
+            if (!range) return;
+            editor
+              .chain()
+              .setTextSelection(range)
+              .setSuggestion({
+                id: s.id,
+                versionId: s.versionId,
+                author: s.author,
+                color: s.color,
+                replacement: s.replacement,
+                rationale: s.rationale,
+              })
+              .setTextSelection(range.to)
+              .run();
+          };
+          const onSuggestions = (e: Event) => {
+            for (const s of (e as CustomEvent).detail as SuggestionPayload[]) {
+              applySuggestionMark(s);
+            }
+          };
+          window.addEventListener("twyne:suggestions", onSuggestions);
+
+          // ── Propose-edit: the panel produced a rewrite; we own the doc, so we
+          // locate the block, open a Lix branch for the edit, persist the
+          // proposal, and render the inline tracked change. ──
+          const onProposeEdit = (e: Event) => {
+            const d = (e as CustomEvent).detail as {
+              id: string;
+              personaId: string;
+              personaName: string;
+              color: string;
+              original: string;
+              replacement: string;
+              rationale: string;
+              kind: Suggestion["kind"];
+            };
+            void (async () => {
+              const folioId = store.activeFolioId;
+              const html = editor.getHTML();
+              await syncDraftToLix(folioId, html);
+              const norm = (s: string) => s.replace(/\s+/g, " ").trim();
+              const stripHtml = (h: string) => {
+                const tmp = document.createElement("div");
+                tmp.innerHTML = h;
+                return tmp.textContent ?? "";
+              };
+              const blocks = splitBlocks(html);
+              const target =
+                blocks.find((b) =>
+                  norm(stripHtml(b.html)).includes(norm(d.original)),
+                ) ?? blocks[0];
+              const blockId = target?.id ?? "b0";
+              const newBlockHtml = target
+                ? target.html.replace(d.original, d.replacement)
+                : `<p>${d.replacement}</p>`;
+
+              let versionId = "";
+              try {
+                versionId = await proposeBlockEdit({
+                  folioId,
+                  personaName: d.personaName,
+                  blockId,
+                  html: newBlockHtml,
+                });
+              } catch (err) {
+                console.warn("[twyne:suggestion] proposeBlockEdit failed", err);
+              }
+
+              const suggestion: Suggestion = {
+                id: d.id,
+                folioId,
+                versionId,
+                personaId: d.personaId,
+                personaName: d.personaName,
+                color: d.color,
+                blockId,
+                original: d.original,
+                replacement: d.replacement,
+                rationale: d.rationale,
+                kind: d.kind,
+                status: "open",
+                createdAt: Date.now(),
+              };
+              await saveSuggestionLocally(suggestion, folioId);
+              const client = clientSig.value;
+              if (client) {
+                try {
+                  await client.mutation(api.sync.putSuggestion, {
+                    folioId,
+                    suggestionId: suggestion.id,
+                    versionId: suggestion.versionId,
+                    personaId: suggestion.personaId,
+                    personaName: suggestion.personaName,
+                    color: suggestion.color,
+                    blockId: suggestion.blockId,
+                    original: suggestion.original,
+                    replacement: suggestion.replacement,
+                    rationale: suggestion.rationale,
+                    kind: suggestion.kind,
+                    status: "open",
+                  });
+                } catch {
+                  /* sync will retry */
+                }
+              }
+              applySuggestionMark({
+                id: suggestion.id,
+                versionId: suggestion.versionId,
+                author: suggestion.personaName,
+                color: suggestion.color,
+                original: suggestion.original,
+                replacement: suggestion.replacement,
+                rationale: suggestion.rationale,
+                quote: suggestion.original,
+              });
+            })();
+          };
+          window.addEventListener("twyne:propose-edit", onProposeEdit);
+
+          const onClearSuggestions = () => {
+            removeAllSuggestions(editor);
+            store.suggestionPopover = null;
+          };
+          window.addEventListener(
             "twyne:clear-suggestions",
             onClearSuggestions,
           );
-          window.removeEventListener(
+
+          const onScrollToSuggestion = (e: Event) => {
+            const id = (e as CustomEvent).detail as string;
+            flashMarkedElement(el, `[data-suggestion-id="${CSS.escape(id)}"]`);
+          };
+          window.addEventListener(
             "twyne:scroll-to-suggestion",
             onScrollToSuggestion,
           );
-          clearHoverTimer();
-          noteHover.destroy();
-          document.removeEventListener("mousemove", rearmOnMove);
-          window.removeEventListener("keydown", onGlobalKeydown);
-          editor.off("transaction", refreshSlashMenu);
-          tableToolbarController.destroy();
-          if (editorSignal?.value === editor) editorSignal.value = undefined;
-          editor.destroy();
-          store.editor = null;
-        });
-      };
-      void runtime.then(initialize).catch((error) => {
-        if (disposed) return;
-        startupFailed.value = true;
-        reportApplicationError("twyne:editor:initialize", error, {
-          source: "application",
-          metadata: { operation: "initialize-editor" },
-        });
-      });
-    }, { strategy: "document-ready" });
+
+          // ── The juice: a vermilion approval stamp on accept ──
+          let stampTimer: ReturnType<typeof setTimeout> | null = null;
+          const onStamp = () => {
+            store.stampVisible = false;
+            // next tick so the animation restarts even on rapid accepts
+            requestAnimationFrame(() => {
+              store.stampVisible = true;
+            });
+            if (stampTimer) clearTimeout(stampTimer);
+            stampTimer = setTimeout(() => {
+              store.stampVisible = false;
+            }, 1400);
+          };
+          window.addEventListener("twyne:stamp", onStamp);
+
+          cleanup(() => {
+            store.imageUploadAdapter = null;
+            if (stampTimer) clearTimeout(stampTimer);
+            window.removeEventListener("twyne:stamp", onStamp);
+            window.removeEventListener("twyne:load-folio", onLoadFolio);
+            window.removeEventListener("twyne:request-draft", onRequestDraft);
+            window.removeEventListener(
+              "twyne:request-draft-html",
+              onRequestDraftHtml,
+            );
+            window.removeEventListener(
+              "twyne:insert-citation",
+              onInsertCitation,
+            );
+            window.removeEventListener("twyne:persona-notes", onPersonaNotes);
+            window.removeEventListener(
+              "twyne:clear-persona-notes",
+              onClearPersonaNotes,
+            );
+            window.removeEventListener(
+              "twyne:scroll-to-persona-note",
+              onScrollToNote,
+            );
+            window.removeEventListener(REVEAL_QUOTE_EVENT, onRevealQuote);
+            window.removeEventListener(
+              "twyne:persona-reply-thread",
+              onReplyThread,
+            );
+            window.removeEventListener("twyne:persona-replying", onReplying);
+            window.removeEventListener(
+              "twyne:persona-reply-stream",
+              onReplyStream,
+            );
+            window.removeEventListener(
+              "twyne:persona-reply-error",
+              onReplyError,
+            );
+            window.removeEventListener(
+              OPEN_MARGIN_THREAD_EVENT,
+              onOpenMarginThread,
+            );
+            window.removeEventListener(MARGIN_SLOT_EVENT, onMarginSlot);
+            window.removeEventListener("twyne:suggestions", onSuggestions);
+            window.removeEventListener("twyne:propose-edit", onProposeEdit);
+            window.removeEventListener(
+              "twyne:clear-suggestions",
+              onClearSuggestions,
+            );
+            window.removeEventListener(
+              "twyne:scroll-to-suggestion",
+              onScrollToSuggestion,
+            );
+            clearHoverTimer();
+            noteHover.destroy();
+            document.removeEventListener("mousemove", rearmOnMove);
+            window.removeEventListener("keydown", onGlobalKeydown);
+            editor.off("transaction", refreshSlashMenu);
+            tableToolbarController.destroy();
+            if (editorSignal?.value === editor) editorSignal.value = undefined;
+            editor.destroy();
+            store.editor = null;
+          });
+        };
+        performance.mark("twyne:editor-task-start");
+        // Tiptap is already in this task's bundle (every extension imports
+        // it), so build the editor now rather than a module-load task later.
+        try {
+          initialize({ Editor: TiptapEditor });
+        } catch (error) {
+          if (!disposed) {
+            discardDraftSheet();
+            startupFailed.value = true;
+            reportApplicationError("twyne:editor:initialize", error, {
+              source: "application",
+              metadata: { operation: "initialize-editor" },
+            });
+          }
+        }
+      },
+      { strategy: "document-ready" },
+    );
 
     const dismissNote = $((id: string) => {
       if (store.editor) removePersonaNote(store.editor, id);
@@ -3874,7 +3873,7 @@ export const TwyneEditor = component$(
     /**
      * Lock a span for Alternatives: the given range, the selection, or the
      * word at the caret. A span that cannot be locked says why on the
-     * selection card, or at the caret when there is no card.
+     * selection card (or in the status line when there is no card).
      */
     const openAlternatives = $(
       (range: { from: number; to: number } | undefined) => {
@@ -4146,26 +4145,32 @@ export const TwyneEditor = component$(
             class="editor-writing-compositor"
             hidden={store.typstView !== "write"}
           >
-            <CompositorPanel
-              compact
-              store={store}
-              readOnly={readOnly}
-              onCommand$={runCommand}
-              onHighlight$={applyHighlight}
-              onTextColor$={applyTextColor}
-              onFontFamily$={applyFontFamily}
-              onFontSize$={applyFontSize}
-              onLineHeight$={applyLineHeight}
-              onSpaceBefore$={applySpaceBefore}
-              onSpaceAfter$={applySpaceAfter}
-              onKeepWithNext$={applyKeepWithNext}
-              onTextCase$={applyTextCase}
-              onReadAloud$={readAloud}
-              onLayoutChange$={emitLayout}
-              onKitChange$={changeKit}
-              onChromeTextChange$={updateChromeText}
-              onSavePdf$={saveAsPdf}
-            />
+            {supportingReady.value ? (
+              <CompositorPanel
+                compact
+                store={store}
+                readOnly={readOnly}
+                onCommand$={runCommand}
+                onHighlight$={applyHighlight}
+                onTextColor$={applyTextColor}
+                onFontFamily$={applyFontFamily}
+                onFontSize$={applyFontSize}
+                onLineHeight$={applyLineHeight}
+                onSpaceBefore$={applySpaceBefore}
+                onSpaceAfter$={applySpaceAfter}
+                onKeepWithNext$={applyKeepWithNext}
+                onTextCase$={applyTextCase}
+                onReadAloud$={readAloud}
+                onLayoutChange$={emitLayout}
+                onKitChange$={changeKit}
+                onChromeTextChange$={updateChromeText}
+                onSavePdf$={saveAsPdf}
+              />
+            ) : (
+              !startupFailed.value && (
+                <WorkspaceLoading label="Opening the compositor…" />
+              )
+            )}
           </div>
           {/* Sticky chrome stack: toolbar plus whichever inline input bar is
             active (image, note, comment, mermaid). All live in one sticky
@@ -4231,93 +4236,99 @@ export const TwyneEditor = component$(
               </aside>
             )}
 
-            <ShortcutDialog
-              open={store.showShortcutDialog}
-              onClose$={() => {
-                store.showShortcutDialog = false;
-              }}
-            />
+            {store.editor && (
+              <ShortcutDialog
+                open={store.showShortcutDialog}
+                onClose$={() => {
+                  store.showShortcutDialog = false;
+                }}
+              />
+            )}
 
-            <InsertPanels
-              noteKind={store.noteInputKind}
-              mermaidOpen={store.showMermaidInput}
-              imageOpen={store.showImageInput}
-              imageUrl={store.imageUrl}
-              imageUploadAvailable={!!store.imageUploadAdapter}
-              imageUploadError={store.imageUploadError}
-              onCancelNote$={() => {
-                store.noteInputKind = null;
-                store.noteText = "";
-              }}
-              onConfirmNote$={async (value) => {
-                store.noteText = value.trim();
-                if (!store.noteText) {
+            {store.editor && (
+              <InsertPanels
+                noteKind={store.noteInputKind}
+                mermaidOpen={store.showMermaidInput}
+                imageOpen={store.showImageInput}
+                imageUrl={store.imageUrl}
+                imageUploadAvailable={!!store.imageUploadAdapter}
+                imageUploadError={store.imageUploadError}
+                onCancelNote$={() => {
                   store.noteInputKind = null;
-                  return;
-                }
-                await runCommand("insertNote");
-              }}
-              codeLinesOpen={store.codeLinesInput}
-              onCancelCodeLines$={() => {
-                store.codeLinesInput = null;
-                store.editor?.commands.focus();
-              }}
-              onConfirmCodeLines$={(value) => {
-                store.editor
-                  ?.chain()
-                  .focus()
-                  .setCodeHighlightLines(value)
-                  .run();
-                store.codeLinesInput = null;
-              }}
-              onCancelMermaid$={() => {
-                store.showMermaidInput = false;
-                store.mermaidSource = "";
-              }}
-              onConfirmMermaid$={async (value) => {
-                store.mermaidSource = value.trim();
-                if (!store.mermaidSource) {
+                  store.noteText = "";
+                }}
+                onConfirmNote$={async (value) => {
+                  store.noteText = value.trim();
+                  if (!store.noteText) {
+                    store.noteInputKind = null;
+                    return;
+                  }
+                  await runCommand("insertNote");
+                }}
+                codeLinesOpen={store.codeLinesInput}
+                onCancelCodeLines$={() => {
+                  store.codeLinesInput = null;
+                  store.editor?.commands.focus();
+                }}
+                onConfirmCodeLines$={(value) => {
+                  store.editor
+                    ?.chain()
+                    .focus()
+                    .setCodeHighlightLines(value)
+                    .run();
+                  store.codeLinesInput = null;
+                }}
+                onCancelMermaid$={() => {
                   store.showMermaidInput = false;
-                  return;
-                }
-                await runCommand("insertMermaid");
-              }}
-              onChooseImage$={chooseImageFiles}
-              onImageUrlChange$={(value) => {
-                store.imageUrl = value;
-              }}
-              onInsertImage$={(url) => {
-                if (url) insertImage(url);
-                store.showImageInput = false;
-                store.imageUrl = "";
-              }}
-              onCancelImage$={() => {
-                store.showImageInput = false;
-                store.imageUrl = "";
-              }}
-            />
-            <SlashCommandMenu
-              open={store.slashOpen}
-              query={store.slashQuery}
-              left={store.slashLeft}
-              top={store.slashTop}
-              context={{
-                hasSelection: store.hasSelection,
-                inTable: !!store.active.isInTable,
-                canMergeCells: !!store.active.canMergeCells,
-                canSplitCell: !!store.active.canSplitCell,
-                canUndo: store.canUndo,
-                canRedo: store.canRedo,
-                hasDocument: true,
-                paginationActive: store.paginationActive,
-                kitCommands: resolveKit(store.kit).roles,
-              }}
-              onSelect$={selectSlashCommand}
-              onClose$={() => {
-                store.editor?.commands.closeSlashCommand();
-                store.slashOpen = false;
-              }}
-            />
+                  store.mermaidSource = "";
+                }}
+                onConfirmMermaid$={async (value) => {
+                  store.mermaidSource = value.trim();
+                  if (!store.mermaidSource) {
+                    store.showMermaidInput = false;
+                    return;
+                  }
+                  await runCommand("insertMermaid");
+                }}
+                onChooseImage$={chooseImageFiles}
+                onImageUrlChange$={(value) => {
+                  store.imageUrl = value;
+                }}
+                onInsertImage$={(url) => {
+                  if (url) insertImage(url);
+                  store.showImageInput = false;
+                  store.imageUrl = "";
+                }}
+                onCancelImage$={() => {
+                  store.showImageInput = false;
+                  store.imageUrl = "";
+                }}
+              />
+            )}
+            {store.editor && (
+              <SlashCommandMenu
+                open={store.slashOpen}
+                query={store.slashQuery}
+                left={store.slashLeft}
+                top={store.slashTop}
+                context={{
+                  hasSelection: store.hasSelection,
+                  inTable: !!store.active.isInTable,
+                  canMergeCells: !!store.active.canMergeCells,
+                  canSplitCell: !!store.active.canSplitCell,
+                  canUndo: store.canUndo,
+                  canRedo: store.canRedo,
+                  hasDocument: true,
+                  paginationActive: store.paginationActive,
+                  kitCommands: resolveKit(store.kit).roles,
+                }}
+                onSelect$={selectSlashCommand}
+                onClose$={() => {
+                  store.editor?.commands.closeSlashCommand();
+                  store.slashOpen = false;
+                }}
+              />
+            )}
 
             {store.showTableInsertion && (
               <div
@@ -4333,10 +4344,12 @@ export const TwyneEditor = component$(
               </div>
             )}
 
-            <FloatingTableToolbar
-              snapshot={store.tableToolbar}
-              onIntent$={handleTableToolbarIntent}
-            />
+            {store.editor && (
+              <FloatingTableToolbar
+                snapshot={store.tableToolbar}
+                onIntent$={handleTableToolbarIntent}
+              />
+            )}
             {store.tableToolbar.visible &&
               store.tableToolbar.position &&
               store.tableToolbar.position.cellRowTop != null &&
@@ -4377,6 +4390,7 @@ export const TwyneEditor = component$(
             onCopyPassages$={onCopyPassages$}
             folioName={activeFolio?.name}
             startupFailed={startupFailed.value}
+            supportingReady={supportingReady.value}
             store={store}
             readOnly={readOnly}
             pageWidthRem={pageWidthRem()}
@@ -4392,68 +4406,70 @@ export const TwyneEditor = component$(
           />
         </TypstWorkspace>
 
-        <SelectionActions
-          selection={
-            store.userCommentPopover?.visible ||
-            store.notePopover ||
-            store.suggestionPopover
-              ? null
-              : store.selectionAction
-          }
-          onGetSources$={getSourcesForSelection}
-          disabled={readOnly}
-          onAlternatives$={() => {
-            const selection = store.selectionAction;
-            openAlternatives(
-              selection
-                ? { from: selection.from, to: selection.to }
-                : undefined,
-            );
-          }}
-          onSentenceBench$={() => {
-            const text = store.selectionAction?.text;
-            inFlowController()?.openKind("sentence-lab", text);
-            store.selectionAction = null;
-          }}
-          onHear$={() => {
-            void readAloud();
-          }}
-          onThreads$={() => {
-            threadInstrumentController()?.open(store.selectionAction?.text);
-            store.selectionAction = null;
-          }}
-          onTaskDesk$={() => {
-            const passage =
-              store.editor && store.activeFolioId
-                ? instrumentPassage(
-                    store.editor.state.doc,
-                    store.activeFolioId,
-                    store.selectionAction ?? undefined,
-                  )
-                : undefined;
-            openInstrumentDock("tasks", store.selectionAction?.text, passage);
-            store.selectionAction = null;
-          }}
-          onSceneBench$={() => {
-            if (!store.editor || !store.activeFolioId) return;
-            const passage = instrumentPassage(
-              store.editor.state.doc,
-              store.activeFolioId,
-              store.selectionAction ?? undefined,
-            );
-            openInstrumentDock("scene", passage.text, passage);
-            store.selectionAction = null;
-          }}
-          onAddMargin$={addMarginForSelection}
-          onSendToPersona$={sendSelectionToPersona}
-          onClose$={() => {
-            store.selectionAction = null;
-          }}
-        />
+        {store.editor && (
+          <SelectionActions
+            selection={
+              store.userCommentPopover?.visible ||
+              store.notePopover ||
+              store.suggestionPopover
+                ? null
+                : store.selectionAction
+            }
+            onGetSources$={getSourcesForSelection}
+            disabled={readOnly}
+            onAlternatives$={() => {
+              const selection = store.selectionAction;
+              openAlternatives(
+                selection
+                  ? { from: selection.from, to: selection.to }
+                  : undefined,
+              );
+            }}
+            onSentenceBench$={() => {
+              const text = store.selectionAction?.text;
+              inFlowController()?.openKind("sentence-lab", text);
+              store.selectionAction = null;
+            }}
+            onHear$={() => {
+              void readAloud();
+            }}
+            onThreads$={() => {
+              threadInstrumentController()?.open(store.selectionAction?.text);
+              store.selectionAction = null;
+            }}
+            onTaskDesk$={() => {
+              const passage =
+                store.editor && store.activeFolioId
+                  ? instrumentPassage(
+                      store.editor.state.doc,
+                      store.activeFolioId,
+                      store.selectionAction ?? undefined,
+                    )
+                  : undefined;
+              openInstrumentDock("tasks", store.selectionAction?.text, passage);
+              store.selectionAction = null;
+            }}
+            onSceneBench$={() => {
+              if (!store.editor || !store.activeFolioId) return;
+              const passage = instrumentPassage(
+                store.editor.state.doc,
+                store.activeFolioId,
+                store.selectionAction ?? undefined,
+              );
+              openInstrumentDock("scene", passage.text, passage);
+              store.selectionAction = null;
+            }}
+            onAddMargin$={addMarginForSelection}
+            onSendToPersona$={sendSelectionToPersona}
+            onClose$={() => {
+              store.selectionAction = null;
+            }}
+          />
+        )}
 
-        <AlternativesPalette />
+        {supportingReady.value && <AlternativesPalette />}
 
-        {store.activeFolioId && (
+        {supportingReady.value && store.activeFolioId && (
           <InstrumentDock
             folioId={store.activeFolioId}
             selectedText={store.selectionAction?.text}
@@ -4538,7 +4554,7 @@ export const TwyneEditor = component$(
             }}
           />
         )}
-        {!store.zenMode && (
+        {supportingReady.value && !store.zenMode && (
           <div class="writing-threads-host">
             <ThreadsInstrument readOnly={readOnly} />
           </div>
@@ -4547,70 +4563,76 @@ export const TwyneEditor = component$(
           <SceneWorldDock folioId={store.activeFolioId} />
         )}
 
-        <PersonaNotePanel
-          note={store.notePopover}
-          onPin$={(noteId) => {
-            const note = store.notePopover;
-            if (note?.id === noteId && !note.pinned) {
-              store.notePopover = { ...note, pinned: true };
-            }
-          }}
-          onClose$={() => {
-            threadRequest.value++;
-            store.notePopover = null;
-          }}
-          onReply$={(noteId, text, author) => {
-            if (store.notePopover?.replying || !text.trim()) return;
-            window.dispatchEvent(
-              new CustomEvent("twyne:persona-reply", {
-                detail: { noteId, text, author },
-              }),
-            );
-          }}
-          onRetryReply$={(noteId, replyId) => {
-            window.dispatchEvent(
-              new CustomEvent("twyne:persona-reply-retry", {
-                detail: { noteId, replyId },
-              }),
-            );
-          }}
-          onStrike$={(noteId) => {
-            dismissNote(noteId);
-            if (store.notePopover?.id === noteId) {
+        {store.editor && (
+          <PersonaNotePanel
+            note={store.notePopover}
+            onPin$={(noteId) => {
+              const note = store.notePopover;
+              if (note?.id === noteId && !note.pinned) {
+                store.notePopover = { ...note, pinned: true };
+              }
+            }}
+            onClose$={() => {
+              threadRequest.value++;
               store.notePopover = null;
-            }
-          }}
-          onDismissError$={(noteId) => {
-            const note = store.notePopover;
-            if (note?.id === noteId) {
-              store.notePopover = {
-                ...note,
-                error: null,
-                retryReplyId: undefined,
-              };
-            }
-          }}
-        />
-        <SuggestionPanel
-          suggestion={store.suggestionPopover}
-          stampVisible={store.stampVisible}
-          onClose$={() => {
-            threadRequest.value++;
-            store.suggestionPopover = null;
-          }}
-          onStrike$={strikeSuggestion}
-          onAccept$={acceptSuggestion}
-        />
+            }}
+            onReply$={(noteId, text, author) => {
+              if (store.notePopover?.replying || !text.trim()) return;
+              window.dispatchEvent(
+                new CustomEvent("twyne:persona-reply", {
+                  detail: { noteId, text, author },
+                }),
+              );
+            }}
+            onRetryReply$={(noteId, replyId) => {
+              window.dispatchEvent(
+                new CustomEvent("twyne:persona-reply-retry", {
+                  detail: { noteId, replyId },
+                }),
+              );
+            }}
+            onStrike$={(noteId) => {
+              dismissNote(noteId);
+              if (store.notePopover?.id === noteId) {
+                store.notePopover = null;
+              }
+            }}
+            onDismissError$={(noteId) => {
+              const note = store.notePopover;
+              if (note?.id === noteId) {
+                store.notePopover = {
+                  ...note,
+                  error: null,
+                  retryReplyId: undefined,
+                };
+              }
+            }}
+          />
+        )}
+        {store.editor && (
+          <SuggestionPanel
+            suggestion={store.suggestionPopover}
+            stampVisible={store.stampVisible}
+            onClose$={() => {
+              threadRequest.value++;
+              store.suggestionPopover = null;
+            }}
+            onStrike$={strikeSuggestion}
+            onAccept$={acceptSuggestion}
+          />
+        )}
 
-        <UserCommentPanel
-          comment={store.userCommentPopover}
-          onClose$={closeUserCommentPopover}
-          onCreate$={submitWriterMargin}
-          onDiscard$={discardWriterMargin}
-          onSubmit$={submitUserCommentReply}
-          onToggleResolved$={toggleResolveUserComment}
-          onDelete$={deleteUserCommentLocal}
-        />
+        {store.editor && (
+          <UserCommentPanel
+            comment={store.userCommentPopover}
+            onClose$={closeUserCommentPopover}
+            onCreate$={submitWriterMargin}
+            onDiscard$={discardWriterMargin}
+            onSubmit$={submitUserCommentReply}
+            onToggleResolved$={toggleResolveUserComment}
+            onDelete$={deleteUserCommentLocal}
+          />
+        )}
       </div>
     );
   },
@@ -4672,6 +4694,7 @@ function findQuotationRange(
   doc: any,
   quote: string,
   context: string,
+  resolve: typeof resolveQuotationForReveal,
   hint?: RevealQuoteDetail,
 ): { from: number; to: number } | null {
   let text = "";
@@ -4691,7 +4714,7 @@ function findQuotationRange(
     });
     return false;
   });
-  const result = resolveQuotationForReveal(quote, text, context, hint);
+  const result = resolve(quote, text, context, hint);
   if (result.status !== "resolved") return null;
   const from = positions[result.from];
   const last = positions[result.to - 1];

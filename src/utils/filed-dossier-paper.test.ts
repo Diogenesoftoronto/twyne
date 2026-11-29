@@ -8,7 +8,8 @@ describe("editor filed dossier paper", () => {
       Bun.file("src/global.css").text(),
     ]);
 
-    expect(editor).toContain("brief={store.brief}");
+    // The paper waits for the folio's own dossier read before it shows one.
+    expect(editor).toContain("brief={activeBrief}");
     expect(editor).toContain("loadProjectBriefForFolio");
     expect(paper).toContain('selectedEdition?.id ?? "current"');
     expect(paper).toContain("Current filed copy");

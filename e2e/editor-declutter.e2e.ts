@@ -37,6 +37,10 @@ async function seed(page: Page) {
     await idb.saveMetaToIdb("signin-toast-dismissed", true);
   }, baseContent);
   await page.goto("/editor/");
+  // The development inspector can cover the mobile toolbar during the test.
+  await page.addStyleTag({
+    content: "[data-popmelt-top-layer-host] { display: none !important; }",
+  });
   await expect(page.getByText(/Setting the type/)).toHaveCount(0, {
     timeout: 60000,
   });
@@ -44,9 +48,7 @@ async function seed(page: Page) {
     "The boring breakthrough",
     { timeout: 60000 },
   );
-  await expect(page.getByRole("combobox", { name: "Go to page" })).toBeEnabled({
-    timeout: 60000,
-  });
+  await expect(page.locator(".ProseMirror")).toBeEditable();
 }
 const compositor = (page: Page) =>
   page.getByRole("button", { name: "Toggle compositor", exact: true });

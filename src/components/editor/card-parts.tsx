@@ -141,11 +141,12 @@ export const SpeakerFace = component$<{
         size={props.size ?? 36}
         speaking={props.speaking}
       />
-      <span class="persona-note__who persona-note__who--below" aria-hidden="true">
+      <span
+        class="persona-note__who persona-note__who--below"
+        aria-hidden="true"
+      >
         <span class="persona-note__who-name">{identity.name}</span>
-        {cast?.role && (
-          <span class="persona-note__who-role">{cast.role}</span>
-        )}
+        {cast?.role && <span class="persona-note__who-role">{cast.role}</span>}
         {cast?.focus && (
           <span class="persona-note__who-detail">{cast.focus}</span>
         )}
@@ -196,19 +197,22 @@ export const CardMenu = component$<{ label?: string }>((props) => {
 export function useSpeechError(id: Signal<string>): Signal<string> {
   const error = useSignal("");
   // eslint-disable-next-line qwik/no-use-visible-task
-  useVisibleTask$(({ track, cleanup }) => {
-    const current = track(id);
-    const sync = () => {
-      const s = speechState();
-      error.value =
-        s.id === current && s.status === "error"
-          ? s.error?.message || "This could not be read aloud."
-          : "";
-    };
-    sync();
-    window.addEventListener("twyne:speech", sync);
-    cleanup(() => window.removeEventListener("twyne:speech", sync));
-  });
+  useVisibleTask$(
+    ({ track, cleanup }) => {
+      const current = track(id);
+      const sync = () => {
+        const s = speechState();
+        error.value =
+          s.id === current && s.status === "error"
+            ? s.error?.message || "This could not be read aloud."
+            : "";
+      };
+      sync();
+      window.addEventListener("twyne:speech", sync);
+      cleanup(() => window.removeEventListener("twyne:speech", sync));
+    },
+    { strategy: "document-idle" },
+  );
   return error;
 }
 
@@ -484,9 +488,19 @@ const glyph = (paths: string, width = 1.8) =>
       />
     );
   };
-export const ReplyIcon = glyph('<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>');
-export const LaterIcon = glyph('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>');
-export const FixIcon = glyph('<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/>');
-export const UpIcon = glyph('<path d="M7 10v10H4V10h3Z"/><path d="M7 10l4-7a2 2 0 0 1 3 1.7V9h5a2 2 0 0 1 2 2.3l-1.2 7A2 2 0 0 1 17.8 20H7"/>');
-export const DownIcon = glyph('<path d="M17 14V4h3v10h-3Z"/><path d="M17 14l-4 7a2 2 0 0 1-3-1.7V15H5a2 2 0 0 1-2-2.3l1.2-7A2 2 0 0 1 6.2 4H17"/>');
+export const ReplyIcon = glyph(
+  '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
+);
+export const LaterIcon = glyph(
+  '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+);
+export const FixIcon = glyph(
+  '<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/>',
+);
+export const UpIcon = glyph(
+  '<path d="M7 10v10H4V10h3Z"/><path d="M7 10l4-7a2 2 0 0 1 3 1.7V9h5a2 2 0 0 1 2 2.3l-1.2 7A2 2 0 0 1 17.8 20H7"/>',
+);
+export const DownIcon = glyph(
+  '<path d="M17 14V4h3v10h-3Z"/><path d="M17 14l-4 7a2 2 0 0 1-3-1.7V15H5a2 2 0 0 1-2-2.3l1.2-7A2 2 0 0 1 6.2 4H17"/>',
+);
 export const FileIcon = glyph('<path d="M6 3h12v18l-6-4-6 4V3Z"/>');

@@ -42,6 +42,7 @@ interface ManuscriptPanelProps {
   folioName?: string;
   onCopyPassages$?: TwyneEditorProps["onCopyPassages$"];
   startupFailed?: boolean;
+  supportingReady: boolean;
   store: EditorStore;
   pageWidthRem: number;
   canvasMinHeight: number;
@@ -175,14 +176,16 @@ export const ManuscriptPanel = component$<ManuscriptPanelProps>((props) => {
           </div>
         )}
 
-        <div hidden={store.zenMode}>
-          <PageRuler
-            layout={store.layout}
-            pageWidthRem={props.pageWidthRem}
-            zen={store.zenMode}
-            onChange$={props.onLayoutChange$}
-          />
-        </div>
+        {props.supportingReady && (
+          <div hidden={store.zenMode}>
+            <PageRuler
+              layout={store.layout}
+              pageWidthRem={props.pageWidthRem}
+              zen={store.zenMode}
+              onChange$={props.onLayoutChange$}
+            />
+          </div>
+        )}
 
         <div
           class={[
@@ -214,19 +217,25 @@ export const ManuscriptPanel = component$<ManuscriptPanelProps>((props) => {
               "max(var(--ornament-clearance, 0px), var(--doc-pad-bottom, 4rem))",
           }}
         >
-          {!store.paginationActive && <PageBorder layout={store.layout} />}
-          <PageChrome
-            pageCount={store.pageCount}
-            active={store.paginationActive}
-            layout={store.layout}
-            title={store.meta.title}
-            headerText={store.headerText}
-            footerText={store.footerText}
-            zen={store.zenMode}
-            onHeaderCommit$={props.onHeaderCommit$}
-            onFooterCommit$={props.onFooterCommit$}
-            {...props.pageChromeGeometry}
-          />
+          {/* Page decoration waits for the editor; the draft sheet covers
+              the page until then. */}
+          {store.editor && !store.paginationActive && (
+            <PageBorder layout={store.layout} />
+          )}
+          {store.editor && (
+            <PageChrome
+              pageCount={store.pageCount}
+              active={store.paginationActive}
+              layout={store.layout}
+              title={store.meta.title}
+              headerText={store.headerText}
+              footerText={store.footerText}
+              zen={store.zenMode}
+              onHeaderCommit$={props.onHeaderCommit$}
+              onFooterCommit$={props.onFooterCommit$}
+              {...props.pageChromeGeometry}
+            />
+          )}
 
           {!store.editor &&
             (props.startupFailed ? (
@@ -249,15 +258,19 @@ export const ManuscriptPanel = component$<ManuscriptPanelProps>((props) => {
             style={{ position: "relative", zIndex: 1 }}
           />
 
-          <MarginRails zen={store.zenMode} readOnly={props.readOnly} />
-          <FlowSurface zen={store.zenMode} readOnly={props.readOnly} />
-          <PassageGather
-            folioId={store.activeFolioId}
-            folioName={props.folioName}
-            readOnly={props.readOnly}
-            onCopyPassages$={props.onCopyPassages$}
-          />
-          <DocumentSpine zen={store.zenMode} readOnly={props.readOnly} />
+          {props.supportingReady && (
+            <>
+              <MarginRails zen={store.zenMode} readOnly={props.readOnly} />
+              <FlowSurface zen={store.zenMode} readOnly={props.readOnly} />
+              <PassageGather
+                folioId={store.activeFolioId}
+                folioName={props.folioName}
+                readOnly={props.readOnly}
+                onCopyPassages$={props.onCopyPassages$}
+              />
+              <DocumentSpine zen={store.zenMode} readOnly={props.readOnly} />
+            </>
+          )}
 
           {store.notes.length > 0 && (
             <div
@@ -305,7 +318,9 @@ export const ManuscriptPanel = component$<ManuscriptPanelProps>((props) => {
           )}
         </div>
       </div>
-      <LivingDeskPanel zen={store.zenMode} readOnly={props.readOnly} />
+      {props.supportingReady && (
+        <LivingDeskPanel zen={store.zenMode} readOnly={props.readOnly} />
+      )}
     </>
   );
 });

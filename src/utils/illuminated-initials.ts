@@ -41,11 +41,14 @@ export interface OpeningInitial {
   artwork: string | null;
 }
 
-const segmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+// Created on first use: building a segmenter loads locale data, which is
+// measurable on slow devices while the editor is opening.
+let segmenter: Intl.Segmenter | null = null;
 const openingPunctuation = /^[\s“‘"'«‹「『([{¿¡]+$/u;
 
 /** Only an actual ASCII letter has matching artwork: É and E◌́ remain É/E◌́. */
 export function openingInitial(text: string): OpeningInitial | null {
+  segmenter ??= new Intl.Segmenter(undefined, { granularity: "grapheme" });
   for (const { segment, index } of segmenter.segment(text)) {
     if (openingPunctuation.test(segment)) continue;
     if (!/^[\p{L}\p{N}]/u.test(segment)) return null;

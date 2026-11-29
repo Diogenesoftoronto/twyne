@@ -70,8 +70,8 @@ export const WORD_DELTA_THRESHOLD = 200;
 export const IDLE_MS = 60_000;
 
 /** Where the room keeps what it last read, per folio. */
-export const roomReadKey = (folioId: string) =>
-  `background-room-read:${folioId}`;
+import { roomReadKey } from "./background-room-key";
+export { roomReadKey };
 
 /**
  * Hard floor between passes, independent of how much gets written. Protects

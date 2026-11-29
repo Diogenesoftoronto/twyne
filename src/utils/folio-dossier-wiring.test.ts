@@ -6,8 +6,8 @@ describe("folio dossier wiring", () => {
     expect(source).toContain("const createFolio = $(");
     expect(source).toContain("const nextFolios = [...store.folios, newFolio]");
     expect(source).toContain("store.brief = null");
-    expect(source).toContain("stopBackgroundRoom()");
-    expect(source).toContain("stopBackgroundResearch()");
+    // Research and the room stop together through the lazy facade.
+    expect(source).toContain("stopBackgroundWork()");
     expect(source).toContain("/dossier/create/?folio=");
     expect(source).not.toContain("await clearIdbStore()");
   });

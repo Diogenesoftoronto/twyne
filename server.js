@@ -3,6 +3,8 @@ import { createReadStream } from "node:fs";
 import { stat } from "node:fs/promises";
 import { extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { pipeline } from "node:stream";
+import { constants as zlibConstants, createGzip } from "node:zlib";
 import { installLiveVoiceRelay } from "./scripts/live-voice-relay.mjs";
 import { redirectCanonicalHost } from "./scripts/canonical-host.mjs";
 import { rejectMissingBuildAsset } from "./scripts/static-miss.mjs";
@@ -23,6 +25,7 @@ if (process.env.RAILWAY_ENVIRONMENT_ID && !process.env.PROTOCOL_HEADER) {
 const DIST_ROOT = fileURLToPath(new URL("./dist/", import.meta.url));
 const ROOT_FILE_TYPES = {
   ".html": "text/html; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
   ".ico": "image/x-icon",
   ".js": "application/javascript; charset=utf-8",
   ".jpg": "image/jpeg",
@@ -34,6 +37,81 @@ const ROOT_FILE_TYPES = {
   ".txt": "text/plain; charset=utf-8",
   ".vtt": "text/vtt; charset=utf-8",
 };
+
+function acceptsGzip(header = "") {
+  return header
+    .toLowerCase()
+    .split(",")
+    .some((encoding) => {
+      const [name, ...parameters] = encoding.trim().split(";");
+      if (name.trim() !== "gzip") return false;
+      const quality = parameters.find((parameter) =>
+        /^\s*q\s*=/.test(parameter),
+      );
+      return quality === undefined || Number(quality.split("=")[1]) > 0;
+    });
+}
+
+/**
+ * Gzip server-rendered HTML. Railway's edge forwards responses as they are,
+ * so the editor shell (~130 kB of markup and resumable state) otherwise
+ * crosses the network uncompressed. Each write is sync-flushed so streamed
+ * SSR still reaches the browser chunk by chunk.
+ */
+function compressHtmlResponses(req, res) {
+  if (req.method === "HEAD" || !acceptsGzip(req.headers["accept-encoding"]))
+    return;
+  const write = res.write.bind(res);
+  const end = res.end.bind(res);
+  let decided = false;
+  let gzip = null;
+  const start = () => {
+    if (decided) return gzip;
+    decided = true;
+    const type = String(res.getHeader("Content-Type") ?? "");
+    if (
+      !/^text\/html/i.test(type) ||
+      res.getHeader("Content-Encoding") ||
+      res.statusCode === 204 ||
+      res.statusCode === 304
+    )
+      return null;
+    res.removeHeader("Content-Length");
+    res.setHeader("Content-Encoding", "gzip");
+    const vary = String(res.getHeader("Vary") ?? "");
+    if (!/accept-encoding/i.test(vary))
+      res.setHeader(
+        "Vary",
+        vary ? `${vary}, Accept-Encoding` : "Accept-Encoding",
+      );
+    gzip = createGzip({ flush: zlibConstants.Z_SYNC_FLUSH });
+    gzip.on("data", (chunk) => {
+      if (!write(chunk)) gzip.pause();
+    });
+    res.on("drain", () => gzip.resume());
+    gzip.on("end", () => end());
+    gzip.on("error", () => res.destroy());
+    return gzip;
+  };
+  res.write = (chunk, encoding, callback) => {
+    const stream = start();
+    if (!stream) return write(chunk, encoding, callback);
+    if (typeof encoding === "function") [callback, encoding] = [encoding];
+    const ok = stream.write(chunk, encoding, callback);
+    if (!ok) stream.once("drain", () => res.emit("drain"));
+    return ok;
+  };
+  res.end = (chunk, encoding, callback) => {
+    if (typeof chunk === "function") [callback, chunk] = [chunk];
+    if (typeof encoding === "function") [callback, encoding] = [encoding];
+    const stream = start();
+    if (!stream) return end(chunk, encoding, callback);
+    if (callback) res.once("finish", callback);
+    if (chunk != null) stream.end(chunk, encoding);
+    else stream.end();
+    return res;
+  };
+}
 
 async function serveRootStaticFile(req, res, next) {
   if (req.method !== "GET" && req.method !== "HEAD") return next();
@@ -52,9 +130,12 @@ async function serveRootStaticFile(req, res, next) {
     /^assets\/manual\/(roll-call|edited|newsreel|the-strike|sting|house-context|source-workspace|living-desk|writing-instruments)\.(mp4|jpg|vtt)$/.test(
       filename,
     );
+  const buildAsset = /^(?:build\/q-[\w-]+\.js|assets\/[\w-]+-style\.css)$/.test(
+    filename,
+  );
   if (
     !filename ||
-    (!launchMedia && !manualMedia && filename.includes("/")) ||
+    (!launchMedia && !manualMedia && !buildAsset && filename.includes("/")) ||
     filename.includes("\\")
   ) {
     return next();
@@ -67,12 +148,18 @@ async function serveRootStaticFile(req, res, next) {
 
     const contentType = ROOT_FILE_TYPES[extname(filename).toLowerCase()];
     if (contentType) res.setHeader("Content-Type", contentType);
-    res.setHeader("Content-Length", details.size);
+    const canCompress = buildAsset && details.size >= 1024;
+    const gzip = canCompress && acceptsGzip(req.headers["accept-encoding"]);
+    if (canCompress) res.setHeader("Vary", "Accept-Encoding");
+    if (gzip) res.setHeader("Content-Encoding", "gzip");
+    else res.setHeader("Content-Length", details.size);
     res.setHeader(
       "Cache-Control",
-      filename === "service-worker.js" || filename === "manifest.json"
-        ? "no-cache"
-        : "public, max-age=3600",
+      buildAsset
+        ? "public, max-age=31536000, immutable"
+        : filename === "service-worker.js" || filename === "manifest.json"
+          ? "no-cache"
+          : "public, max-age=3600",
     );
     // The router's static middleware sends entire files. Native video seeking
     // needs byte ranges for the launch film and contextual manual videos.
@@ -114,7 +201,9 @@ async function serveRootStaticFile(req, res, next) {
     }
     res.writeHead(200);
     if (req.method === "HEAD") return res.end();
-    createReadStream(filePath).pipe(res);
+    const stream = createReadStream(filePath);
+    if (gzip) pipeline(stream, createGzip(), res, () => {});
+    else pipeline(stream, res, () => {});
   } catch (error) {
     if (error?.code === "ENOENT" || error?.code === "ENOTDIR") return next();
     next(error);
@@ -141,6 +230,7 @@ async function main() {
     const server = createServer(async (req, res) => {
       if (await routeCustomDomain(req, res, customDomainOptions)) return;
       if (redirectCanonicalHost(req, res)) return;
+      compressHtmlResponses(req, res);
       serveRootStaticFile(req, res, (rootStaticError) => {
         if (rootStaticError) {
           console.error(rootStaticError);

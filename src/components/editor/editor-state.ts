@@ -204,6 +204,7 @@ export interface TwyneEditorProps {
   activeFolio?: Folio | null;
   /** The current project brief, used to derive running-header metadata. */
   brief?: import("../../types").ProjectBrief | null;
+  dossierPending?: boolean;
   /** When set, the editor joins a multiplayer session. */
   sharedLixId?: string;
   /** Commenters can inspect and discuss a shared folio without editing it. */

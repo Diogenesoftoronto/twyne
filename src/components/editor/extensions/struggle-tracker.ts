@@ -14,15 +14,16 @@ import { loadModelBriefForFolio } from "../../../utils/model-context";
  *
  * One tool at a time. Dismissing one quiets that paragraph for a while.
  */
-import { Extension, type Editor } from "@tiptap/core";
+import type { Editor } from "@tiptap/core";
+import {
+  InFlowAnchor,
+  inFlowAnchorKey,
+  inFlowController,
+  setInFlowController,
+} from "./in-flow-anchor";
 import { askJudgement } from "../../../utils/judgement-client";
 import { Mark, type Node as PmNode } from "@tiptap/pm/model";
-import {
-  Plugin,
-  PluginKey,
-  TextSelection,
-  type Transaction,
-} from "@tiptap/pm/state";
+import { TextSelection, type Transaction } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { closeHistory, isHistoryTransaction } from "@tiptap/pm/history";
 import type { ConvexClient } from "convex/browser";
@@ -31,7 +32,7 @@ import {
   hasConfiguredAiProvider,
   runClientInFlowTool,
 } from "../../../utils/ai-client";
-import { researchSelection } from "../../../utils/background-research";
+import { researchSelection } from "../../../utils/background-work";
 import { loadAiSettingsFromIdb, loadMetaFromIdb } from "../../../utils/idb";
 import {
   classify,
@@ -115,25 +116,8 @@ import {
   type InstrumentRoomAnchor,
 } from "../../../utils/instrument-source";
 
-const key = new PluginKey<DecorationSet>("inFlowAnchor");
-
-/** Ephemeral underline on the passage a tool is about; never a saved mark. */
-export const InFlowAnchor = Extension.create({
-  name: "inFlowAnchor",
-  addProseMirrorPlugins() {
-    return [
-      new Plugin<DecorationSet>({
-        key,
-        state: {
-          init: () => DecorationSet.empty,
-          apply: (tr, previous) =>
-            tr.getMeta(key) ?? previous.map(tr.mapping, tr.doc),
-        },
-        props: { decorations: (state) => key.getState(state) },
-      }),
-    ];
-  },
-});
+const key = inFlowAnchorKey;
+export { InFlowAnchor, inFlowController };
 
 const PAUSE_MS = 1200;
 const STALL_CHECK_MS = 42_000;
@@ -144,7 +128,6 @@ let snapshot: InFlowSnapshot = { active: null, ticks: [] };
 let controller: InFlowController | null = null;
 
 export const inFlowSnapshot = () => snapshot;
-export const inFlowController = () => controller;
 
 function publish(next: InFlowSnapshot) {
   snapshot = next;
@@ -1416,6 +1399,7 @@ export function startInFlowTools(
         .run();
     },
   };
+  setInFlowController(controller);
 
   const threadIndex = () => {
     const blocks: IndexedBlock[] = [];
@@ -1761,6 +1745,7 @@ export function startInFlowTools(
     window.removeEventListener("twyne:live-review-setting", settings);
     window.removeEventListener(IN_FLOW_OPEN_EVENT, onOpen);
     controller = null;
+    setInFlowController(null);
     bindThreadInstrument(null);
     publishThreadInstrument(EMPTY_THREAD_SNAPSHOT);
     publish({ active: null, ticks: [] });

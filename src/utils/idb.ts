@@ -1,4 +1,15 @@
-import { recordPreferenceChange } from "./preference-outbox";
+import type { recordPreferenceChange } from "./preference-outbox";
+
+/**
+ * Journal a synced preference change. The outbox validates against the
+ * account-preference contract (and its schemas), so it loads on first save
+ * rather than with every module that touches local storage.
+ */
+async function recordPreference(
+  ...args: Parameters<typeof recordPreferenceChange>
+): Promise<void> {
+  (await import("./preference-outbox")).recordPreferenceChange(...args);
+}
 /**
  * IndexedDB layer for Twyne. Browser-only — every public function
  * returns safe defaults (empty array / null) when `window` is undefined.
@@ -586,7 +597,19 @@ export async function removeFolioWorkspaceFromIdb(id: string): Promise<void> {
 export async function loadFolioContentFromIdb(
   folioId: string,
 ): Promise<string> {
-  return (await loadFolioContentSnapshotFromIdb(folioId))?.html ?? "";
+  return (await readFolioContentForEditing(folioId).catch(() => null)) ?? "";
+}
+
+/** Read the saved visual manuscript without converting older records to Typst. */
+export async function readFolioContentForEditing(
+  folioId: string,
+): Promise<string> {
+  const record = await tx("folio-content", "readonly", (t) =>
+    reqAsPromise<FolioContentSnapshot | undefined>(
+      t.objectStore("folio-content").get(folioId),
+    ),
+  );
+  return record?.html ?? "";
 }
 
 /** Read both the manuscript and its local revision stamp for sync conflicts. */
@@ -1009,7 +1032,7 @@ export async function saveWriterSettingsToIdb(
   if (!getLocalStorage() && !hasIndexedDb()) return;
   const normalized = normalizeWriterSettings(settings);
   writeLocalStorageJson(WRITER_SETTINGS_STORAGE_KEY, normalized);
-  if (sync) recordPreferenceChange("writer", normalized);
+  if (sync) await recordPreference("writer", normalized);
   if (!hasIndexedDb()) return;
   try {
     const rec: MetaRecord = {
@@ -1061,7 +1084,7 @@ export async function saveApparatusSettingsToIdb(
   if (!getLocalStorage() && !hasIndexedDb()) return;
   const normalized = normalizeApparatusSettings(settings);
   writeLocalStorageJson(APPARATUS_SETTINGS_STORAGE_KEY, normalized);
-  if (sync) recordPreferenceChange("apparatus", normalized);
+  if (sync) await recordPreference("apparatus", normalized);
   if (!hasIndexedDb()) return;
   try {
     const rec: MetaRecord = {
@@ -1553,7 +1576,7 @@ export async function saveAiSettingsToIdb(
         }
       }
     }
-    if (sync) recordPreferenceChange("ai", snapshot);
+    if (sync) await recordPreference("ai", snapshot);
     announceAiSettingsSaved();
   });
   // Failed saves must reject to the caller without poisoning later retries.

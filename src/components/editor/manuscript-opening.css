@@ -20,55 +20,44 @@
   outline: 2px solid var(--color-vermilion);
   outline-offset: 3px;
 }
-.manuscript-opening {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  min-height: 2rem;
+.workspace-loading {
+  padding: 1rem;
   color: var(--color-ink-light);
   font: 400 0.875rem/1.5 var(--font-sans);
-  /* Fast opens remove this before it is ever painted. No minimum wait. */
-  animation: manuscript-opening-reveal 0s 200ms both;
 }
-.manuscript-opening--in-shell {
-  max-width: var(--doc-width, 74rem);
+.workspace-loading--page {
+  max-width: var(--doc-width, 48rem);
+  padding: 0;
+}
+.manuscript-opening-shell .workspace-loading--page {
   margin-inline: auto;
-  padding: var(--doc-pad-y, 2.5rem) var(--doc-pad-left, 3rem);
+  padding: var(--doc-pad-y, 2.5rem) clamp(1.5rem, 6vw, 3rem);
 }
-.manuscript-opening__ink {
-  width: 2px;
-  height: 1rem;
-  background: var(--color-vermilion);
+.workspace-loading__lines {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 0.875rem;
+  max-width: 38rem;
 }
-@keyframes manuscript-opening-reveal {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
+.workspace-loading__lines span {
+  height: 0.65rem;
+  border-radius: 2px;
+  background-color: var(--color-paper-3);
 }
-@media (prefers-reduced-motion: no-preference) {
-  .manuscript-opening__ink {
-    animation: manuscript-opening-ink 1.8s ease-in-out infinite;
-  }
+.workspace-loading__lines span:first-child {
+  width: 48%;
 }
-@keyframes manuscript-opening-ink {
-  0%,
-  100% {
-    opacity: 0.4;
-  }
-  50% {
-    opacity: 1;
-  }
+.workspace-loading__lines span:last-child {
+  width: 72%;
 }
-@media (prefers-reduced-motion: reduce) {
-  .manuscript-opening {
-    animation: none;
-  }
+.workspace-loading--page .workspace-loading__lines span:first-child {
+  height: 1.25rem;
+  margin-block: 0.25rem 0.625rem;
 }
-@media (max-width: 480px) {
-  .manuscript-opening--in-shell {
-    padding-inline: 1.5rem;
-  }
+
+/* The editor can arrive before Qwik re-renders this placeholder away (an
+   early editor is adopted, or the main thread is busy). Hide it the moment
+   the mount holds one, so the page never shows both. */
+.page-canvas:has(#twyne-editor-mount .ProseMirror) .workspace-loading--page {
+  display: none;
 }

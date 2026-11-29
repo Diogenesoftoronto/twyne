@@ -1,5 +1,4 @@
 import type { NoteFact } from "./note-evidence";
-import { recordPreferenceChange } from "./preference-outbox";
 import { api } from "../../convex/_generated/api";
 import type { ConvexClient } from "convex/browser";
 import type {
@@ -1743,7 +1742,12 @@ export async function saveRoomSettingsLocally(
 ): Promise<void> {
   if (typeof window === "undefined") return;
   await writeFileAsJson(ROOM_SETTINGS_PATH, settings);
-  if (sync) recordPreferenceChange("room", settings);
+  // The preference contract carries its validation schemas; load on use.
+  if (sync)
+    (await import("./preference-outbox")).recordPreferenceChange(
+      "room",
+      settings,
+    );
 }
 
 export async function loadRoomSettingsLocally(): Promise<RoomSettings> {

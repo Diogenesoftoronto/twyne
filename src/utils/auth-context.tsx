@@ -1,4 +1,5 @@
 import { PublicDeskSync } from "../components/desk/public-desk";
+import { AfterStartup } from "../components/ui/after-startup";
 import { AccountToolReview } from "../components/knowledge/account-tool-review";
 import {
   component$,
@@ -288,8 +289,10 @@ export const AuthProvider = component$(() => {
 
   return (
     <>
-      <AccountToolReview />
-      <PublicDeskSync />
+      <AfterStartup>
+        <AccountToolReview />
+        <PublicDeskSync />
+      </AfterStartup>
       <Slot />
     </>
   );

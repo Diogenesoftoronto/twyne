@@ -1,10 +1,6 @@
-import { Extension, type Editor } from "@tiptap/core";
-import {
-  Plugin,
-  PluginKey,
-  TextSelection,
-  type Transaction,
-} from "@tiptap/pm/state";
+import type { Editor } from "@tiptap/core";
+import { LivingDeskDecorations, livingDeskKey } from "./review-decorations";
+import { TextSelection, type Transaction } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { closeHistory, isHistoryTransaction } from "@tiptap/pm/history";
 import { Mapping } from "@tiptap/pm/transform";
@@ -80,24 +76,8 @@ import {
   subscribeAccountKnowledge,
 } from "../../../utils/account-knowledge";
 
-const key = new PluginKey<DecorationSet>("livingDeskDecorations");
-export const LivingDeskDecorations = Extension.create({
-  name: "livingDeskDecorations",
-  addProseMirrorPlugins() {
-    return [
-      new Plugin<DecorationSet>({
-        key,
-        state: {
-          init: () => DecorationSet.empty,
-          apply: (tr, previous) =>
-            tr.getMeta(key) ?? previous.map(tr.mapping, tr.doc),
-        },
-        props: { decorations: (state) => key.getState(state) },
-      }),
-    ];
-  },
-});
-
+const key = livingDeskKey;
+export { LivingDeskDecorations };
 /** Last complete pass, for profiling without adding work to a transaction listener. */
 export let livingDeskRecomputeMs = 0;
 

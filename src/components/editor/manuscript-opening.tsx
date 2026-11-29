@@ -1,8 +1,34 @@
 import { component$, useStyles$ } from "@qwik.dev/core";
 import styles from "./manuscript-opening.css?inline";
 
-/** A local placeholder, never an editable document or a persistence source. */
-export const ManuscriptOpening = component$<{ shell?: boolean }>((props) => {
+export const WorkspaceLoading = component$<{
+  label: string;
+  manuscript?: boolean;
+}>((props) => {
+  useStyles$(styles);
+  return (
+    <div
+      class={{
+        "workspace-loading": true,
+        "workspace-loading--page": props.manuscript,
+      }}
+      role="status"
+    >
+      <span>{props.label}</span>
+      <div class="workspace-loading__lines" aria-hidden="true">
+        <span />
+        <span />
+        <span />
+        {props.manuscript && <span />}
+      </div>
+    </div>
+  );
+});
+
+export const ManuscriptOpening = component$<{
+  shell?: boolean;
+  label?: string;
+}>((props) => {
   useStyles$(styles);
   return (
     <div class={{ "manuscript-opening-shell": props.shell }}>
@@ -12,17 +38,10 @@ export const ManuscriptOpening = component$<{ shell?: boolean }>((props) => {
           <span>Twyne</span>
         </nav>
       )}
-      <div
-        class={[
-          "manuscript-opening",
-          { "manuscript-opening--in-shell": props.shell },
-        ]}
-        role="status"
-        aria-live="polite"
-      >
-        <span class="manuscript-opening__ink" aria-hidden="true" />
-        <span>Opening manuscript…</span>
-      </div>
+      <WorkspaceLoading
+        label={props.label ?? "Opening manuscript…"}
+        manuscript
+      />
     </div>
   );
 });

@@ -13,15 +13,7 @@ import { reconcileTypstSource } from "./typst/document";
  * the rest of the app uses.
  */
 
-import {
-  closeLix,
-  openLixInMemory,
-  createVersion,
-  switchVersion,
-  mergeVersion,
-  toBlob,
-} from "@lix-js/sdk";
-import { plugin as jsonPlugin } from "@lix-js/plugin-json";
+import type { openLixInMemory } from "@lix-js/sdk";
 import type { LixChangeProposal, LixVersion } from "../types";
 import {
   loadLixBlobFromIdb,
@@ -40,6 +32,18 @@ const AUTOSAVE_INTERVAL_MS = 5_000;
 
 type LixInstance = Awaited<ReturnType<typeof openLixInMemory>>;
 
+async function openLix(blob?: Blob): Promise<LixInstance> {
+  const [{ openLixInMemory }, { plugin }] = await Promise.all([
+    import("@lix-js/sdk"),
+    import("@lix-js/plugin-json"),
+  ]);
+  return openLixInMemory({
+    blob,
+    providePlugins: [plugin as unknown as any],
+    keyValues: [{ key: "lix_sync", value: "false" }],
+  });
+}
+
 let _lix: LixInstance | null = null;
 let _lixPromise: Promise<LixInstance> | null = null;
 let _autosaveTimer: ReturnType<typeof setInterval> | null = null;
@@ -52,11 +56,7 @@ export async function getLix(): Promise<LixInstance> {
   const opening: Promise<LixInstance> = (async () => {
     const existingBlob = await loadLixBlobFromIdb();
 
-    const opened = await openLixInMemory({
-      blob: existingBlob ?? undefined,
-      providePlugins: [jsonPlugin as unknown as any],
-      keyValues: [{ key: "lix_sync", value: "false" }],
-    });
+    const opened = await openLix(existingBlob ?? undefined);
 
     _lix = opened;
     startAutosave();
@@ -114,10 +114,7 @@ export async function openShareableLix(
   folioId: string,
   isCurrent: () => boolean = () => true,
 ): Promise<string | null> {
-  const lix = await openLixInMemory({
-    providePlugins: [jsonPlugin as unknown as any],
-    keyValues: [{ key: "lix_sync", value: "false" }],
-  });
+  const lix = await openLix();
   const row = await lix.db
     .selectFrom("key_value")
     .where("key", "=", "lix_id")
@@ -129,6 +126,7 @@ export async function openShareableLix(
       isCurrent,
     }))
   ) {
+    const { closeLix } = await import("@lix-js/sdk");
     await closeLix({ lix });
     return null;
   }
@@ -168,11 +166,7 @@ export async function openCachedSharedLix(
 ): Promise<LixInstance | null> {
   const cached = await loadSharedLixSnapshotFromIdb(lixId);
   if (!cached || cached.folioId !== folioId) return null;
-  const lix = await openLixInMemory({
-    blob: cached.blob,
-    providePlugins: [jsonPlugin as unknown as any],
-    keyValues: [{ key: "lix_sync", value: "false" }],
-  });
+  const lix = await openLix(cached.blob);
   try {
     const draft = await loadFolioContentSnapshotFromIdb(folioId);
     // The editor can commit to IndexedDB before its Lix debounce runs. Only
@@ -209,6 +203,7 @@ export async function openCachedSharedLix(
     }
     return lix;
   } catch (error) {
+    const { closeLix } = await import("@lix-js/sdk");
     await closeLix({ lix });
     throw error;
   }
@@ -272,6 +267,7 @@ async function persistSharedSession(session: SharedSession): Promise<void> {
           typstSource: draft.typstSource,
         };
       }
+      const { toBlob } = await import("@lix-js/sdk");
       const blob = await toBlob({ lix: session.lix });
       await saveSharedLixSnapshotToIdb(session.lixId, {
         folioId: session.folioId,
@@ -288,8 +284,10 @@ export async function persistSharedLix(): Promise<void> {
 }
 
 export async function sharedLixBlob(): Promise<Blob> {
-  if (!_shared) throw new Error("No shared document is open.");
-  return toBlob({ lix: _shared.lix });
+  const session = _shared;
+  if (!session) throw new Error("No shared document is open.");
+  const { toBlob } = await import("@lix-js/sdk");
+  return toBlob({ lix: session.lix });
 }
 
 /** Point the shared document at the relay and let the SDK start syncing. */
@@ -323,6 +321,7 @@ export async function closeSharedLix(lixId?: string): Promise<void> {
   try {
     await persistSharedSession(previous);
   } finally {
+    const { closeLix } = await import("@lix-js/sdk");
     await closeLix({ lix: previous.lix });
   }
 }
@@ -352,6 +351,7 @@ function startAutosave() {
 export async function persistToIdb() {
   await persistSharedLix();
   if (_lix) {
+    const { toBlob } = await import("@lix-js/sdk");
     const blob = await toBlob({ lix: _lix });
     await saveLixBlobToIdb(blob);
   }
@@ -576,6 +576,7 @@ export async function writeBlockInVersion(
   html: string,
 ): Promise<void> {
   const lix = await getLix();
+  const { switchVersion } = await import("@lix-js/sdk");
   const current = await getCurrentVersion();
   await switchVersion({ lix, to: { id: versionId } });
   await kvUpsert(lix, blockKey(folioId, blockId), html);
@@ -630,6 +631,7 @@ export async function createAgentVersion(
   agentName: string,
 ): Promise<LixVersion> {
   const lix = await getLix();
+  const { createVersion } = await import("@lix-js/sdk");
   const current = await getCurrentVersion();
   const version = await createVersion({
     lix,
@@ -642,6 +644,7 @@ export async function createAgentVersion(
 
 export async function switchToVersion(versionId: string): Promise<void> {
   const lix = await getLix();
+  const { switchVersion } = await import("@lix-js/sdk");
   await switchVersion({ lix, to: { id: versionId } });
   markDirty();
 }
@@ -650,6 +653,7 @@ export async function mergeAgentChanges(
   sourceVersionId: string,
 ): Promise<void> {
   const lix = await getLix();
+  const { mergeVersion } = await import("@lix-js/sdk");
   const current = await getCurrentVersion();
   const sourceVersion = await lix.db
     .selectFrom("version")

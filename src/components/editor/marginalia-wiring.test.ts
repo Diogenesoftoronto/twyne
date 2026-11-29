@@ -93,9 +93,7 @@ describe("marginalia interaction wiring", () => {
       "src/components/editor/twyne-editor.tsx",
     ).text();
 
-    expect(editor).toContain(
-      'target.closest(\n            ".twyne-comment-mark"',
-    );
+    expect(editor).toMatch(/target\.closest\(\s*"\.twyne-comment-mark"/);
     expect(editor).toContain("openWriterComment(commentId, writerCommentSpan)");
     expect(editor).toContain("OPEN_WRITER_COMMENT_EVENT");
     expect(editor).toContain(

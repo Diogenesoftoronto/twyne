@@ -976,18 +976,7 @@ export function exportRoomAnalysisMarkdown(analysis: RoomAnalysis): string {
   return parts.join("\n");
 }
 
-export function downloadBlob(blob: Blob, filename: string): void {
-  if (typeof window === "undefined") return;
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  // Give the browser a tick to start the download before revoking.
-  setTimeout(() => URL.revokeObjectURL(url), 0);
-}
+export { downloadBlob } from "./download-blob";
 
 export function safeFilename(title: string, ext: string): string {
   const base =

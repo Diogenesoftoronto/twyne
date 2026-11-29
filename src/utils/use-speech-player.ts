@@ -69,7 +69,7 @@ export function useSpeechPlayer(): SpeechPlayerHook {
         window.removeEventListener("twyne:speech", sync);
       });
     },
-    { strategy: "document-ready" },
+    { strategy: "document-idle" },
   );
 
   return {

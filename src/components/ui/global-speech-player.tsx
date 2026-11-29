@@ -560,7 +560,7 @@ export const GlobalSpeechPlayer = component$(() => {
         document.removeEventListener("pointercancel", onPointerCancel);
       });
     },
-    { strategy: "document-ready" },
+    { strategy: "document-idle" },
   );
 
   if (player.state.status === "idle") return null;

@@ -17,12 +17,17 @@ import {
   useVisibleTask$,
 } from "@qwik.dev/core";
 import type { DocumentHead } from "@qwik.dev/router";
+import editorCriticalPreloads, {
+  boot as manuscriptBootBundle,
+  bootDeps as manuscriptBootDeps,
+} from "virtual:editor-critical-preloads";
 import { Link, useLocation, useNavigate } from "@qwik.dev/router";
 import { ProjectBriefCard } from "../../components/brief/project-brief-card";
 import { AccountMenu } from "../../components/auth/account-menu";
 import { FolioDrawer } from "../../components/folio/folio-drawer";
 import { FolioMenu } from "../../components/folio/folio-menu";
 import type { ProjectBrief, Folio, DraftContentDetail } from "../../types";
+import { DEFAULT_LAYOUT } from "../../types";
 import {
   loadBriefEditions,
   type BriefEdition,
@@ -45,6 +50,7 @@ import {
   loadActiveFolioIdFromIdb,
   loadAllBriefsFromIdb,
   loadFolioContentFromIdb,
+  readFolioContentForEditing,
   recoverFolioContentFromCrashMirror,
   FOLIO_CONTENT_SAVED,
   type FolioContentSavedDetail,
@@ -61,8 +67,19 @@ import {
   useAuth,
 } from "../../utils/auth-context";
 import { TwyneEditor } from "../../components/editor/twyne-editor";
-import { ManuscriptOpening } from "../../components/editor/manuscript-opening";
+import {
+  ManuscriptOpening,
+  WorkspaceLoading,
+} from "../../components/editor/manuscript-opening";
 import { loadEditorRuntime } from "../../utils/editor-runtime";
+import {
+  discardDraftSheet,
+  draftSheetScript,
+  peekWorkspaceBoot,
+  takeWorkspaceBoot,
+} from "../../components/editor/draft-sheet";
+import { readCrashMirror } from "../../utils/crash-mirror";
+import { pageGeometryVars } from "../../components/editor/page-geometry-vars";
 import { ShareDialog } from "../../components/collaboration/share-dialog";
 import { PersonasPanel } from "../../components/personas/personas-panel";
 import { RubricPanel } from "../../components/rubric/rubric-panel";
@@ -83,18 +100,12 @@ import {
   loadRoomSettingsLocally,
 } from "../../utils/convex-sync";
 import {
-  startBackgroundResearch,
-  stopBackgroundResearch,
-  kickBackgroundResearch,
-  onDraftChanged,
-  setResearchSignedIn,
-} from "../../utils/background-research";
-import {
+  backgroundDraftChanged,
+  loadBackgroundWork,
   roomReadKey,
-  startBackgroundRoom,
-  stopBackgroundRoom,
-  onDraftChanged as onDraftChangedForRoom,
-} from "../../utils/background-room";
+  setBackgroundResearchSignedIn,
+  stopBackgroundWork,
+} from "../../utils/background-work";
 import { paragraphTextFromHtml } from "../../utils/draft-trajectory";
 import {
   panelActivity,
@@ -111,7 +122,10 @@ import {
   createAppError,
   normalizeApplicationError,
 } from "../../utils/application-errors";
-import { reportApplicationDiagnostic } from "../../utils/application-diagnostics";
+import {
+  reportApplicationDiagnostic,
+  reportApplicationError,
+} from "../../utils/application-diagnostics";
 import {
   canClaimLegacyEditorialArtifacts,
   migrateLegacyEditorialArtifacts,
@@ -175,6 +189,8 @@ interface LayoutStore {
   filedOnArrival: "filed" | "revised" | null;
   hydrated: boolean;
   brief: ProjectBrief | null;
+  dossierFolioId: string | null;
+  dossierError: boolean;
   modelBrief: ProjectBrief | null;
   modelBriefFolioId: string | null;
   briefEditions: BriefEdition[];
@@ -242,7 +258,7 @@ export default component$(() => {
   // the writer's own keys when there is not.
   // eslint-disable-next-line qwik/no-use-visible-task
   useVisibleTask$(({ track }) => {
-    setResearchSignedIn(
+    setBackgroundResearchSignedIn(
       hasAuthenticatedConvexIdentity(track(() => auth.value)),
     );
   });
@@ -251,6 +267,14 @@ export default component$(() => {
   const accountOpen = useSignal(false);
   const manuscriptEditor = useSignal<NoSerialize<Editor>>();
   const supportingFolioId = useSignal<string | null>(null);
+  const workspaceOpened = useSignal(false);
+  const openingFolioId = useSignal<string | null>(null);
+  /** The full workspace open (persistence, migration checks) has finished. */
+  const workspaceSettled = useSignal(false);
+  const briefEditionsFolioId = useSignal<string | null>(null);
+  const migratingEditorialFolioId = useSignal<string | null>(null);
+  const editorialMigrationStarted = useSignal(false);
+  const folioSwitchRequest = useSignal(0);
   const sharedOpenGeneration = useSignal(0);
   const opensVersionHistory =
     location.url.searchParams.get("panel") === "history";
@@ -265,6 +289,8 @@ export default component$(() => {
     filedOnArrival: null,
     hydrated: false,
     brief: null,
+    dossierFolioId: null,
+    dossierError: false,
     modelBrief: null,
     modelBriefFolioId: null,
     briefEditions: [],
@@ -289,6 +315,31 @@ export default component$(() => {
     warmDossierCreate(store.activeFolioId);
   });
 
+  // Fast open: when the draft sheet's inline script has already read the
+  // workspace, start rendering the editor at once. This task carries almost
+  // no code, so it runs as soon as Qwik resumes; the full open below loads
+  // persistence and migration code and settles the rest. Anything unusual
+  // (a crash-mirror copy to recover, a shared link) takes the full path.
+  // eslint-disable-next-line qwik/no-use-visible-task
+  useVisibleTask$(
+    () => {
+      const boot = peekWorkspaceBoot();
+      if (!boot || store.hydrated || boot.folios.length === 0) return;
+      if (new URLSearchParams(window.location.search).has("shared")) return;
+      const folioId =
+        boot.folios.find((folio) => folio.id === boot.activeFolioId)?.id ??
+        boot.folios[0].id;
+      if (folioId !== boot.folioId || readCrashMirror(folioId) !== null) return;
+      performance.mark("twyne:workspace-fast-open");
+      store.folios = boot.folios;
+      store.activeFolioId = folioId;
+      openingFolioId.value = folioId;
+      store.editorSeed = boot.html;
+      store.hydrated = true;
+    },
+    { strategy: "document-ready" },
+  );
+
   // eslint-disable-next-line qwik/no-use-visible-task
   useVisibleTask$(
     ({ cleanup }) => {
@@ -300,19 +351,24 @@ export default component$(() => {
       });
       // Download the editing engine concurrently with local workspace recovery.
       // The editor reports an import failure when it actually needs the engine.
+      performance.mark("twyne:workspace-task-start");
       void loadEditorRuntime().catch(() => undefined);
 
       (async () => {
         try {
-          const legacyBrief = loadProjectBrief();
-          const [folios, activeFolioId] = await Promise.all([
-            loadFoliosFromIdb(),
-            loadActiveFolioIdFromIdb(),
-          ]);
+          // The draft sheet's inline script has usually read these already.
+          const boot = takeWorkspaceBoot();
+          const [folios, activeFolioId] = boot
+            ? [boot.folios, boot.activeFolioId]
+            : await Promise.all([
+                loadFoliosFromIdb(),
+                loadActiveFolioIdFromIdb(),
+              ]);
           if (disposed) return;
           const requestedSharedId = new URLSearchParams(
             window.location.search,
           ).get("shared");
+          const legacyBrief = folios.length === 0 ? loadProjectBrief() : null;
 
           // No dossier yet → the writer belongs in onboarding first.
           if (!legacyBrief && folios.length === 0 && !requestedSharedId) {
@@ -336,52 +392,36 @@ export default component$(() => {
             await saveActiveFolioIdToIdb(draftFolio.id);
             store.folios = [draftFolio];
             store.activeFolioId = draftFolio.id;
-            store.editorSeed = legacyDraft;
-            await saveProjectBriefForFolio(draftFolio.id, legacyBrief);
             markDirty();
           } else if (folios.length > 0) {
             store.folios = folios;
-            store.activeFolioId = activeFolioId ?? folios[0].id;
+            store.activeFolioId =
+              folios.find((folio) => folio.id === activeFolioId)?.id ??
+              folios[0].id;
           }
 
-          const openingFolioId = store.activeFolioId;
-          // Recovery must precede reading the manuscript. Independent dossier
-          // reads and ownership migration can run alongside it.
-          const [content, brief] = await Promise.all([
-            (async () => {
-              if (!openingFolioId) return "";
-              if (await recoverFolioContentFromCrashMirror(openingFolioId)) {
-                markDirty(["folioContent"], openingFolioId);
-              }
-              return loadFolioContentFromIdb(openingFolioId);
-            })(),
-            loadProjectBriefForFolio(openingFolioId),
-            openingFolioId
-              ? migrateLegacyEditorialArtifacts(
-                  openingFolioId,
-                  canClaimLegacyEditorialArtifacts(
-                    store.folios.map((folio) => folio.id),
-                    openingFolioId,
-                  ),
-                )
-              : Promise.resolve(),
-          ]);
+          const folioId = store.activeFolioId;
+          const recovered =
+            !!folioId && (await recoverFolioContentFromCrashMirror(folioId));
+          if (recovered) markDirty(["folioContent"], folioId);
+          const content = !folioId
+            ? ""
+            : !recovered && boot?.folioId === folioId
+              ? boot.html
+              : await readFolioContentForEditing(folioId);
           if (disposed) return;
-          store.editorSeed = content;
-          store.brief = brief;
-          // Only legacy fallback needs the complete dossier collection.
-          const folioDossiers =
-            !store.brief && legacyBrief ? await loadAllBriefsFromIdb() : null;
+          openingFolioId.value = folioId;
           if (
-            !store.brief &&
-            folioDossiers?.length === 0 &&
-            legacyBrief &&
-            store.activeFolioId
+            folioId &&
+            canClaimLegacyEditorialArtifacts(
+              store.folios.map((folio) => folio.id),
+              folioId,
+            )
           ) {
-            await saveProjectBriefForFolio(store.activeFolioId, legacyBrief);
-            store.brief = legacyBrief;
+            migratingEditorialFolioId.value = folioId;
           }
-          if (disposed) return;
+          performance.mark("twyne:workspace-read");
+          store.editorSeed = content;
           store.hydrated = true;
           store.filedOnArrival = takeDossierFiledForDesk();
           // Folios filed before names and titles were linked: a stand-in
@@ -412,10 +452,7 @@ export default component$(() => {
             (folio) => folio.id === store.activeFolioId,
           );
           if (openedFolio) {
-            lastWordCounts.set(
-              openedFolio.id,
-              countDraftWords(store.editorSeed),
-            );
+            lastWordCounts.set(openedFolio.id, countDraftWords(content));
             void captureProductEvent("folio_opened", {
               source: "editor",
               folio_type: openedFolio.type,
@@ -436,8 +473,11 @@ export default component$(() => {
           if (new URLSearchParams(window.location.search).get("auth") === "1") {
             accountOpen.value = true;
           }
+          workspaceSettled.value = true;
         } catch (err) {
           if (disposed) return;
+          workspaceSettled.value = true;
+          discardDraftSheet();
           reportApplicationDiagnostic("twyne:editor:open-workspace", err, {
             operation: "open-workspace",
           });
@@ -538,6 +578,11 @@ export default component$(() => {
         }
         flushLocalPersist(leaving);
       };
+      const flushManuscript = () => queueMicrotask(flushLocalPersistNow);
+      window.addEventListener("twyne:flush-manuscript", flushManuscript);
+      cleanup(() =>
+        window.removeEventListener("twyne:flush-manuscript", flushManuscript),
+      );
 
       const cancelStaleVisualSave = (event: Event) => {
         const { folioId } = (event as CustomEvent<{ folioId: string }>).detail;
@@ -803,8 +848,7 @@ export default component$(() => {
         // flattened. Both used to be reconstructed from `html` by ~15 chained
         // regexes, each allocating another copy of the whole manuscript.
         const { text } = (e as CustomEvent<DraftContentDetail>).detail;
-        onDraftChanged(text.replace(/\s+/g, " ").trim());
-        onDraftChangedForRoom(text);
+        backgroundDraftChanged(text);
       };
       window.addEventListener("twyne:content", onDraftContent);
       const onVoicePanel = (event: Event) => {
@@ -861,10 +905,19 @@ export default component$(() => {
 
       const onRemoteSync = async (event: Event) => {
         const detail = (event as CustomEvent).detail as
-          | { folioContent?: string[]; briefs?: string[] }
+          | { folioContent?: string[] }
           | undefined;
-        const folios = await loadFoliosFromIdb();
-        const storedActive = await loadActiveFolioIdFromIdb();
+        const previousFolioId = store.activeFolioId;
+        const folioKey = store.folioKey;
+        const isCurrent = () =>
+          !disposed &&
+          store.activeFolioId === previousFolioId &&
+          store.folioKey === folioKey;
+        const [folios, storedActive] = await Promise.all([
+          loadFoliosFromIdb(),
+          loadActiveFolioIdFromIdb(),
+        ]);
+        if (!isCurrent()) return;
         const activeFolioId = folios.some(
           (folio) => folio.id === store.activeFolioId,
         )
@@ -881,25 +934,16 @@ export default component$(() => {
           !detail.folioContent.includes(activeFolioId)
         ) {
           store.folios = folios;
-          if (detail.briefs?.includes(activeFolioId)) {
-            store.brief = await loadProjectBriefForFolio(activeFolioId);
-            store.briefEditions = await loadBriefEditions(activeFolioId);
-          }
           store.activity = panelActivity();
           return;
         }
-        const [content, brief, briefEditions] = activeFolioId
-          ? await Promise.all([
-              loadFolioContentFromIdb(activeFolioId),
-              loadProjectBriefForFolio(activeFolioId),
-              loadBriefEditions(activeFolioId),
-            ])
-          : ["", null, []];
+        const content = activeFolioId
+          ? await loadFolioContentFromIdb(activeFolioId)
+          : "";
+        if (!isCurrent()) return;
         store.folios = folios;
         store.activeFolioId = activeFolioId;
         store.editorSeed = content;
-        store.brief = brief;
-        store.briefEditions = briefEditions;
         store.folioKey += 1;
         store.activity = panelActivity();
         window.dispatchEvent(
@@ -998,32 +1042,41 @@ export default component$(() => {
     }
   });
 
-  // Let the first editable frame paint before mounting supporting panels and
-  // reading history. Never write the seed or remount the editor from this task.
+  // Let the manuscript paint before loading the supporting workspace.
   // eslint-disable-next-line qwik/no-use-visible-task
   useVisibleTask$(({ track, cleanup }) => {
     const editor = track(() => manuscriptEditor.value);
     const folioId = track(() => store.activeFolioId);
+    // Migration ownership is decided by the full workspace open.
+    const settled = track(() => workspaceSettled.value);
     supportingFolioId.value = null;
-    if (!editor || !folioId) return;
+    if (!editor || !folioId || !settled) return;
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const frame = requestAnimationFrame(() => {
       timer = setTimeout(() => {
-        if (cancelled || store.activeFolioId !== folioId) return;
+        if (
+          cancelled ||
+          store.activeFolioId !== folioId ||
+          manuscriptEditor.value !== editor
+        )
+          return;
         supportingFolioId.value = folioId;
-        void loadBriefEditions(folioId)
-          .then((editions) => {
-            if (!cancelled && store.activeFolioId === folioId)
-              store.briefEditions = editions;
-          })
-          .catch((error) =>
-            reportApplicationDiagnostic(
-              "twyne:editor:load-brief-history",
-              error,
-              { operation: "load-brief-history" },
-            ),
-          );
+        workspaceOpened.value = true;
+        const legacyOwner = migratingEditorialFolioId.value;
+        if (legacyOwner && !editorialMigrationStarted.value) {
+          editorialMigrationStarted.value = true;
+          void migrateLegacyEditorialArtifacts(legacyOwner, true)
+            .catch((error) =>
+              reportApplicationDiagnostic(
+                "twyne:editor:migrate-editorial-artifacts",
+                error,
+              ),
+            )
+            .finally(() => {
+              migratingEditorialFolioId.value = null;
+            });
+        }
       }, 0);
     });
     cleanup(() => {
@@ -1033,18 +1086,99 @@ export default component$(() => {
     });
   });
 
-  // Keep the saved dossier editable while model consumers receive inheritance.
+  // The dossier and its editions can become available independently of the draft.
+  // Capture the folio and discard out-of-order reads after a switch or refresh.
   // eslint-disable-next-line qwik/no-use-visible-task
   useVisibleTask$(({ track, cleanup }) => {
     const folioId = track(() => store.activeFolioId);
     const supporting = track(() => supportingFolioId.value);
-    track(() => store.brief);
     if (!folioId || supporting !== folioId) return;
+    let disposed = false;
+    let generation = 0;
+    let editionsGeneration = 0;
+    const refresh = async () => {
+      const token = ++generation;
+      const isCurrent = () =>
+        !disposed && token === generation && store.activeFolioId === folioId;
+      try {
+        let brief = await loadProjectBriefForFolio(folioId);
+        if (!brief && openingFolioId.value === folioId) {
+          const legacyBrief = loadProjectBrief();
+          if (
+            legacyBrief &&
+            (await loadAllBriefsFromIdb()).length === 0 &&
+            isCurrent()
+          ) {
+            await saveProjectBriefForFolio(folioId, legacyBrief);
+            brief = legacyBrief;
+          }
+        }
+        if (!isCurrent()) return;
+        store.brief = brief;
+        store.dossierFolioId = folioId;
+        store.dossierError = false;
+      } catch (error) {
+        reportApplicationDiagnostic("twyne:editor:load-dossier", error);
+        if (isCurrent()) {
+          if (store.dossierFolioId !== folioId) store.brief = null;
+          store.dossierFolioId = folioId;
+          store.dossierError = true;
+        }
+      }
+    };
+    const refreshEditions = () => {
+      const token = ++editionsGeneration;
+      void loadBriefEditions(folioId)
+        .then((editions) => {
+          if (
+            !disposed &&
+            token === editionsGeneration &&
+            store.activeFolioId === folioId
+          ) {
+            store.briefEditions = editions;
+            briefEditionsFolioId.value = folioId;
+          }
+        })
+        .catch((error) =>
+          reportApplicationDiagnostic("twyne:editor:load-brief-history", error),
+        );
+    };
+    const refreshDossier = () => {
+      void refresh();
+      refreshEditions();
+    };
+    const onRemoteSync = (event: Event) => {
+      const detail = (event as CustomEvent<{ briefs?: string[] }>).detail;
+      if (!detail?.briefs || detail.briefs.includes(folioId)) refreshDossier();
+    };
+    refreshDossier();
+    window.addEventListener("twyne:dossier-amended", refreshDossier);
+    window.addEventListener("twyne:remote-sync", onRemoteSync);
+    cleanup(() => {
+      disposed = true;
+      window.removeEventListener("twyne:dossier-amended", refreshDossier);
+      window.removeEventListener("twyne:remote-sync", onRemoteSync);
+    });
+  });
+
+  // eslint-disable-next-line qwik/no-use-visible-task
+  useVisibleTask$(({ track, cleanup }) => {
+    const folioId = track(() => store.activeFolioId);
+    const supporting = track(() => supportingFolioId.value);
+    const dossierFolioId = track(() => store.dossierFolioId);
+    const brief = track(() => store.brief);
+    if (!folioId || supporting !== folioId || dossierFolioId !== folioId)
+      return;
     let disposed = false;
     let generation = 0;
     const refresh = async () => {
       const token = ++generation;
-      const value = await loadModelBriefForFolio(folioId, store.brief);
+      const value = await loadModelBriefForFolio(folioId, brief).catch(
+        (error) => {
+          reportApplicationDiagnostic("twyne:editor:load-model-brief", error);
+          return brief;
+        },
+      );
       if (
         !disposed &&
         token === generation &&
@@ -1054,17 +1188,11 @@ export default component$(() => {
         store.modelBriefFolioId = folioId;
       }
     };
-    const amended = async () => {
-      const raw = await loadProjectBriefForFolio(folioId);
-      if (!disposed && store.activeFolioId === folioId) store.brief = raw;
-    };
     void refresh();
     window.addEventListener(HOUSE_CHANGED_EVENT, refresh);
-    window.addEventListener("twyne:dossier-amended", amended);
     cleanup(() => {
       disposed = true;
       window.removeEventListener(HOUSE_CHANGED_EVENT, refresh);
-      window.removeEventListener("twyne:dossier-amended", amended);
     });
   });
 
@@ -1075,13 +1203,21 @@ export default component$(() => {
       const hydrated = track(() => store.hydrated);
       const folioId = track(() => store.activeFolioId);
       const supporting = track(() => supportingFolioId.value);
+      const dossierFolioId = track(() => store.dossierFolioId);
       const client = track(() => clientSig.value);
       track(() => auth.value.user);
       track(() => store.brief);
-      if (hydrated && folioId && supporting === folioId)
+      if (
+        hydrated &&
+        folioId &&
+        supporting === folioId &&
+        dossierFolioId === folioId
+      )
         cleanup(startLiveReview(client ?? null, folioId));
     },
-    { strategy: "document-ready" },
+    // Live review waits for the manuscript's supporting tools; loading its
+    // grading code at resume would compete with opening the editor.
+    { strategy: "document-idle" },
   );
 
   // Each folio owns its own research and editorial-room process. Tracking the
@@ -1094,41 +1230,48 @@ export default component$(() => {
     const supporting = track(() => supportingFolioId.value);
     const brief = track(() => store.modelBrief);
     const contextFolioId = track(() => store.modelBriefFolioId);
+    const migrating = track(() => migratingEditorialFolioId.value);
     if (
       !hydrated ||
       !folioId ||
       supporting !== folioId ||
-      contextFolioId !== folioId
+      contextFolioId !== folioId ||
+      migrating === folioId
     )
       return;
 
     let cancelled = false;
     cleanup(() => {
       cancelled = true;
-      stopBackgroundResearch();
-      stopBackgroundRoom();
+      stopBackgroundWork();
     });
 
     const client = clientSig.value;
-    const [custom, roomSettings, seed, roomRead, roomNotes] = await Promise.all(
-      [
-        loadPersonasFromIdb(),
-        loadRoomSettingsLocally(),
-        loadFolioContentFromIdb(folioId),
-        loadMetaFromIdb<string>(roomReadKey(folioId)),
-        loadPersonaNotesLocally(folioId),
-      ],
-    );
-    if (cancelled || store.activeFolioId !== folioId) return;
+    const data = await Promise.all([
+      loadPersonasFromIdb(),
+      loadRoomSettingsLocally(),
+      loadFolioContentFromIdb(folioId),
+      loadMetaFromIdb<string>(roomReadKey(folioId)),
+      loadPersonaNotesLocally(folioId),
+      loadBackgroundWork(),
+    ]).catch((error) => {
+      reportApplicationDiagnostic("twyne:editor:load-editorial-room", error);
+      return null;
+    });
+    if (!data || cancelled || store.activeFolioId !== folioId) return;
+    const [custom, roomSettings, seed, roomRead, roomNotes, workers] = data;
+    const {
+      research: { startBackgroundResearch, kickBackgroundResearch },
+      room: { startBackgroundRoom },
+    } = workers;
+    const savedText = paragraphTextFromHtml(seed);
+    const currentText = manuscriptEditor.value?.getText() ?? savedText;
 
     // Direct BYOK, model-search, and MCP research do not require a hosted
     // Convex client. The watcher is therefore scoped for every folio; only
     // the hosted provider itself depends on `client`.
     startBackgroundResearch({ client: client ?? null, brief, folioId });
-    const plain = (seed ?? "")
-      .replace(/<[^>]+>/g, " ")
-      .replace(/\s+/g, " ")
-      .trim();
+    const plain = currentText.replace(/\s+/g, " ").trim();
     if (plain.length > 40) kickBackgroundResearch(plain);
     startBackgroundRoom({
       client,
@@ -1140,20 +1283,11 @@ export default component$(() => {
       // (no record, no notes) starts empty, so the editors read the draft on
       // their own; one with notes from before this record existed counts as
       // read, so reopening it is quiet.
-      baselineText:
-        roomRead ??
-        (roomNotes.length > 0 ? paragraphTextFromHtml(seed ?? "") : ""),
-      currentText: paragraphTextFromHtml(seed ?? ""),
+      baselineText: roomRead ?? (roomNotes.length > 0 ? savedText : ""),
+      currentText,
     });
   });
 
-  /**
-   * Activate one existing folio as a complete workspace boundary.
-   *
-   * Load the dossier and manuscript before publishing the new active id so
-   * tracked background services can never observe "new folio + old dossier."
-   * The keyed right-rail panels remount when the id changes.
-   */
   // Leaving shared mode by any route (switching, creating or importing a
   // folio, or unsharing) closes the synced copy so its folio reads from the
   // local store again and the relay stops polling.
@@ -1173,30 +1307,48 @@ export default component$(() => {
   });
 
   const activateFolio = $(async (folio: Folio) => {
-    if (store.activeFolioId === folio.id) return;
-    stopBackgroundResearch();
-    stopBackgroundRoom();
-    const [content, brief, briefEditions] = await Promise.all([
-      loadFolioContentFromIdb(folio.id),
-      loadProjectBriefForFolio(folio.id),
-      loadBriefEditions(folio.id),
-    ]);
-    store.brief = brief;
-    store.briefEditions = briefEditions;
+    const request = ++folioSwitchRequest.value;
+    const previousFolioId = store.activeFolioId;
+    if (previousFolioId === folio.id) return;
+    const previousKey = store.folioKey;
+    let content: string;
+    try {
+      if (await recoverFolioContentFromCrashMirror(folio.id)) {
+        markDirty(["folioContent"], folio.id);
+      }
+      content = await readFolioContentForEditing(folio.id);
+    } catch (error) {
+      if (request === folioSwitchRequest.value) {
+        reportApplicationError("twyne:editor:switch-folio", error, {
+          source: "application",
+          title: "The selected manuscript could not be opened",
+        });
+      }
+      return;
+    }
+    if (
+      request !== folioSwitchRequest.value ||
+      store.activeFolioId !== previousFolioId ||
+      previousKey !== store.folioKey
+    )
+      return;
+    window.dispatchEvent(new Event("twyne:flush-manuscript"));
+    stopBackgroundWork();
+    store.dossierFolioId = null;
     store.editorSeed = content;
     store.sharedLixId = null;
     store.sharedRole = null;
     store.activeFolioId = folio.id;
     store.folioKey += 1;
     store.activity = panelActivity();
+    window.dispatchEvent(
+      new CustomEvent("twyne:load-folio", { detail: content }),
+    );
     await saveActiveFolioIdToIdb(folio.id);
     void captureProductEvent("folio_opened", {
       source: "editor",
       folio_type: folio.type,
     });
-    window.dispatchEvent(
-      new CustomEvent("twyne:load-folio", { detail: content }),
-    );
   });
 
   const copyPassagesToFolio = $(
@@ -1276,8 +1428,8 @@ export default component$(() => {
    * identical.
    */
   const createFolio = $(async (requestedName: string) => {
-    stopBackgroundResearch();
-    stopBackgroundRoom();
+    window.dispatchEvent(new Event("twyne:flush-manuscript"));
+    stopBackgroundWork();
     const now = Date.now();
     const newFolio: Folio = {
       id: crypto.randomUUID(),
@@ -1291,6 +1443,7 @@ export default component$(() => {
     // Publish a complete blank workspace atomically to reactive consumers.
     store.folios = nextFolios;
     store.brief = null;
+    store.dossierFolioId = null;
     store.briefEditions = [];
     store.editorSeed = "";
     store.sharedLixId = null;
@@ -1317,6 +1470,14 @@ export default component$(() => {
   // The board's tabs live in board-tabs.ts so the landing preview renders
   // the same contexts. Keep the explicit type so a shape change here is loud.
   const panelTabs: EditorialBoardTab[] = BOARD_TABS;
+  const dossierPending =
+    !!store.activeFolioId && store.dossierFolioId !== store.activeFolioId;
+  const activeBrief = !dossierPending ? store.brief : null;
+  const supportingReady =
+    !!manuscriptEditor.value && supportingFolioId.value === store.activeFolioId;
+  const editorialLoading =
+    !supportingReady || migratingEditorialFolioId.value === store.activeFolioId;
+  const activePanel = panelTabs.find((tab) => tab.id === store.rightPanel);
   const activeDrawerIndex = store.folios.findIndex(
     (folio) => folio.id === store.activeFolioId,
   );
@@ -1339,7 +1500,8 @@ export default component$(() => {
         !auth.value.user && (
           <div
             role="status"
-            class="fixed bottom-4 left-1/2 z-[60] w-[min(92vw,30rem)] -translate-x-1/2 border-2 border-[var(--color-ink)] bg-[var(--color-paper)] px-4 py-3 press-signin-toast"
+            class="fixed bottom-4 left-1/2 z-[60] w-[min(92vw,30rem)] -translate-x-1/2 border-2 border-[var(--color-ink)] bg-[var(--color-paper)] px-4 py-3 shadow-[0_14px_36px_rgba(0,0,0,0.28)]"
+            style="border-radius: 4px;"
           >
             <div class="flex items-start gap-3">
               <span
@@ -1399,12 +1561,11 @@ export default component$(() => {
         {/* ── The Drawer (left sidebar) ──────────────────────── */}
         <aside
           inert={!store.hydrated}
-          data-open={store.leftSidebarOpen ? "true" : "false"}
-          class={`press-drawer sidebar-transition flex-shrink-0 border-r-2 border-double border-[var(--color-paper-3)] bg-[var(--color-paper-2)] ${
+          class={`sidebar-transition flex-shrink-0 border-r-2 border-double border-[var(--color-paper-3)] bg-[var(--color-paper-2)] ${
             store.leftSidebarOpen ? "w-72" : "w-0"
           } overflow-hidden`}
         >
-          <div class="press-drawer-content w-72 h-full flex flex-col">
+          <div class="w-72 h-full flex flex-col">
             <div class="px-5 py-4 border-b border-[var(--color-paper-3)]">
               <p class="dept-label flex items-center gap-2">
                 <Icon name="folder" />
@@ -1454,13 +1615,20 @@ export default component$(() => {
 
             <div class="flex-1 overflow-y-auto px-4 py-4 space-y-4">
               <div class="space-y-1">
-                <FolioDrawer
-                  folios={store.folios}
-                  activeFolioId={store.activeFolioId}
-                  onOpen$={activateFolio}
-                  onRename$={renameFolio}
-                  onReorder$={reorderFolios}
-                />
+                {store.hydrated &&
+                (workspaceOpened.value || store.leftSidebarOpen) ? (
+                  <FolioDrawer
+                    folios={store.folios}
+                    activeFolioId={store.activeFolioId}
+                    onOpen$={activateFolio}
+                    onRename$={renameFolio}
+                    onReorder$={reorderFolios}
+                  />
+                ) : (
+                  store.leftSidebarOpen && (
+                    <WorkspaceLoading label="Opening the drawer…" />
+                  )
+                )}
                 {store.newFolioFormOpen ? (
                   <div class="space-y-2">
                     <input
@@ -1525,18 +1693,31 @@ export default component$(() => {
               {/* The filed dossier sits below the folios so switching folios
                   never needs a scroll. */}
               <div onPointerEnter$={warmDossier$} onFocusIn$={warmDossier$}>
-                <ProjectBriefCard
-                  brief={store.brief}
-                  editions={store.briefEditions}
-                  onStartInterview$={$(() => {
-                    if (!store.activeFolioId) return;
-                    void nav(
-                      store.brief
-                        ? `/dossier/refine/?folio=${encodeURIComponent(store.activeFolioId)}`
-                        : `/dossier/create/?folio=${encodeURIComponent(store.activeFolioId)}`,
-                    );
-                  })}
-                />
+                {dossierPending ? (
+                  <WorkspaceLoading label="Opening the dossier…" />
+                ) : store.dossierError ? (
+                  <p class="folio p-4 text-sm" role="status">
+                    The dossier could not be opened.
+                  </p>
+                ) : (
+                  <ProjectBriefCard
+                    key={store.activeFolioId ?? "none"}
+                    brief={activeBrief}
+                    editions={
+                      briefEditionsFolioId.value === store.activeFolioId
+                        ? store.briefEditions
+                        : undefined
+                    }
+                    onStartInterview$={$(() => {
+                      if (!store.activeFolioId) return;
+                      void nav(
+                        activeBrief
+                          ? `/dossier/refine/?folio=${encodeURIComponent(store.activeFolioId)}`
+                          : `/dossier/create/?folio=${encodeURIComponent(store.activeFolioId)}`,
+                      );
+                    })}
+                  />
+                )}
               </div>
 
               <div
@@ -1729,7 +1910,7 @@ export default component$(() => {
           <header
             inert={!store.hydrated}
             hidden={store.zenActive}
-            class="press-masthead border-b-2 border-double border-[var(--color-paper-3)] bg-[var(--color-paper)]"
+            class={`border-b-2 border-double border-[var(--color-paper-3)] bg-[var(--color-paper)]${store.zenActive ? " zen-masthead" : ""}`}
           >
             <div class="flex items-center px-5 pt-3 pb-1.5 gap-4">
               <button
@@ -1738,10 +1919,8 @@ export default component$(() => {
                   const max = maxRightPanelWidth(store.leftSidebarOpen);
                   if (store.rightPanelWidth > max) store.rightPanelWidth = max;
                 }}
-                class="press-drawer-toggle icon-btn p-1.5 text-[var(--color-ink-light)] hover:text-[var(--color-vermilion)]"
-                title={
-                  store.leftSidebarOpen ? "Close the drawer" : "Open the drawer"
-                }
+                class="icon-btn p-1.5 text-[var(--color-ink-light)] hover:text-[var(--color-vermilion)]"
+                title="Open the drawer"
                 aria-label="Toggle the drawer sidebar"
                 aria-expanded={store.leftSidebarOpen}
               >
@@ -1767,7 +1946,6 @@ export default component$(() => {
                 <a
                   href="/"
                   class="masthead-wordmark press leading-none mt-0.5 ink-bleed"
-                  data-ambient
                   style="font-family: var(--font-display); font-weight: 700; letter-spacing: 0.06em; color: var(--color-ink); text-decoration: none;"
                 >
                   TWYNE
@@ -1783,80 +1961,91 @@ export default component$(() => {
               {/* Wraps rather than sliding under the Board when the column is
                   narrower than the controls. */}
               <div class="flex flex-wrap items-center justify-end gap-2 whitespace-nowrap">
-                <Link
-                  href={
-                    store.activeFolioId
-                      ? `${store.brief ? "/dossier/refine/" : "/dossier/create/"}?folio=${encodeURIComponent(store.activeFolioId)}`
-                      : "/dossier/create/"
-                  }
-                  prefetchBundles="intent"
+                <button
                   onPointerEnter$={warmDossier$}
                   onFocus$={warmDossier$}
-                  class={`btn-paper hidden sm:inline-flex items-center gap-1.5${store.hydrated && store.activeFolioId && !store.brief ? " dossier-action-pending" : ""}`}
-                  title={store.brief ? "Refine dossier" : "Create dossier"}
-                  aria-label={store.brief ? "Refine dossier" : "Create dossier"}
-                >
-                  <Icon name={store.brief ? "edit" : "folder"} size={16} />
-                  <span class="hidden min-[1280px]:inline">
-                    {store.brief ? "Refine dossier" : "Create dossier"}
-                  </span>
-                </Link>
-                <FolioMenu
-                  brief={store.brief}
-                  activeFolioId={store.activeFolioId}
-                  activeFolioName={
-                    store.folios.find((f) => f.id === store.activeFolioId)
-                      ?.name ?? "Untitled"
-                  }
-                  authorName={store.brief?.answers.workingTitle}
-                  layout={
-                    store.folios.find((f) => f.id === store.activeFolioId)
-                      ?.layout
-                  }
-                  header={
-                    store.folios.find((f) => f.id === store.activeFolioId)
-                      ?.header
-                  }
-                  footer={
-                    store.folios.find((f) => f.id === store.activeFolioId)
-                      ?.footer
-                  }
-                  onImported$={$(async () => {
-                    // FolioMenu has already written the imported piece to
-                    // IndexedDB and may have created a folio for it. Without
-                    // this the dialog just closed: the editor kept showing the
-                    // old manuscript, and its next autosave wrote that back
-                    // over the import — so importing appeared to do nothing.
-                    stopBackgroundResearch();
-                    stopBackgroundRoom();
-                    const [folios, activeId] = await Promise.all([
-                      loadFoliosFromIdb(),
-                      loadActiveFolioIdFromIdb(),
-                    ]);
-                    const folioId = activeId ?? folios[0]?.id ?? null;
-                    if (!folioId) return;
-                    const [content, brief, briefEditions] = await Promise.all([
-                      loadFolioContentFromIdb(folioId),
-                      loadProjectBriefForFolio(folioId),
-                      loadBriefEditions(folioId),
-                    ]);
-                    store.folios = folios;
-                    store.brief = brief;
-                    store.briefEditions = briefEditions;
-                    store.editorSeed = content;
-                    store.sharedLixId = null;
-                    store.sharedRole = null;
-                    store.activeFolioId = folioId;
-                    // Remount the editor so Tiptap re-seeds from the import
-                    // rather than diffing against the document it replaced.
-                    store.folioKey += 1;
-                    store.activity = panelActivity();
-                    markDirty();
-                    window.dispatchEvent(
-                      new CustomEvent("twyne:load-folio", { detail: content }),
+                  disabled={dossierPending || store.dossierError}
+                  onClick$={$(() => {
+                    if (!store.activeFolioId) return;
+                    void nav(
+                      activeBrief
+                        ? `/dossier/refine/?folio=${encodeURIComponent(store.activeFolioId)}`
+                        : `/dossier/create/?folio=${encodeURIComponent(store.activeFolioId)}`,
                     );
                   })}
-                />
+                  class={`btn-paper hidden sm:inline-flex items-center gap-1.5${store.hydrated && store.activeFolioId && !activeBrief && !dossierPending ? " dossier-action-pending" : ""}`}
+                  title={activeBrief ? "Refine dossier" : "Create dossier"}
+                  aria-label={
+                    dossierPending
+                      ? "Opening the dossier"
+                      : activeBrief
+                        ? "Refine dossier"
+                        : "Create dossier"
+                  }
+                >
+                  <Icon name={activeBrief ? "edit" : "folder"} size={16} />
+                  <span class="hidden min-[1280px]:inline">
+                    {dossierPending
+                      ? "Opening dossier…"
+                      : activeBrief
+                        ? "Refine dossier"
+                        : "Create dossier"}
+                  </span>
+                </button>
+                {workspaceOpened.value && (
+                  <FolioMenu
+                    brief={activeBrief}
+                    activeFolioId={store.activeFolioId}
+                    activeFolioName={
+                      store.folios.find((f) => f.id === store.activeFolioId)
+                        ?.name ?? "Untitled"
+                    }
+                    authorName={activeBrief?.answers.workingTitle}
+                    layout={
+                      store.folios.find((f) => f.id === store.activeFolioId)
+                        ?.layout
+                    }
+                    header={
+                      store.folios.find((f) => f.id === store.activeFolioId)
+                        ?.header
+                    }
+                    footer={
+                      store.folios.find((f) => f.id === store.activeFolioId)
+                        ?.footer
+                    }
+                    onImported$={$(async () => {
+                      // FolioMenu has already written the imported piece to
+                      // IndexedDB and may have created a folio for it. Without
+                      // this the dialog just closed: the editor kept showing the
+                      // old manuscript, and its next autosave wrote that back
+                      // over the import — so importing appeared to do nothing.
+                      stopBackgroundWork();
+                      const [folios, activeId] = await Promise.all([
+                        loadFoliosFromIdb(),
+                        loadActiveFolioIdFromIdb(),
+                      ]);
+                      const folioId = activeId ?? folios[0]?.id ?? null;
+                      if (!folioId) return;
+                      const content = await readFolioContentForEditing(folioId);
+                      store.folios = folios;
+                      store.dossierFolioId = null;
+                      store.editorSeed = content;
+                      store.sharedLixId = null;
+                      store.sharedRole = null;
+                      store.activeFolioId = folioId;
+                      // Remount the editor so Tiptap re-seeds from the import
+                      // rather than diffing against the document it replaced.
+                      store.folioKey += 1;
+                      store.activity = panelActivity();
+                      markDirty();
+                      window.dispatchEvent(
+                        new CustomEvent("twyne:load-folio", {
+                          detail: content,
+                        }),
+                      );
+                    })}
+                  />
+                )}
                 {store.activeFolioId &&
                   !store.joiningShared &&
                   hasAuthenticatedConvexIdentity(auth.value) && (
@@ -1925,7 +2114,10 @@ export default component$(() => {
                       })}
                     />
                   )}
-                <AccountMenu open={accountOpen} />
+                {/* Off the path to an editable manuscript; zen hides it anyway. */}
+                {(workspaceOpened.value || accountOpen.value) && (
+                  <AccountMenu open={accountOpen} />
+                )}
                 <button
                   onClick$={() => {
                     store.rightPanelOpen = !store.rightPanelOpen;
@@ -1985,7 +2177,7 @@ export default component$(() => {
           )}
 
           {/* The manuscript owns the remaining height beneath the masthead. */}
-          {store.activeFolioId && !store.zenActive && (
+          {supportingReady && store.activeFolioId && !store.zenActive && (
             <LiveReviewStatus folioId={store.activeFolioId} />
           )}
           <div class="relative flex flex-1 min-h-0 overflow-hidden">
@@ -2006,7 +2198,8 @@ export default component$(() => {
                       (folio) => folio.id === store.activeFolioId,
                     ) ?? null
                   }
-                  brief={store.brief}
+                  brief={activeBrief}
+                  dossierPending={dossierPending}
                   sharedLixId={store.sharedLixId ?? undefined}
                   readOnly={store.sharedRole === "commenter"}
                   onEditorialContext$={(panel) => {
@@ -2024,6 +2217,7 @@ export default component$(() => {
                     // covers the manuscript (same breakpoint as global.css).
                     if (!window.matchMedia("(max-width: 720px)").matches)
                       return;
+                    if (!manuscriptEditor.value?.isFocused) return;
                     store.rightPanelOpen = false;
                     setVisiblePanel(null);
                   }}
@@ -2039,7 +2233,26 @@ export default component$(() => {
                   </a>
                 </div>
               ) : (
-                <ManuscriptOpening shell />
+                <>
+                  <ManuscriptOpening
+                    shell
+                    label={
+                      store.joiningShared
+                        ? "Joining shared manuscript…"
+                        : undefined
+                    }
+                  />
+                  {/* Lays the saved draft out as an editable sheet while the
+                      editor loads; see components/editor/draft-sheet.ts. */}
+                  <script
+                    dangerouslySetInnerHTML={draftSheetScript(
+                      pageGeometryVars(DEFAULT_LAYOUT, 16).set,
+                      editorCriticalPreloads,
+                      manuscriptBootBundle,
+                      manuscriptBootDeps,
+                    )}
+                  />
+                </>
               )}
             </div>
           </div>
@@ -2047,62 +2260,64 @@ export default component$(() => {
 
         {/* The Board is a viewport-height sibling of the main column, matching
             the drawer rather than inheriting the shorter manuscript row. */}
-        {store.hydrated &&
-          supportingFolioId.value === store.activeFolioId &&
-          manuscriptEditor.value && (
-            <EditorialBoardOverlay
-              open={store.rightPanelOpen}
-              activeContext={store.rightPanel}
-              activity={store.activity}
-              tabs={panelTabs}
-              onClose$={() => {
-                store.rightPanelOpen = false;
-                setVisiblePanel(null);
-              }}
-              onContext$={(panel) => {
-                store.rightPanel = panel;
-                store.rightPanelOpen = true;
-                setVisiblePanel(panel);
-                if (panel === "history") {
-                  window.dispatchEvent(
-                    new CustomEvent("twyne:version-history-opened"),
-                  );
-                }
-              }}
-            >
-              {/* All panels stay mounted so their event listeners and in-progress
+        {store.hydrated && (supportingReady || store.rightPanelOpen) && (
+          <EditorialBoardOverlay
+            open={store.rightPanelOpen}
+            activeContext={store.rightPanel}
+            activity={store.activity}
+            tabs={panelTabs}
+            onClose$={() => {
+              store.rightPanelOpen = false;
+              setVisiblePanel(null);
+            }}
+            onContext$={(panel) => {
+              store.rightPanel = panel;
+              store.rightPanelOpen = true;
+              setVisiblePanel(panel);
+              if (panel === "history") {
+                window.dispatchEvent(
+                  new CustomEvent("twyne:version-history-opened"),
+                );
+              }
+            }}
+          >
+            {(store.rightPanel === "tools"
+              ? !supportingReady
+              : editorialLoading) && (
+              <WorkspaceLoading
+                label={`Opening ${activePanel?.label ?? "the Editorial Board"}…`}
+              />
+            )}
+            {/* All panels stay mounted so their event listeners and in-progress
               state survive tab switches and closure. */}
-              <div
-                class={store.rightPanel === "personas" ? "h-full" : "hidden"}
-              >
-                {store.activeFolioId && (
-                  <PersonasPanel
-                    key={`personas-${store.activeFolioId}`}
-                    brief={
-                      store.modelBriefFolioId === store.activeFolioId
-                        ? store.modelBrief
-                        : null
-                    }
-                    activeFolioId={store.activeFolioId}
-                  />
-                )}
-              </div>
-              <div class={store.rightPanel === "rubric" ? "h-full" : "hidden"}>
-                {store.activeFolioId && (
-                  <RubricPanel
-                    key={`rubric-${store.activeFolioId}`}
-                    brief={
-                      store.modelBriefFolioId === store.activeFolioId
-                        ? store.modelBrief
-                        : null
-                    }
-                    activeFolioId={store.activeFolioId}
-                  />
-                )}
-              </div>
-              <div
-                class={store.rightPanel === "comments" ? "h-full" : "hidden"}
-              >
+            <div class={store.rightPanel === "personas" ? "h-full" : "hidden"}>
+              {!editorialLoading && store.activeFolioId && (
+                <PersonasPanel
+                  key={`personas-${store.activeFolioId}`}
+                  brief={
+                    store.modelBriefFolioId === store.activeFolioId
+                      ? store.modelBrief
+                      : null
+                  }
+                  activeFolioId={store.activeFolioId}
+                />
+              )}
+            </div>
+            <div class={store.rightPanel === "rubric" ? "h-full" : "hidden"}>
+              {!editorialLoading && store.activeFolioId && (
+                <RubricPanel
+                  key={`rubric-${store.activeFolioId}`}
+                  brief={
+                    store.modelBriefFolioId === store.activeFolioId
+                      ? store.modelBrief
+                      : null
+                  }
+                  activeFolioId={store.activeFolioId}
+                />
+              )}
+            </div>
+            <div class={store.rightPanel === "comments" ? "h-full" : "hidden"}>
+              {!editorialLoading && (
                 <CommentsPanel
                   key={`comments-${store.activeFolioId ?? "none"}`}
                   brief={
@@ -2112,10 +2327,10 @@ export default component$(() => {
                   }
                   activeFolioId={store.activeFolioId}
                 />
-              </div>
-              <div
-                class={store.rightPanel === "citations" ? "h-full" : "hidden"}
-              >
+              )}
+            </div>
+            <div class={store.rightPanel === "citations" ? "h-full" : "hidden"}>
+              {!editorialLoading && (
                 <CitationsPanel
                   key={`citations-${store.activeFolioId ?? "none"}`}
                   activeFolio={
@@ -2124,29 +2339,32 @@ export default component$(() => {
                     ) ?? null
                   }
                 />
-              </div>
-              <div class={store.rightPanel === "tools" ? "h-full" : "hidden"}>
+              )}
+            </div>
+            <div class={store.rightPanel === "tools" ? "h-full" : "hidden"}>
+              {supportingReady && (
                 <WritingToolsPanel
                   active={store.rightPanelOpen && store.rightPanel === "tools"}
                   editor={manuscriptEditor.value ?? null}
                   readOnly={store.sharedRole === "commenter"}
                 />
-              </div>
-              <div class={store.rightPanel === "history" ? "h-full" : "hidden"}>
-                {store.activeFolioId && (
-                  <VersionHistoryPanel
-                    key={`history-${store.activeFolioId}`}
-                    activeFolioId={store.activeFolioId}
-                    folioName={
-                      store.folios.find(
-                        (folio) => folio.id === store.activeFolioId,
-                      )?.name ?? UNTITLED_FOLIO_NAME
-                    }
-                  />
-                )}
-              </div>
-            </EditorialBoardOverlay>
-          )}
+              )}
+            </div>
+            <div class={store.rightPanel === "history" ? "h-full" : "hidden"}>
+              {!editorialLoading && store.activeFolioId && (
+                <VersionHistoryPanel
+                  key={`history-${store.activeFolioId}`}
+                  activeFolioId={store.activeFolioId}
+                  folioName={
+                    store.folios.find(
+                      (folio) => folio.id === store.activeFolioId,
+                    )?.name ?? UNTITLED_FOLIO_NAME
+                  }
+                />
+              )}
+            </div>
+          </EditorialBoardOverlay>
+        )}
       </div>
     </div>
   );

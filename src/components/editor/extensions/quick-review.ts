@@ -1,7 +1,7 @@
 import { loadModelBriefForFolio } from "../../../utils/model-context";
-import { Extension, type Editor } from "@tiptap/core";
+import type { Editor } from "@tiptap/core";
+import { QuickReview, quickReviewKey } from "./review-decorations";
 import { askJudgement } from "../../../utils/judgement-client";
-import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import type { ConvexClient } from "convex/browser";
 import type { ProjectBrief } from "../../../types";
@@ -17,7 +17,8 @@ import {
   systemOneWait,
 } from "../../../utils/system-one-budget";
 
-const key = new PluginKey<DecorationSet>("quickReview");
+const key = quickReviewKey;
+export { QuickReview };
 export const QUICK_REVIEW_OPTIONS = [
   "No clear issue",
   "Needs context",
@@ -40,24 +41,6 @@ export const QUICK_REVIEW_COPY: Readonly<Record<string, string>> = {
     "The connection or reference in this passage may be unclear. Read it with the preceding paragraph to see where the meaning slips.",
 };
 const COPY = QUICK_REVIEW_COPY;
-
-export const QuickReview = Extension.create({
-  name: "quickReview",
-  addProseMirrorPlugins() {
-    return [
-      new Plugin<DecorationSet>({
-        key,
-        state: {
-          init: () => DecorationSet.empty,
-          // These are ephemeral decorations, never marks in the saved manuscript.
-          apply: (tr, previous) =>
-            tr.getMeta(key) ?? (tr.docChanged ? DecorationSet.empty : previous),
-        },
-        props: { decorations: (state) => key.getState(state) },
-      }),
-    ];
-  },
-});
 
 export interface QuickReviewFinding {
   label: string;

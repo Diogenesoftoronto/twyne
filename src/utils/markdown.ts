@@ -114,7 +114,14 @@ export function renderMarkdown(input: string | null | undefined): string {
 }
 
 /** Visible characters are counted as graphemes, so an emoji is one and is never split. */
-const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+// Built on first use; constructing a segmenter loads locale data.
+let segmenter: Intl.Segmenter | null = null;
+const graphemes = {
+  segment: (text: string) =>
+    (segmenter ??= new Intl.Segmenter(undefined, {
+      granularity: "grapheme",
+    })).segment(text),
+};
 
 const size = (text: string) => Array.from(graphemes.segment(text)).length;
 

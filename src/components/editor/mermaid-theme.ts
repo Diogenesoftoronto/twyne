@@ -7,7 +7,7 @@
  * cartoon palette. Concrete values, not CSS vars: mermaid bakes these into
  * SVG attributes where `var()` won't resolve.
  */
-export function initializeTwyneMermaid(): Promise<void> {
+export function initializeTwyneMermaid() {
   return import("mermaid").then(({ default: mermaid }) => {
     mermaid.initialize({
       startOnLoad: false,
@@ -32,6 +32,7 @@ export function initializeTwyneMermaid(): Promise<void> {
         edgeLabelBackground: "#f4ecd8",
       },
     });
+    return mermaid;
   });
 }
 
@@ -40,8 +41,7 @@ export async function renderTwyneMermaid(
   id: string,
   source: string,
 ): Promise<string> {
-  await initializeTwyneMermaid();
-  const { default: mermaid } = await import("mermaid");
+  const mermaid = await initializeTwyneMermaid();
   const { svg } = await mermaid.render(id, source);
   return svg;
 }

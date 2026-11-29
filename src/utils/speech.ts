@@ -33,8 +33,7 @@ import {
   createAppError,
   normalizeApplicationError,
 } from "./application-errors";
-import { resolveFeatureConfig, runClientVoiceSpeech } from "./ai-client";
-import { getCachedAiSettings } from "./ai-orchestrator";
+import type { resolveFeatureConfig } from "./ai-client";
 import { reportApplicationDiagnostic } from "./application-diagnostics";
 import {
   BROWSER_TTS_PROVIDER_ID,
@@ -309,9 +308,32 @@ export function pickVoiceForProvider(
   return fallback;
 }
 
+type ResolveFeatureConfig = typeof resolveFeatureConfig;
+
+/**
+ * The AI client and orchestrator are heavy; load them only when narration
+ * actually runs so they stay off the editor's startup path.
+ */
+async function loadNarrationSettings(): Promise<{
+  settings: AiSettings;
+  resolve: ResolveFeatureConfig;
+}> {
+  const [{ getCachedAiSettings }, { resolveFeatureConfig }] = await Promise.all(
+    [import("./ai-orchestrator"), import("./ai-client")],
+  );
+  return {
+    settings: await getCachedAiSettings(),
+    resolve: resolveFeatureConfig,
+  };
+}
+
 /** The injected browser voice is a fallback, not a saved provider choice. */
-function resolveNarrationConfig(settings: AiSettings, req: SpeakRequest) {
-  const resolved = resolveFeatureConfig(settings, "voice-narration");
+function resolveNarrationConfig(
+  settings: AiSettings,
+  req: SpeakRequest,
+  resolve: ResolveFeatureConfig,
+) {
+  const resolved = resolve(settings, "voice-narration");
   const hostedAvailable =
     req.client &&
     req.signedIn &&
@@ -324,8 +346,10 @@ function resolveNarrationConfig(settings: AiSettings, req: SpeakRequest) {
 function resolveVoice(
   req: SpeakRequest,
   settings: AiSettings,
+  resolve: ResolveFeatureConfig,
 ): string | undefined {
-  const provider = resolveNarrationConfig(settings, req)?.provider.type;
+  const provider = resolveNarrationConfig(settings, req, resolve)?.provider
+    .type;
   const selected = pickVoiceForProvider(req.voices, req.voice, provider);
   if (!provider) {
     if (req.plain) {
@@ -378,10 +402,11 @@ export async function currentSpeechVoiceMenu(): Promise<SpeechVoiceMenu | null> 
   if (!req) return null;
 
   const spoken = await withPersonaVoice(req);
-  const settings = await getCachedAiSettings();
-  const resolved = resolveNarrationConfig(settings, spoken);
+  const { settings, resolve } = await loadNarrationSettings();
+  const resolved = resolveNarrationConfig(settings, spoken, resolve);
   const providerType = resolved?.provider.type;
-  const selected = resolveVoice(spoken, settings) ?? spoken.voice ?? "alloy";
+  const selected =
+    resolveVoice(spoken, settings, resolve) ?? spoken.voice ?? "alloy";
   let cast: Persona[] = PERSONAS;
   try {
     const custom = await loadPersonasFromIdb();
@@ -399,6 +424,7 @@ export async function currentSpeechVoiceMenu(): Promise<SpeechVoiceMenu | null> 
         voices: persona.speechVoices,
       },
       settings,
+      resolve,
     );
     return id
       ? [{ id, label: resolved ? persona.name : `${persona.name} · ${id}` }]
@@ -679,8 +705,9 @@ export async function restartSpeechWithVoice(voice: string): Promise<void> {
   const nextVoice = voice.trim();
   if (!req || !nextVoice) return;
 
-  const settings = await getCachedAiSettings();
-  const providerType = resolveNarrationConfig(settings, req)?.provider.type;
+  const { settings, resolve } = await loadNarrationSettings();
+  const providerType = resolveNarrationConfig(settings, req, resolve)?.provider
+    .type;
   queue = queue.map((item, index) =>
     index >= queueIndex && item.id === req.id
       ? {
@@ -725,19 +752,20 @@ async function synthesize(
   onAlignment?: (snapshot: SpeechAlignmentSnapshot) => void,
 ): Promise<Synthesis> {
   const text = req.text.trim();
-  const settings = await getCachedAiSettings();
+  const { settings, resolve } = await loadNarrationSettings();
 
   // Gate on a provider that can *narrate*, not merely one that can do some
   // voice feature. `hasConfiguredVoiceProvider` is true for transcription-only
   // providers too (Google, say), and gating on it stranded any writer running
   // Anthropic for the room and Google for dictation: narration resolved to
   // nothing, this threw, and the hosted path below was never reached.
-  const narrator = resolveNarrationConfig(settings, req);
+  const narrator = resolveNarrationConfig(settings, req, resolve);
   if (narrator) {
+    const { runClientVoiceSpeech } = await import("./ai-client");
     const result = await runClientVoiceSpeech(
       {
         text,
-        voice: resolveVoice(req, settings),
+        voice: resolveVoice(req, settings, resolve),
         instructions: req.instructions,
         onAlignment,
       },
@@ -767,7 +795,7 @@ async function synthesize(
   if (req.client && req.signedIn) {
     try {
       const hostedVoice =
-        resolveVoice(req, settings) ?? resolveHostedSpeechVoice();
+        resolveVoice(req, settings, resolve) ?? resolveHostedSpeechVoice();
       const res = (await req.client.action(api.voice.synthesizeSpeech, {
         text,
         voice: hostedVoice,
@@ -820,10 +848,11 @@ async function resolveClip(req: SpeakRequest): Promise<ResolvedClip> {
   const spoken = await withPersonaVoice(req);
   // Key the cache on the voice that will actually be used, so two editors
   // sharing a fallback name never collide on one clip.
-  const settings = await getCachedAiSettings();
-  const resolved = resolveNarrationConfig(settings, spoken);
+  const { settings, resolve } = await loadNarrationSettings();
+  const resolved = resolveNarrationConfig(settings, spoken, resolve);
   const override = settings.perFeature["voice-narration"];
-  const voice = resolveVoice(spoken, settings) ?? spoken.voice ?? "alloy";
+  const voice =
+    resolveVoice(spoken, settings, resolve) ?? spoken.voice ?? "alloy";
   const key = cacheKey(
     text,
     resolved?.provider.id ?? "notorganic",

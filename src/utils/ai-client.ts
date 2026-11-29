@@ -21,17 +21,13 @@ import {
  *   if (result) { use it } else { fallback to Convex action }
  */
 
-import {
-  generateImage,
-  generateText,
-  stepCountIs,
-  streamText,
-  type LanguageModel,
-  type ToolSet,
-} from "ai";
-import decodeAudio from "audio-decode";
+import type { LanguageModel, ToolSet, stepCountIs } from "ai";
 import { providerFetch } from "./provider-fetch";
-import { encode as encodeWav } from "wav-encoder";
+
+// The AI SDK and the audio codecs are heavy; load them on first use so they
+// stay off the editor's startup path.
+let aiSdkPromise: Promise<typeof import("ai")> | undefined;
+const loadAiSdk = () => (aiSdkPromise ??= import("ai"));
 import type {
   AiSettings,
   AiFeature,
@@ -65,7 +61,6 @@ import {
   buildCustomCriterionPrompt,
   type MemoForSynthesis,
 } from "../../convex/agentPrompts";
-import { buildQuoteTools } from "../../convex/agentTools";
 import type { ConvexClient } from "convex/browser";
 import { loadActiveFolioIdFromIdb, loadApparatusSettingsFromIdb } from "./idb";
 import {
@@ -1032,6 +1027,7 @@ async function runOnce({
   providerRequestId?: string;
   sources?: GroundedSource[];
 }> {
+  const { generateText, streamText } = await loadAiSdk();
   if (!onText) {
     const result = await generateText({
       model,
@@ -1170,7 +1166,9 @@ async function generateTrackedText({
   // The quote tool needs one round trip; MCP tools can chain (search, then
   // read the document it found), so give a larger budget when they are present.
   const toolCount = tools ? Object.keys(tools).length : 0;
-  const stopWhen = tools ? stepCountIs(toolCount > 1 ? 6 : 3) : undefined;
+  const stopWhen = tools
+    ? (await loadAiSdk()).stepCountIs(toolCount > 1 ? 6 : 3)
+    : undefined;
   const run = async (userPrompt: string, attemptReasoning = reasoningLevel) => {
     attempt += 1;
     try {
@@ -1495,6 +1493,8 @@ export async function runClientAgent(
     const mcpTools = await loadMcpTools();
     const { clientPersonaResearch } = await import("./persona-research-client");
     const { mcpConvexClient } = await import("./mcp-research");
+    // The quote tools import the AI SDK's tool helpers; load them with it.
+    const { buildQuoteTools } = await import("../../convex/agentTools");
     const research = await clientPersonaResearch(
       convexClient ?? mcpConvexClient(),
       settings.judgement,
@@ -2014,6 +2014,10 @@ async function prepareDirectAudio(
     };
   }
 
+  const [{ default: decodeAudio }, { encode: encodeWav }] = await Promise.all([
+    import("audio-decode"),
+    import("wav-encoder"),
+  ]);
   const decoded = await decodeAudio(bytes);
   const mono =
     decoded.channelData.length > 1
@@ -2060,6 +2064,7 @@ async function runDirectAudioTranscribe(args: {
       isTinkerProviderConfig(args.provider) ||
       args.provider.type === "litert";
     const audio = await prepareDirectAudio(args.audio, needsWavOrMp3);
+    const { generateText } = await loadAiSdk();
     const result = await generateText({
       model,
       system: renderNamed("transcription-system"),
@@ -3626,6 +3631,7 @@ export async function runClientInterviewTurn(
     let text: string;
     if (onUpdate) {
       const providerOptions = reasoningProviderOptions(cfg.provider, cfg.model);
+      const { streamText } = await loadAiSdk();
       const streamed = streamText({
         model,
         system: withResponseLanguage(system, currentModelLocale()),
@@ -3997,6 +4003,7 @@ export async function runClientScenePicture(
     requestSent: true,
   };
   try {
+    const { generateImage } = await loadAiSdk();
     const { image } = await generateImage({
       model: await createImageModel(resolved.provider, resolved.model),
       prompt,
@@ -4045,6 +4052,7 @@ export async function runClientSceneReading(
     requestSent: true,
   };
   try {
+    const { generateText } = await loadAiSdk();
     const result = await generateText({
       model,
       system: request.system,

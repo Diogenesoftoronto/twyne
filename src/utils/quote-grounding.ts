@@ -334,7 +334,8 @@ export function currentManuscript(): string {
 }
 
 /** Window event a quote link sends; the editor resolves it again live. */
-export const REVEAL_QUOTE_EVENT = "twyne:reveal-quote";
+import { REVEAL_QUOTE_EVENT } from "./quote-events";
+export { REVEAL_QUOTE_EVENT };
 
 export interface RevealQuoteDetail {
   quote: string;

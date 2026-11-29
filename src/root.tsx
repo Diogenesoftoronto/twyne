@@ -1,4 +1,5 @@
 import { PopmeltDev } from "./components/dev/popmelt-dev";
+import { AfterStartup } from "./components/ui/after-startup";
 import { component$, isDev, useVisibleTask$ } from "@qwik.dev/core";
 import { RouterOutlet, useQwikRouter } from "@qwik.dev/router";
 import { RouterHead } from "./components/router-head/router-head";
@@ -147,11 +148,15 @@ export default component$<{
           <ConvexProvider url={convexUrl}>
             <AuthProvider>
               <PostHogProvider>
-                <UsageSyncController />
                 <RouterOutlet />
                 {isDev && <PopmeltDev />}
-                <GlobalSpeechPlayer />
-                <LiveVoiceDesk />
+                {/* Background sync and on-demand voice panels mount once the
+                    page has opened, so they never compete with it. */}
+                <AfterStartup>
+                  <UsageSyncController />
+                  <GlobalSpeechPlayer />
+                  <LiveVoiceDesk />
+                </AfterStartup>
                 {!isDev && (
                   <script
                     type="module"
