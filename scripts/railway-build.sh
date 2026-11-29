@@ -12,7 +12,15 @@ set -euo pipefail
 # Vite copies public/ into dist/, and src/utils/live-voice-local-benchmark.ts
 # imports src/assets/live-voice-benchmark.wav?inline, so restore both first.
 echo "==> Restoring media from bucket"
-bun scripts/media.ts pull public/assets/ src/assets/
+# The Railway package-manager pin can lag Bun's S3 client.
+for attempt in 1 2 3; do
+  if npx --yes bun@1.4.4 scripts/media.ts pull public/assets/ src/assets/; then
+    break
+  fi
+  if [ "$attempt" = 3 ]; then
+    exit 1
+  fi
+done
 
 if [ -n "${CONVEX_DEPLOY_KEY:-}" ]; then
   echo "==> Deploying Convex backend"
