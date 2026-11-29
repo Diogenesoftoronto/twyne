@@ -17,6 +17,7 @@ import {
   LIVE_ACTION_BUDGET_MICROS,
   LIVE_ACTION_PROMPT,
   LIVE_SESSION_BUDGET_MICROS,
+  READ_ALONG_GATEWAY_PATH,
   liveVoiceAccess,
   parseLiveAction,
 } from "../src/utils/live-voice-contract";
@@ -82,7 +83,7 @@ export const access = action({
 });
 
 export const connect = action({
-  args: { consent: v.boolean() },
+  args: { consent: v.boolean(), readAlong: v.optional(v.boolean()) },
   returns: v.object({
     authorization: v.string(),
     dpop: v.string(),
@@ -124,7 +125,8 @@ export const connect = action({
         },
         { issuer: notOrganicIssuer(), feature: "voice-live" },
       );
-    const url = `${notOrganicIssuer()}/v1/live/sessions`;
+    const path = args.readAlong ? READ_ALONG_GATEWAY_PATH : "/v1/live/sessions";
+    const url = `${notOrganicIssuer()}${path}`;
     return {
       authorization: `DPoP ${token.accessToken}`,
       dpop: await createDpopProof(token, url, "GET"),

@@ -15,6 +15,8 @@ import {
   type Consequence,
 } from "../../utils/consequence";
 import { DestinationTag } from "../ui/destination-tag";
+import { Icon } from "../ui/icon";
+import type { TwyneIconName } from "../../utils/icon-system";
 import { allowsMotion } from "../../utils/motion";
 import type { SelectionActionState } from "./editor-state";
 
@@ -228,15 +230,16 @@ export const SelectionActions = component$<SelectionActionsProps>((props) => {
 
   const multiWord = /\s/.test(selection.text.trim());
   const moreItems: {
-    id: "hear" | "threads" | "scene" | "task";
+    id: "threads" | "scene" | "task";
     label: string;
+    icon: TwyneIconName;
   }[] = [];
-  if (props.onHear$) moreItems.push({ id: "hear", label: "Hear it read" });
   if (props.onThreads$ && multiWord)
-    moreItems.push({ id: "threads", label: "Threads" });
+    moreItems.push({ id: "threads", label: "Threads", icon: "diagram" });
   if (props.onSceneBench$ && multiWord)
-    moreItems.push({ id: "scene", label: "Scene bench" });
-  if (props.onTaskDesk$) moreItems.push({ id: "task", label: "Task desk" });
+    moreItems.push({ id: "scene", label: "Scene bench", icon: "clapperboard" });
+  if (props.onTaskDesk$)
+    moreItems.push({ id: "task", label: "Task desk", icon: "checklist" });
 
   return (
     <div
@@ -255,6 +258,20 @@ export const SelectionActions = component$<SelectionActionsProps>((props) => {
       preventdefault:mousedown
     >
       <div class="selection-actions__row">
+        {props.onHear$ && (
+          <button
+            type="button"
+            title="Listen to this selection and ask questions as you go"
+            onClick$={() => {
+              store.menu = null;
+              props.onHear$?.();
+            }}
+            disabled={props.disabled}
+          >
+            <Icon name="headphones" size={14} />
+            Read Along
+          </button>
+        )}
         {props.onAlternatives$ && (
           <button
             type="button"
@@ -267,6 +284,7 @@ export const SelectionActions = component$<SelectionActionsProps>((props) => {
             onClick$={props.onAlternatives$}
             disabled={props.disabled}
           >
+            <Icon name="arrow-swap-horizontal" size={14} />
             Alternatives
           </button>
         )}
@@ -277,6 +295,7 @@ export const SelectionActions = component$<SelectionActionsProps>((props) => {
             onClick$={props.onSentenceBench$}
             disabled={props.disabled}
           >
+            <Icon name="edit" size={14} />
             Compare a revision
           </button>
         )}
@@ -287,6 +306,7 @@ export const SelectionActions = component$<SelectionActionsProps>((props) => {
           data-consequence={store.research}
           title={`Find sources: ${CONSEQUENCE_LABELS[store.research].long.toLowerCase()}`}
         >
+          <Icon name="search" size={14} />
           Find sources
           <span class="selection-actions__route" aria-hidden="true" />
           <span class="sr-only">
@@ -299,6 +319,7 @@ export const SelectionActions = component$<SelectionActionsProps>((props) => {
           disabled={props.disabled}
           data-consequence="local"
         >
+          <Icon name="comment-add" size={14} />
           Comment
         </button>
         <button
@@ -315,12 +336,13 @@ export const SelectionActions = component$<SelectionActionsProps>((props) => {
           }}
           disabled={props.disabled}
         >
+          <Icon name="user" size={14} />
           Ask an editor
           <span class="selection-actions__route" aria-hidden="true" />
           <span class="sr-only">
             {` (${CONSEQUENCE_LABELS[store.ai].long})`}
           </span>
-          {" ▾"}
+          <Icon name="chevron-down" size={12} />
         </button>
         {moreItems.length > 0 && (
           <button
@@ -334,7 +356,8 @@ export const SelectionActions = component$<SelectionActionsProps>((props) => {
             }}
             disabled={props.disabled}
           >
-            More ▾
+            More
+            <Icon name="chevron-down" size={12} />
           </button>
         )}
         <button
@@ -400,15 +423,13 @@ export const SelectionActions = component$<SelectionActionsProps>((props) => {
               disabled={props.disabled}
               onClick$={() => {
                 store.menu = null;
-                if (item.id === "hear") props.onHear$?.();
-                else if (item.id === "threads") props.onThreads$?.();
+                if (item.id === "threads") props.onThreads$?.();
                 else if (item.id === "scene") props.onSceneBench$?.();
                 else props.onTaskDesk$?.();
               }}
             >
-              <span>
-                <strong>{item.label}</strong>
-              </span>
+              <Icon name={item.icon} size={15} />
+              <strong>{item.label}</strong>
             </button>
           ))}
         </div>

@@ -1,5 +1,6 @@
 import { component$, type PropFunction } from "@qwik.dev/core";
 import { Link } from "@qwik.dev/router";
+import { Icon } from "../ui/icon";
 
 /**
  * The single chrome shared by /dossier/create and /dossier/refine.
@@ -37,6 +38,8 @@ interface DossierTopBarProps {
   variant?: "page" | "inset";
   onSwitch$: PropFunction<() => void>;
   onStartOver$: PropFunction<() => void>;
+  onTalkLive$?: PropFunction<() => void>;
+  liveDisabled?: boolean;
 }
 
 export const DossierTopBar = component$((props: DossierTopBarProps) => {
@@ -44,7 +47,7 @@ export const DossierTopBar = component$((props: DossierTopBarProps) => {
   const inset = props.variant === "inset";
   return (
     <div
-      class={`shrink-0 flex items-center justify-between gap-4 border-b border-[var(--color-paper-3)] ${
+      class={`shrink-0 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-[var(--color-paper-3)] ${
         inset
           ? "px-4 py-1.5 bg-[color-mix(in_srgb,var(--color-paper-2)_70%,transparent)]"
           : "px-4 py-2 bg-[var(--color-paper-2)]/80 backdrop-blur-sm"
@@ -73,7 +76,7 @@ export const DossierTopBar = component$((props: DossierTopBarProps) => {
       </div>
 
       <div
-        class={`flex items-center gap-1 tracking-[0.18em] uppercase ${
+        class={`flex flex-wrap items-center gap-1 tracking-[0.18em] uppercase ${
           inset ? "text-[0.6rem]" : "text-[0.65rem]"
         }`}
         style={{ fontFamily: "var(--font-typewriter)" }}
@@ -107,6 +110,17 @@ export const DossierTopBar = component$((props: DossierTopBarProps) => {
         >
           Conversation
         </button>
+        {props.onTalkLive$ && (
+          <button
+            type="button"
+            onClick$={props.onTalkLive$}
+            disabled={props.liveDisabled}
+            class="focus-ring ml-1 inline-flex min-h-8 items-center gap-1.5 rounded-full border border-[var(--color-vermilion)] px-2.5 text-[var(--color-vermilion)] hover:bg-[var(--color-vermilion)] hover:text-[var(--color-paper)] disabled:opacity-40"
+          >
+            <Icon name="headphones" size={14} />
+            Talk live
+          </button>
+        )}
       </div>
     </div>
   );

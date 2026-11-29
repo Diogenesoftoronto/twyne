@@ -40,7 +40,9 @@ import { loadAiSettingsFromIdb } from "../../utils/idb";
 import {
   hasConfiguredAiProvider,
   runClientInterviewTurn,
+  type InterviewMessage,
 } from "../../utils/ai-client";
+import { useBriefVoice } from "./use-brief-voice";
 import { reportApplicationDiagnostic } from "../../utils/application-diagnostics";
 import { DEFAULT_INTERVIEW_ANSWERS } from "../../utils/anti-tabula-rasa";
 import { DossierAttachmentsEditor } from "./dossier-attachments-editor";
@@ -228,6 +230,14 @@ interface AntiTabulaRasaProps {
   chromeShowStartOver?: boolean;
   onSwitchSurface$: PropFunction<() => void>;
   onStartOver$?: PropFunction<() => void>;
+  onReviewVoice$?: PropFunction<(draft: {
+    answers: Partial<ProjectInterviewAnswers>;
+    attachments: DossierAttachment[];
+    probes: DossierProbe[];
+    material: string;
+    filename: string;
+    messages: InterviewMessage[];
+  }) => void>;
   filingState?: DossierFilingState;
   draftScope?: string;
   draftBase?: string;
@@ -313,6 +323,7 @@ export const AntiTabulaRasa = component$(
     chromeShowStartOver,
     onSwitchSurface$,
     onStartOver$,
+    onReviewVoice$,
     filingState = "idle",
     draftScope,
     draftBase = "",
@@ -379,6 +390,26 @@ export const AntiTabulaRasa = component$(
     // a new brief to the strength meter.
     const liveAnswers = useComputed$(() => ({ ...store.answers }));
     const strength = useBriefStrength(liveAnswers, initialConstraintTriage);
+    const voiceAnswers = useComputed$(() =>
+      mode === "refine" ? store.answers : Object.fromEntries(
+        (Object.keys(store.answers) as Array<keyof ProjectInterviewAnswers>)
+          .filter((field) => store.answers[field] !== DEFAULT_INTERVIEW_ANSWERS[field])
+          .map((field) => [field, store.answers[field]]),
+      ) as Partial<ProjectInterviewAnswers>,
+    );
+    const talkLive = useBriefVoice($((messages: InterviewMessage[]) => {
+      if (store.submitting) return;
+      const answers = voiceAnswers.value;
+      const draft = Object.entries(answers).map(([field, value]) => `${field}: ${value}`).join("\n");
+      return onReviewVoice$?.({
+        answers,
+        attachments: store.attachments,
+        probes: store.probes,
+        material: store.existingMaterial,
+        filename: store.importedFilename,
+        messages: draft ? [{ author: "writer", text: `My current brief notes:\n${draft}` }, ...messages] : messages,
+      });
+    }));
 
     const fieldRef = useSignal<HTMLInputElement | HTMLTextAreaElement>();
     const restoredSelection = useSignal<
@@ -962,6 +993,13 @@ export const AntiTabulaRasa = component$(
           variant="inset"
           onSwitch$={onSwitchSurface$}
           onStartOver$={onStartOver$ ?? $(() => {})}
+          liveDisabled={store.submitting}
+          onTalkLive$={onReviewVoice$ ? $(() => talkLive({
+            mode,
+            question: STEPS[store.step]?.question ?? "What are you writing?",
+            answers: voiceAnswers.value,
+            material: store.existingMaterial,
+          })) : undefined}
         />
       ),
       overlays: (

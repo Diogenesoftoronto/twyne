@@ -32,6 +32,7 @@ import { api } from "../../../convex/_generated/api";
 import { DossierAttachmentsEditor } from "./dossier-attachments-editor";
 import { DossierFolio } from "./dossier-folio";
 import { DossierTopBar } from "./dossier-top-bar";
+import { useBriefVoice } from "./use-brief-voice";
 import type { DossierFilingState } from "../../utils/dossier-filing";
 import { DossierPreview } from "../brief/dossier-preview";
 import { AnswerStrength } from "../brief/answer-strength";
@@ -47,6 +48,7 @@ import {
   createAppError,
   normalizeApplicationError,
 } from "../../utils/application-errors";
+import { reportApplicationDiagnostic } from "../../utils/application-diagnostics";
 
 /**
  * The conversational interview. A chat-style replacement for the
@@ -96,6 +98,9 @@ interface ConversationalInterviewProps {
   mode: "first-run" | "refine";
   initialBrief?: ProjectBrief;
   initialAttachments?: DossierAttachment[];
+  initialDraftAnswers?: Partial<ProjectInterviewAnswers>;
+  initialProbes?: DossierProbe[];
+  initialVoiceMessages?: InterviewMessage[];
   briefEditions?: BriefEdition[];
   /**
    * Manuscript text carried over from the dossier refinery's "Start over"
@@ -132,6 +137,7 @@ interface ConversationalInterviewProps {
     (payload: {
       answers: Partial<ProjectInterviewAnswers>;
       attachments: DossierAttachment[];
+      probes: DossierProbe[];
     }) => void
   >;
 }
@@ -289,16 +295,20 @@ export const ConversationalInterview = component$(
       error: null,
       pendingWriterText: null,
       synthesis: null,
-      liveDraft: props.initialBrief
-        ? { brief: props.initialBrief.answers, confidence: {} }
-        : null,
+      liveDraft:
+        props.initialDraftAnswers || props.initialBrief
+          ? {
+              brief: props.initialDraftAnswers ?? props.initialBrief!.answers,
+              confidence: {},
+            }
+          : null,
       editingField: null,
       draft: "",
       initialized: false,
       attachments: props.initialAttachments ?? [],
       requestVersion: 0,
       activeProbe: null,
-      answeredProbes: props.initialBrief?.probes ?? [],
+      answeredProbes: props.initialProbes ?? props.initialBrief?.probes ?? [],
       streaming: null,
       openReasoning: {},
       filing: false,
@@ -336,7 +346,10 @@ export const ConversationalInterview = component$(
 
       // Seed the writer side with an empty reply slot for the AI
       // to fill. The interview always starts with the AI asking.
-      store.messages = [{ author: "interviewer", text: opening }];
+      store.messages = [
+        { author: "interviewer", text: opening },
+        ...(props.initialVoiceMessages ?? []),
+      ];
       // (The opening question is hard-coded — no AI call needed for
       // the first turn.)
     });
@@ -367,10 +380,11 @@ export const ConversationalInterview = component$(
       // already the last message; a direction travels without joining the
       // transcript.
       const last = store.messages[store.messages.length - 1];
-      const outgoing: InterviewMessage[] =
+      const outgoing = (
         last?.author === "writer" && last.text === writerText
           ? store.messages
-          : [...store.messages, { author: "writer", text: writerText }];
+          : [...store.messages, { author: "writer" as const, text: writerText }]
+      ).map(({ author, text }) => ({ author, text }));
       store.loading = true;
       store.error = null;
       store.streaming = {
@@ -399,7 +413,9 @@ export const ConversationalInterview = component$(
             },
           );
           if (!clientResult.ok) {
+            if (requestVersion !== store.requestVersion) return;
             store.error = clientResult.error;
+            reportApplicationDiagnostic("twyne:interview-turn", store.error);
             return;
           }
           result = clientResult.value;
@@ -434,10 +450,12 @@ export const ConversationalInterview = component$(
               },
             )) as InterviewTurnResult | null;
           } catch (error) {
+            if (requestVersion !== store.requestVersion) return;
             store.error = normalizeApplicationError(error, {
               source: "convex",
               metadata: { feature: "interview-turn" },
             });
+            reportApplicationDiagnostic("twyne:interview-turn", store.error);
             return;
           } finally {
             unsubscribe();
@@ -477,7 +495,7 @@ export const ConversationalInterview = component$(
         } else {
           // Synthesis — fill any missing field with the writer's
           // own current answer so the dossier is never empty.
-          const current = props.initialBrief?.answers;
+          const current = store.liveDraft?.brief ?? props.initialBrief?.answers;
           const brief: ProjectInterviewAnswers = {
             workingTitle:
               result.brief.workingTitle || current?.workingTitle || "",
@@ -495,9 +513,11 @@ export const ConversationalInterview = component$(
         store.pendingWriterText = null;
         store.streaming = null;
       } catch (error) {
+        if (requestVersion !== store.requestVersion) return;
         store.error = normalizeApplicationError(error, {
           metadata: { feature: "interview-turn" },
         });
+        reportApplicationDiagnostic("twyne:interview-turn", store.error);
       } finally {
         if (requestVersion === store.requestVersion) {
           store.loading = false;
@@ -526,7 +546,16 @@ export const ConversationalInterview = component$(
     useVisibleTask$(({ track }) => {
       const count = track(() => store.messages.length);
       const answer = props.openingAnswer?.trim();
-      if (!answer || openingSent.value || count !== 1) return;
+      if (openingSent.value || !count) return;
+      if (props.initialVoiceMessages?.length) {
+        openingSent.value = true;
+        void runTurn(
+          "(the writer is ready to review the dossier from the conversation — please synthesise now)",
+          false,
+        );
+        return;
+      }
+      if (!answer || count !== 1) return;
       openingSent.value = true;
       void runTurn(answer);
     });
@@ -564,6 +593,7 @@ export const ConversationalInterview = component$(
           props.initialBrief?.answers ??
           {},
         attachments: store.attachments,
+        probes: store.answeredProbes,
       });
     });
 
@@ -597,6 +627,15 @@ export const ConversationalInterview = component$(
         false,
       );
     });
+
+    const talkLive = useBriefVoice(
+      $(async (messages: InterviewMessage[]) => {
+        if (store.synthesis || store.filing) return;
+        store.activeProbe = null;
+        store.messages = [...store.messages, ...messages];
+        if (!store.loading) await requestSynthesis();
+      }),
+    );
 
     const acceptSynthesis = $(async () => {
       if (!store.synthesis) return;
@@ -677,6 +716,22 @@ export const ConversationalInterview = component$(
             variant="inset"
             onSwitch$={props.onSwitchSurface$}
             onStartOver$={props.onStartOver$ ?? $(() => {})}
+            liveDisabled={
+              store.loading || Boolean(store.synthesis) || store.filing
+            }
+            onTalkLive$={$(() =>
+              talkLive({
+                mode: props.mode,
+                question:
+                  [...store.messages]
+                    .reverse()
+                    .find((message) => message.author === "interviewer")
+                    ?.text ?? OPENING_QUESTION,
+                answers: liveAnswers.value,
+                messages: store.messages,
+                material: props.initialMaterial,
+              }),
+            )}
           />
         }
         dossier={

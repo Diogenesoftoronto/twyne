@@ -1486,14 +1486,12 @@ body {
 .selection-actions__row {
   display: flex;
   align-items: stretch;
-}
-/* On a phone the row wraps rather than clipping its last actions. */
-@media (max-width: 480px) {
-  .selection-actions__row {
-    flex-wrap: wrap;
-  }
+  flex-wrap: wrap;
 }
 .selection-actions__row > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
   padding: 0.5rem 0.58rem;
   border-right: 1px solid
     color-mix(in srgb, var(--color-paper-3) 72%, transparent);
@@ -1539,9 +1537,6 @@ body {
 }
 .selection-actions__more {
   width: min(11rem, calc(100vw - 1rem));
-}
-.selection-actions__more > button {
-  grid-template-columns: minmax(0, 1fr);
 }
 .selection-actions__personas > p {
   padding: 0.45rem 0.6rem;

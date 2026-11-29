@@ -12,8 +12,10 @@ class TwynePlayback extends AudioWorkletProcessor {
 /** A single audio clock for microphone capture and speech, with echo cancellation. */
 export async function liveVoiceAudio(
   onChunk: (audio: string, level: number) => void,
+  maxQueuedSeconds = 5,
+  allowWithoutMicrophone = false,
 ) {
-  if (!navigator.mediaDevices?.getUserMedia)
+  if (!navigator.mediaDevices?.getUserMedia && !allowWithoutMicrophone)
     throw new Error("Live voice needs microphone access over HTTPS.");
   const context = new AudioContext({ sampleRate: 24_000 });
   // Resume in the initiating gesture, before the microphone permission prompt.
@@ -57,13 +59,17 @@ export async function liveVoiceAudio(
     void context.close();
   };
   try {
-    stream = await navigator.mediaDevices.getUserMedia({
-      audio: {
-        echoCancellation: true,
-        noiseSuppression: true,
-        autoGainControl: true,
-      },
-    });
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+        },
+      });
+    } catch (error) {
+      if (!allowWithoutMicrophone) throw error;
+    }
     await resumed;
     if (context.sampleRate !== 24_000 || !context.audioWorklet)
       throw new Error("This browser cannot capture Live audio at 24 kHz.");
@@ -75,8 +81,6 @@ export async function liveVoiceAudio(
     } finally {
       URL.revokeObjectURL(url);
     }
-    source = context.createMediaStreamSource(stream);
-    node = new AudioWorkletNode(context, "twyne-pcm");
     speaker = new AudioWorkletNode(context, "twyne-playback", {
       numberOfInputs: 0,
       numberOfOutputs: 1,
@@ -93,24 +97,29 @@ export async function liveVoiceAudio(
         localEnd?.();
       }
     };
-    silent = context.createGain();
-    silent.gain.value = 0;
-    node.port.onmessage = ({ data }: MessageEvent<ArrayBuffer>) => {
-      if (stopped) return;
-      const bytes = new Uint8Array(data);
-      const pcm = new Int16Array(data);
-      let sum = 0;
-      for (const sample of pcm) sum += (sample / 32768) ** 2;
-      onChunk(
-        btoa(String.fromCharCode(...bytes)),
-        Math.min(1, Math.sqrt(sum / pcm.length) * 5),
-      );
-    };
-    source.connect(node);
-    node.connect(silent);
-    silent.connect(context.destination);
+    if (stream) {
+      source = context.createMediaStreamSource(stream);
+      node = new AudioWorkletNode(context, "twyne-pcm");
+      silent = context.createGain();
+      silent.gain.value = 0;
+      node.port.onmessage = ({ data }: MessageEvent<ArrayBuffer>) => {
+        if (stopped) return;
+        const bytes = new Uint8Array(data);
+        const pcm = new Int16Array(data);
+        let sum = 0;
+        for (const sample of pcm) sum += (sample / 32768) ** 2;
+        onChunk(
+          btoa(String.fromCharCode(...bytes)),
+          Math.min(1, Math.sqrt(sum / pcm.length) * 5),
+        );
+      };
+      source.connect(node);
+      node.connect(silent);
+      silent.connect(context.destination);
+    }
     return {
       stop,
+      hasMicrophone: Boolean(stream),
       mute(value: boolean) {
         stream?.getAudioTracks().forEach((track) => {
           track.enabled = !value;
@@ -155,6 +164,9 @@ export async function liveVoiceAudio(
         playing.clear();
         nextTime = context.currentTime;
       },
+      queuedSeconds() {
+        return Math.max(0, nextTime - context.currentTime);
+      },
       play(base64: string, onEnd: () => void) {
         if (stopped) return;
         if (context.state !== "running")
@@ -169,7 +181,7 @@ export async function liveVoiceAudio(
         const samples = buffer.getChannelData(0);
         for (let i = 0; i < samples.length; i++)
           samples[i] = pcm.getInt16(i * 2, true) / 32768;
-        if (nextTime - context.currentTime > 5)
+        if (nextTime - context.currentTime > maxQueuedSeconds)
           throw new Error(
             "Speech playback fell behind. Reconnect to continue.",
           );

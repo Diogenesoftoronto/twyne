@@ -76,6 +76,7 @@ beforeEach(async () => {
   plays = 0;
   muted = false;
   capture = {
+    hasMicrophone: true,
     stop: () => {
       stops++;
     },
@@ -87,6 +88,7 @@ beforeEach(async () => {
     },
     playLocal: () => {},
     stopPlayback: () => {},
+    queuedSeconds: () => 0,
     outputLevel: () => 0.4,
   };
 });
@@ -109,9 +111,62 @@ const credentials = {
   idempotencyKey: "once",
   maxCostMicrousd: 500_000,
 };
+
+test("Read Along starts with the selected words, accepts an interruption, and advances", async () => {
+  const passage = `${"The lantern by the water was still glowing. ".repeat(10)}The ferry returned.`;
+  await live.startLiveVoice(
+    {
+      action: async (_ref: unknown, args: unknown) => {
+        expect(args).toEqual({ consent: true, readAlong: true });
+        return credentials;
+      },
+    } as unknown as ConvexClient,
+    "Le Lecteur",
+    passage,
+    true,
+    {
+      readAlong: true,
+      audio: async (onChunk) => {
+        chunks = onChunk;
+        return capture;
+      },
+      socket: (url) => {
+        expect(url.pathname).toBe("/api/live/read-along");
+        return socket as unknown as WebSocket;
+      },
+    },
+  );
+  socket.onopen?.();
+  socket.event({ type: "session.created" });
+  expect(socket.sent.at(-1)?.type).toBe("twyne.read.start");
+  socket.event({ type: "session.updated" });
+  expect(socket.sent.at(-1)?.text).toStartWith("The lantern");
+  socket.event({
+    type: "response.output_audio.delta",
+    item_id: "item_1",
+    delta: "AAAA",
+  });
+  chunks("AAA=", 0.5);
+  expect(socket.sent.at(-1)?.type).toBe("input_audio_buffer.append");
+  socket.event({ type: "input_audio_buffer.speech_started" });
+  socket.event({
+    type: "response.output_audio.delta",
+    item_id: "item_1",
+    delta: "AAAA",
+  });
+  expect(plays).toBe(1);
+  socket.event({ type: "input_audio_buffer.speech_stopped" });
+  socket.event({ type: "response.done", response: { status: "completed" } });
+  expect(live.liveVoiceState().reading?.canContinue).toBe(true);
+  live.continueReadAlong();
+  expect(socket.sent.at(-1)?.text).toEndWith("The ferry returned.");
+  live.endLiveVoice();
+  expect(stops).toBe(1);
+});
 async function connect(
   action: (ref: unknown, args: unknown) => Promise<unknown> = async () =>
     credentials,
+  brief?: { id: string; context: string },
 ) {
   await live.startLiveVoice(
     { action } as unknown as ConvexClient,
@@ -119,6 +174,7 @@ async function connect(
     "This comment",
     true,
     {
+      brief,
       audio: async (onChunk) => {
         chunks = onChunk;
         return capture;
@@ -130,6 +186,41 @@ async function connect(
   socket.event({ type: "twyne.live.ready" });
   socket.event({ type: "session.started" });
 }
+
+test("brief interviews use the shared duplex voice session without manuscript delegation", async () => {
+  const calls: unknown[] = [];
+  await connect(
+    async (_ref, args) => {
+      calls.push(args);
+      return credentials;
+    },
+    { id: "brief-owner", context: '{"question":"Who are you writing for?"}' },
+  );
+  const start = socket.sent.find((event) => event.type === "session.start");
+  expect(start?.session.instructions).toContain("Who are you writing for?");
+  expect(start?.session.instructions).toContain("never delegate tasks");
+  expect(live.liveVoiceState().briefId).toBe("brief-owner");
+  socket.event({ type: "session.output_audio.delta", delta: "AAA=" });
+  chunks("AAA=", 0.5);
+  socket.event({
+    type: "session.input_transcript.delta",
+    delta: "Librarians.",
+  });
+  socket.event({
+    type: "session.output_transcript.delta",
+    delta: "What should they do?",
+  });
+  socket.event({
+    type: "session.delegation.created",
+    delegation: { target: "client", id: "edit" },
+  });
+  expect(calls).toEqual([{ consent: true }]);
+  expect(plays).toBe(1);
+  expect(live.liveVoiceState().turns).toEqual([
+    { role: "user", text: "Librarians." },
+    { role: "assistant", text: "What should they do?" },
+  ]);
+});
 test("microphone stays live during output and transcripts grow independently", async () => {
   await connect();
   socket.event({ type: "session.output_audio.delta", delta: "AAA=" });
@@ -318,12 +409,18 @@ test("an unavailable interpreter returns commentary and keeps Live open", async 
   await connect(async () => {
     if (++calls === 1) return credentials;
     if (calls === 2) throw new Error("Private upstream details");
-    return { kind: "answer", text: "We can continue.", original: "", target: "" };
+    return {
+      kind: "answer",
+      text: "We can continue.",
+      original: "",
+      target: "",
+    };
   });
-  const delegate = (id: string) => socket.event({
-    type: "session.delegation.created",
-    delegation: { id, target: "client" },
-  });
+  const delegate = (id: string) =>
+    socket.event({
+      type: "session.delegation.created",
+      delegation: { id, target: "client" },
+    });
   delegate("failed");
   await Bun.sleep(0);
   expect(socket.readyState).toBe(Socket.OPEN);
@@ -349,9 +446,17 @@ test("an error event during an active call can be followed by more speech", asyn
     error: { code: "invalid_live_event", client_event_id: "command" },
   });
   expect(socket.readyState).toBe(Socket.OPEN);
-  expect(live.liveVoiceState().notice).toBe("Live couldn’t complete the last request.");
-  socket.event({ type: "session.output_transcript.delta", delta: "Still here." });
+  expect(live.liveVoiceState().notice).toBe(
+    "Live couldn’t complete the last request.",
+  );
+  socket.event({
+    type: "session.output_transcript.delta",
+    delta: "Still here.",
+  });
   expect(live.liveVoiceState().assistantTranscript).toBe("Still here.");
-  socket.event({ type: "twyne.live.error", message: "The relay disconnected." });
+  socket.event({
+    type: "twyne.live.error",
+    message: "The relay disconnected.",
+  });
   expect(live.liveVoiceState().status).toBe("error");
 });

@@ -7,4 +7,5 @@ export function installLiveVoiceRelay(
 export function liveHandshake(
   value: unknown,
   issuer: string,
+  readAlong?: boolean,
 ): { url: string; headers: Record<string, string> };

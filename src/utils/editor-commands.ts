@@ -426,8 +426,9 @@ export const EDITOR_COMMANDS = [
   },
   {
     id: "review.read-aloud",
-    label: "Read aloud",
-    description: "Read the selection, or the manuscript, using narration.",
+    label: "Read Along",
+    description:
+      "Listen to the selection or manuscript, and ask questions as you go.",
     group: "review",
     searchTerms: ["voice", "speak", "listen", "audio"],
     availability: "document",

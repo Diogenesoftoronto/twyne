@@ -33,8 +33,9 @@ export function liveOriginAllowed(value, configured, host) {
   }
 }
 
-export function liveHandshake(value, issuer) {
-  const url = new URL("/v1/live/sessions", issuer);
+export function liveHandshake(value, issuer, readAlong = false) {
+  const path = readAlong ? "/v1/realtime/read-along" : "/v1/live/sessions";
+  const url = new URL(path, issuer);
   if (url.protocol !== "https:" || url.username || url.password)
     throw new Error("Live requires a trusted HTTPS gateway.");
   if (
@@ -82,7 +83,8 @@ export function installLiveVoiceRelay(server, options = {}) {
     process.env.NOTORGANIC_ISSUER ??
     "https://api.notorganic.info";
   const upgrade = (req, socket, head) => {
-    if (req.url !== "/api/live") return;
+    const readAlong = req.url === "/api/live/read-along";
+    if (!readAlong && req.url !== "/api/live") return;
     const allowed = liveOriginAllowed(
       req.headers.origin,
       options.origin ?? process.env.SITE_URL,
@@ -130,7 +132,7 @@ export function installLiveVoiceRelay(server, options = {}) {
         if (phase === "auth") {
           let auth;
           try {
-            auth = liveHandshake(event, issuer);
+            auth = liveHandshake(event, issuer, readAlong);
           } catch {
             return fail("Live authorization failed. Sign in again.");
           }
@@ -177,7 +179,7 @@ export function installLiveVoiceRelay(server, options = {}) {
                 ? "Not enough available credit. Add credit to continue."
                 : status === 403
                   ? "Live permission or provider consent is missing."
-                  : "GPT Live is unavailable on the provider. Try again later.",
+                  : "Hosted voice is unavailable. Try again later.",
             );
           });
           upstream.on("close", close);
@@ -187,7 +189,7 @@ export function installLiveVoiceRelay(server, options = {}) {
           phase !== "open" ||
           !event ||
           typeof event.type !== "string" ||
-          !event.type.startsWith("session.") ||
+          (!readAlong && !event.type.startsWith("session.")) ||
           upstream.bufferedAmount + raw.length > BUFFER
         )
           return fail("Live is not ready or the connection is too slow.");

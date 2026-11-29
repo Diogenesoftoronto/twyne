@@ -99,6 +99,8 @@ export interface SpeakRequest {
    * explicit editorial-room queues retain their one-item-per-editor shape.
    */
   progressive?: boolean;
+  /** Use the independent hosted speech route for plain manuscript playback. */
+  plain?: boolean;
 }
 
 export type SpeechStatus = "idle" | "loading" | "playing" | "paused" | "error";
@@ -326,6 +328,12 @@ function resolveVoice(
   const provider = resolveNarrationConfig(settings, req)?.provider.type;
   const selected = pickVoiceForProvider(req.voices, req.voice, provider);
   if (!provider) {
+    if (req.plain) {
+      const voice = selected ?? settings.perFeature["voice-narration"]?.voice;
+      return (
+        OPENAI_SPEECH_VOICES.find((candidate) => candidate === voice) ?? "cedar"
+      );
+    }
     return resolveHostedSpeechVoice(
       selected ?? settings.perFeature["voice-narration"]?.voice,
     );
@@ -397,7 +405,7 @@ export async function currentSpeechVoiceMenu(): Promise<SpeechVoiceMenu | null> 
       : [];
   });
 
-  if (!resolved) {
+  if (!resolved && !req.plain) {
     return {
       provider: "ElevenLabs via Not Organic",
       model: HOSTED_SPEECH_MODEL,
@@ -457,8 +465,9 @@ export async function currentSpeechVoiceMenu(): Promise<SpeechVoiceMenu | null> 
   }));
   return {
     provider:
-      resolved?.provider.name ?? (resolved ? "Voice API" : "Twyne voice"),
-    model: resolved?.model ?? "hosted",
+      resolved?.provider.name ??
+      (resolved ? "Voice API" : "OpenAI via Not Organic"),
+    model: resolved?.model ?? "audio",
     selected,
     options: uniqueVoiceOptions([
       ...castOptions,
@@ -763,6 +772,7 @@ async function synthesize(
         text,
         voice: hostedVoice,
         instructions: req.instructions,
+        ...(req.plain ? { plain: true } : {}),
       })) as {
         audioBase64: string;
         mimeType: string;
@@ -779,7 +789,7 @@ async function synthesize(
         audio: new Blob([bytes], { type: res.mimeType }),
         mimeType: res.mimeType,
         provider: res.provider ?? "notorganic",
-        model: res.model ?? HOSTED_SPEECH_MODEL,
+        model: res.model ?? (req.plain ? "audio" : HOSTED_SPEECH_MODEL),
         voice: res.voice ?? hostedVoice,
       };
     } catch (err) {
@@ -817,7 +827,7 @@ async function resolveClip(req: SpeakRequest): Promise<ResolvedClip> {
   const key = cacheKey(
     text,
     resolved?.provider.id ?? "notorganic",
-    resolved?.model ?? HOSTED_SPEECH_MODEL,
+    resolved?.model ?? (req.plain ? "audio" : HOSTED_SPEECH_MODEL),
     voice,
     override?.responseFormat ?? "mp3",
     override?.speed,

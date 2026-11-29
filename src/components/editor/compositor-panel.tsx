@@ -834,7 +834,7 @@ export const CompositorPanel = component$<CompositorPanelProps>((props) => {
             <SpeechTransport
               id={MANUSCRIPT_READING_ID}
               onPlay$={readAloud}
-              playLabel="Read the selection aloud — or the whole draft when nothing is selected"
+              playLabel="Read Along with the selection or draft"
             />
           </div>
 

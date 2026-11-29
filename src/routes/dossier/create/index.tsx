@@ -58,6 +58,7 @@ import {
   moveBriefFormDraft,
 } from "../../../utils/brief-form-draft";
 import { sessionStore, takeBriefOpening } from "../../../utils/brief-opening";
+import type { InterviewMessage } from "../../../utils/ai-client";
 
 interface OnboardingStore {
   hydrated: boolean;
@@ -65,6 +66,8 @@ interface OnboardingStore {
   formAnswers: Partial<ProjectInterviewAnswers> | null;
   formAttachments: DossierAttachment[];
   formProbes: DossierProbe[];
+  voiceMessages: InterviewMessage[];
+  voiceMaterialFilename: string;
   draftScope: string;
   draftBase: string;
   folioId: string | null;
@@ -100,6 +103,8 @@ export default component$(() => {
     formAnswers: null,
     formAttachments: [],
     formProbes: [],
+    voiceMessages: [],
+    voiceMaterialFilename: "",
     draftScope: "create:new",
     draftBase: "0",
     folioId: null,
@@ -362,23 +367,32 @@ export default component$(() => {
           chromeBackHref={store.folioId ? "/editor/" : "/"}
           chromeBackLabel={store.folioId ? "Back to desk" : "Back home"}
           onSwitchSurface$={$(() => {
+            store.voiceMessages = [];
+            store.voiceMaterialFilename = "";
             store.style = "form";
             rememberInterviewStyle("form");
           })}
           initialMaterial={store.initialMaterial}
+          initialDraftAnswers={store.formAnswers ?? undefined}
+          initialAttachments={store.formAttachments}
+          initialProbes={store.formProbes}
+          initialVoiceMessages={store.voiceMessages}
           openingAnswer={store.openingAnswer || undefined}
           onComplete$={({ answers, attachments, probes }) =>
             completeOnboarding$(
               answers,
-              undefined,
-              undefined,
+              store.voiceMessages.length ? store.initialMaterial : undefined,
+              store.voiceMaterialFilename || undefined,
               attachments,
               probes,
             )
           }
-          onUseForm$={({ answers, attachments }) => {
+          onUseForm$={({ answers, attachments, probes }) => {
+            store.voiceMessages = [];
+            store.voiceMaterialFilename = "";
             store.formAnswers = answers;
             store.formAttachments = attachments;
+            store.formProbes = probes;
             store.style = "form";
           }}
         />
@@ -401,6 +415,15 @@ export default component$(() => {
           store.style = "conversational";
           rememberInterviewStyle("conversational");
         })}
+        onReviewVoice$={({ answers, attachments, probes, material, filename, messages }) => {
+          store.formAnswers = answers;
+          store.formAttachments = attachments;
+          store.formProbes = probes;
+          store.initialMaterial = material;
+          store.voiceMaterialFilename = filename;
+          store.voiceMessages = messages;
+          store.style = "conversational";
+        }}
         initialAnswers={
           store.formAnswers as ProjectInterviewAnswers | null | undefined
         }

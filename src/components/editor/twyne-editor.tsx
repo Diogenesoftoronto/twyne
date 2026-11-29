@@ -63,10 +63,10 @@ import {
   recaseTextSegments,
   type TextCase,
 } from "../../utils/typography-options";
-import { speak } from "../../utils/speech";
 import {
   registerVoiceEditor,
   invalidateVoiceWorkspace,
+  openReadAlong,
 } from "../../utils/live-voice-workspace";
 import { createRevisionSnapshot } from "../../utils/revision-history";
 import { MANUSCRIPT_READING_ID, ManuscriptPanel } from "./manuscript-panel";
@@ -1488,7 +1488,10 @@ export const TwyneEditor = component$(
             if (text) {
               const start = editor.view.coordsAtPos(from);
               const end = editor.view.coordsAtPos(to);
-              const cardHalfWidth = Math.min(240, window.innerWidth / 2 - 8);
+              const cardHalfWidth = Math.min(
+                16 * rootFontSize(),
+                window.innerWidth / 2 - 8,
+              );
               const center =
                 (Math.min(start.left, end.left) +
                   Math.max(start.right, end.right)) /
@@ -3567,21 +3570,8 @@ export const TwyneEditor = component$(
       window.dispatchEvent(new CustomEvent(`twyne:${kind}`, { detail: next }));
     });
 
-    /**
-     * Read the manuscript aloud — the selection when there is one, otherwise
-     * the whole draft. Hearing your own prose in another voice is the oldest
-     * revision trick there is, and the synthesis plumbing was already here.
-     */
-    /**
-     * Read the selection aloud, or the whole draft when nothing is selected.
-     *
-     * The id is stable rather than derived from the selection: the transport
-     * owns pause and resume, so this only ever runs from an idle state, and a
-     * changing id would leave the transport unable to find the reading it just
-     * started. `speak` is imported statically — a dynamic import here would
-     * spend part of the user gesture that playback permission depends on.
-     */
-    const readAloud = $(async () => {
+    /** Read Along starts from the selection, or the draft when nothing is selected. */
+    const readAloud = $(() => {
       const editor = store.editor;
       if (!editor) return;
       const { from, to } = editor.state.selection;
@@ -3594,14 +3584,11 @@ export const TwyneEditor = component$(
       const leadingWhitespace = rawText.length - rawText.trimStart().length;
       const text = rawText.trim();
       if (!text) return;
-      await speak({
-        id: MANUSCRIPT_READING_ID,
+      openReadAlong(
         text,
-        sourceOffset: selectionOffset + leadingWhitespace,
-        client: clientSig.value ?? null,
-        signedIn: Boolean(auth.value.user),
-        progressive: true,
-      });
+        MANUSCRIPT_READING_ID,
+        selectionOffset + leadingWhitespace,
+      );
     });
 
     /** Apply or clear the highlighter. Colours are hex literals — see palette.ts. */

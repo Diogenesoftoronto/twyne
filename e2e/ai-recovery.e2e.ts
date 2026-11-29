@@ -26,6 +26,116 @@ async function seed(page: Page) {
   await page.goto("/__recovery-seed");
 }
 
+async function seedInterviewProvider(
+  page: Page,
+  style: "form" | "conversational",
+) {
+  await seed(page);
+  await page.evaluate(async (interviewStyle) => {
+    const path = "/src/utils/idb.ts";
+    const idb = await import(/* @vite-ignore */ path);
+    await idb.saveWriterSettingsToIdb(
+      { ...(await idb.loadWriterSettingsFromIdb()), interviewStyle },
+      false,
+    );
+    await idb.saveAiSettingsToIdb(
+      {
+        advancedMode: true,
+        providers: [
+          {
+            id: "interview-fixture",
+            name: "Interview fixture",
+            type: "openai-compatible",
+            baseUrl: location.origin + "/__interview-fixture",
+            apiKey: "fixture",
+            defaultModel: "interview-fixture",
+          },
+        ],
+        defaultProviderId: "interview-fixture",
+        perFeature: {},
+        showProviderTags: false,
+      },
+      false,
+    );
+  }, style);
+}
+
+test("a live brief transcript reaches dossier review from the guided form", async ({
+  page,
+}) => {
+  const words = "The audience is librarians responsible for the night shift.";
+  const prompts: string[] = [];
+  await page.route("**/__interview-fixture/chat/completions", async (route) => {
+    prompts.push(JSON.stringify(route.request().postDataJSON()));
+    const chunk = {
+      id: "brief-voice-fixture",
+      object: "chat.completion.chunk",
+      created: 1,
+      model: "interview-fixture",
+      choices: [
+        {
+          index: 0,
+          delta: {
+            role: "assistant",
+            content:
+              'SYNTHESIZE: {"brief":{"audience":"Night-shift librarians"},"confidence":{"audience":"high"}}',
+          },
+          finish_reason: "stop",
+        },
+      ],
+    };
+    await route.fulfill({
+      contentType: "text/event-stream",
+      body: `data: ${JSON.stringify(chunk)}\n\ndata: [DONE]\n\n`,
+    });
+  });
+  await seedInterviewProvider(page, "form");
+  await page.goto("/dossier/create/");
+  await page
+    .locator('input:not([type="file"])')
+    .filter({ visible: true })
+    .first()
+    .fill("Libraries after dark");
+  await page.evaluate(() => {
+    window.addEventListener(
+      "twyne:live-voice-open",
+      (event) => {
+        const brief = (
+          event as CustomEvent<{ brief?: { id: string; context: string } }>
+        ).detail.brief;
+        document.body.dataset.voiceBrief = JSON.stringify(brief);
+      },
+      { once: true },
+    );
+  });
+  await page.getByRole("button", { name: "Talk live", exact: true }).click();
+  const desk = page.getByRole("complementary", { name: "Live voice desk" });
+  await expect(
+    desk.getByRole("heading", { name: "Brief conversation" }),
+  ).toBeVisible();
+  const raw = await page.locator("body").getAttribute("data-voice-brief");
+  const { id, context } = JSON.parse(raw!);
+  expect(context).toContain("Libraries after dark");
+  await page.evaluate(
+    ({ id, words }) => {
+      window.dispatchEvent(
+        new CustomEvent("twyne:live-brief-transcript", {
+          detail: { id, messages: [{ author: "writer", text: words }] },
+        }),
+      );
+    },
+    { id, words },
+  );
+  await expect(
+    page.getByRole("button", { name: "File and open the desk" }),
+  ).toBeVisible();
+  expect(prompts.join("\n")).toContain(words);
+  expect(prompts.join("\n")).toContain("Libraries after dark");
+  await expect(
+    page.getByText("Night-shift librarians", { exact: true }).first(),
+  ).toBeVisible();
+});
+
 test("the dossier interview recovers a failed answer without duplicating the turn", async ({
   page,
 }) => {
@@ -70,37 +180,7 @@ test("the dossier interview recovers a failed answer without duplicating the tur
       body: `data: ${JSON.stringify(chunk)}\n\ndata: [DONE]\n\n`,
     });
   });
-  await seed(page);
-  await page.evaluate(async () => {
-    const path = "/src/utils/idb.ts";
-    const idb = await import(/* @vite-ignore */ path);
-    await idb.saveWriterSettingsToIdb(
-      {
-        ...(await idb.loadWriterSettingsFromIdb()),
-        interviewStyle: "conversational",
-      },
-      false,
-    );
-    await idb.saveAiSettingsToIdb(
-      {
-        advancedMode: true,
-        providers: [
-          {
-            id: "interview-fixture",
-            name: "Interview fixture",
-            type: "openai-compatible",
-            baseUrl: location.origin + "/__interview-fixture",
-            apiKey: "fixture",
-            defaultModel: "interview-fixture",
-          },
-        ],
-        defaultProviderId: "interview-fixture",
-        perFeature: {},
-        showProviderTags: false,
-      },
-      false,
-    );
-  });
+  await seedInterviewProvider(page, "conversational");
   await page.goto("/dossier/create/");
   const composer = page.getByRole("textbox", {
     name: "Your answer",
@@ -169,9 +249,7 @@ test("Live keeps the microphone and conversation after a failed delegation", asy
     "Set synthetic Convex and auth URLs for the browser fixture.",
   );
   await context.grantPermissions(["microphone"]);
-  await page.route(/\/api\/auth\//, (route) =>
-    route.fulfill({ json: null }),
-  );
+  await page.route(/\/api\/auth\//, (route) => route.fulfill({ json: null }));
   const messages: Array<{
     type: string;
     delegation_id?: string;
@@ -231,9 +309,9 @@ test("Live keeps the microphone and conversation after a failed delegation", asy
   );
   await page.evaluate(async () => {
     const resource = (module: string) =>
-      performance.getEntriesByType("resource").find(({ name }) =>
-        name.includes(`/convex_${module}.js`),
-      )?.name;
+      performance
+        .getEntriesByType("resource")
+        .find(({ name }) => name.includes(`/convex_${module}.js`))?.name;
     const authPath = "/src/utils/auth-client.ts";
     const [{ ConvexClient }, { getFunctionName }, { authClient }] =
       await Promise.all([

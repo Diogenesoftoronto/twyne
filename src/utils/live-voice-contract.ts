@@ -2,6 +2,7 @@ import { hasCurrentTwynePlan } from "./subscription-plan";
 
 export const LIVE_SESSION_BUDGET_MICROS = 500_000;
 export const LIVE_ACTION_BUDGET_MICROS = 50_000;
+export const READ_ALONG_GATEWAY_PATH = "/v1/realtime/read-along";
 
 export function liveVoiceAccess(wallet: unknown) {
   const w = wallet as {

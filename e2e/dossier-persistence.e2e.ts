@@ -78,11 +78,21 @@ test("a filed and refined dossier survives into the editor", async ({
 
   await page.getByRole("button", { name: /continue to the editor/i }).click();
   await expect(page).toHaveURL(/\/editor\//);
-  const refine = page.getByRole("button", { name: "Refine the dossier" });
+  const zen = page.getByRole("button", { name: "Toggle Zen mode" });
+  if ((await zen.getAttribute("aria-pressed")) === "true") await zen.click();
+  const refine = page.getByRole("link", { name: "Refine dossier", exact: true });
   await expect(refine).toBeVisible();
 
   await refine.click();
   await expect(page).toHaveURL(/\/dossier\/refine\//);
+  await page.getByRole("button", { name: "Talk live", exact: true }).click();
+  const voiceDesk = page.getByRole("complementary", {
+    name: "Live voice desk",
+  });
+  await expect(
+    voiceDesk.getByRole("heading", { name: "Brief conversation" }),
+  ).toBeVisible();
+  await voiceDesk.getByRole("button", { name: "Close voice desk" }).click();
   const title = page
     .locator('input:not([type="file"]), textarea')
     .filter({ visible: true })
@@ -95,9 +105,8 @@ test("a filed and refined dossier survives into the editor", async ({
   await expect
     .poll(() => storedWorkingTitles(page))
     .toEqual(["Libraries, Refined"]);
-  await expect(
-    page.getByRole("button", { name: "Refine the dossier" }),
-  ).toBeVisible();
+  if ((await zen.getAttribute("aria-pressed")) === "true") await zen.click();
+  await expect(refine).toBeVisible();
 });
 
 test("a new folio's name becomes its dossier's working title", async ({

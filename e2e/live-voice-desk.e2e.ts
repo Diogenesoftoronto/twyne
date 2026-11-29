@@ -267,3 +267,68 @@ test.describe("hosted Live in the browser", () => {
     ]);
   });
 });
+
+for (const viewport of [
+  { width: 1280, height: 900 },
+  { width: 390, height: 844 },
+]) {
+  test(`Read Along is available directly on a selection at ${viewport.width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await openVoiceFixtureEditor(page);
+    const editor = page.locator(".ProseMirror").first();
+    await expect(editor).toContainText("A draft that stays responsive.");
+    const passage = "draft";
+    await editor.evaluate((element, text) => {
+      element.focus();
+      const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+      let node = walker.nextNode();
+      while (node && !node.textContent?.includes(text))
+        node = walker.nextNode();
+      if (!node) throw new Error("The sample passage is missing");
+      const start = node.textContent!.indexOf(text);
+      const range = document.createRange();
+      range.setStart(node, start);
+      range.setEnd(node, start + text.length);
+      const selection = window.getSelection()!;
+      selection.removeAllRanges();
+      selection.addRange(range);
+    }, passage);
+    await page.evaluate(() => {
+      window.addEventListener(
+        "twyne:live-voice-open",
+        (event) => {
+          document.body.dataset.readAlongPassage = (
+            event as CustomEvent<{ passage?: string }>
+          ).detail.passage;
+        },
+        { once: true },
+      );
+    });
+    const selection = page.getByRole("toolbar", {
+      name: `Actions for “${passage}”`,
+    });
+    const readAlong = selection.getByRole("button", {
+      name: "Read Along",
+      exact: true,
+    });
+    await expect(readAlong).toBeInViewport({ ratio: 1 });
+    await expect(readAlong.locator('svg[aria-hidden="true"]')).toHaveCount(1);
+    await expect(
+      selection.getByRole("button", { name: "More", exact: true }),
+    ).toBeInViewport({ ratio: 1 });
+    await readAlong.click();
+    await expect(page.locator("body")).toHaveAttribute(
+      "data-read-along-passage",
+      passage,
+    );
+    const desk = page.getByRole("complementary", { name: "Live voice desk" });
+    await expect(
+      desk.getByRole("heading", { name: "Read Along" }),
+    ).toBeVisible();
+    await expect(
+      desk.getByRole("button", { name: "Read aloud", exact: true }),
+    ).toBeEnabled();
+  });
+}

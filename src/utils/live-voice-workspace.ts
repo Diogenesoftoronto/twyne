@@ -1,5 +1,6 @@
 import type { Editor } from "@tiptap/core";
 import type { LiveAction } from "./live-voice-contract";
+import type { InterviewMessage } from "./ai-client";
 
 let current: Editor | null = null;
 let generation = 0;
@@ -94,8 +95,42 @@ export function applyVoiceEdit(action: LiveAction, revision: string): string {
 }
 
 export const LIVE_OPEN_EVENT = "twyne:live-voice-open";
+export const LIVE_BRIEF_CLOSE_EVENT = "twyne:live-brief-close";
+export const LIVE_BRIEF_TRANSCRIPT_EVENT = "twyne:live-brief-transcript";
+export interface BriefVoiceRequest {
+  id: string;
+  context: string;
+}
+export interface BriefVoiceTranscript {
+  id: string;
+  messages: InterviewMessage[];
+}
+export interface VoiceDeskRequest {
+  author?: string;
+  passage?: string;
+  reading?: { id: string; sourceOffset: number };
+  brief?: BriefVoiceRequest;
+}
+
+export function openBriefVoice(brief: BriefVoiceRequest) {
+  window.dispatchEvent(
+    new CustomEvent<VoiceDeskRequest>(LIVE_OPEN_EVENT, { detail: { brief } }),
+  );
+}
 export function openLiveVoice(author?: string, passage?: string) {
   window.dispatchEvent(
     new CustomEvent(LIVE_OPEN_EVENT, { detail: { author, passage } }),
+  );
+}
+
+export function openReadAlong(
+  passage: string,
+  id: string,
+  sourceOffset: number,
+) {
+  window.dispatchEvent(
+    new CustomEvent<VoiceDeskRequest>(LIVE_OPEN_EVENT, {
+      detail: { passage, reading: { id, sourceOffset } },
+    }),
   );
 }

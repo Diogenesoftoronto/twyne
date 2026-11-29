@@ -53,6 +53,7 @@ import {
 } from "../../../utils/dossier-check";
 import type { DossierFilingState } from "../../../utils/dossier-filing";
 import { DOSSIER_ROUTE_CLASS } from "../../../utils/conversation-layout";
+import type { InterviewMessage } from "../../../utils/ai-client";
 
 interface RefiningStore {
   brief: ProjectBrief | null;
@@ -65,6 +66,9 @@ interface RefiningStore {
   dossierCheckError: string | null;
   formAnswers: Partial<ProjectInterviewAnswers> | null;
   formAttachments: DossierAttachment[];
+  voiceMessages: InterviewMessage[];
+  voiceProbes: DossierProbe[] | null;
+  voiceMaterial: string;
   folioId: string | null;
   startOverOpen: boolean;
   startOverBusy: boolean;
@@ -94,6 +98,9 @@ export default component$(() => {
     dossierCheckError: null,
     formAnswers: null,
     formAttachments: [],
+    voiceMessages: [],
+    voiceProbes: null,
+    voiceMaterial: "",
     folioId: null,
     startOverOpen: false,
     startOverBusy: false,
@@ -404,11 +411,20 @@ export default component$(() => {
               store.brief.answers) as ProjectInterviewAnswers
           }
           initialAttachments={
-            store.formAttachments.length > 0
+            store.voiceProbes !== null || store.formAttachments.length > 0
               ? store.formAttachments
               : store.brief.attachments
           }
-          initialProbes={store.brief.probes}
+          initialProbes={store.voiceProbes ?? store.brief.probes}
+          initialMaterial={store.voiceMaterial}
+          onReviewVoice$={({ answers, attachments, probes, material, messages }) => {
+            store.formAnswers = answers;
+            store.formAttachments = attachments;
+            store.voiceProbes = probes;
+            store.voiceMaterial = material;
+            store.voiceMessages = messages;
+            store.style = "conversational";
+          }}
           initialConstraintTriage={store.brief.constraintTriage}
           briefEditions={store.briefEditions}
           draftReview={store.dossierCheck}
@@ -426,15 +442,24 @@ export default component$(() => {
           chromeBackHref="/editor/"
           chromeBackLabel="Back to desk"
           chromeShowStartOver
-          onSwitchSurface$={switchSurface}
+          onSwitchSurface$={$(() => {
+            store.voiceMessages = [];
+            void switchSurface();
+          })}
           onStartOver$={openStartOver}
           initialBrief={store.brief}
-          initialAttachments={store.brief.attachments}
+          initialDraftAnswers={store.formAnswers ?? undefined}
+          initialAttachments={store.voiceProbes ? store.formAttachments : store.brief.attachments}
+          initialProbes={store.voiceProbes ?? undefined}
+          initialMaterial={store.voiceMaterial}
+          initialVoiceMessages={store.voiceMessages}
           briefEditions={store.briefEditions}
           onComplete$={onConversationComplete}
-          onUseForm$={({ answers, attachments }) => {
+          onUseForm$={({ answers, attachments, probes }) => {
+            store.voiceMessages = [];
             store.formAnswers = answers;
             store.formAttachments = attachments;
+            store.voiceProbes = probes;
             store.style = "form";
           }}
         />

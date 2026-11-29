@@ -46,6 +46,7 @@ export const synthesizeSpeech = action({
     instructions: v.optional(v.string()),
     responseFormat: v.optional(audioFormatValidator),
     speed: v.optional(v.number()),
+    plain: v.optional(v.boolean()),
   },
   returns: v.object({
     audioBase64: v.string(),
@@ -87,7 +88,7 @@ export const synthesizeSpeech = action({
     });
 
     if (notOrganicEnabled()) {
-      if (!["mp3", "opus", "pcm"].includes(responseFormat)) {
+      if (!args.plain && !["mp3", "opus", "pcm"].includes(responseFormat)) {
         throw new Error(
           "Hosted ElevenLabs narration supports MP3, Opus or PCM audio.",
         );
@@ -99,20 +100,23 @@ export const synthesizeSpeech = action({
         throw new Error(
           "Link your Not Organic account before using hosted narration.",
         );
+      const model = args.plain ? "audio" : HOSTED_SPEECH_MODEL;
       const token = await issueNotOrganicAccessToken({
         ...link,
         feature: "voice-narration",
-        capabilities: [`infer:${HOSTED_SPEECH_MODEL}`],
+        capabilities: [`infer:${model}`],
       });
       const route = notOrganicOpenAiRoute(
         token,
-        HOSTED_SPEECH_MODEL,
+        model,
         "voice-narration",
         notOrganicIssuer(),
       );
       // The gateway authorizes and settles the linked account's credit. A
       // gateway rejection must never spend against the legacy OpenAI key.
-      const voice = resolveHostedSpeechVoice(args.voice);
+      const voice = args.plain
+        ? args.voice || "cedar"
+        : resolveHostedSpeechVoice(args.voice);
       let res: Response;
       try {
         res = await route.fetch(`${route.baseURL}/audio/speech`, {
@@ -123,18 +127,29 @@ export const synthesizeSpeech = action({
             "content-type": "application/json",
           },
           signal: AbortSignal.timeout(150_000),
-          body: JSON.stringify({
-            model: route.model,
-            input,
-            voice,
-            response_format: responseFormat,
-            stream: false,
-            timestamps: true,
-            include_timestamps: true,
-            // ElevenLabs accepts audio tags in the input, not OpenAI's freeform
-            // instructions or speed parameters. Never read those directions aloud.
-            voice_settings: { stability: 0.5, similarity_boost: 0.75 },
-          }),
+          body: JSON.stringify(
+            args.plain
+              ? {
+                  model: route.model,
+                  input,
+                  voice,
+                  response_format: responseFormat,
+                  speed: args.speed,
+                  instructions: args.instructions,
+                }
+              : {
+                  model: route.model,
+                  input,
+                  voice,
+                  response_format: responseFormat,
+                  stream: false,
+                  timestamps: true,
+                  include_timestamps: true,
+                  // ElevenLabs accepts audio tags in the input, not OpenAI's freeform
+                  // instructions or speed parameters. Never read those directions aloud.
+                  voice_settings: { stability: 0.5, similarity_boost: 0.75 },
+                },
+          ),
         });
       } catch (error) {
         const timedOut =
@@ -249,10 +264,14 @@ export const synthesizeSpeech = action({
         provider: "notorganic",
         model: route.model,
         voice,
-        alignment: {
-          provider: "elevenlabs",
-          ranges: mapElevenLabsTimestamps(input, payload?.timestamps),
-        },
+        ...(args.plain
+          ? {}
+          : {
+              alignment: {
+                provider: "elevenlabs",
+                ranges: mapElevenLabsTimestamps(input, payload?.timestamps),
+              },
+            }),
       };
     }
 

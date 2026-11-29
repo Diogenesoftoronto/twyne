@@ -14,7 +14,14 @@ import {
 import { useConvexClient } from "../../utils/convex-context";
 import { PERSONAS } from "../../utils/personas";
 import { loadPersonasFromIdb } from "../../utils/idb";
-import { LIVE_OPEN_EVENT } from "../../utils/live-voice-workspace";
+import {
+  LIVE_OPEN_EVENT,
+  LIVE_BRIEF_CLOSE_EVENT,
+  LIVE_BRIEF_TRANSCRIPT_EVENT,
+  type BriefVoiceTranscript,
+  type VoiceDeskRequest,
+} from "../../utils/live-voice-workspace";
+import { speak } from "../../utils/speech";
 import {
   LOCAL_LIVE_MODEL_ID,
   downloadLocalLive,
@@ -25,6 +32,7 @@ import { onModelDownload } from "../../utils/models-cache";
 import { localLiveAdapter } from "../../utils/browser-inference";
 import {
   continueLocalVoiceSetup,
+  continueReadAlong,
   endLiveVoice,
   liveVoiceLevels,
   liveVoiceState,
@@ -96,6 +104,8 @@ export const LiveVoiceDesk = component$(() => {
     compact: false,
     author: "Le Lecteur",
     passage: "",
+    reading: null as NonNullable<VoiceDeskRequest["reading"]> | null,
+    brief: null as NonNullable<VoiceDeskRequest["brief"]> | null,
     cast: PERSONAS.map(toCast),
     access: null as Access | null,
     accountUserId: null as string | null,
@@ -113,7 +123,8 @@ export const LiveVoiceDesk = component$(() => {
     localProgress: 0,
   });
   const refreshLocal = $(async () => {
-    ui.localSelected = localStorage.getItem("twyne.live.local") === "selected";
+    ui.localSelected =
+      !ui.reading && localStorage.getItem("twyne.live.local") === "selected";
     const [adapter, download] = await Promise.all([
       localLiveAdapter(),
       localLiveDownloadState(),
@@ -201,6 +212,7 @@ export const LiveVoiceDesk = component$(() => {
   // eslint-disable-next-line qwik/no-use-visible-task
   useVisibleTask$(
     ({ cleanup }) => {
+      let openRequest = 0;
       const sync = () => {
         const wasActive = !["idle", "error"].includes(live.status);
         Object.assign(live, liveVoiceState());
@@ -212,11 +224,12 @@ export const LiveVoiceDesk = component$(() => {
           void refresh();
       };
       const open = async (event: Event) => {
-        const detail = (
-          event as CustomEvent<{ author?: string; passage?: string }>
-        ).detail;
+        const request = ++openRequest;
+        const detail = (event as CustomEvent<VoiceDeskRequest>).detail;
         if (["idle", "error"].includes(live.status)) {
+          ui.brief = detail?.brief ?? null;
           const cast = await loadPersonasFromIdb().catch(() => null);
+          if (request !== openRequest) return;
           if (cast?.length) ui.cast = cast.map(toCast);
           ui.author =
             ui.cast.find(
@@ -225,14 +238,23 @@ export const LiveVoiceDesk = component$(() => {
           if (!ui.cast.some((p) => p.name === ui.author))
             ui.author = ui.cast[0]?.name ?? "Le Lecteur";
           ui.passage = detail?.passage ?? "";
+          ui.reading = detail?.reading ?? null;
           ui.access = null;
           ui.localSelected =
+            !ui.reading &&
             localStorage.getItem("twyne.live.local") === "selected";
         }
         ui.open = true;
         ui.compact = false;
-        await refreshLocal();
+        if (!ui.reading) await refreshLocal();
         document.getElementById("live-voice-heading")?.focus();
+      };
+      const closeBrief = (event: Event) => {
+        if (ui.brief?.id !== (event as CustomEvent<string>).detail) return;
+        openRequest++;
+        ui.brief = null;
+        ui.open = false;
+        endLiveVoice();
       };
       const tick = setInterval(() => {
         ui.elapsed = live.startedAt
@@ -258,6 +280,7 @@ export const LiveVoiceDesk = component$(() => {
       frame = requestAnimationFrame(animate);
       window.addEventListener(LIVE_STATE_EVENT, sync);
       window.addEventListener(LIVE_OPEN_EVENT, open);
+      window.addEventListener(LIVE_BRIEF_CLOSE_EVENT, closeBrief);
       const unsubscribe = onModelDownload(LOCAL_LIVE_MODEL_ID, (state) => {
         ui.localDownloading = state.phase === "downloading";
         ui.localProgress = state.progress;
@@ -269,6 +292,7 @@ export const LiveVoiceDesk = component$(() => {
         clearInterval(tick);
         window.removeEventListener(LIVE_STATE_EVENT, sync);
         window.removeEventListener(LIVE_OPEN_EVENT, open);
+        window.removeEventListener(LIVE_BRIEF_CLOSE_EVENT, closeBrief);
         endLiveVoice();
       });
     },
@@ -285,6 +309,10 @@ export const LiveVoiceDesk = component$(() => {
   const access = ui.access;
   const affordable =
     !!access && access.availableMicros >= access.sessionBudgetMicros;
+  const canReviewBrief =
+    !!ui.brief &&
+    ui.brief.id === live.briefId &&
+    live.turns.some((turn) => turn.role === "user" && turn.text.trim());
   const canStart = ui.localSelected
     ? ui.localReady && ui.localSupported
     : hostedAuthenticated &&
@@ -300,14 +328,24 @@ export const LiveVoiceDesk = component$(() => {
       : live.status === "closing"
         ? "Wrapping up…"
         : live.status === "speaking"
-          ? `${firstName} is speaking — just talk to interrupt`
+          ? live.hasMicrophone && !live.muted
+            ? `${firstName} is speaking. Talk to interrupt.`
+            : `${firstName} is reading.`
           : live.status === "listening"
             ? live.muted
               ? "You’re muted"
-              : "Listening…"
+              : live.reading
+                ? live.hasMicrophone
+                  ? "Ask about the passage or keep reading."
+                  : "Microphone unavailable. You can keep listening."
+                : "Listening…"
             : live.finalized
               ? "Conversation ended"
-              : `Talk your draft through with ${firstName}`;
+              : ui.reading
+                ? "Listen, then interrupt whenever you want to talk."
+                : ui.brief
+                  ? "Talk through the brief, then review it before saving."
+                  : `Talk your draft through with ${firstName}`;
   const lastUser = [...live.turns].reverse().find((t) => t.role === "user");
   const lastEditor = [...live.turns]
     .reverse()
@@ -327,7 +365,13 @@ export const LiveVoiceDesk = component$(() => {
       <header class="lvd-bar">
         <h2 id="live-voice-heading" tabIndex={-1}>
           <span class="lvd-live-dot" aria-hidden="true" />
-          {active ? "Live" : "Voice"}
+          {ui.reading
+            ? "Read Along"
+            : ui.brief
+              ? "Brief conversation"
+              : active
+                ? "Live"
+                : "Voice"}
           {active && <span class="lvd-clock">{clock}</span>}
         </h2>
         <button
@@ -386,6 +430,11 @@ export const LiveVoiceDesk = component$(() => {
         <p class="lvd-status" role="status">
           {live.working ? "Working on it…" : status}
         </p>
+        {live.reading?.current ? (
+          <p class="lvd-status">
+            Passage {live.reading.current} of {live.reading.total}
+          </p>
+        ) : null}
       </section>
 
       {live.localSetup && (
@@ -607,97 +656,103 @@ export const LiveVoiceDesk = component$(() => {
 
           {!active && (
             <div class="lvd-gate">
-              <section aria-label="Local Live voice">
-                <p>Local voice · 2.44 GB · runs on this device</p>
-                {!ui.localChecked ? (
-                  <p>Checking this device…</p>
-                ) : !ui.localSupported ? (
-                  <p>
-                    Local voice needs WebGPU with 16-bit shader support
-                    (shader-f16).
-                  </p>
-                ) : ui.localReady ? (
-                  <>
-                    {ui.localSelected ? (
-                      <span>Using local voice</span>
-                    ) : (
+              {!ui.reading && (
+                <section aria-label="Local Live voice">
+                  <p>Local voice · 2.44 GB · runs on this device</p>
+                  {!ui.localChecked ? (
+                    <p>Checking this device…</p>
+                  ) : !ui.localSupported ? (
+                    <p>
+                      Local voice needs WebGPU with 16-bit shader support
+                      (shader-f16).
+                    </p>
+                  ) : ui.localReady ? (
+                    <>
+                      {ui.localSelected ? (
+                        <span>Using local voice</span>
+                      ) : (
+                        <button
+                          type="button"
+                          class="lvd-link"
+                          onClick$={() => {
+                            ui.localSelected = true;
+                            ui.error = "";
+                            localStorage.setItem(
+                              "twyne.live.local",
+                              "selected",
+                            );
+                          }}
+                        >
+                          Use local voice
+                        </button>
+                      )}{" "}
                       <button
                         type="button"
                         class="lvd-link"
-                        onClick$={() => {
-                          ui.localSelected = true;
-                          ui.error = "";
-                          localStorage.setItem("twyne.live.local", "selected");
+                        onClick$={async () => {
+                          await evictLocalLive();
+                          ui.localReady = false;
+                          ui.localSelected = false;
+                          localStorage.removeItem("twyne.live.local");
                         }}
                       >
-                        Use local voice
+                        Remove
                       </button>
-                    )}{" "}
+                    </>
+                  ) : (
                     <button
                       type="button"
                       class="lvd-link"
+                      disabled={ui.localDownloading}
                       onClick$={async () => {
-                        await evictLocalLive();
-                        ui.localReady = false;
-                        ui.localSelected = false;
-                        localStorage.removeItem("twyne.live.local");
+                        ui.error = "";
+                        try {
+                          await downloadLocalLive();
+                          ui.localSelected = true;
+                          localStorage.setItem("twyne.live.local", "selected");
+                        } catch (error) {
+                          ui.localDownloading = false;
+                          ui.error =
+                            error instanceof Error
+                              ? error.message
+                              : "Local voice could not be downloaded.";
+                        }
                       }}
                     >
-                      Remove
+                      {ui.localDownloading
+                        ? `Downloading ${Math.round(ui.localProgress * 100)}%`
+                        : "Download local voice"}
                     </button>
-                  </>
-                ) : (
-                  <button
-                    type="button"
-                    class="lvd-link"
-                    disabled={ui.localDownloading}
-                    onClick$={async () => {
-                      ui.error = "";
-                      try {
-                        await downloadLocalLive();
-                        ui.localSelected = true;
-                        localStorage.setItem("twyne.live.local", "selected");
-                      } catch (error) {
-                        ui.localDownloading = false;
-                        ui.error =
-                          error instanceof Error
-                            ? error.message
-                            : "Local voice could not be downloaded.";
-                      }
-                    }}
-                  >
-                    {ui.localDownloading
-                      ? `Downloading ${Math.round(ui.localProgress * 100)}%`
-                      : "Download local voice"}
-                  </button>
-                )}
-                {ui.localDownloading && (
-                  <progress
-                    class="lvd-download-meter"
-                    max={1}
-                    value={ui.localProgress}
-                    aria-label="Local voice download"
-                  />
-                )}
-                {ui.localSelected && (
-                  <button
-                    type="button"
-                    class="lvd-link"
-                    onClick$={() => {
-                      ui.localSelected = false;
-                      ui.error = "";
-                      localStorage.setItem("twyne.live.local", "hosted");
-                    }}
-                  >
-                    {signedIn ? "Use hosted voice" : "Switch to hosted voice"}
-                  </button>
-                )}
-              </section>
+                  )}
+                  {ui.localDownloading && (
+                    <progress
+                      class="lvd-download-meter"
+                      max={1}
+                      value={ui.localProgress}
+                      aria-label="Local voice download"
+                    />
+                  )}
+                  {ui.localSelected && (
+                    <button
+                      type="button"
+                      class="lvd-link"
+                      onClick$={() => {
+                        ui.localSelected = false;
+                        ui.error = "";
+                        localStorage.setItem("twyne.live.local", "hosted");
+                      }}
+                    >
+                      {signedIn ? "Use hosted voice" : "Switch to hosted voice"}
+                    </button>
+                  )}
+                </section>
+              )}
               {!ui.localSelected && (
                 <>
                   {!signedIn ? (
                     <p>
-                      <a href="/signin/">Sign in</a> to talk with your editors.
+                      <a href="/signin/">Sign in</a> to{" "}
+                      {ui.reading ? "read along" : "talk with your editors"}.
                       New accounts start with welcome credit.
                     </p>
                   ) : !hostedAuthenticated ? (
@@ -743,11 +798,11 @@ export const LiveVoiceDesk = component$(() => {
                         how billing works
                       </summary>
                       <p>
-                        Up to $0.50 is reserved per conversation; app requests
-                        use up to $0.05 each on top. Unused credit is released
-                        when the session settles. GPT Live voice, speaking from
-                        your editor’s perspective. Audio isn’t recorded in
-                        Twyne; captions stay in this session.
+                        {ui.reading
+                          ? "Read Along uses GPT-Realtime-2.1 mini through Not Organic. Up to $0.50 is reserved per session. Twyne does not record audio and captions stay in this session."
+                          : ui.brief
+                            ? "Up to $0.50 is reserved per conversation. Twyne does not record audio. Choose Review brief to add the transcript to the interview."
+                            : "Up to $0.50 is reserved per conversation. App requests use up to $0.05 each on top. Unused credit is released when the session settles. Audio isn’t recorded in Twyne. Captions stay in this session."}
                       </p>
                     </details>
                   )}
@@ -759,12 +814,49 @@ export const LiveVoiceDesk = component$(() => {
       )}
 
       <footer class="lvd-controls">
+        {canReviewBrief && (
+          <button
+            type="button"
+            class="lvd-pill lvd-pill--solid"
+            onClick$={() => {
+              const brief = ui.brief;
+              const session = liveVoiceState();
+              if (!brief || session.briefId !== brief.id) return;
+              const messages: BriefVoiceTranscript["messages"] =
+                session.turns.flatMap((turn) => {
+                  const text = turn.text.trim();
+                  return text
+                    ? [
+                        {
+                          author:
+                            turn.role === "user" ? "writer" : "interviewer",
+                          text,
+                        },
+                      ]
+                    : [];
+                });
+              if (!messages.some((message) => message.author === "writer"))
+                return;
+              endLiveVoice();
+              ui.brief = null;
+              ui.open = false;
+              window.dispatchEvent(
+                new CustomEvent<BriefVoiceTranscript>(
+                  LIVE_BRIEF_TRANSCRIPT_EVENT,
+                  { detail: { id: brief.id, messages } },
+                ),
+              );
+            }}
+          >
+            Review brief
+          </button>
+        )}
         {active ? (
           <>
             <button
               type="button"
               class="lvd-round"
-              disabled={!connected}
+              disabled={!connected || !live.hasMicrophone}
               aria-pressed={live.muted}
               aria-label={live.muted ? "Unmute microphone" : "Mute microphone"}
               title={live.muted ? "Unmute" : "Mute"}
@@ -773,6 +865,16 @@ export const LiveVoiceDesk = component$(() => {
               {MIC_ICON}
               {live.muted && <span class="lvd-slash" aria-hidden="true" />}
             </button>
+            {live.reading && live.reading.current < live.reading.total && (
+              <button
+                type="button"
+                class="lvd-pill"
+                disabled={!live.reading.canContinue}
+                onClick$={() => continueReadAlong()}
+              >
+                Next passage
+              </button>
+            )}
             <button
               type="button"
               class="lvd-end"
@@ -785,24 +887,57 @@ export const LiveVoiceDesk = component$(() => {
             </button>
           </>
         ) : (
-          <button
-            type="button"
-            class="lvd-start"
-            disabled={!canStart}
-            onClick$={async () => {
-              if (!canStart || (!client.value && !ui.localSelected)) return;
-              await startLiveVoice(
-                client.value ?? null,
-                ui.author,
-                ui.passage,
-                !ui.access?.consentGranted && ui.consent,
-                { local: ui.localSelected, profileLocal: ui.localSelected },
-              );
-            }}
-          >
-            {MIC_ICON}
-            {live.finalized ? "Talk again" : "Start talking"}
-          </button>
+          <>
+            {ui.reading && (
+              <button
+                type="button"
+                class="lvd-pill"
+                onClick$={async () => {
+                  if (!ui.reading) return;
+                  ui.open = false;
+                  await speak({
+                    ...ui.reading,
+                    text: ui.passage,
+                    client: client.value ?? null,
+                    signedIn: hasAuthenticatedConvexIdentity(auth.value),
+                    progressive: true,
+                    plain: true,
+                  });
+                }}
+              >
+                Read aloud
+              </button>
+            )}
+            <button
+              type="button"
+              class="lvd-start"
+              disabled={!canStart}
+              onClick$={async () => {
+                if (!canStart || (!client.value && !ui.localSelected)) return;
+                await startLiveVoice(
+                  client.value ?? null,
+                  ui.author,
+                  ui.passage,
+                  !ui.access?.consentGranted && ui.consent,
+                  {
+                    local: ui.localSelected,
+                    profileLocal: ui.localSelected,
+                    readAlong: Boolean(ui.reading),
+                    brief: ui.brief ?? undefined,
+                  },
+                );
+              }}
+            >
+              {MIC_ICON}
+              {ui.reading
+                ? "Start Read Along"
+                : ui.brief
+                  ? "Start brief conversation"
+                  : live.finalized
+                    ? "Talk again"
+                    : "Start talking"}
+            </button>
+          </>
         )}
       </footer>
     </aside>

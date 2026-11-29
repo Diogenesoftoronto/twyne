@@ -36,19 +36,21 @@ function fixture() {
     accessToken: "fixture-token",
     dpop: fixtureDpop,
   });
-  const route = spyOn(notorganic, "notOrganicOpenAiRoute").mockReturnValue({
-    baseURL: "https://gateway.example.test/v1",
-    apiKey: "fixture-token",
-    model: "speech-eleven-v4",
-    headers: {
-      "x-notorganic-product": "twyne",
-      "x-notorganic-feature": "voice-narration",
-    },
-    fetch: (async (input, init) => {
-      requests.push(new Request(input, init));
-      return response.clone();
-    }) as typeof fetch,
-  });
+  const route = spyOn(notorganic, "notOrganicOpenAiRoute").mockImplementation(
+    (_token, model) => ({
+      baseURL: "https://gateway.example.test/v1",
+      apiKey: "fixture-token",
+      model,
+      headers: {
+        "x-notorganic-product": "twyne",
+        "x-notorganic-feature": "voice-narration",
+      },
+      fetch: (async (input, init) => {
+        requests.push(new Request(input, init));
+        return response.clone();
+      }) as typeof fetch,
+    }),
+  );
   const pro = spyOn(entitlement, "userIsPro").mockResolvedValue(false);
   const limit = spyOn(rateLimit, "consumeRateLimit").mockResolvedValue(
     undefined,
@@ -73,6 +75,7 @@ function fixture() {
         responseFormat?: "mp3" | "opus" | "pcm" | "wav";
         instructions?: string;
         speed?: number;
+        plain?: boolean;
       },
     ) => Promise<{
       audioBase64: string;
@@ -148,6 +151,19 @@ test("hosted narration uses the verified linked wallet without requiring Pro", a
   });
   expect(f.pro).not.toHaveBeenCalled();
   expect(f.route.mock.calls[0]?.[1]).toBe("speech-eleven-v4");
+});
+
+test("plain read playback selects the independent hosted audio capability", async () => {
+  const f = fixture();
+  await f.run({ text: "The lantern is lit.", plain: true, voice: "cedar" });
+  expect(f.token.mock.calls[0]?.[0].capabilities).toEqual(["infer:audio"]);
+  expect(f.route.mock.calls[0]?.[1]).toBe("audio");
+  expect(await f.requests[0].json()).toEqual({
+    model: "audio",
+    input: "The lantern is lit.",
+    voice: "cedar",
+    response_format: "mp3",
+  });
 });
 
 test("missing identity or verified link cannot spend account credit", async () => {

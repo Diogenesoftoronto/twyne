@@ -3,8 +3,11 @@ import AlignHSpacing from "reicon/icons/AlignHSpacing";
 import ArrowDown from "reicon/icons/ArrowDown";
 import ArrowLeft from "reicon/icons/ArrowLeft";
 import ArrowRight from "reicon/icons/ArrowRight";
+import ArrowSwapHorizontal from "reicon/icons/ArrowSwapHorizontal";
 import ArrowUp from "reicon/icons/ArrowUp";
 import BrowserTerminal from "reicon/icons/BrowserTerminal";
+import ChevronDown from "reicon/icons/ChevronDown";
+import Clapperboard from "reicon/icons/Clapperboard";
 import Code from "reicon/icons/Code";
 import Command from "reicon/icons/Command";
 import CommentPlus from "reicon/icons/CommentPlus";
@@ -15,6 +18,7 @@ import Fullscreen from "reicon/icons/Fullscreen";
 import Grid from "reicon/icons/Grid";
 import Grid2 from "reicon/icons/Grid2";
 import History from "reicon/icons/History";
+import Headphones from "reicon/icons/Headphones";
 import Image from "reicon/icons/Image";
 import Iphone from "reicon/icons/Iphone";
 import Keyboard from "reicon/icons/Keyboard";
@@ -113,8 +117,11 @@ const TWYNE_ICONS = {
   "arrow-down": ArrowDown,
   "arrow-left": ArrowLeft,
   "arrow-right": ArrowRight,
+  "arrow-swap-horizontal": ArrowSwapHorizontal,
   "arrow-up": ArrowUp,
   "browser-terminal": BrowserTerminal,
+  "chevron-down": ChevronDown,
+  clapperboard: Clapperboard,
   code: Code,
   command: Command,
   "comment-add": CommentPlus,
@@ -125,6 +132,7 @@ const TWYNE_ICONS = {
   grid: Grid,
   "grid-2": Grid2,
   history: History,
+  headphones: Headphones,
   image: Image,
   iphone: Iphone,
   keyboard: Keyboard,
