@@ -82,7 +82,7 @@ export const ActiveField: Story = {
 };
 
 export const Refine: Story = {
-  args: { mode: "refine", headline: "Second edition" },
+  args: { mode: "refine", caption: "Second edition" },
 };
 
 export const DraftAligned: Story = {

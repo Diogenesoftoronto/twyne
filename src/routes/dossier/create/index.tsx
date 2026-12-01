@@ -1,3 +1,4 @@
+import { draftHref } from "../../../components/house/folio-binder";
 import {
   component$,
   $,
@@ -6,10 +7,14 @@ import {
   useTask$,
   useVisibleTask$,
 } from "@qwik.dev/core";
-import { useNavigate } from "@qwik.dev/router";
+import { useLocation, useNavigate } from "@qwik.dev/router";
 import type { DocumentHead } from "@qwik.dev/router";
 import { AntiTabulaRasa } from "../../../components/onboarding/anti-tabula-rasa";
-import { ConversationalInterview } from "../../../components/onboarding/conversational-interview";
+import {
+  ConversationalInterview,
+  type InterviewResume,
+} from "../../../components/onboarding/conversational-interview";
+import { dossierProse } from "../../../utils/dossier-prose";
 import { AuthPanel } from "../../../components/auth/auth-panel";
 import { useAuth } from "../../../utils/auth-context";
 import type {
@@ -67,6 +72,8 @@ interface OnboardingStore {
   formAttachments: DossierAttachment[];
   formProbes: DossierProbe[];
   voiceMessages: InterviewMessage[];
+  resume: InterviewResume | null;
+  formTriage: ConstraintTriage | null;
   voiceMaterialFilename: string;
   draftScope: string;
   draftBase: string;
@@ -88,6 +95,7 @@ interface OnboardingStore {
  */
 export default component$(() => {
   const nav = useNavigate();
+  const route = useLocation();
   const auth = useAuth();
   // Once the brief is saved we offer (but never force) sign-up.
   const briefDone = useSignal(false);
@@ -104,6 +112,8 @@ export default component$(() => {
     formAttachments: [],
     formProbes: [],
     voiceMessages: [],
+    resume: null,
+    formTriage: null,
     voiceMaterialFilename: "",
     draftScope: "create:new",
     draftBase: "0",
@@ -179,11 +189,18 @@ export default component$(() => {
         savedBrief.attachments.length > 0 ||
         (savedBrief.probes?.length ?? 0) > 0;
     }
-    // Pull the manuscript text the refine page stashed when the writer hit
-    // "Start over", then clear it so a subsequent ordinary /dossier/create
-    // visit doesn't see a stale carry-over.
-    store.initialMaterial = loadStartingMaterial();
-    clearStartingMaterial();
+    store.initialMaterial = savedBrief?.existingProse?.text ?? "";
+    store.voiceMaterialFilename = savedBrief?.existingProse?.filename ?? "";
+    // A previous-version reset can still be in flight when the app updates.
+    if (
+      requestedFolioId &&
+      savedBrief &&
+      !briefDone.value &&
+      !savedBrief.existingProse
+    ) {
+      store.initialMaterial = loadStartingMaterial();
+      clearStartingMaterial();
+    }
     store.hydrated = true;
   });
 
@@ -196,6 +213,7 @@ export default component$(() => {
       probes?: DossierProbe[],
       constraintTriage?: ConstraintTriage | null,
     ) => {
+      if (filingState.value !== "idle") return;
       filingState.value = "filing";
       try {
         answers = withFolioTitle(answers, store.folioName);
@@ -205,6 +223,7 @@ export default component$(() => {
           attachments,
           probes,
           constraintTriage,
+          dossierProse(existingMaterial, filename),
         );
         let folioId = store.folioId;
         let folioName = store.folioName;
@@ -301,6 +320,7 @@ export default component$(() => {
     return (
       <div class={DOSSIER_ROUTE_CLASS}>
         {DossierFolioSkeleton({
+          folioId: route.url.searchParams.get("folio"),
           surface: styleHint.value,
           backHref: "/editor/",
           backLabel: "Back to desk",
@@ -312,7 +332,7 @@ export default component$(() => {
   if (briefDone.value) {
     // Already signed in by the time the brief lands → straight to the desk.
     if (auth.value.user) {
-      void nav("/editor/");
+      void nav(draftHref(store.folioId));
       return null;
     }
     return (
@@ -341,12 +361,12 @@ export default component$(() => {
           </div>
 
           <div class="mt-6 border-2 border-[var(--color-ink)] bg-[var(--color-paper)]">
-            <AuthPanel returnTo="/editor/" />
+            <AuthPanel returnTo={draftHref(store.folioId)} />
           </div>
 
           <button
             onClick$={$(() => {
-              void nav("/editor/");
+              void nav(draftHref(store.folioId));
             })}
             class="mt-5 w-full text-center text-[0.85rem] text-[var(--color-ink-light)] underline decoration-[var(--color-vermilion)] decoration-1 underline-offset-4 hover:text-[var(--color-ink)] focus-ring"
             style="font-family: var(--font-typewriter);"
@@ -362,38 +382,36 @@ export default component$(() => {
     return (
       <div class={DOSSIER_ROUTE_CLASS}>
         <ConversationalInterview
+          folioId={store.folioId}
           mode="first-run"
           filingState={filingState.value}
-          chromeBackHref={store.folioId ? "/editor/" : "/"}
+          chromeBackHref={store.folioId ? draftHref(store.folioId) : "/"}
           chromeBackLabel={store.folioId ? "Back to desk" : "Back home"}
-          onSwitchSurface$={$(() => {
-            store.voiceMessages = [];
-            store.voiceMaterialFilename = "";
-            store.style = "form";
-            rememberInterviewStyle("form");
-          })}
           initialMaterial={store.initialMaterial}
           initialDraftAnswers={store.formAnswers ?? undefined}
           initialAttachments={store.formAttachments}
           initialProbes={store.formProbes}
           initialVoiceMessages={store.voiceMessages}
+          resume={store.resume}
           openingAnswer={store.openingAnswer || undefined}
           onComplete$={({ answers, attachments, probes }) =>
             completeOnboarding$(
               answers,
-              store.voiceMessages.length ? store.initialMaterial : undefined,
+              store.initialMaterial,
               store.voiceMaterialFilename || undefined,
               attachments,
               probes,
+              store.formTriage,
             )
           }
-          onUseForm$={({ answers, attachments, probes }) => {
+          onUseForm$={({ answers, attachments, probes, resume }) => {
             store.voiceMessages = [];
-            store.voiceMaterialFilename = "";
+            store.resume = resume;
             store.formAnswers = answers;
             store.formAttachments = attachments;
             store.formProbes = probes;
             store.style = "form";
+            rememberInterviewStyle("form");
           }}
         />
       </div>
@@ -405,24 +423,31 @@ export default component$(() => {
   return (
     <div class={DOSSIER_ROUTE_CLASS}>
       <AntiTabulaRasa
+        folioId={store.folioId}
         mode="first-run"
         draftScope={store.draftScope}
         draftBase={store.draftBase}
         filingState={filingState.value}
-        chromeBackHref={store.folioId ? "/editor/" : "/"}
+        chromeBackHref={store.folioId ? draftHref(store.folioId) : "/"}
         chromeBackLabel={store.folioId ? "Back to desk" : "Back home"}
-        onSwitchSurface$={$(() => {
-          store.style = "conversational";
-          rememberInterviewStyle("conversational");
-        })}
-        onReviewVoice$={({ answers, attachments, probes, material, filename, messages }) => {
+        onUseConversation$={({
+          answers,
+          attachments,
+          probes,
+          material,
+          filename,
+          messages,
+          constraintTriage,
+        }) => {
           store.formAnswers = answers;
           store.formAttachments = attachments;
           store.formProbes = probes;
           store.initialMaterial = material;
           store.voiceMaterialFilename = filename;
-          store.voiceMessages = messages;
+          store.formTriage = constraintTriage;
+          store.voiceMessages = messages ?? [];
           store.style = "conversational";
+          rememberInterviewStyle("conversational");
         }}
         initialAnswers={
           store.formAnswers as ProjectInterviewAnswers | null | undefined
@@ -430,6 +455,9 @@ export default component$(() => {
         initialAttachments={store.formAttachments}
         initialProbes={store.formProbes}
         initialMaterial={store.initialMaterial}
+        initialFilename={store.voiceMaterialFilename}
+        fromConversation={!!store.resume}
+        initialConstraintTriage={store.formTriage}
         onSubmit$={completeOnboarding$}
       />
     </div>

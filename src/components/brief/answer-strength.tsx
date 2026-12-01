@@ -77,12 +77,19 @@ export const AnswerStrength = component$<AnswerStrengthProps>((props) => {
   const delta = strength.delta ?? 0;
 
   if (variant === "compact") {
+    const status = props.reading
+      ? "Reading this edit…"
+      : strength.source === "jev"
+        ? "Reviewed"
+        : "First estimate";
     return (
       <span
         class="answer-strength answer-strength--compact"
         data-level={strength.level}
         data-reading={props.reading ? "true" : undefined}
+        data-source={strength.source}
         title={[
+          status,
           score === undefined
             ? strength.label
             : `${strength.label}, ${score} out of 100`,
@@ -92,6 +99,7 @@ export const AnswerStrength = component$<AnswerStrengthProps>((props) => {
           .join(" — ")}
       >
         {notches}
+        <span class="sr-only">{status}. </span>
         <span class="answer-strength__label">{strength.label}</span>
         {score !== undefined && strength.level > 0 && (
           <span

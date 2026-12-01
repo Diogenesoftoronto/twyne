@@ -1348,9 +1348,10 @@ export const TwyneEditor = component$(
                 editor.view.focus();
             });
           };
-          editor.view.dom.addEventListener("focusout", keepFocus);
+          const focusTarget = editor.view.dom;
+          focusTarget.addEventListener("focusout", keepFocus);
           setTimeout(
-            () => editor.view.dom.removeEventListener("focusout", keepFocus),
+            () => focusTarget.removeEventListener("focusout", keepFocus),
             5000,
           );
 
@@ -4022,7 +4023,7 @@ export const TwyneEditor = component$(
       const preferences = loadEditorViewPreferences(localStorage);
       Object.assign(store, preferences);
       // Explicit panel deep links remain reachable without changing a preference.
-      if (new URLSearchParams(window.location.search).get("panel"))
+      if (new URLSearchParams(window.location.search).has("folio") || new URLSearchParams(window.location.search).get("panel"))
         store.zenMode = false;
       window.dispatchEvent(
         new CustomEvent("twyne:zen-mode", {

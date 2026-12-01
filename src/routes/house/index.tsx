@@ -1,3 +1,4 @@
+import { probeAnswerText } from "../../utils/dossier-probes";
 import {
   useAuth,
   hasAuthenticatedConvexIdentity,
@@ -18,6 +19,7 @@ import { startHouseSync } from "../../utils/house-sync";
  *                learned, the thresholds it derived, and its decision log.
  */
 import { $, component$, useStore, useVisibleTask$ } from "@qwik.dev/core";
+import { draftHref, FolioBinder } from "../../components/house/folio-binder";
 import { Link, useLocation, type DocumentHead } from "@qwik.dev/router";
 import "../../components/house/house.css";
 import type { Folio, ProjectBrief } from "../../types";
@@ -324,7 +326,12 @@ export default component$(() => {
     const requested = params.get("folio");
     const tab = params.get("tab");
     if (tab === "register" || tab === "engine") state.tab = tab;
-    if (requested && folios.some((f) => f.id === requested))
+    const parent = house.collections.find(
+      (collection) => collection.id === params.get("collection"),
+    );
+    if (params.get("scope") === "house") state.selection = { kind: "house" };
+    else if (parent) state.selection = { kind: "collection", id: parent.id };
+    else if (requested && folios.some((f) => f.id === requested))
       state.selection = { kind: "folio", id: requested };
     else if (active && folios.some((f) => f.id === active))
       state.selection = { kind: "folio", id: active };
@@ -419,6 +426,9 @@ export default component$(() => {
   /* ── Pieces of the page ─────────────────────────────────────── */
 
   const houseName = state.house.house.name;
+  const houseDefaults = Object.values(state.house.house.dossier).filter(
+    (value) => value?.trim(),
+  ).length;
   const collections = state.house.collections;
   const looseFolios = state.folios.filter(
     (f) => !collectionForFolio(state.house, f.id),
@@ -840,61 +850,105 @@ export default component$(() => {
     const editions = state.editions[id] ?? [];
     return (
       <article class="house-sheet" key={`folio-${id}`}>
+        <FolioBinder current="house" folioId={id} hasBrief={!!brief} />
         <p class="house-sheet__kicker">
           Folio{stack.collection ? ` · ${stack.collection.name}` : ""}
         </p>
         <h2 class="house-sheet__title">{folio.name || "Untitled"}</h2>
-        <p class="house-sheet__lede">
-          What this piece is for, and where each part of that came from.
-        </p>
 
-        <section class="house-section">
-          <header class="house-section__head">
-            <h3 class="house-section__title">Dossier, as the models see it</h3>
-            <Link
-              href={`/dossier/refine/?folio=${encodeURIComponent(id)}`}
-              class="flow-link"
-            >
-              Refine the dossier →
-            </Link>
+        <section
+          class="house-section house-reading"
+          aria-labelledby="models-read-title"
+        >
+          <header class="house-reading__head">
+            <h3 id="models-read-title">What the models read</h3>
+            <p>Fields come from this folio unless another source is shown.</p>
           </header>
-          <div class="house-fields">
-            {DOSSIER_FIELDS.map((field) => {
-              const entry = stack.fields[field];
-              return (
-                <div key={field} class="house-field">
-                  <span class="house-field__label">
-                    {DOSSIER_FIELD_LABELS[field]}
+          {models.text ? (
+            <>
+              <dl class="house-reading__fields">
+                {DOSSIER_FIELDS.map((field) => {
+                  const entry = stack.fields[field];
+                  return entry.value && entry.layer ? (
+                    <div key={field} class="house-reading__row">
+                      <dt>{DOSSIER_FIELD_LABELS[field]}</dt>
+                      <dd>
+                        <p>{entry.value}</p>
+                        {entry.layer !== "folio" && layerStamp(entry.layer)}
+                        {entry.shadowed.length > 0 && (
+                          <details class="house-reading__sources">
+                            <summary>
+                              Overrides{" "}
+                              {entry.shadowed
+                                .map((prior) => LAYER_LABELS[prior.layer])
+                                .join(" and ")}
+                            </summary>
+                            {entry.shadowed.map((prior) => (
+                              <p key={prior.layer}>
+                                {layerStamp(prior.layer)} {prior.value}
+                              </p>
+                            ))}
+                          </details>
+                        )}
+                      </dd>
+                    </div>
+                  ) : null;
+                })}
+              </dl>
+              {stack.particulars.length > 0 && (
+                <details class="house-reading__original">
+                  <summary>
+                    Particulars · {stack.particulars.length} answered
+                  </summary>
+                  <dl class="house-reading__fields">
+                    {stack.particulars.map((probe) => (
+                      <div key={probe.id} class="house-reading__row">
+                        <dt>{probe.prompt}</dt>
+                        <dd>{probeAnswerText(probe)}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </details>
+              )}
+              {stack.prose && (
+                <details class="house-reading__original">
+                  <summary>Existing prose · excerpt</summary>
+                  <p class="whitespace-pre-wrap">{stack.prose}</p>
+                </details>
+              )}
+              {stack.charter.length > 0 && (
+                <section class="house-reading__charter">
+                  <h4>Charter</h4>
+                  <ul>
+                    {stack.charter.map((item) => (
+                      <li key={item.id} class="house-reading__row">
+                        <strong>
+                          {item.severity === "must" ? "Must" : "Prefer"}
+                        </strong>
+                        <span>{item.text}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+              <details class="house-reading__original">
+                <summary>View assembled text</summary>
+                <pre>{models.text}</pre>
+              </details>
+              <div class="house-costs">
+                {models.layers.map((l) => (
+                  <span key={l.layer} class="house-chip">
+                    {l.layer === "charter" ? "Charter" : LAYER_LABELS[l.layer]}{" "}
+                    · ≈{l.tokens} tokens
                   </span>
-                  <span class="house-field__value">
-                    {entry.value ? (
-                      <span
-                        class="house-input"
-                        style={{ whiteSpace: "pre-wrap" }}
-                      >
-                        {entry.value}
-                      </span>
-                    ) : (
-                      <span class="house-folder__empty">
-                        Nothing set at any level.
-                      </span>
-                    )}
-                    {(entry.layer || entry.shadowed.length > 0) && (
-                      <span class="house-inherit">
-                        {layerStamp(entry.layer)}
-                        {entry.shadowed.map((s) => (
-                          <span key={s.layer}>
-                            overrides {LAYER_LABELS[s.layer].toLowerCase()}{" "}
-                            <s>{s.value}</s>
-                          </span>
-                        ))}
-                      </span>
-                    )}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
+                ))}
+              </div>
+            </>
+          ) : (
+            <p class="house-folder__empty">
+              Nothing yet — the models see only the draft.
+            </p>
+          )}
         </section>
 
         <section class="house-section">
@@ -929,31 +983,6 @@ export default component$(() => {
         </section>
 
         {charterSection("folio", id, inherited)}
-
-        <section class="house-section">
-          <header class="house-section__head">
-            <h3 class="house-section__title">What the models read</h3>
-            <span class="house-section__note">
-              Inherited dossier and charter; individual tools add task-specific
-              context
-            </span>
-          </header>
-          {models.text ? (
-            <pre class="house-carbon">{models.text}</pre>
-          ) : (
-            <p class="house-folder__empty">
-              Nothing yet — the models see only the draft.
-            </p>
-          )}
-          <div class="house-costs">
-            {models.layers.map((l) => (
-              <span key={l.layer} class="house-chip">
-                {l.layer === "charter" ? "Charter" : LAYER_LABELS[l.layer]} · ≈
-                {l.tokens} tokens
-              </span>
-            ))}
-          </div>
-        </section>
 
         <section class="house-section">
           <header class="house-section__head">
@@ -1000,14 +1029,7 @@ export default component$(() => {
           )}
         </section>
 
-        <footer class="house-sheet__foot">
-          {saveLine}
-          {state.activeFolioId === id ? (
-            <Link href="/editor/" class="btn-press">
-              Back to the desk
-            </Link>
-          ) : null}
-        </footer>
+        <footer class="house-sheet__foot">{saveLine}</footer>
       </article>
     );
   };
@@ -1032,12 +1054,7 @@ export default component$(() => {
             <span class="house-node__name">{houseName || "Your house"}</span>
             <span class="house-node__meta">
               <span class="house-chip">
-                {
-                  Object.values(state.house.house.dossier).filter((v) =>
-                    v?.trim(),
-                  ).length
-                }{" "}
-                defaults
+                {houseDefaults} {houseDefaults === 1 ? "default" : "defaults"}
               </span>
               <span class="house-chip">
                 §
@@ -1120,14 +1137,17 @@ export default component$(() => {
           </button>
         </div>
 
-        <dl class="house-legend">
-          {LEGEND.map(([term, meaning]) => (
-            <div key={term}>
-              <dt>{term}</dt>
-              <dd>{meaning}</dd>
-            </div>
-          ))}
-        </dl>
+        <details class="house-terms">
+          <summary>How filing works</summary>
+          <dl class="house-legend">
+            {LEGEND.map(([term, meaning]) => (
+              <div key={term}>
+                <dt>{term}</dt>
+                <dd>{meaning}</dd>
+              </div>
+            ))}
+          </dl>
+        </details>
       </nav>
 
       {sel.kind === "house"
@@ -1420,9 +1440,16 @@ export default component$(() => {
             <Link href="/library/" class="btn-paper">
               Library
             </Link>
-            <Link href="/editor/" class="btn-press">
-              ← The desk
-            </Link>
+            {/* An open folio sheet carries its own Desk divider; a second
+                way back would only repeat it. */}
+            {state.tab === "cabinet" && sel.kind === "folio" ? null : (
+              <Link
+                href={sel.kind === "folio" ? draftHref(sel.id) : "/editor/"}
+                class="btn-press"
+              >
+                ← The desk
+              </Link>
+            )}
           </div>
         </header>
 

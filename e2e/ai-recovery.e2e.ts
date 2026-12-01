@@ -108,6 +108,7 @@ test("a live brief transcript reaches dossier review from the guided form", asyn
       { once: true },
     );
   });
+  await page.locator(".brief-folder-tools summary").click();
   await page.getByRole("button", { name: "Talk live", exact: true }).click();
   const desk = page.getByRole("complementary", { name: "Live voice desk" });
   await expect(
@@ -132,8 +133,14 @@ test("a live brief transcript reaches dossier review from the guided form", asyn
   expect(prompts.join("\n")).toContain(words);
   expect(prompts.join("\n")).toContain("Libraries after dark");
   await expect(
-    page.getByText("Night-shift librarians", { exact: true }).first(),
+    page.getByRole("definition").filter({ hasText: "Night-shift librarians" }),
   ).toBeVisible();
+  await page.locator(".brief-folder-tools summary").click();
+  await page.getByRole("button", { name: "Use form", exact: true }).click();
+  await page.getByRole("button", { name: /^Audience\b/ }).click();
+  await expect(page.locator('[data-dossier-step="2"]')).toHaveValue(
+    "Night-shift librarians",
+  );
 });
 
 test("the dossier interview recovers a failed answer without duplicating the turn", async ({
@@ -237,6 +244,15 @@ test("the dossier interview recovers a failed answer without duplicating the tur
     true,
   );
   expect(prompts.every((prompt) => !prompt.includes(unsent))).toBe(true);
+  await page.locator(".brief-folder-tools summary").click();
+  await page.getByRole("button", { name: "Use form", exact: true }).click();
+  const modeMenu = page.locator(".brief-folder-tools summary");
+  await expect(modeMenu).toHaveText("Form");
+  await modeMenu.click();
+  await page.getByRole("button", { name: "Use conversation" }).click();
+  await expect(composer).toHaveValue(unsent);
+  await expect(page.getByText(question, { exact: true })).toBeVisible();
+  expect(prompts).toHaveLength(2);
 });
 
 test("Live keeps the microphone and conversation after a failed delegation", async ({
@@ -249,6 +265,7 @@ test("Live keeps the microphone and conversation after a failed delegation", asy
     "Set synthetic Convex and auth URLs for the browser fixture.",
   );
   await context.grantPermissions(["microphone"]);
+  await page.addInitScript(() => performance.setResourceTimingBufferSize(2000));
   await page.route(/\/api\/auth\//, (route) => route.fulfill({ json: null }));
   const messages: Array<{
     type: string;
@@ -307,16 +324,20 @@ test("Live keeps the microphone and conversation after a failed delegation", asy
   await expect(page.locator(".ProseMirror").first()).toContainText(
     "The manuscript stays open.",
   );
-  await page.evaluate(async () => {
-    const resource = (module: string) =>
+  // The desk can paint before its lazy Convex provider has loaded.
+  const clientResource = await page.waitForFunction(
+    () =>
       performance
         .getEntriesByType("resource")
-        .find(({ name }) => name.includes(`/convex_${module}.js`))?.name;
+        .find(({ name }) => name.includes("/convex_browser.js"))?.name,
+  );
+  await page.evaluate(async (clientUrl) => {
+    const serverPath = "/@id/convex/server";
     const authPath = "/src/utils/auth-client.ts";
     const [{ ConvexClient }, { getFunctionName }, { authClient }] =
       await Promise.all([
-        import(/* @vite-ignore */ resource("browser")!),
-        import(/* @vite-ignore */ resource("server")!),
+        import(/* @vite-ignore */ clientUrl),
+        import(/* @vite-ignore */ serverPath),
         import(/* @vite-ignore */ authPath),
       ]);
     let delegation = 0;
@@ -364,7 +385,7 @@ test("Live keeps the microphone and conversation after a failed delegation", asy
         session: { id: "live-recovery-session" },
       },
     });
-  });
+  }, clientResource);
   const desk = page.getByRole("complementary", { name: "Live voice desk" });
   await expect
     .poll(async () => {

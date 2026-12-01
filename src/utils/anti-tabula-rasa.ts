@@ -386,15 +386,6 @@ export function loadStartingMaterial(): string {
   }
 }
 
-export function saveStartingMaterial(material: string): void {
-  if (typeof window === "undefined") return;
-  try {
-    localStorage.setItem(STARTING_MATERIAL_KEY, material);
-  } catch {
-    // storage unavailable
-  }
-}
-
 export function clearStartingMaterial(): void {
   if (typeof window === "undefined") return;
   try {

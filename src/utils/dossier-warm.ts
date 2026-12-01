@@ -57,6 +57,11 @@ export function warmDossierCreate(folioId: string | null): void {
   warm = { folioId, at: Date.now(), data };
 }
 
+/** A confirmed reset supersedes any brief prefetched from the desk. */
+export function invalidateWarmDossier(folioId: string): void {
+  if (!warm?.folioId || warm.folioId === folioId) warm = null;
+}
+
 /** The warmed read for this folio if it is fresh, else a new one. */
 export function takeDossierCreate(
   folioId: string | null,

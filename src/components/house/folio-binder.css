@@ -1,0 +1,149 @@
+/* The folio binder: three folder dividers and nothing else.
+ *
+ * The nav has no band, background, rule or padding of its own. It is a row of
+ * tabs meant to stand on the top edge of an existing sheet of paper, in the
+ * slot the "Back to desk" link used to hold.
+ *
+ * Seating, set by the caller on the nav or any ancestor:
+ *   --folio-binder-leaf  the paper the current tab opens onto
+ *                        (default: --color-paper)
+ *   --folio-binder-seat  how far the tabs must drop to reach the edge they sit
+ *                        on, i.e. the host row's bottom padding (default: 0).
+ *                        The tabs always overlap that edge's 1px rule.
+ * The host row should bottom-align the nav (align-items: flex-end, or leave
+ * align-self to the rule below).
+ */
+.folio-binder {
+  --_leaf: var(--folio-binder-leaf, var(--color-paper));
+  --_back: color-mix(in srgb, var(--color-paper-2) 78%, var(--_leaf));
+  display: inline-flex;
+  flex: none;
+  align-items: flex-end;
+  align-self: flex-end;
+  gap: 2px;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0 0 calc(-1px - var(--folio-binder-seat, 0px));
+  padding: 0;
+  border: 0;
+  background: none;
+  view-transition-name: folio-binder;
+}
+
+.folio-binder__tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 3.6rem;
+  min-height: 1.85rem;
+  padding: 0.3rem 0.85rem 0.25rem;
+  border: 1px solid var(--color-paper-3);
+  border-radius: 6px 6px 0 0;
+  background: var(--_back);
+  color: var(--color-ink-light);
+  font: 0.72rem/1.2 var(--font-typewriter);
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background-color 0.18s ease,
+    color 0.18s ease,
+    min-height 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+/* The open divider is the paper itself: same colour, no bottom edge, a little
+   taller than the ones filed behind it. */
+.folio-binder__tab[aria-current] {
+  z-index: 1;
+  min-height: 2.1rem;
+  border-bottom-color: var(--_leaf);
+  background: var(--_leaf);
+  box-shadow: inset 0 2px 0 var(--color-vermilion);
+  color: var(--color-ink);
+}
+
+/* The desk is the writing leaf, so its divider is always cut from that sheet. */
+.folio-binder__tab[data-tab="draft"]:not([aria-current]) {
+  background: color-mix(in srgb, var(--color-paper-soft) 70%, var(--_back));
+}
+
+a.folio-binder__tab:hover {
+  min-height: 2.1rem;
+  background: var(--_leaf);
+  color: var(--color-ink);
+  box-shadow: inset 0 2px 0 var(--color-vermilion);
+}
+a.folio-binder__tab:active {
+  min-height: 1.85rem;
+}
+.folio-binder__tab:focus-visible {
+  z-index: 2;
+  outline: 2px solid var(--color-vermilion);
+  outline-offset: -3px;
+}
+
+/* Arriving on a divider: it rises once from behind the others. */
+@keyframes folio-binder-settle {
+  from {
+    min-height: 1.85rem;
+    opacity: 0.6;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .folio-binder__tab[aria-current] {
+    animation: folio-binder-settle 0.28s ease-out backwards;
+  }
+}
+
+/* Filed as the first thing inside a House sheet, the dividers stand on a rule
+   of their own, since that sheet's edge is above them. */
+.house-sheet > .folio-binder {
+  display: flex;
+  margin-bottom: 1.2rem;
+  box-shadow: inset 0 -1px 0 var(--color-paper-3);
+}
+.house-sheet > .folio-binder .folio-binder__tab[aria-current] {
+  --_leaf: var(--folio-binder-leaf, var(--color-editor-bg));
+}
+
+@media (pointer: coarse) {
+  .folio-binder__tab {
+    min-height: 2.5rem;
+    padding-inline: 1rem;
+  }
+  .folio-binder__tab[aria-current],
+  a.folio-binder__tab:hover {
+    min-height: 2.75rem;
+  }
+}
+
+@media (max-width: 22rem) {
+  .folio-binder__tab {
+    min-width: 0;
+    padding-inline: 0.6rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .folio-binder__tab {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .folio-binder__tab[aria-current] {
+    border-bottom-color: Canvas;
+    box-shadow: inset 0 3px 0 Highlight;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(folio-binder),
+  ::view-transition-old(folio-binder),
+  ::view-transition-new(folio-binder) {
+    animation-duration: 0s;
+  }
+}

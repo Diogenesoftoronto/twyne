@@ -1,17 +1,30 @@
-import { component$, $, useStore, type PropFunction } from "@qwik.dev/core";
+import {
+  component$,
+  $,
+  useStore,
+  useSignal,
+  type Signal,
+  type PropFunction,
+} from "@qwik.dev/core";
 import type { DossierAttachment } from "../../types";
 
 const MAX_DOCUMENT_CHARS = 2000;
 
 interface DossierAttachmentsEditorProps {
+  kind?: Signal<DossierAttachment["kind"]>;
   attachments: DossierAttachment[];
   onChange$: PropFunction<(next: DossierAttachment[]) => void>;
 }
 
 export const DossierAttachmentsEditor = component$(
-  ({ attachments, onChange$ }: DossierAttachmentsEditorProps) => {
+  ({
+    attachments,
+    onChange$,
+    kind: controlledKind,
+  }: DossierAttachmentsEditorProps) => {
+    const localKind = useSignal<DossierAttachment["kind"]>("document");
+    const selectedKind = controlledKind ?? localKind;
     const store = useStore({
-      kind: "document" as DossierAttachment["kind"],
       title: "",
       url: "",
       text: "",
@@ -48,19 +61,19 @@ export const DossierAttachmentsEditor = component$(
       const why = store.why.trim();
       const title = store.title.trim();
       if (!why || !title) return;
-      if (store.kind === "link" && !store.url.trim()) return;
-      if (store.kind === "document" && !store.text.trim()) return;
+      if (selectedKind.value === "link" && !store.url.trim()) return;
+      if (selectedKind.value === "document" && !store.text.trim()) return;
 
       const next: DossierAttachment = {
         id:
           typeof crypto !== "undefined" && crypto.randomUUID
             ? crypto.randomUUID()
             : `att-${Date.now()}-${Math.random().toString(36).slice(2)}`,
-        kind: store.kind,
+        kind: selectedKind.value,
         title,
         why,
         addedAt: Date.now(),
-        ...(store.kind === "link"
+        ...(selectedKind.value === "link"
           ? { url: store.url.trim() }
           : { text: store.text.trim().slice(0, MAX_DOCUMENT_CHARS) }),
       };
@@ -78,11 +91,12 @@ export const DossierAttachmentsEditor = component$(
           {(["document", "link"] as const).map((kind) => (
             <button
               key={kind}
+              aria-pressed={selectedKind.value === kind}
               onClick$={() => {
-                store.kind = kind;
+                selectedKind.value = kind;
               }}
               class={`flex-1 rounded-[3px] border py-1.5 text-sm ${
-                store.kind === kind
+                selectedKind.value === kind
                   ? "border-[var(--color-vermilion)] bg-[var(--color-vermilion)]/5"
                   : "border-[var(--color-paper-3)] hover:border-[var(--color-ink-muted)]"
               }`}
@@ -103,7 +117,7 @@ export const DossierAttachmentsEditor = component$(
           style="font-family: var(--font-serif); border-radius: 2px;"
         />
 
-        {store.kind === "link" ? (
+        {selectedKind.value === "link" ? (
           <input
             value={store.url}
             onInput$={(e) => {

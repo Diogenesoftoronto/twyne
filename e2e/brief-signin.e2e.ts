@@ -173,7 +173,11 @@ test("filing a guest brief, refreshing the sign-in offer, and signing in retains
     .click();
   await expect(page).toHaveURL(/id\.notorganic\.info\/authorize/);
   await callback(page);
-  await expect(page).toHaveURL(/\/editor\/$/);
+  await expect(page).toHaveURL(
+    (url) =>
+      url.pathname === "/editor/" &&
+      url.searchParams.get("folio") === before.folioId,
+  );
   await expect(page.locator(".ProseMirror")).toContainText(
     "original starting material",
   );
@@ -359,7 +363,7 @@ test("switching accounts cannot restore the prior account's unfinished brief", a
   session.switchAccount("synthetic-bob");
   await page.reload();
   await expect(page.locator('[aria-labelledby="atr-question"]')).toHaveValue(
-    "Untitled project",
+    "",
   );
   await page
     .locator('[aria-labelledby="atr-question"]')
@@ -462,10 +466,14 @@ test("a delayed strength result preserves the focused input and caret", async ({
     "data-reading",
     "true",
   );
+  const overview = page.locator(".dossier-overview");
+  await expect(overview.locator(".stamp")).toHaveText("1 / 7 filled");
+  await expect(overview.getByText("First estimates", { exact: true })).toBeVisible();
   releaseResponse();
   await expect(
     page.locator(".answer-strength--full .answer-strength__source"),
   ).toHaveText("Judged");
+  await expect(overview.getByText("1 of 1 reviewed", { exact: true })).toBeVisible();
   expect(
     await field.evaluate((element: HTMLInputElement) => ({
       sameNode:
@@ -477,6 +485,7 @@ test("a delayed strength result preserves the focused input and caret", async ({
   ).toEqual({ sameNode: true, focused: true, caret: 4 });
   await page.keyboard.type("XYZ");
   await expect(field).toHaveValue("A spXYZecific title about the harbour");
+  await expect(overview.getByText("First estimates", { exact: true })).toBeVisible();
 });
 
 test("all brief answer fields retain focus and selection on a narrow screen", async ({
@@ -515,6 +524,32 @@ test("all brief answer fields retain focus and selection on a narrow screen", as
       String(index + 2),
     );
   }
+});
+
+test("leaving a brief field captures its latest native value, including clearing it", async ({
+  page,
+}) => {
+  await openBrief(page);
+  const audienceTab = page.getByRole("button", { name: "III", exact: true });
+  await audienceTab.click();
+  const audience = page.locator('textarea[data-dossier-step="2"]');
+  // Reproduce a page turn before the lazy input callback has seen the edit.
+  await audience.evaluate((element: HTMLTextAreaElement) => {
+    element.value = "Teachers trying Keating in one classroom.";
+  });
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await expect(page.locator('[data-dossier-step="3"]')).toBeVisible();
+  await audienceTab.click();
+  await expect(audience).toHaveValue(
+    "Teachers trying Keating in one classroom.",
+  );
+  await audience.evaluate((element: HTMLTextAreaElement) => {
+    element.value = "";
+  });
+  await page.getByRole("button", { name: "IV", exact: true }).click();
+  await expect(page.locator('[data-dossier-step="3"]')).toBeVisible();
+  await audienceTab.click();
+  await expect(audience).toHaveValue("");
 });
 
 test("editing and refreshing a dossier keeps a middle-of-text selection", async ({

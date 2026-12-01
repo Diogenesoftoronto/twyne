@@ -80,7 +80,7 @@ import(BOOT).then(tryBoot).catch(preloadRest);setTimeout(preloadRest,2500)}
 function tryBoot(){if(booted||!window.__twyneBootManuscript||!window.__twyneDraftSheet)return;booted=true;
 try{window.__twyneBootManuscript()}catch(e){}setTimeout(preloadRest,0)}
 try{
-if(window.__twyneDraftSheet||!window.indexedDB||/[?&]shared=/.test(location.search))return;
+if(window.__twyneDraftSheet||!window.indexedDB||/[?&](?:shared|folio)=/.test(location.search))return;
 var req=indexedDB.open("twyne");
 req.onupgradeneeded=function(){try{req.transaction.abort()}catch(e){}};
 req.onerror=function(){};

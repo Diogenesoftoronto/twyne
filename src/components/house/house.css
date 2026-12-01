@@ -324,6 +324,12 @@
 }
 
 /* The legend under the tree: how the stack pours down. */
+.house-terms > summary {
+  width: fit-content;
+  cursor: pointer;
+  color: var(--color-ink-light);
+  font: .9rem/1.5 var(--font-serif);
+}
 .house-legend {
   margin-top: 1.25rem;
   padding: 0.85rem 0.9rem;
@@ -366,6 +372,40 @@
 @media (max-width: 640px) {
   .house-sheet {
     padding: 1.25rem 1rem 1.5rem;
+  }
+}
+/* A folio sheet wears its folder's dividers on its top edge: House (this
+   leaf), Brief and Desk stand above the paper, and the open leaf merges into
+   the sheet instead of sitting as a row inside it. */
+.house-cabinet .house-sheet:has(> .folio-binder) {
+  margin-top: 2.1rem;
+}
+.house-cabinet .house-sheet > .folio-binder {
+  position: absolute;
+  bottom: 100%;
+  left: 1.5rem;
+  right: 1.5rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  justify-content: flex-start;
+}
+.house-cabinet .house-sheet > .folio-binder .folio-binder__tab {
+  transition:
+    background-color 160ms ease,
+    color 160ms ease;
+}
+.house-cabinet .house-sheet > .folio-binder .folio-binder__tab[aria-current] {
+  position: relative;
+  margin-bottom: -1px;
+  padding-bottom: calc(0.4rem + 1px);
+  background: var(--color-editor-bg);
+}
+@media (max-width: 640px) {
+  .house-cabinet .house-sheet > .folio-binder {
+    left: 0.75rem;
+    right: 0.75rem;
   }
 }
 .house-sheet__kicker {
@@ -637,19 +677,79 @@
   color: var(--color-ink-muted);
 }
 
-/* The model's copy: exactly what is sent. */
-.house-carbon {
+/* Set the assembled context as a reader's proof, preserving author line breaks. */
+.house-reading {
+  container-type: inline-size;
+}
+.house-reading__head h3,
+.house-reading__charter h4 {
   margin: 0;
-  padding: 1rem 1.1rem;
-  border: 1px solid var(--color-paper-3);
-  background: repeating-linear-gradient(
-    var(--color-paper-soft) 0 1.55rem,
-    var(--color-editor-line) 1.55rem calc(1.55rem + 1px)
-  );
-  color: color-mix(in srgb, var(--color-cobalt) 75%, var(--color-ink));
-  font: 0.8rem/1.55rem var(--font-typewriter);
+  font: 600 1.3rem/1.2 var(--font-display);
+  color: var(--color-ink);
+}
+.house-reading__head p {
+  margin: 0.35rem 0 0.85rem;
+  font: 0.9rem/1.45 var(--font-serif);
+  color: var(--color-ink-light);
+}
+.house-reading__fields,
+.house-reading__charter ul {
+  margin: 0;
+  padding: 0;
+}
+.house-reading__row {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr);
+  align-items: baseline;
+  gap: 1rem;
+  padding: 0.8rem 0;
+  border-top: 1px solid var(--color-paper-3);
+}
+.house-reading__row dt,
+.house-reading__row strong {
+  color: var(--color-ink-light);
+  font: 600 0.94rem/1.4 var(--font-display);
+}
+.house-reading__row dd,
+.house-reading__row > span,
+.house-reading__original pre {
+  margin: 0;
+  max-width: 65ch;
+  color: var(--color-ink);
+  font: 1rem/1.55 var(--font-serif);
   white-space: pre-wrap;
-  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+.house-reading__charter h4 {
+  margin: 1rem 0 0.5rem;
+  font-size: 1.05rem;
+}
+.house-reading__original {
+  border-top: 1px solid var(--color-paper-3);
+  padding-top: 0.65rem;
+}
+.house-reading__original summary {
+  width: fit-content;
+  cursor: pointer;
+  font: 0.88rem/1.5 var(--font-serif);
+}
+.house-reading__original pre {
+  margin-top: 0.6rem;
+  padding: 0.8rem;
+  background: var(--color-paper-soft);
+}
+.house-reading__sources {
+  margin-top: .25rem;
+  color: var(--color-ink-light);
+  font: .82rem/1.4 var(--font-serif);
+}
+.house-reading__sources summary { width: fit-content; cursor: pointer; }
+.house-reading__sources p, .house-reading__original > p { margin: .45rem 0; }
+@container (max-width: 30rem) {
+  .house-reading__row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.25rem;
+  }
 }
 .house-costs {
   display: flex;

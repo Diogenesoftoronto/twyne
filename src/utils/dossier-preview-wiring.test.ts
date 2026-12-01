@@ -49,6 +49,11 @@ describe("dossier preview integration", () => {
     expect(refine).toContain(
       "await saveProjectBriefForFolio(store.folioId, next)",
     );
-    expect(refine).toContain('await nav("/editor/")');
+    const save = refine.indexOf(
+      "await saveProjectBriefForFolio(store.folioId, next)",
+    );
+    expect(
+      refine.indexOf("await nav(draftHref(store.folioId))"),
+    ).toBeGreaterThan(save);
   });
 });

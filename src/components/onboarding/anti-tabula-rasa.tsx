@@ -14,9 +14,14 @@ import type {
   DossierAttachment,
   DossierCheckResult,
   DossierProbe,
+  ProjectBrief,
   ProjectInterviewAnswers,
 } from "../../types";
-import { isAnswered, upsertProbe } from "../../utils/dossier-probes";
+import {
+  isAnswered,
+  probeAnswerText,
+  upsertProbe,
+} from "../../utils/dossier-probes";
 import { ProbeInput } from "./probe-input";
 import { AnswerStrength } from "../brief/answer-strength";
 import {
@@ -33,7 +38,7 @@ import {
   syncSplitProbes,
   type BriefField,
 } from "../../utils/brief-strength";
-import type { Span } from "../../utils/brief-facets";
+import { FIELD_DEPARTMENTS, type Span } from "../../utils/brief-facets";
 import { useConvexClient } from "../../utils/convex-context";
 import { api } from "../../../convex/_generated/api";
 import { loadAiSettingsFromIdb } from "../../utils/idb";
@@ -44,7 +49,10 @@ import {
 } from "../../utils/ai-client";
 import { useBriefVoice } from "./use-brief-voice";
 import { reportApplicationDiagnostic } from "../../utils/application-diagnostics";
-import { DEFAULT_INTERVIEW_ANSWERS } from "../../utils/anti-tabula-rasa";
+import {
+  DEFAULT_INTERVIEW_ANSWERS,
+  EMPTY_INTERVIEW_ANSWERS,
+} from "../../utils/anti-tabula-rasa";
 import { DossierAttachmentsEditor } from "./dossier-attachments-editor";
 import {
   buildFormProbeMessages,
@@ -72,6 +80,7 @@ import {
   FLUSH_BRIEF_DRAFT,
   loadBriefFormDraft,
   saveBriefFormDraft,
+  type BriefFormDraft,
   type BriefFormSelection,
 } from "../../utils/brief-form-draft";
 
@@ -168,16 +177,16 @@ const STEPS: InterviewStep[] = [
   {
     numeral: "VIII",
     department: "Dept. of Particulars",
-    question: "A few specifics, drawn from what you just told us.",
-    hint: "The room reads your answers and asks the follow-ups that would sharpen them. Skip any that don't fit — they're questions, not a quiz.",
+    question: "The particulars",
+    hint: "Answer the questions that would help someone write this piece.",
     placeholder: "",
     kind: "probes",
   },
   {
     numeral: "IX",
     department: "Dept. of Prior Material",
-    question: "Already have a draft, notes, or sources to bring in?",
-    hint: "Paste or upload existing prose so the editor's room reads from your work instead of an empty page. Skip if you're starting from scratch.",
+    question: "Which notes or draft should this brief carry?",
+    hint: "Paste or upload prose. It also becomes the opening of an empty manuscript.",
     placeholder:
       "Paste an outline, a stalled draft, research notes, source quotes — whatever the room should hold while you write.",
     rows: 12,
@@ -195,6 +204,60 @@ const STEPS: InterviewStep[] = [
 
 const PARTICULARS_STEP = STEPS.findIndex((entry) => entry.kind === "probes");
 
+// A fast paste and page turn can beat the first lazy input handler. Read the
+// departing control while it is still mounted, including a deliberate clear.
+function captureOpenField(
+  draft: BriefFormDraft,
+  control: HTMLInputElement | HTMLTextAreaElement | undefined,
+) {
+  if (
+    !control?.isConnected ||
+    control.dataset.dossierStep !== String(draft.step)
+  )
+    return;
+  const step = STEPS[draft.step];
+  const saved = step?.field
+    ? draft.answers[step.field]
+    : draft.existingMaterial;
+  if (control.value === saved) return;
+  // Native fields normalize line endings. Keep the original source and its
+  // filename when the displayed text is unchanged.
+  const displayed =
+    control instanceof HTMLTextAreaElement
+      ? saved.replace(/\r\n?/g, "\n")
+      : saved.replace(/[\r\n]/g, "");
+  if (control.value === displayed) return;
+  if (step?.field) draft.answers[step.field] = control.value;
+  else if (step?.kind === "import") {
+    draft.existingMaterial = control.value;
+    draft.importedFilename = "";
+  }
+}
+
+function conversationAnswers(
+  answers: ProjectInterviewAnswers,
+  mode: InterviewMode,
+): Partial<ProjectInterviewAnswers> {
+  return mode === "refine"
+    ? { ...answers }
+    : Object.fromEntries(
+        Object.entries(answers).filter(([, answer]) => answer.trim()),
+      );
+}
+
+// A textarea keeps its native selection while its text children update the
+// default value. Only an explicit replacement should overwrite a live edit.
+function replaceOpenTextarea(
+  element: HTMLInputElement | HTMLTextAreaElement | undefined,
+  field: BriefField | "import",
+  text: string,
+) {
+  if (!(element instanceof HTMLTextAreaElement)) return;
+  const entry = STEPS[Number(element.dataset.dossierStep)];
+  if ((entry?.field ?? entry?.kind) === field && element.value !== text)
+    element.value = text;
+}
+
 /**
  * Particulars are drafted from the landing question onward, so the
  * questions are waiting when the writer turns the page instead of loading
@@ -204,20 +267,6 @@ function draftsParticulars(index: number): boolean {
   return index >= PARTICULARS_STEP - 1;
 }
 
-/**
- * Word count of the pasted starting material.
- *
- * Deliberately a free function called from JSX rather than a value computed at
- * the top of the component: Qwik memoises each prop expression against the
- * reactive values that expression reads. A prop wired to a plain local
- * computed once per mount never re-subscribes, so it silently freezes at its
- * first value while everything around it updates.
- */
-function countWords(text: string): number {
-  const trimmed = text.trim();
-  return trimmed ? trimmed.split(/\s+/).length : 0;
-}
-
 interface AntiTabulaRasaProps {
   /**
    * The route chrome, filed into the folio's top edge. It arrives as plain
@@ -225,22 +274,26 @@ interface AntiTabulaRasaProps {
    * deep — inside the folio the form renders — and re-projecting a slot that
    * far is more fragile than handing down five serialisable values.
    */
+  folioId?: string | null;
   chromeBackHref: string;
   chromeBackLabel: string;
   chromeShowStartOver?: boolean;
-  onSwitchSurface$: PropFunction<() => void>;
   onStartOver$?: PropFunction<() => void>;
-  onReviewVoice$?: PropFunction<(draft: {
-    answers: Partial<ProjectInterviewAnswers>;
-    attachments: DossierAttachment[];
-    probes: DossierProbe[];
-    material: string;
-    filename: string;
-    messages: InterviewMessage[];
-  }) => void>;
+  onUseConversation$: PropFunction<
+    (draft: {
+      answers: Partial<ProjectInterviewAnswers>;
+      attachments: DossierAttachment[];
+      probes: DossierProbe[];
+      material: string;
+      filename: string;
+      messages?: InterviewMessage[];
+      constraintTriage: ConstraintTriage | null;
+    }) => void
+  >;
   filingState?: DossierFilingState;
   draftScope?: string;
   draftBase?: string;
+  filedBrief?: ProjectBrief;
   initialAnswers?: ProjectInterviewAnswers | null;
   initialAttachments?: DossierAttachment[];
   initialProbes?: DossierProbe[];
@@ -253,6 +306,8 @@ interface AntiTabulaRasaProps {
    * they already wrote — it travels with them into the next interview.
    */
   initialMaterial?: string;
+  initialFilename?: string;
+  fromConversation?: boolean;
   mode?: InterviewMode;
   draftReview?: DossierCheckResult | null;
   draftReviewLoading?: boolean;
@@ -266,7 +321,7 @@ interface AntiTabulaRasaProps {
   onSubmit$?: PropFunction<
     (
       answers: ProjectInterviewAnswers,
-      existingMaterial?: string,
+      existingMaterial: string,
       filename?: string,
       attachments?: DossierAttachment[],
       probes?: DossierProbe[],
@@ -318,21 +373,24 @@ function markedAnswer(
 
 export const AntiTabulaRasa = component$(
   ({
+    folioId,
     chromeBackHref,
     chromeBackLabel,
     chromeShowStartOver,
-    onSwitchSurface$,
     onStartOver$,
-    onReviewVoice$,
+    onUseConversation$,
     filingState = "idle",
     draftScope,
     draftBase = "",
+    filedBrief,
     initialAnswers,
     initialAttachments,
     initialProbes,
     initialConstraintTriage,
     briefEditions,
     initialMaterial,
+    initialFilename,
+    fromConversation,
     mode = "first-run",
     draftReview,
     draftReviewLoading,
@@ -354,7 +412,6 @@ export const AntiTabulaRasa = component$(
       probes: DossierProbe[];
       probesLoading: boolean;
       probesError: AppError | null;
-      probesSource: "local" | "provider" | null;
       probesAnswersKey: string;
       /** True once we've tried, so re-entering the step doesn't re-ask. */
       probesRequested: boolean;
@@ -366,18 +423,17 @@ export const AntiTabulaRasa = component$(
     }>({
       step: 0,
       answers: {
-        ...DEFAULT_INTERVIEW_ANSWERS,
+        ...EMPTY_INTERVIEW_ANSWERS,
         ...initialAnswers,
       } as ProjectInterviewAnswers,
       attachments: initialAttachments ?? [],
       existingMaterial: initialMaterial ?? "",
-      importedFilename: "",
+      importedFilename: initialFilename ?? "",
       submitting: false,
       submitError: "",
       probes: initialProbes ?? [],
       probesLoading: false,
       probesError: null,
-      probesSource: null,
       probesAnswersKey: "",
       probesRequested: false,
       probesGeneration: 0,
@@ -390,28 +446,86 @@ export const AntiTabulaRasa = component$(
     // a new brief to the strength meter.
     const liveAnswers = useComputed$(() => ({ ...store.answers }));
     const strength = useBriefStrength(liveAnswers, initialConstraintTriage);
-    const voiceAnswers = useComputed$(() =>
-      mode === "refine" ? store.answers : Object.fromEntries(
-        (Object.keys(store.answers) as Array<keyof ProjectInterviewAnswers>)
-          .filter((field) => store.answers[field] !== DEFAULT_INTERVIEW_ANSWERS[field])
-          .map((field) => [field, store.answers[field]]),
-      ) as Partial<ProjectInterviewAnswers>,
-    );
-    const talkLive = useBriefVoice($((messages: InterviewMessage[]) => {
+    const hasChanges = useComputed$(() => {
+      if (!filedBrief) return false;
+      if (
+        Object.entries(filedBrief.answers).some(
+          ([key, value]) =>
+            store.answers[key as BriefField].trim() !== value.trim(),
+        )
+      )
+        return true;
+      if (
+        store.existingMaterial !== (filedBrief.existingProse?.text ?? "") ||
+        store.importedFilename !== (filedBrief.existingProse?.filename ?? "")
+      )
+        return true;
+      if (
+        JSON.stringify(store.attachments) !==
+        JSON.stringify(filedBrief.attachments)
+      )
+        return true;
+      const answered = store.probes.filter(isAnswered);
+      const filed = (filedBrief.probes ?? []).filter(isAnswered);
+      if (
+        answered.length !== filed.length ||
+        answered.some(
+          (probe) =>
+            !filed.some(
+              (previous) =>
+                previous.id === probe.id &&
+                JSON.stringify(previous.answer) ===
+                  JSON.stringify(probe.answer),
+            ),
+        )
+      )
+        return true;
+      return Object.entries(strength.lines).some(
+        ([text, line]) =>
+          line.pinned &&
+          !filedBrief.constraintTriage?.lines.some(
+            (previous) =>
+              previous.text === text &&
+              previous.kind === line.kind &&
+              previous.confidence === line.confidence,
+          ),
+      );
+    });
+    const fieldRef = useSignal<HTMLInputElement | HTMLTextAreaElement>();
+    const openConversation = $((messages?: InterviewMessage[]) => {
       if (store.submitting) return;
-      const answers = voiceAnswers.value;
-      const draft = Object.entries(answers).map(([field, value]) => `${field}: ${value}`).join("\n");
-      return onReviewVoice$?.({
-        answers,
+      captureOpenField(store, fieldRef.value);
+      return onUseConversation$({
+        answers: conversationAnswers(store.answers, mode),
         attachments: store.attachments,
         probes: store.probes,
         material: store.existingMaterial,
         filename: store.importedFilename,
-        messages: draft ? [{ author: "writer", text: `My current brief notes:\n${draft}` }, ...messages] : messages,
+        constraintTriage: constraintTriageFor(store.answers, strength),
+        messages,
       });
-    }));
+    });
+    const talkLive = useBriefVoice(
+      $((messages: InterviewMessage[]) => openConversation(messages)),
+    );
 
-    const fieldRef = useSignal<HTMLInputElement | HTMLTextAreaElement>();
+    const openedProbe = useSignal<string>();
+    const focusParticular = useSignal<string>();
+    // Move keyboard focus only after a writer asks for a particular question.
+    // eslint-disable-next-line qwik/no-use-visible-task
+    useVisibleTask$(
+      ({ track }) => {
+        const id = track(focusParticular);
+        if (!id) return;
+        document.getElementById(`particular-question-${id}`)?.focus();
+        focusParticular.value = undefined;
+      },
+      { strategy: "document-ready" },
+    );
+
+    const editingProbes = useSignal<string[]>([]);
+    const referenceKind = useSignal<DossierAttachment["kind"]>("document");
+    const focusProse = useSignal(false);
     const restoredSelection = useSignal<
       (BriefFormSelection & { step: number }) | undefined
     >();
@@ -471,20 +585,31 @@ export const AntiTabulaRasa = component$(
             draftBase,
           );
           const initial = !draftIdentityInitialized.value;
-          store.answers = saved?.answers ?? {
-            ...DEFAULT_INTERVIEW_ANSWERS,
+          // A deliberate return from Conversation has newer content than its
+          // departure snapshot. Keep the open section from that snapshot.
+          const recovered = initial && fromConversation ? null : saved;
+          store.answers = recovered?.answers ?? {
+            ...EMPTY_INTERVIEW_ANSWERS,
             ...(initial ? initialAnswers : {}),
           };
           store.attachments =
-            saved?.attachments ?? (initial ? initialAttachments : []) ?? [];
-          store.probes = saved?.probes ?? (initial ? initialProbes : []) ?? [];
+            recovered?.attachments ?? (initial ? initialAttachments : []) ?? [];
+          store.probes =
+            recovered?.probes ?? (initial ? initialProbes : []) ?? [];
           store.existingMaterial =
-            saved?.existingMaterial ?? (initial ? initialMaterial : "") ?? "";
-          store.importedFilename = saved?.importedFilename ?? "";
+            recovered?.existingMaterial ??
+            (initial ? initialMaterial : "") ??
+            "";
+          store.importedFilename =
+            recovered?.importedFilename ??
+            (initial ? initialFilename : "") ??
+            "";
           store.step = saved?.step ?? 0;
-          restoredSelection.value = saved?.selection
-            ? { ...saved.selection, step: saved.step }
+          restoredSelection.value = recovered?.selection
+            ? { ...recovered.selection, step: recovered.step }
             : undefined;
+          editingProbes.value = [];
+          openedProbe.value = undefined;
           store.probesRequested = store.probes.length > 0;
           store.probesAnswersKey = probeDraftKey(store.answers);
           store.submitting = false;
@@ -511,8 +636,10 @@ export const AntiTabulaRasa = component$(
           }
         };
         const flush = () => saveRecovery();
+        if (!sameDraft && fromConversation) flush();
         const onPageHide = () => {
           const field = fieldRef.value;
+          captureOpenField(store, field);
           if (
             field &&
             document.activeElement === field &&
@@ -521,11 +648,6 @@ export const AntiTabulaRasa = component$(
             field.selectionEnd !== null &&
             field.selectionDirection !== null
           ) {
-            const key = STEPS[store.step]?.field;
-            if (key) store.answers[key] = field.value;
-            else if (STEPS[store.step]?.kind === "import") {
-              store.existingMaterial = field.value;
-            }
             saveRecovery({
               start: field.selectionStart,
               end: field.selectionEnd,
@@ -546,22 +668,19 @@ export const AntiTabulaRasa = component$(
       { strategy: "document-ready" },
     );
 
-    // Qwik beta.42 assigns escapeHTML(value) to textarea.value when mounting
-    // a client-rendered leaf. Recovery must preserve literal punctuation and
-    // source text, so reconcile the native value after the leaf is mounted.
     // eslint-disable-next-line qwik/no-use-visible-task
     useVisibleTask$(
       ({ track }) => {
         const input = track(fieldRef);
         const index = track(() => store.step);
         const selection = track(restoredSelection);
-        const field = STEPS[index]?.field;
-        const value = field
-          ? track(() => store.answers[field])
-          : track(() => store.existingMaterial);
+        const pasteRequested = track(focusProse);
         if (!input || input.dataset.dossierStep !== String(index)) return;
-        if (input instanceof HTMLTextAreaElement && input.value !== value)
-          input.value = value;
+        if (pasteRequested && STEPS[index]?.kind === "import") {
+          focusProse.value = false;
+          input.focus();
+          return;
+        }
         if (!selection) return;
         restoredSelection.value = undefined;
         if (
@@ -637,30 +756,44 @@ export const AntiTabulaRasa = component$(
           (probe) =>
             probe.id.startsWith(SPLIT_PROBE_PREFIX) && !isAnswered(probe),
         );
-      const localFallback = buildLocalFormProbes(store.answers);
+      const draftAnswers = { ...store.answers };
+      if (mode !== "refine") {
+        for (const field of Object.keys(
+          draftAnswers,
+        ) as (keyof ProjectInterviewAnswers)[]) {
+          if (draftAnswers[field] === DEFAULT_INTERVIEW_ANSWERS[field])
+            draftAnswers[field] = "";
+        }
+      }
+      const focus = softSpots(
+        draftAnswers,
+        briefStrengthViews(draftAnswers, strength),
+        strength.firstQuestionOdds,
+      );
+      const localFallback = buildLocalFormProbes(draftAnswers, focus);
+      // Keep the control mounted if a late response lands while the writer is typing.
+      const pendingEdits = () =>
+        store.probes.filter(
+          (probe) =>
+            editingProbes.value.includes(probe.id) &&
+            !isAnswered(probe) &&
+            !probe.id.startsWith(SPLIT_PROBE_PREFIX),
+        );
       const visibleQuestionLimit = Math.max(FORM_PROBE_COUNT, answered.length);
       const splits = pendingSplits();
       store.probes = mergeFormProbesWithLimit(
         visibleQuestionLimit + splits.length,
         answered,
         splits,
+        pendingEdits(),
         localFallback,
       );
       store.probesRequested = true;
       store.probesAnswersKey = answersKey;
       const generation = ++store.probesGeneration;
       const current = () => generation === store.probesGeneration;
-      const draftAnswers = { ...store.answers };
-      // Aim the questions at what the grading found soft, weakest first,
-      // rather than leaving the interviewer to guess.
-      const focus = softSpots(
-        draftAnswers,
-        briefStrengthViews(draftAnswers, strength),
-        strength.firstQuestionOdds,
-      );
-      store.probesLoading = true;
+      store.probesLoading = false;
       store.probesError = null;
-      store.probesSource = "local";
 
       try {
         const collected: DossierProbe[] = [];
@@ -670,15 +803,18 @@ export const AntiTabulaRasa = component$(
 
         // Local-only writers already have useful questions. Do not call an
         // authenticated hosted action merely because a Convex client exists.
-        if (!useByok && !useHosted) return;
+        const availableSlots = FORM_PROBE_COUNT - answered.length;
+        if ((!useByok && !useHosted) || availableSlots <= 0 || !current())
+          return;
+        store.probesLoading = true;
 
         // Three sequential turns, each seeing the ones before, so the
         // interviewer doesn't ask the same question three ways.
-        for (let i = 0; i < FORM_PROBE_COUNT; i++) {
+        for (let i = 0; i < availableSlots; i++) {
           if (!current()) return;
           const messages = buildFormProbeMessages(
             draftAnswers,
-            collected,
+            [...store.probes.filter(isAnswered), ...collected],
             focus,
           );
           if (useByok) {
@@ -735,10 +871,12 @@ export const AntiTabulaRasa = component$(
             ...mergeProviderFormProbes(
               store.probes.filter((probe) => !waiting.includes(probe)),
               collected,
-              localFallback,
+              localFallback.filter(
+                (probe) => !waiting.some((w) => w.id === probe.id),
+              ),
+              editingProbes.value,
             ),
           ];
-          store.probesSource = "provider";
         }
       } catch (err) {
         if (!current()) return;
@@ -763,65 +901,54 @@ export const AntiTabulaRasa = component$(
     const step = STEPS[store.step];
     const strengths = briefStrengthViews(store.answers, strength);
     const whole = briefWhole(store.answers, strength, strengths);
+    const activeProbeId =
+      openedProbe.value === "" ||
+      store.probes.some((probe) => probe.id === openedProbe.value)
+        ? openedProbe.value
+        : store.probes.find((probe) => !isAnswered(probe))?.id;
     if (!step) return null;
     const progress = Math.round(((store.step + 1) / STEPS.length) * 100);
 
-    const goNext = $(async () => {
-      // Read step from the reactive store at CALL time, not captured value
-      await persistDraft();
-      const currentStep = store.step;
-      const lastStep = currentStep === STEPS.length - 1;
-
+    const fileBrief = $(async () => {
+      if (store.submitting) return;
+      captureOpenField(store, fieldRef.value);
       store.submitError = "";
-      if (lastStep) {
-        store.submitting = true;
+      store.submitting = true;
 
-        if (onSubmit$) {
-          try {
-            await onSubmit$(
-              store.answers,
-              store.existingMaterial,
-              store.importedFilename,
-              store.attachments,
-              store.probes.filter((p) => p.answer !== undefined),
-              constraintTriageFor(store.answers, strength),
-            );
-            if (draftScope) {
-              draftReady.value = false;
-              clearBriefFormDraft(sessionStorage, draftScope, draftOwner.value);
-            }
-          } catch (err) {
-            store.submitError =
-              (err as Error).message || "The dossier could not be saved.";
-            store.submitting = false;
+      if (onSubmit$) {
+        try {
+          await onSubmit$(
+            store.answers,
+            store.existingMaterial,
+            store.importedFilename,
+            store.attachments,
+            store.probes.filter(isAnswered),
+            constraintTriageFor(store.answers, strength),
+          );
+          if (draftScope) {
+            draftReady.value = false;
+            clearBriefFormDraft(sessionStorage, draftScope, draftOwner.value);
           }
-          return;
+        } catch (err) {
+          store.submitError =
+            (err as Error).message || "The dossier could not be saved.";
+          store.submitting = false;
         }
-
-        window.dispatchEvent(
-          new CustomEvent("twyne:submit-interview", {
-            detail: {
-              answers: store.answers,
-              existingMaterial: store.existingMaterial,
-              filename: store.importedFilename,
-              attachments: store.attachments,
-              probes: store.probes.filter((p) => p.answer !== undefined),
-              constraintTriage: constraintTriageFor(store.answers, strength),
-            },
-          }),
-        );
         return;
       }
-      const next = currentStep + 1;
-      store.step = next;
-      strength.leave++;
-      void persistDraft();
-      // Draft the follow-ups a step early, not on mount — they are derived
-      // from answers that don't exist until the brief is nearly filed, and
-      // starting on the landing question means they're ready on arrival.
-      if (draftsParticulars(next)) {
-        void loadProbes(false);
-      }
+
+      window.dispatchEvent(
+        new CustomEvent("twyne:submit-interview", {
+          detail: {
+            answers: store.answers,
+            existingMaterial: store.existingMaterial,
+            filename: store.importedFilename,
+            attachments: store.attachments,
+            probes: store.probes.filter(isAnswered),
+            constraintTriage: constraintTriageFor(store.answers, strength),
+          },
+        }),
+      );
     });
 
     const handleFile = $(async (event: Event) => {
@@ -830,6 +957,7 @@ export const AntiTabulaRasa = component$(
       if (!file) return;
       const raw = await file.text();
       store.existingMaterial = raw;
+      replaceOpenTextarea(fieldRef.value, "import", raw);
       store.importedFilename = file.name;
       void persistDraft();
       if (input) input.value = "";
@@ -837,16 +965,9 @@ export const AntiTabulaRasa = component$(
 
     const clearMaterial = $(() => {
       store.existingMaterial = "";
+      replaceOpenTextarea(fieldRef.value, "import", "");
       store.importedFilename = "";
       void persistDraft();
-    });
-
-    const goBack = $(() => {
-      if (store.step > 0) {
-        store.step -= 1;
-        strength.leave++;
-        void persistDraft();
-      }
     });
 
     /**
@@ -857,6 +978,7 @@ export const AntiTabulaRasa = component$(
      */
     const goToStep = $((index: number) => {
       if (index < 0 || index >= STEPS.length || index === store.step) return;
+      captureOpenField(store, fieldRef.value);
       store.step = index;
       strength.leave++;
       void persistDraft();
@@ -865,14 +987,13 @@ export const AntiTabulaRasa = component$(
       }
     });
 
-    const jumpToField = $((field: keyof ProjectInterviewAnswers) => {
-      const index = STEPS.findIndex((entry) => entry.field === field);
-      if (index >= 0) {
-        store.step = index;
-        strength.leave++;
-        void persistDraft();
-      }
+    const goNext = $(async () => {
+      if (store.step < STEPS.length - 1) await goToStep(store.step + 1);
+      else if (mode !== "refine" || hasChanges.value) await fileBrief();
     });
+    const jumpToField = $((field: keyof ProjectInterviewAnswers) =>
+      goToStep(STEPS.findIndex((entry) => entry.field === field)),
+    );
 
     /** A department is "filed" once it holds something worth carrying. */
     const isStepFiled = (index: number): boolean => {
@@ -886,39 +1007,28 @@ export const AntiTabulaRasa = component$(
       return false;
     };
 
+    const openParticular = $(async (id?: string) => {
+      await goToStep(PARTICULARS_STEP);
+      const target =
+        id ??
+        store.probes.find((p) => !isAnswered(p))?.id ??
+        store.probes[0]?.id;
+      openedProbe.value = target;
+      focusParticular.value = target;
+    });
     const retryProbes = $(async () => {
       await loadProbes(true);
     });
 
     const answerFormProbe = $((answered: DossierProbe) => {
+      openedProbe.value = answered.id;
+      editingProbes.value = editingProbes.value.filter(
+        (id) => id !== answered.id,
+      );
       store.probes = upsertProbe(store.probes, answered);
       store.recentProbeId = answered.id;
       store.recentProbeRevision++;
       void persistDraft();
-      // The working copy scrolls on its own; bring the stamped row into view
-      // there without moving the leaf the writer is answering in.
-      requestAnimationFrame(() => {
-        const row = document.querySelector<HTMLElement>(
-          `[data-probe-row="${CSS.escape(answered.id)}"]`,
-        );
-        const column = row?.closest<HTMLElement>(".folio-column");
-        if (!row || !column) return;
-        const rowBox = row.getBoundingClientRect();
-        const columnBox = column.getBoundingClientRect();
-        if (rowBox.top >= columnBox.top && rowBox.bottom <= columnBox.bottom)
-          return;
-        column.scrollTo({
-          top:
-            column.scrollTop +
-            rowBox.top -
-            columnBox.top -
-            columnBox.height / 2 +
-            rowBox.height / 2,
-          behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
-            ? "auto"
-            : "smooth",
-        });
-      });
     });
 
     /** Answer a split from under the field instead of walking to Particulars. */
@@ -948,12 +1058,22 @@ export const AntiTabulaRasa = component$(
         [observation.field]: observation.suggested,
       };
       store.answers = next;
+      replaceOpenTextarea(
+        fieldRef.value,
+        observation.field,
+        observation.suggested,
+      );
       void persistDraft();
       store.submitError = "";
       try {
         await onApplyDraftObservation$?.(index, next);
       } catch (error) {
         store.answers = previous;
+        replaceOpenTextarea(
+          fieldRef.value,
+          observation.field,
+          previous[observation.field],
+        );
         store.submitError =
           (error as Error).message ||
           "The dossier change could not be saved. Your form is still open.";
@@ -967,6 +1087,7 @@ export const AntiTabulaRasa = component$(
     if (!draftReady.value && !store.submitting)
       return DossierFolioSkeleton({
         surface: "form",
+        folioId,
         backHref: chromeBackHref,
         backLabel: chromeBackLabel,
       });
@@ -985,21 +1106,23 @@ export const AntiTabulaRasa = component$(
             : filingState,
       chrome: (
         <DossierTopBar
+          folioId={folioId}
           backHref={chromeBackHref}
           backLabel={chromeBackLabel}
           mode="form"
-          switchHref=""
           showStartOver={chromeShowStartOver ?? false}
-          variant="inset"
-          onSwitch$={onSwitchSurface$}
+          onSwitch$={$(() => openConversation())}
           onStartOver$={onStartOver$ ?? $(() => {})}
           liveDisabled={store.submitting}
-          onTalkLive$={onReviewVoice$ ? $(() => talkLive({
-            mode,
-            question: STEPS[store.step]?.question ?? "What are you writing?",
-            answers: voiceAnswers.value,
-            material: store.existingMaterial,
-          })) : undefined}
+          onTalkLive$={$(() => {
+            captureOpenField(store, fieldRef.value);
+            return talkLive({
+              mode,
+              question: STEPS[store.step]?.question ?? "What are you writing?",
+              answers: conversationAnswers(store.answers, mode),
+              material: store.existingMaterial,
+            });
+          })}
         />
       ),
       overlays: (
@@ -1053,9 +1176,27 @@ export const AntiTabulaRasa = component$(
             recentProbeId={store.recentProbeId}
             recentProbeRevision={store.recentProbeRevision}
             activeField={STEPS[store.step]?.field}
-            existingMaterialWords={countWords(store.existingMaterial)}
+            existingProse={store.existingMaterial}
             mode={mode}
-            reviewedFieldCount={mode === "refine" ? 7 : Math.min(store.step, 7)}
+            onReference$={async (kind) => {
+              referenceKind.value = kind;
+              await goToStep(
+                STEPS.findIndex((entry) => entry.kind === "attachments"),
+              );
+            }}
+            onPaste$={async () => {
+              focusProse.value = true;
+              await goToStep(
+                STEPS.findIndex((entry) => entry.kind === "import"),
+              );
+            }}
+            onUpload$={async (event) => {
+              await handleFile(event);
+              await goToStep(
+                STEPS.findIndex((entry) => entry.kind === "import"),
+              );
+            }}
+            onParticulars$={openParticular}
             draftReview={draftReview}
             draftReviewLoading={draftReviewLoading}
             draftReviewError={draftReviewError}
@@ -1076,9 +1217,24 @@ export const AntiTabulaRasa = component$(
           <div class="shrink-0 px-5 pt-3">
             <div class="flex items-baseline justify-between gap-3">
               <p class="dept-label truncate">{step.department}</p>
-              <p class="dept-label shrink-0">
-                Folio {store.step + 1} of {STEPS.length}
-              </p>
+              {mode === "refine" ? (
+                <button
+                  type="button"
+                  class="brief-save"
+                  disabled={!hasChanges.value || store.submitting}
+                  onClick$={fileBrief}
+                >
+                  {store.submitting
+                    ? "Saving…"
+                    : hasChanges.value
+                      ? "Save changes"
+                      : "Saved"}
+                </button>
+              ) : (
+                <p class="dept-label shrink-0">
+                  Folio {store.step + 1} of {STEPS.length}
+                </p>
+              )}
             </div>
             <div
               class="mt-1.5 h-[3px] w-full overflow-hidden bg-[var(--color-paper-2)]"
@@ -1108,7 +1264,11 @@ export const AntiTabulaRasa = component$(
                 */}
           <div class="folio-column flex-1">
             <div
-              key={store.step}
+              key={JSON.stringify([
+                draftIdentityScope.value,
+                draftOwner.value,
+                store.step,
+              ])}
               class="folio-shift flex min-h-full flex-col justify-between px-5 py-4"
             >
               {/*
@@ -1150,7 +1310,9 @@ export const AntiTabulaRasa = component$(
                   class="mt-1.5 ml-[3rem] text-[0.85rem] leading-6 text-[var(--color-ink-light)]"
                   style="font-family: var(--font-serif); font-style: italic;"
                 >
-                  {step.hint}
+                  {step.kind === "import" && mode === "refine"
+                    ? "These notes stay with this brief. The Desk keeps your manuscript."
+                    : step.hint}
                 </p>
 
                 <div class="mt-4">
@@ -1222,7 +1384,6 @@ export const AntiTabulaRasa = component$(
                         ref={fieldRef}
                         data-dossier-step={store.step}
                         key={step.field}
-                        value={store.answers[step.field!]}
                         aria-labelledby="atr-question"
                         aria-describedby="atr-hint"
                         autoFocus
@@ -1248,7 +1409,9 @@ export const AntiTabulaRasa = component$(
                         rows={step.rows || 4}
                         class="w-full border border-[var(--color-paper-3)] px-4 py-3 text-base leading-7 text-[var(--color-ink)] placeholder:text-[var(--color-ink-muted)] placeholder:italic focus:border-[var(--color-vermilion)] focus:outline-none"
                         style="font-family: var(--font-serif); border-radius: 2px;"
-                      />
+                      >
+                        {store.answers[step.field!]}
+                      </textarea>
                     </div>
                   )}
                   {step.field && strengths[step.field] && (
@@ -1271,7 +1434,6 @@ export const AntiTabulaRasa = component$(
                       <textarea
                         ref={fieldRef}
                         data-dossier-step={store.step}
-                        value={store.existingMaterial}
                         aria-labelledby="atr-question"
                         aria-describedby="atr-hint"
                         onInput$={(e) => {
@@ -1287,7 +1449,9 @@ export const AntiTabulaRasa = component$(
                         rows={8}
                         class="w-full border border-[var(--color-paper-3)] bg-[var(--color-paper-soft)] px-4 py-3 text-base leading-7 text-[var(--color-ink)] placeholder:text-[var(--color-ink-muted)] placeholder:italic focus:border-[var(--color-vermilion)] focus:outline-none"
                         style="font-family: var(--font-serif); border-radius: 2px;"
-                      />
+                      >
+                        {store.existingMaterial}
+                      </textarea>
 
                       <div class="mt-3 flex flex-wrap items-center gap-3">
                         <label
@@ -1352,8 +1516,7 @@ export const AntiTabulaRasa = component$(
                             class="h-2 w-2 rounded-full bg-[var(--color-mustard)] interview-stream-pulse"
                             aria-hidden="true"
                           />
-                          The room is sharpening the questions. Local questions
-                          are ready while it reads.
+                          Preparing follow-ups…
                         </div>
                       )}
                       {store.probesError && (
@@ -1366,38 +1529,88 @@ export const AntiTabulaRasa = component$(
                           recoveryLabel="Use local questions"
                           onRecovery$={$(() => {
                             store.probesError = null;
-                            store.probesSource = "local";
                           })}
                           showReference={false}
                         />
                       )}
-                      {!store.probesLoading &&
-                        !store.probesError &&
-                        store.probesSource === "local" && (
-                          <p
-                            class="text-sm text-[var(--color-ink-muted)]"
-                            style="font-family: var(--font-serif);"
-                            role="status"
-                          >
-                            These questions were prepared on this device from
-                            the brief above. They work without an account or
-                            provider.
-                          </p>
-                        )}
-                      {store.probes.map((probe) => (
-                        <div key={probe.id}>
-                          <p
-                            class="text-sm text-[var(--color-ink)]"
-                            style="font-family: var(--font-serif);"
-                          >
-                            {probe.prompt}
-                          </p>
-                          <ProbeInput
-                            probe={probe}
-                            onAnswer$={answerFormProbe}
-                          />
-                        </div>
-                      ))}
+                      <div class="particulars-list">
+                        {store.probes.map((probe) => {
+                          const filed = isAnswered(probe);
+                          const open = activeProbeId === probe.id;
+                          return (
+                            <section
+                              key={probe.id}
+                              class="particular-entry"
+                              data-open={open}
+                            >
+                              <button
+                                type="button"
+                                class="particular-toggle"
+                                id={`particular-question-${probe.id}`}
+                                aria-controls={`particular-answer-${probe.id}`}
+                                aria-expanded={open}
+                                onClick$={() => {
+                                  openedProbe.value = open ? "" : probe.id;
+                                }}
+                              >
+                                <span class="particular-meta">
+                                  {probe.relatesTo
+                                    ? FIELD_DEPARTMENTS[probe.relatesTo].name
+                                    : "Particular"}
+                                  {filed && " · ✓ Answered"}
+                                </span>
+                                <strong>{probe.prompt}</strong>
+                                {!open && filed && (
+                                  <span class="particular-filed">
+                                    {probeAnswerText(probe)}
+                                  </span>
+                                )}
+                              </button>
+                              <div
+                                hidden={!open}
+                                id={`particular-answer-${probe.id}`}
+                                class="particular-editor"
+                                onFocusin$={() => {
+                                  if (!editingProbes.value.includes(probe.id))
+                                    editingProbes.value = [
+                                      ...editingProbes.value,
+                                      probe.id,
+                                    ];
+                                }}
+                              >
+                                {probe.relatesTo &&
+                                  store.answers[probe.relatesTo]?.trim() &&
+                                  store.answers[probe.relatesTo] !==
+                                    DEFAULT_INTERVIEW_ANSWERS[
+                                      probe.relatesTo
+                                    ] && (
+                                    <details class="particular-context">
+                                      <summary>From your brief</summary>
+                                      <p>{store.answers[probe.relatesTo]}</p>
+                                    </details>
+                                  )}
+                                <ProbeInput
+                                  probe={probe}
+                                  onAnswer$={answerFormProbe}
+                                  allowCustomChoice={
+                                    !probe.id.startsWith(SPLIT_PROBE_PREFIX)
+                                  }
+                                />
+                                {filed &&
+                                  store.probes.some((p) => !isAnswered(p)) && (
+                                    <button
+                                      type="button"
+                                      class="particular-answer-link"
+                                      onClick$={() => openParticular()}
+                                    >
+                                      Next question →
+                                    </button>
+                                  )}
+                              </div>
+                            </section>
+                          );
+                        })}
+                      </div>
                       {store.probes.length === 0 && (
                         <button
                           type="button"
@@ -1411,6 +1624,7 @@ export const AntiTabulaRasa = component$(
                   )}
                   {step.kind === "attachments" && (
                     <DossierAttachmentsEditor
+                      kind={referenceKind}
                       attachments={store.attachments}
                       onChange$={(next) => {
                         store.attachments = next;
@@ -1438,7 +1652,7 @@ export const AntiTabulaRasa = component$(
           <div class="shrink-0 border-t border-[var(--color-paper-3)] bg-[var(--color-paper-2)]/50 px-5 py-2.5">
             <div class="flex items-center justify-between gap-3">
               <button
-                onClick$={goBack}
+                onClick$={() => goToStep(store.step - 1)}
                 disabled={store.step === 0}
                 class="btn-paper shrink-0 disabled:opacity-30 disabled:cursor-not-allowed"
               >
@@ -1446,7 +1660,7 @@ export const AntiTabulaRasa = component$(
               </button>
 
               <nav
-                class="flex min-w-0 items-center justify-center gap-0.5 overflow-x-auto"
+                class="flex min-w-0 items-center justify-start gap-0.5 overflow-x-auto lg:justify-center"
                 aria-label="Folio sections"
               >
                 {STEPS.map((entry, i) => (
@@ -1464,17 +1678,23 @@ export const AntiTabulaRasa = component$(
                 ))}
               </nav>
 
-              <button
-                onClick$={goNext}
-                class="btn-press shrink-0"
-                disabled={store.submitting}
-              >
-                {store.submitting
-                  ? "Sending…"
-                  : store.step === STEPS.length - 1
-                    ? "Send to press"
-                    : "Next"}
-              </button>
+              {(mode !== "refine" || store.step !== STEPS.length - 1) && (
+                <button
+                  onClick$={goNext}
+                  class={
+                    mode === "refine"
+                      ? "btn-paper shrink-0"
+                      : "btn-press shrink-0"
+                  }
+                  disabled={store.submitting}
+                >
+                  {store.submitting
+                    ? "Sending…"
+                    : store.step === STEPS.length - 1
+                      ? "Send to press"
+                      : "Next"}
+                </button>
+              )}
             </div>
           </div>
         </Fragment>

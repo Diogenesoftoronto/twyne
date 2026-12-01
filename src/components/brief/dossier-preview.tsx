@@ -1,4 +1,9 @@
-import { component$, useSignal, type PropFunction } from "@qwik.dev/core";
+import {
+  component$,
+  useSignal,
+  useVisibleTask$,
+  type PropFunction,
+} from "@qwik.dev/core";
 import type {
   DossierAttachment,
   DossierCheckResult,
@@ -7,6 +12,8 @@ import type {
 } from "../../types";
 import { isAnswered, probeAnswerText } from "../../utils/dossier-probes";
 import type { BriefEdition } from "../../utils/brief-history";
+import { countWords } from "../../utils/document";
+import { particularForFocus } from "../../utils/form-probes";
 import {
   BEARING_LABELS,
   FIELD_DEPARTMENTS,
@@ -19,6 +26,7 @@ import {
   type StrengthView,
   type Tension,
 } from "../../utils/brief-strength";
+import { dossierIcon } from "./dossier-icons";
 import { AnswerStrength } from "./answer-strength";
 
 const FIELD_LABELS: Record<keyof ProjectInterviewAnswers, string> = {
@@ -47,8 +55,12 @@ interface DossierPreviewProps {
   attachments: DossierAttachment[];
   activeField?: keyof ProjectInterviewAnswers;
   existingMaterialWords?: number;
+  existingProse?: string;
   mode: "first-run" | "refine";
-  reviewedFieldCount?: number;
+  onReference$?: PropFunction<(kind: DossierAttachment["kind"]) => void>;
+  onPaste$?: PropFunction<() => void>;
+  onUpload$?: PropFunction<(event: Event) => void>;
+  onParticulars$?: PropFunction<(id?: string) => void>;
   draftReview?: DossierCheckResult | null;
   draftReviewLoading?: boolean;
   draftReviewError?: string | null;
@@ -59,8 +71,8 @@ interface DossierPreviewProps {
    * typed themselves has nothing to be uncertain about.
    */
   fieldTone?: Partial<Record<keyof ProjectInterviewAnswers, string>>;
-  /** Replaces the working-title masthead — the conversation names its own state. */
-  headline?: string;
+  /** Interview status on the current edition, above its working title. */
+  caption?: string;
   editions?: BriefEdition[];
   /** Live answer strength per field; omitted, the working copy shows no meter. */
   strengths?: Partial<Record<keyof ProjectInterviewAnswers, StrengthView>>;
@@ -84,42 +96,70 @@ interface DossierPreviewProps {
   onDismissObservation$?: PropFunction<(index: number) => void>;
 }
 
-/**
- * The live dossier occupies the folio's left leaf. It is useful working
- * context, not a second summary card: every field is visible, the field being
- * typed carries a caret so the sheet visibly takes the strike, answered
- * Particulars are retained in order, and draft drift is reviewed in place.
- *
- * Density is the whole design constraint. The folio is locked to one viewport,
- * so this side earns its height in compact rows: long values clamp to three
- * lines unless they are the field under the carriage, the ledger collapses to
- * a single struck line, and the draft-alignment block is a one-line bar until
- * there is something to report.
- */
+/** Mark an actual count change, keeping initial and historical views still. */
+const DossierCount = component$<{
+  count: number;
+  text: string;
+  stamp?: boolean;
+}>((props) => {
+  const element = useSignal<HTMLSpanElement>();
+  const previous = useSignal(props.count);
+  // eslint-disable-next-line qwik/no-use-visible-task
+  useVisibleTask$(({ track, cleanup }) => {
+    const count = track(() => props.count);
+    if (previous.value === count) return;
+    previous.value = count;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const animation = element.value?.animate(
+      [
+        { opacity: 0.55, translate: "0 -2px" },
+        { opacity: 1, translate: "0 0" },
+      ],
+      { duration: 220, easing: "ease-out" },
+    );
+    cleanup(() => animation?.cancel());
+  });
+  return (
+    <span
+      ref={element}
+      aria-live={props.stamp ? "polite" : undefined}
+      aria-atomic={props.stamp ? "true" : undefined}
+      class={
+        props.stamp
+          ? "stamp shrink-0 !px-2 !py-[0.15rem] !text-[0.55rem]"
+          : "dossier-count"
+      }
+    >
+      {props.text}
+    </span>
+  );
+});
+
 export const DossierPreview = component$((props: DossierPreviewProps) => {
   const selectedEditionId = useSignal<string | null>(null);
   const selectedEdition = props.editions?.find(
     (edition) => edition.id === selectedEditionId.value,
   );
   const answers = selectedEdition?.brief.answers ?? props.answers;
-  const probes = selectedEdition?.brief.probes ?? props.probes;
-  const attachments = selectedEdition?.brief.attachments ?? props.attachments;
+  const probes = selectedEdition
+    ? (selectedEdition.brief.probes ?? [])
+    : props.probes;
+  const attachments = selectedEdition
+    ? (selectedEdition.brief.attachments ?? [])
+    : props.attachments;
   const answeredProbes = probes.filter(isAnswered);
-  const completedFields = Math.max(
-    0,
-    Math.min(
-      FIELD_ORDER.length,
-      (selectedEdition ? FIELD_ORDER.length : props.reviewedFieldCount) ??
-        FIELD_ORDER.filter((field) => answers[field].trim().length > 0).length,
-    ),
-  );
-  // Editions are a record of what was filed, not something to grade live.
   const strengths = selectedEdition ? undefined : props.strengths;
-  const graded = strengths
-    ? FIELD_ORDER.filter((field) => answers[field].trim()).map(
-        (field) => strengths[field]!,
-      )
-    : [];
+  const filled = FIELD_ORDER.filter((field) => answers[field].trim());
+  const reviewed = filled.filter(
+    (field) => strengths?.[field]?.source === "jev",
+  );
+  const proseText = selectedEdition
+    ? (selectedEdition.brief.existingProse?.text ?? "")
+    : props.existingProse;
+  const proseWords =
+    proseText === undefined
+      ? props.existingMaterialWords
+      : countWords(proseText);
   const standing =
     props.standing ??
     standingFromViews(strengths ?? {}, {
@@ -127,39 +167,55 @@ export const DossierPreview = component$((props: DossierPreviewProps) => {
       contradiction: null,
     });
   const firstQuestion = selectedEdition ? null : props.firstQuestion;
+  const matched =
+    firstQuestion && props.onParticulars$
+      ? particularForFocus(probes, firstQuestion)
+      : undefined;
+  const openProbe =
+    matched && isAnswered(matched)
+      ? probes.find((probe) => !isAnswered(probe))
+      : matched;
+  const prompt = matched ? openProbe?.prompt : firstQuestion?.question;
   const tension = selectedEdition ? null : props.tension;
   const clip = (text: string) =>
     text.length > 64 ? `${text.slice(0, 63).trimEnd()}…` : text;
   const department = (field: keyof ProjectInterviewAnswers) =>
     `${FIELD_DEPARTMENTS[field].numeral}. ${FIELD_DEPARTMENTS[field].name}`;
-  const hasReview = props.draftReview !== undefined || !!props.onReadDraft$;
+  const hasReview =
+    !selectedEdition &&
+    (props.draftReview !== undefined || !!props.onReadDraft$);
   const observations = props.draftReview?.observations ?? [];
 
   return (
-    <section aria-labelledby="atr-title">
+    <section class="dossier-overview" aria-labelledby="atr-title">
       <div class="flex items-center justify-between gap-3">
         <div class="min-w-0">
           <p class="dept-label">
-            {props.mode === "refine" ? "Edition · Revised" : "Working copy"}
+            {selectedEdition
+              ? "Earlier edition"
+              : (props.caption ??
+                (props.mode === "refine"
+                  ? "Edition · Revised"
+                  : "Working copy"))}
           </p>
           <h1
             id="atr-title"
-            class="mt-0.5 truncate text-[1.15rem] leading-tight text-[var(--color-ink)]"
+            class="dossier-heading mt-0.5 text-[1.15rem] leading-tight text-[var(--color-ink)]"
             style={{
               fontFamily: "var(--font-display)",
               fontWeight: 700,
               letterSpacing: "-0.015em",
             }}
           >
-            {selectedEdition
-              ? answers.workingTitle.trim() || "Untitled dossier"
-              : (props.headline ??
-                (answers.workingTitle.trim() || "Untitled dossier"))}
+            {answers.workingTitle.trim() || "Untitled dossier"}
           </h1>
         </div>
-        <span class="stamp shrink-0 !px-2 !py-[0.15rem] !text-[0.55rem]">
-          {completedFields} / {FIELD_ORDER.length} reviewed
-        </span>
+        <DossierCount
+          key={selectedEdition?.id ?? "working"}
+          stamp
+          count={filled.length}
+          text={`${filled.length} / ${FIELD_ORDER.length} filled`}
+        />
       </div>
 
       {props.editions && props.editions.length > 0 && (
@@ -208,8 +264,43 @@ export const DossierPreview = component$((props: DossierPreviewProps) => {
         </details>
       )}
 
-      {strengths && graded.length > 0 && (
-        <div class="brief-standing">
+      {firstQuestion && prompt && (
+        <div class="dossier-question">
+          <em>{prompt}</em>
+          {openProbe ? (
+            <button
+              type="button"
+              class="dossier-action"
+              onClick$={() => props.onParticulars$?.(openProbe.id)}
+            >
+              {dossierIcon("View answers")} Answer question
+            </button>
+          ) : (
+            props.onJumpToField$ && (
+              <button
+                class="dossier-action"
+                type="button"
+                onClick$={() => props.onJumpToField$?.(firstQuestion.field)}
+              >
+                {dossierIcon("Edit success signal")} Edit{" "}
+                {FIELD_LABELS[firstQuestion.field].toLowerCase()}
+              </button>
+            )
+          )}
+        </div>
+      )}
+      {strengths && filled.length > 0 && (
+        <details class="dossier-diagnostics">
+          <summary>
+            {reviewed.length
+              ? `${reviewed.length} of ${filled.length} reviewed`
+              : "First estimates"}
+          </summary>
+          <p>
+            {reviewed.length === filled.length
+              ? "Each bar reflects a review of the current answer."
+              : "Bars estimate specificity as you write. A review updates the bar for that answer."}
+          </p>
           <div class="brief-standing__row" role="status">
             <span
               class="brief-standing__bearing"
@@ -251,25 +342,6 @@ export const DossierPreview = component$((props: DossierPreviewProps) => {
               </span>
             )}
           </div>
-          {firstQuestion && (
-            <p class="brief-standing__say">
-              <span class="brief-standing__kicker">
-                A stranger's first question
-              </span>
-              “{firstQuestion.question}” —{" "}
-              {props.onJumpToField$ ? (
-                <button
-                  type="button"
-                  class="brief-standing__link"
-                  onClick$={() => props.onJumpToField$?.(firstQuestion.field)}
-                >
-                  {department(firstQuestion.field)}
-                </button>
-              ) : (
-                department(firstQuestion.field)
-              )}
-            </p>
-          )}
           {tension && (
             <p class="brief-standing__say">
               <span class="brief-standing__kicker">These two pull apart</span>
@@ -293,183 +365,273 @@ export const DossierPreview = component$((props: DossierPreviewProps) => {
               . {tension.reason}
             </p>
           )}
-        </div>
+        </details>
       )}
 
-      <dl class="mt-3 grid gap-1.5 sm:grid-cols-2">
+      <div class="dossier-fields">
         {FIELD_ORDER.map((field) => {
           const active = !selectedEdition && props.activeField === field;
-          const value = answers[field];
-          const body = (
+          const value = answers[field].trim();
+          const editable = !selectedEdition && !!props.onJumpToField$;
+          const previewValue =
+            field !== "workingTitle" &&
+            (active ||
+              field ===
+                (matched ? openProbe?.relatesTo : firstQuestion?.field));
+
+          const contents = (
             <>
-              <dt class="dept-label !text-[0.55rem] !tracking-[0.24em] flex items-center gap-1.5">
-                {props.fieldTone && (
-                  <span
-                    class={`inline-block h-1.5 w-1.5 shrink-0 rounded-full ${
-                      props.fieldTone[field] ?? "bg-[var(--color-paper-3)]"
-                    }`}
-                    aria-hidden="true"
+              {dossierIcon(field)}
+              <span class="dossier-field-name">
+                {FIELD_LABELS[field]}
+                {!selectedEdition && props.fieldTone?.[field] && (
+                  <i
+                    class={`inline-block ml-1 h-1.5 w-1.5 rounded-full ${props.fieldTone[field]}`}
                   />
                 )}
-                <span class="min-w-0 truncate">{FIELD_LABELS[field]}</span>
-                {strengths?.[field] && value.trim() && (
-                  <span class="ml-auto shrink-0 normal-case">
-                    <AnswerStrength
-                      strength={strengths[field]!}
-                      reading={props.strengthReading?.[field]}
-                      variant="compact"
-                    />
-                  </span>
-                )}
-              </dt>
-              <dd
-                class="mt-0.5 text-[0.76rem] leading-[1.35] text-[var(--color-ink-light)] break-words"
-                style={{
-                  fontFamily: "var(--font-serif)",
-                  ...(active
-                    ? {}
-                    : {
-                        display: "-webkit-box",
-                        WebkitLineClamp: "3",
-                        WebkitBoxOrient: "vertical",
-                        overflow: "hidden",
-                      }),
-                }}
-              >
-                {value || (
-                  <span class="italic text-[var(--color-ink-muted)]">
-                    Not decided yet.
-                  </span>
-                )}
-                {active && <span class="type-caret" aria-hidden="true" />}
-              </dd>
+                {previewValue && value && <em>{value}</em>}
+                {!value && <em>Not decided yet</em>}
+              </span>
+              {value && strengths?.[field] && (
+                <AnswerStrength
+                  strength={strengths[field]!}
+                  reading={props.strengthReading?.[field]}
+                  variant="compact"
+                />
+              )}
             </>
           );
-
-          const pulled =
-            !!tension && (tension.a === field || tension.b === field);
-          const shellClass = `min-w-0 border px-2.5 py-1.5 text-left ${
-            pulled ? "brief-field--tension " : ""
-          }${
-            active
-              ? "field-live"
-              : "border-[var(--color-paper-3)] bg-[var(--color-paper-soft)] hover:border-[var(--color-ink-muted)]"
-          }`;
-
-          return props.onJumpToField$ && !selectedEdition ? (
+          const style = `dossier-field ${tension && (field === tension.a || field === tension.b) ? "brief-field--tension" : ""}`;
+          return editable ? (
             <button
               key={field}
               type="button"
+              class={style}
+              aria-current={active ? "step" : undefined}
+              title={value || undefined}
               onClick$={() => props.onJumpToField$?.(field)}
-              class={shellClass}
-              aria-current={active ? "step" : undefined}
-              title={value || `${FIELD_LABELS[field]} — not decided yet`}
             >
-              {body}
+              {contents}
             </button>
+          ) : value ? (
+            <details key={field} class="dossier-readonly">
+              <summary class={style}>{contents}</summary>
+              <p>{value}</p>
+            </details>
           ) : (
-            <div
-              key={field}
-              class={shellClass}
-              aria-current={active ? "step" : undefined}
-            >
-              {body}
+            <div key={field} class={style}>
+              {contents}
             </div>
           );
         })}
-      </dl>
-
-      <div class="mt-2.5 border border-[var(--color-paper-3)] bg-[var(--color-paper-soft)] px-2.5 py-1.5">
-        <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-          <p class="dept-label !text-[0.55rem]">Particulars</p>
-          <p
-            class="text-[0.6rem] tracking-[0.14em] uppercase text-[var(--color-ink-muted)]"
-            style={{ fontFamily: "var(--font-typewriter)" }}
-          >
-            {answeredProbes.length}/{probes.length} answered ·{" "}
-            {props.existingMaterialWords ?? 0} words · {attachments.length} refs
-          </p>
-        </div>
-        {probes.length > 0 ? (
-          <ol class="mt-1 space-y-0.5">
-            {probes.map((probe, index) => {
-              const recent = props.recentProbeId === probe.id;
+      </div>
+      <h2 class="dossier-support-title">Supporting material</h2>
+      <div class="dossier-material">
+        <span>
+          {dossierIcon("References")} References{" "}
+          <DossierCount
+            key={selectedEdition?.id ?? "working"}
+            count={attachments.length}
+            text={`${attachments.length} ${attachments.length === 1 ? "source" : "sources"}`}
+          />
+        </span>
+        {!selectedEdition && props.onReference$ && (
+          <div class="dossier-actions">
+            {(["link", "document"] as const).map((kind) => {
+              const label = kind === "link" ? "Link" : "Document";
               return (
-                <li
-                  key={
-                    recent
-                      ? `${probe.id}:${props.recentProbeRevision ?? 0}`
-                      : probe.id
-                  }
-                  data-probe-row={probe.id}
-                  class={[
-                    "flex gap-1.5 text-[0.7rem] leading-[1.4] text-[var(--color-ink-light)]",
-                    recent && "probe-filed-flash",
-                  ]}
-                  style={{ fontFamily: "var(--font-serif)" }}
+                <button
+                  key={kind}
+                  class="dossier-action"
+                  type="button"
+                  aria-label={`Add ${kind} reference`}
+                  onClick$={() => props.onReference$?.(kind)}
                 >
-                  <span
-                    class="shrink-0 text-[var(--color-vermilion)]"
-                    style={{ fontFamily: "var(--font-typewriter)" }}
-                  >
-                    {isAnswered(probe) ? "✓" : `${index + 1}.`}
-                  </span>
-                  <span class="min-w-0">
-                    {isAnswered(probe) ? (
-                      <>
-                        <span class="line-clamp-2 text-[var(--color-ink-muted)]">
-                          {probe.prompt}
-                        </span>
-                        <span class="block text-[var(--color-ink)]">
-                          {probeAnswerText(probe)}
-                        </span>
-                      </>
-                    ) : (
-                      <>
-                        <span class="text-[var(--color-ink-muted)]">
-                          {probe.prompt}
-                        </span>{" "}
-                        <span class="italic text-[var(--color-ink-muted)]">
-                          Awaiting an answer.
-                        </span>
-                      </>
-                    )}
-                  </span>
-                </li>
+                  {dossierIcon(label)} {label}
+                </button>
               );
             })}
-          </ol>
-        ) : (
-          <p
-            class="mt-1 text-[0.7rem] leading-[1.4] text-[var(--color-ink-muted)]"
-            style={{ fontFamily: "var(--font-serif)" }}
-          >
-            The Particulars questions will sharpen the softest parts of this
-            brief.
-          </p>
+          </div>
         )}
       </div>
+      {attachments.length > 0 && (
+        <details class="dossier-diagnostics">
+          <summary>Filed references</summary>
+          <ul>
+            {attachments.map((item) => (
+              <li key={item.id}>
+                {item.title} · {item.why}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+      {proseWords !== undefined && (
+        <div class="dossier-material">
+          <span>
+            {dossierIcon("Existing prose")} Existing prose{" "}
+            <small>
+              {proseWords} {proseWords === 1 ? "word" : "words"}
+            </small>
+          </span>
+          <div class="dossier-actions">
+            {!selectedEdition && props.onPaste$ && (
+              <button
+                type="button"
+                class="dossier-action"
+                onClick$={props.onPaste$}
+              >
+                {dossierIcon("Paste")} {proseWords ? "Edit prose" : "Paste"}
+              </button>
+            )}
+            {!selectedEdition && props.onUpload$ && (
+              <label class="dossier-action dossier-upload">
+                {dossierIcon("Upload")} Upload
+                <input
+                  aria-label="Upload existing prose"
+                  type="file"
+                  accept=".txt,.md,.markdown,.html,.htm,text/plain,text/markdown,text/html"
+                  onChange$={props.onUpload$}
+                />
+              </label>
+            )}
+          </div>
+        </div>
+      )}
+      {proseWords && (selectedEdition || !props.onPaste$) && proseText ? (
+        <details class="dossier-diagnostics">
+          <summary>Read prose</summary>
+          <p class="whitespace-pre-wrap break-words py-2 text-sm text-[var(--color-ink)]">
+            {proseText}
+          </p>
+        </details>
+      ) : null}
+      <div class="dossier-material">
+        <span>
+          {dossierIcon("Particulars")} Particulars{" "}
+          <small
+            data-probe-row={
+              selectedEdition ? undefined : (props.recentProbeId ?? undefined)
+            }
+            key={props.recentProbeRevision}
+            class={
+              !selectedEdition && props.recentProbeId
+                ? "probe-filed-flash"
+                : undefined
+            }
+          >
+            {probes.length
+              ? `${answeredProbes.length}/${probes.length} answered`
+              : "Optional"}
+          </small>
+        </span>
+        {!selectedEdition && props.onParticulars$ && (
+          <button
+            class="dossier-action"
+            type="button"
+            onClick$={() => props.onParticulars$?.()}
+          >
+            {dossierIcon("View answers")}{" "}
+            {probes.length && answeredProbes.length === probes.length
+              ? "View answers"
+              : "Open questions"}
+          </button>
+        )}
+      </div>
+      {probes.length > 0 &&
+        (selectedEdition ||
+          !props.onParticulars$ ||
+          answeredProbes.length > 0) && (
+          <details class="dossier-diagnostics">
+            <summary>
+              {!selectedEdition && props.onParticulars$
+                ? "Your answers"
+                : "View particulars"}
+            </summary>
+            <ol class="mt-1 space-y-0.5">
+              {probes.map((probe, index) => {
+                if (
+                  !selectedEdition &&
+                  props.onParticulars$ &&
+                  !isAnswered(probe)
+                )
+                  return null;
+                const recent =
+                  !props.onParticulars$ &&
+                  !selectedEdition &&
+                  props.recentProbeId === probe.id;
+                return (
+                  <li
+                    key={
+                      recent
+                        ? `${probe.id}:${props.recentProbeRevision ?? 0}`
+                        : probe.id
+                    }
+                    data-probe-row={props.onParticulars$ ? undefined : probe.id}
+                    class={[
+                      "flex gap-1.5 py-1 text-sm leading-normal text-[var(--color-ink-light)]",
+                      recent && "probe-filed-flash",
+                    ]}
+                    style={{ fontFamily: "var(--font-serif)" }}
+                  >
+                    <span
+                      class="shrink-0 text-[var(--color-vermilion)]"
+                      style={{ fontFamily: "var(--font-typewriter)" }}
+                    >
+                      {isAnswered(probe) ? "✓" : `${index + 1}.`}
+                    </span>
+                    <span class="min-w-0">
+                      {isAnswered(probe) ? (
+                        <>
+                          {!selectedEdition && props.onParticulars$ ? (
+                            <button
+                              type="button"
+                              class="particular-answer-link"
+                              onClick$={() => props.onParticulars$?.(probe.id)}
+                            >
+                              {probe.prompt}
+                            </button>
+                          ) : (
+                            <span class="block text-[var(--color-ink-muted)]">
+                              {probe.prompt}
+                            </span>
+                          )}
+                          <span class="block text-[var(--color-ink)]">
+                            {probeAnswerText(probe)}
+                          </span>
+                        </>
+                      ) : (
+                        <>
+                          <span class="text-[var(--color-ink-muted)]">
+                            {probe.prompt}
+                          </span>{" "}
+                          <span class="italic text-[var(--color-ink-muted)]">
+                            Awaiting an answer.
+                          </span>
+                        </>
+                      )}
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
+          </details>
+        )}
 
       {hasReview && (
         <section class="mt-2.5 border border-[var(--color-paper-3)] bg-[var(--color-paper)] px-2.5 py-2">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="min-w-0">
               <p class="dept-label !text-[0.55rem]">Draft alignment</p>
-              <p
-                class="text-[0.72rem] leading-[1.4] text-[var(--color-ink-muted)]"
-                style={{ fontFamily: "var(--font-serif)" }}
-              >
-                Has the manuscript outgrown the brief? Nothing changes until you
-                apply a suggestion.
-              </p>
             </div>
             {props.onReadDraft$ && (
               <button
                 type="button"
                 onClick$={props.onReadDraft$}
                 disabled={props.draftReviewLoading}
-                class="btn-press shrink-0 !px-2.5 !py-1 !text-[0.65rem] disabled:opacity-40"
+                class="dossier-action dossier-action-dark disabled:opacity-40"
               >
+                {dossierIcon("Read my draft")}{" "}
                 {props.draftReviewLoading ? "Reading draft…" : "Read my draft"}
               </button>
             )}

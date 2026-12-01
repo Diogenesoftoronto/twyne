@@ -23,7 +23,12 @@ import type {
   ProjectBrief,
   ProjectInterviewAnswers,
 } from "../../types";
-import { probeAnswerText, upsertProbe } from "../../utils/dossier-probes";
+import { EMPTY_INTERVIEW_ANSWERS } from "../../utils/anti-tabula-rasa";
+import {
+  isAnswered,
+  probeAnswerText,
+  upsertProbe,
+} from "../../utils/dossier-probes";
 import { ProbeInput } from "./probe-input";
 import { SpeakButton } from "../ui/speak-button";
 import { ChatComposer } from "../ui/chat-composer";
@@ -94,6 +99,12 @@ const OPENING_QUESTION =
 const REFINE_OPENING_QUESTION =
   "Reading your current brief back to you, what feels off, or what has the draft outgrown?";
 
+export interface InterviewResume {
+  messages: InterviewMessage[];
+  reply: string;
+  probe: DossierProbe | null;
+}
+
 interface ConversationalInterviewProps {
   mode: "first-run" | "refine";
   initialBrief?: ProjectBrief;
@@ -101,6 +112,7 @@ interface ConversationalInterviewProps {
   initialDraftAnswers?: Partial<ProjectInterviewAnswers>;
   initialProbes?: DossierProbe[];
   initialVoiceMessages?: InterviewMessage[];
+  resume?: InterviewResume | null;
   briefEditions?: BriefEdition[];
   /**
    * Manuscript text carried over from the dossier refinery's "Start over"
@@ -120,10 +132,10 @@ interface ConversationalInterviewProps {
    * takes, because the two surfaces are now the same folio and the writer
    * should not be able to tell which one is drawing the bar.
    */
+  folioId?: string | null;
   chromeBackHref: string;
   chromeBackLabel: string;
   chromeShowStartOver?: boolean;
-  onSwitchSurface$: PropFunction<() => void>;
   onStartOver$?: PropFunction<() => void>;
   onComplete$: PropFunction<
     (payload: {
@@ -133,11 +145,12 @@ interface ConversationalInterviewProps {
     }) => void
   >;
   filingState?: DossierFilingState;
-  onUseForm$?: PropFunction<
+  onUseForm$: PropFunction<
     (payload: {
       answers: Partial<ProjectInterviewAnswers>;
       attachments: DossierAttachment[];
       probes: DossierProbe[];
+      resume: InterviewResume;
     }) => void
   >;
 }
@@ -237,37 +250,12 @@ const ReasoningPart = component$((props: ReasoningPartProps) => (
   </section>
 ));
 
-/**
- * Per-field confidence dots for the folio's left leaf.
- *
- * A free function called from JSX, not a value computed at the top of the
- * component: Qwik memoises each child-prop expression against the reactive
- * values that expression reads, so a prop wired to a plain local freezes at
- * whatever it held on the first render.
- */
-/**
- * A dossier the room has not extracted anything into yet.
- *
- * Deliberately *not* DEFAULT_INTERVIEW_ANSWERS: those are the form's seed
- * values, and pouring them into the conversation's live sheet would show the
- * writer seven fields the room has not actually heard them say.
- */
 /** How many of the seven fields the room has actually filled in. */
 function countFilledFields(
   panel: { brief: Partial<ProjectInterviewAnswers> } | null,
 ): number {
   return FIELD_ORDER.filter((field) => panel?.brief[field]?.trim()).length;
 }
-
-const EMPTY_ANSWERS: ProjectInterviewAnswers = {
-  workingTitle: "",
-  format: "",
-  audience: "",
-  goal: "",
-  tone: "",
-  constraints: "",
-  successSignal: "",
-};
 
 function buildFieldTone(
   panel: {
@@ -303,11 +291,11 @@ export const ConversationalInterview = component$(
             }
           : null,
       editingField: null,
-      draft: "",
+      draft: props.resume?.reply ?? "",
       initialized: false,
       attachments: props.initialAttachments ?? [],
       requestVersion: 0,
-      activeProbe: null,
+      activeProbe: props.resume?.probe ?? null,
       answeredProbes: props.initialProbes ?? props.initialBrief?.probes ?? [],
       streaming: null,
       openReasoning: {},
@@ -321,7 +309,7 @@ export const ConversationalInterview = component$(
     const liveAnswers = useComputed$(
       () =>
         ({
-          ...EMPTY_ANSWERS,
+          ...EMPTY_INTERVIEW_ANSWERS,
           ...(store.synthesis
             ? store.synthesis.brief
             : (store.liveDraft?.brief ?? {})),
@@ -347,7 +335,9 @@ export const ConversationalInterview = component$(
       // Seed the writer side with an empty reply slot for the AI
       // to fill. The interview always starts with the AI asking.
       store.messages = [
-        { author: "interviewer", text: opening },
+        ...(props.resume?.messages ?? [
+          { author: "interviewer" as const, text: opening },
+        ]),
         ...(props.initialVoiceMessages ?? []),
       ];
       // (The opening question is hard-coded — no AI call needed for
@@ -385,6 +375,27 @@ export const ConversationalInterview = component$(
           ? store.messages
           : [...store.messages, { author: "writer" as const, text: writerText }]
       ).map(({ author, text }) => ({ author, text }));
+      // Only the submitted transcript is displayed. A first-run conversation
+      // can also have a working brief the writer already started in the form.
+      if (
+        props.mode === "first-run" &&
+        props.initialDraftAnswers &&
+        Object.values(props.initialDraftAnswers).some((value) => value?.trim())
+      ) {
+        outgoing.unshift({
+          author: "writer",
+          text: `My current brief notes:\n${JSON.stringify(props.initialDraftAnswers)}`,
+        });
+      }
+      const currentBrief: ProjectBrief | null = props.initialBrief
+        ? {
+            answers: liveAnswers.value,
+            attachments: store.attachments,
+            probes: store.answeredProbes.filter(isAnswered),
+            completedAt: props.initialBrief.completedAt,
+            updatedAt: props.initialBrief.updatedAt,
+          }
+        : null;
       store.loading = true;
       store.error = null;
       store.streaming = {
@@ -403,7 +414,7 @@ export const ConversationalInterview = component$(
             {
               messages: outgoing,
               mode: props.mode,
-              currentBrief: props.initialBrief ?? null,
+              currentBrief,
               startingMaterial: props.initialMaterial ?? null,
             },
             settings,
@@ -444,8 +455,10 @@ export const ConversationalInterview = component$(
               {
                 messages: outgoing,
                 mode: props.mode,
-                currentBrief: props.initialBrief ?? null,
-                startingMaterial: props.initialMaterial ?? null,
+                currentBrief,
+                ...(props.initialMaterial
+                  ? { startingMaterial: props.initialMaterial }
+                  : {}),
                 streamId,
               },
             )) as InterviewTurnResult | null;
@@ -555,7 +568,7 @@ export const ConversationalInterview = component$(
         );
         return;
       }
-      if (!answer || count !== 1) return;
+      if (props.resume || !answer || count !== 1) return;
       openingSent.value = true;
       void runTurn(answer);
     });
@@ -586,14 +599,20 @@ export const ConversationalInterview = component$(
 
     const useForm = $(() => {
       store.requestVersion += 1;
-      props.onUseForm$?.({
-        answers:
-          store.synthesis?.brief ??
-          store.liveDraft?.brief ??
-          props.initialBrief?.answers ??
-          {},
+      return props.onUseForm$({
+        answers: {
+          ...(store.synthesis?.brief ??
+            store.liveDraft?.brief ??
+            props.initialBrief?.answers),
+          ...(store.editingField ? { [store.editingField]: store.draft } : {}),
+        },
         attachments: store.attachments,
         probes: store.answeredProbes,
+        resume: {
+          messages: store.messages,
+          reply: store.editingField ? "" : store.draft,
+          probe: store.activeProbe,
+        },
       });
     });
 
@@ -644,7 +663,7 @@ export const ConversationalInterview = component$(
         await props.onComplete$({
           answers: store.synthesis.brief,
           attachments: store.attachments,
-          probes: store.answeredProbes,
+          probes: store.answeredProbes.filter(isAnswered),
         });
       } catch (error) {
         store.error = normalizeApplicationError(error, {
@@ -708,13 +727,12 @@ export const ConversationalInterview = component$(
         }
         chrome={
           <DossierTopBar
+            folioId={props.folioId}
             backHref={props.chromeBackHref}
             backLabel={props.chromeBackLabel}
             mode="conversational"
-            switchHref=""
             showStartOver={props.chromeShowStartOver ?? false}
-            variant="inset"
-            onSwitch$={props.onSwitchSurface$}
+            onSwitch$={useForm}
             onStartOver$={props.onStartOver$ ?? $(() => {})}
             liveDisabled={
               store.loading || Boolean(store.synthesis) || store.filing
@@ -739,7 +757,7 @@ export const ConversationalInterview = component$(
             <DossierPreview
               answers={
                 {
-                  ...EMPTY_ANSWERS,
+                  ...EMPTY_INTERVIEW_ANSWERS,
                   ...(store.synthesis
                     ? store.synthesis.brief
                     : (store.liveDraft?.brief ?? {})),
@@ -749,11 +767,9 @@ export const ConversationalInterview = component$(
               attachments={store.attachments}
               editions={props.briefEditions}
               mode={props.mode === "refine" ? "refine" : "first-run"}
-              reviewedFieldCount={countFilledFields(
-                store.synthesis ?? store.liveDraft,
-              )}
-              headline={
-                store.synthesis ? "Ready for review" : "Filling as you talk"
+              existingProse={props.initialMaterial ?? ""}
+              caption={
+                store.synthesis ? "Ready for review" : "Working conversation"
               }
               fieldTone={buildFieldTone(store.synthesis ?? store.liveDraft)}
               strengths={strengths}
@@ -1138,18 +1154,14 @@ export const ConversationalInterview = component$(
                         recoveryLabel={
                           store.error.code === "AUTHENTICATION_REQUIRED"
                             ? "Sign in"
-                            : props.onUseForm$
-                              ? "Use the form"
-                              : "Open AI settings"
+                            : "Use the form"
                         }
                         recoveryHref={
                           store.error.code === "AUTHENTICATION_REQUIRED"
                             ? "/signin/"
-                            : props.onUseForm$
-                              ? undefined
-                              : "/settings/"
+                            : undefined
                         }
-                        onRecovery$={props.onUseForm$ ? useForm : undefined}
+                        onRecovery$={useForm}
                         onDismiss$={dismissError}
                       />
                     </div>

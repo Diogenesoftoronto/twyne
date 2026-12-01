@@ -1,3 +1,4 @@
+import { FolioBinder } from "../../components/house/folio-binder";
 import { loadModelBriefForFolio } from "../../utils/model-context";
 import { HOUSE_CHANGED_EVENT } from "../../utils/house-store";
 import {
@@ -14,6 +15,7 @@ import {
   useSignal,
   type NoSerialize,
   useStore,
+  useStyles$,
   useVisibleTask$,
 } from "@qwik.dev/core";
 import type { DocumentHead } from "@qwik.dev/router";
@@ -233,7 +235,44 @@ interface LayoutStore {
  * /dossier/refine. This route owns the workspace and migrates the legacy
  * single-draft key into Folio I on first load.
  */
+/** The folio's dividers, standing on the masthead rule instead of a row of
+ *  their own. Kept here rather than in house.css so the desk does not load
+ *  the whole House stylesheet. */
+const DESK_BINDER_CSS = `
+.desk-binder .folio-binder {
+  padding: 0;
+  border: 0;
+  background: none;
+  gap: 0;
+}
+.desk-binder .folio-binder__tab {
+  min-height: 1.9rem;
+  padding: 0.3rem 0.7rem;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+.desk-binder .folio-binder__tab[aria-current] {
+  position: relative;
+  /* Cover the masthead's double rule so Desk reads as the open leaf. */
+  margin-bottom: -2px;
+  padding-bottom: calc(0.3rem + 2px);
+}
+.desk-binder--unfiled .folio-binder__tab:nth-child(2) {
+  color: var(--color-vermilion);
+  border-color: var(--color-vermilion);
+}
+@media (max-width: 639px) {
+  .desk-masthead-row:has(.desk-binder) { gap: .35rem; padding: .45rem .5rem .375rem; }
+  .desk-masthead-row:has(.desk-binder) .desk-letterhead { display: none; }
+  .desk-binder { margin-inline-end: auto; }
+  .desk-binder .folio-binder__tab { min-width: 0; padding-inline: .5rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .desk-binder, .desk-binder .folio-binder__tab { transition: none; }
+}
+`;
+
 export default component$(() => {
+  useStyles$(DESK_BINDER_CSS);
   const nav = useNavigate();
   const location = useLocation();
   const clientSig = useConvexClient();
@@ -285,7 +324,9 @@ export default component$(() => {
     // board remains one click away and retains its unread badges.
     rightPanelOpen: opensVersionHistory,
     panelsBeforeZen: null,
-    zenActive: !opensVersionHistory,
+    // Arriving through the folder's Desk divider keeps the folder in view so
+    // the leaf turn reads as one motion; a plain visit still opens in Zen.
+    zenActive: !opensVersionHistory && !location.url.searchParams.has("folio"),
     filedOnArrival: null,
     hydrated: false,
     brief: null,
@@ -325,7 +366,8 @@ export default component$(() => {
     () => {
       const boot = peekWorkspaceBoot();
       if (!boot || store.hydrated || boot.folios.length === 0) return;
-      if (new URLSearchParams(window.location.search).has("shared")) return;
+      const params = new URLSearchParams(window.location.search);
+      if (params.has("shared") || params.has("folio")) return;
       const folioId =
         boot.folios.find((folio) => folio.id === boot.activeFolioId)?.id ??
         boot.folios[0].id;
@@ -368,6 +410,16 @@ export default component$(() => {
           const requestedSharedId = new URLSearchParams(
             window.location.search,
           ).get("shared");
+          const requestedFolio =
+            !requestedSharedId &&
+            new URLSearchParams(window.location.search).get("folio");
+          if (
+            requestedFolio &&
+            !folios.some((folio) => folio.id === requestedFolio)
+          ) {
+            await nav("/house/");
+            return;
+          }
           const legacyBrief = folios.length === 0 ? loadProjectBrief() : null;
 
           // No dossier yet → the writer belongs in onboarding first.
@@ -396,7 +448,8 @@ export default component$(() => {
           } else if (folios.length > 0) {
             store.folios = folios;
             store.activeFolioId =
-              folios.find((folio) => folio.id === activeFolioId)?.id ??
+              (requestedFolio ||
+                folios.find((folio) => folio.id === activeFolioId)?.id) ??
               folios[0].id;
           }
 
@@ -410,6 +463,8 @@ export default component$(() => {
               ? boot.html
               : await readFolioContentForEditing(folioId);
           if (disposed) return;
+          if (requestedFolio && requestedFolio !== activeFolioId)
+            await saveActiveFolioIdToIdb(requestedFolio);
           openingFolioId.value = folioId;
           if (
             folioId &&
@@ -1086,13 +1141,13 @@ export default component$(() => {
     });
   });
 
-  // The dossier and its editions can become available independently of the draft.
-  // Capture the folio and discard out-of-order reads after a switch or refresh.
+  // The folder belongs to the selected folio even while the writing engine is
+  // opening. A slow manuscript must not hold up a return to the brief.
   // eslint-disable-next-line qwik/no-use-visible-task
   useVisibleTask$(({ track, cleanup }) => {
     const folioId = track(() => store.activeFolioId);
-    const supporting = track(() => supportingFolioId.value);
-    if (!folioId || supporting !== folioId) return;
+    const settled = track(() => workspaceSettled.value);
+    if (!folioId || !settled) return;
     let disposed = false;
     let generation = 0;
     let editionsGeneration = 0;
@@ -1159,7 +1214,7 @@ export default component$(() => {
       window.removeEventListener("twyne:dossier-amended", refreshDossier);
       window.removeEventListener("twyne:remote-sync", onRemoteSync);
     });
-  });
+  }, { strategy: "document-ready" });
 
   // eslint-disable-next-line qwik/no-use-visible-task
   useVisibleTask$(({ track, cleanup }) => {
@@ -1345,6 +1400,11 @@ export default component$(() => {
       new CustomEvent("twyne:load-folio", { detail: content }),
     );
     await saveActiveFolioIdToIdb(folio.id);
+    const url = new URL(window.location.href);
+    if (url.searchParams.has("folio")) {
+      url.searchParams.set("folio", folio.id);
+      window.history.replaceState(window.history.state, "", url);
+    }
     void captureProductEvent("folio_opened", {
       source: "editor",
       folio_type: folio.type,
@@ -1912,7 +1972,7 @@ export default component$(() => {
             hidden={store.zenActive}
             class={`border-b-2 border-double border-[var(--color-paper-3)] bg-[var(--color-paper)]${store.zenActive ? " zen-masthead" : ""}`}
           >
-            <div class="flex items-center px-5 pt-3 pb-1.5 gap-4">
+            <div class="desk-masthead-row flex items-center px-5 pt-3 pb-1.5 gap-4">
               <button
                 onClick$={() => {
                   store.leftSidebarOpen = !store.leftSidebarOpen;
@@ -1936,10 +1996,30 @@ export default component$(() => {
                 </svg>
               </button>
 
+              {/* The folder's dividers stand on the masthead rule: House,
+                  Brief and Desk are leaves of the same folio, so the open
+                  leaf (Desk) shares the masthead's paper. This replaces the
+                  separate Refine dossier shortcut. */}
+              {store.activeFolioId &&
+                !store.sharedLixId &&
+                !location.url.searchParams.has("shared") && (
+                  <div
+                    class={`desk-binder flex self-stretch items-end -mb-1.5${store.hydrated && !activeBrief && !dossierPending && !store.dossierError ? " desk-binder--unfiled" : ""}`}
+                    onPointerEnter$={warmDossier$}
+                    onFocusIn$={warmDossier$}
+                  >
+                    <FolioBinder
+                      current="draft"
+                      folioId={store.activeFolioId}
+                      hasBrief={dossierPending ? null : !!activeBrief || store.dossierError}
+                    />
+                  </div>
+                )}
+
               {/* When the Board narrows the column, the kicker and dateline
                   step aside, then the wordmark shrinks and finally steps
                   aside too, so the masthead never wraps taller or overflows. */}
-              <div class="@container flex-1 min-w-0 flex flex-col items-center">
+              <div class="desk-letterhead @container flex-1 min-w-0 flex flex-col items-center">
                 <p class="dept-label @max-[16.5rem]:hidden">
                   An Anti-Tabula-Rasa Quarterly
                 </p>
@@ -1961,37 +2041,6 @@ export default component$(() => {
               {/* Wraps rather than sliding under the Board when the column is
                   narrower than the controls. */}
               <div class="flex flex-wrap items-center justify-end gap-2 whitespace-nowrap">
-                <button
-                  onPointerEnter$={warmDossier$}
-                  onFocus$={warmDossier$}
-                  disabled={dossierPending || store.dossierError}
-                  onClick$={$(() => {
-                    if (!store.activeFolioId) return;
-                    void nav(
-                      activeBrief
-                        ? `/dossier/refine/?folio=${encodeURIComponent(store.activeFolioId)}`
-                        : `/dossier/create/?folio=${encodeURIComponent(store.activeFolioId)}`,
-                    );
-                  })}
-                  class={`btn-paper hidden sm:inline-flex items-center gap-1.5${store.hydrated && store.activeFolioId && !activeBrief && !dossierPending ? " dossier-action-pending" : ""}`}
-                  title={activeBrief ? "Refine dossier" : "Create dossier"}
-                  aria-label={
-                    dossierPending
-                      ? "Opening the dossier"
-                      : activeBrief
-                        ? "Refine dossier"
-                        : "Create dossier"
-                  }
-                >
-                  <Icon name={activeBrief ? "edit" : "folder"} size={16} />
-                  <span class="hidden min-[1280px]:inline">
-                    {dossierPending
-                      ? "Opening dossier…"
-                      : activeBrief
-                        ? "Refine dossier"
-                        : "Create dossier"}
-                  </span>
-                </button>
                 {workspaceOpened.value && (
                   <FolioMenu
                     brief={activeBrief}

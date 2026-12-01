@@ -57,7 +57,7 @@ export const DossierFolio = (props: DossierFolioProps) => {
         >
           {props.chrome}
 
-          <div class="grid min-h-0 flex-1 overflow-hidden lg:grid-cols-[minmax(0,1fr)_minmax(0,1.02fr)]">
+          <div class="dossier-leaves grid min-h-0 flex-1 grid-cols-1 overflow-hidden lg:grid-cols-[minmax(0,1fr)_minmax(0,1.02fr)]">
             {/* ── LEFT LEAF: the dossier as it stands ─────────────────── */}
             <div
               class="folio-column border-b border-[var(--color-paper-3)] px-5 py-4 lg:border-b-0 lg:border-r"

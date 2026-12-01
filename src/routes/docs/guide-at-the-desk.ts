@@ -75,7 +75,7 @@ export const AT_THE_DESK_GUIDES = {
       {
         title: "Refile when the piece changes its mind",
         instruction:
-          "Halfway through, Morgan realised the tone needed to be drier. Choose Refine dossier at the desk, open the section that changed, and rewrite it. Send to press files a new edition and the editors use it on their next pass. Back to desk leaves the current filed copy in place.",
+          "Halfway through, Morgan realised the tone needed to be drier. Open the Brief tab at the desk, open the section that changed, and rewrite it. Send to press files a new edition and the editors use it on their next pass. The Desk tab returns to the manuscript with the current filed copy in place.",
         image: "/assets/manual/desk/dossier-refine.webp",
         alt: "Voice section V while refining The Coast in Winter, showing the changed tone, live strength feedback, the reviewed count and ten-section navigation.",
         width: 1100,

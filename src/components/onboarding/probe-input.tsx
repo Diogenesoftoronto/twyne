@@ -21,6 +21,7 @@ interface ProbeInputProps {
   /** Let the writer decline and go back to typing. */
   onSkip$?: PropFunction<() => void>;
   disabled?: boolean;
+  allowCustomChoice?: boolean;
 }
 
 /**
@@ -45,12 +46,20 @@ export const ProbeInput = component$<ProbeInputProps>((props) => {
   const state = useStore<{ answer: string | string[] | number }>({
     answer: isAnswered(probe) ? cloneAnswer(probe.answer!) : blankAnswer(probe),
   });
+  const savedCustom =
+    probe.kind === "choice" &&
+    typeof probe.answer === "string" &&
+    !probe.options?.includes(probe.answer)
+      ? probe.answer
+      : "";
+  const customOpen = useSignal(!!savedCustom);
+  const customText = useSignal(savedCustom);
   const touched = useSignal(false);
   /** Bumped on every commit so the receipt replays its stamp. */
   const filedCount = useSignal(0);
 
-  const commit = $((answer: string | string[] | number) => {
-    props.onAnswer$({ ...props.probe, answer: cloneAnswer(answer) });
+  const commit = $(async (answer: string | string[] | number) => {
+    await props.onAnswer$({ ...props.probe, answer: cloneAnswer(answer) });
     touched.value = false;
     filedCount.value++;
   });
@@ -89,6 +98,7 @@ export const ProbeInput = component$<ProbeInputProps>((props) => {
                 disabled={props.disabled}
                 aria-pressed={chosen}
                 onClick$={() => {
+                  customOpen.value = false;
                   state.answer = option;
                   return commit(option);
                 }}
@@ -105,6 +115,48 @@ export const ProbeInput = component$<ProbeInputProps>((props) => {
               </button>
             );
           })}
+        </div>
+      )}
+
+      {probe.kind === "choice" && props.allowCustomChoice && (
+        <div class="mt-2">
+          <button
+            type="button"
+            class="dossier-action"
+            aria-expanded={customOpen.value}
+            disabled={props.disabled}
+            onClick$={() => (customOpen.value = !customOpen.value)}
+          >
+            My own answer
+          </button>
+          {customOpen.value && (
+            <div class="mt-2">
+              <textarea
+                class="particular-custom"
+                aria-label="Your own answer"
+                rows={2}
+                value={customText.value}
+                disabled={props.disabled}
+                onInput$={(_, el) => {
+                  customText.value = el.value;
+                  touched.value = true;
+                }}
+              />
+              <ConfirmRow
+                disabled={
+                  props.disabled ||
+                  !customText.value.trim() ||
+                  customText.value.trim() === props.probe.answer
+                }
+                filed={filed}
+                unchanged={customText.value.trim() === props.probe.answer}
+                onConfirm$={$(() => {
+                  state.answer = customText.value.trim();
+                  return commit(state.answer);
+                })}
+              />
+            </div>
+          )}
         </div>
       )}
 
@@ -190,7 +242,7 @@ export const ProbeInput = component$<ProbeInputProps>((props) => {
                     touched.value = true;
                   }}
                   aria-label={`Blank ${piece.blankIndex + 1}`}
-                  class="mx-1 w-32 border-b border-[var(--color-vermilion)] bg-transparent px-1 text-[0.9rem] text-[var(--color-ink)] focus:outline-none"
+                  class="particular-blank mx-1 w-32 border-b border-[var(--color-vermilion)] bg-transparent px-1 text-[0.9rem] text-[var(--color-ink)] focus:outline-none"
                   style={{ fontFamily: "var(--font-serif)" }}
                 />
               ) : (
@@ -203,7 +255,8 @@ export const ProbeInput = component$<ProbeInputProps>((props) => {
               props.disabled ||
               unchanged ||
               !Array.isArray(state.answer) ||
-              !state.answer.some((v) => v.trim())
+              state.answer.length !== countBlanks(probe.template!) ||
+              !state.answer.every((v) => v.trim())
             }
             filed={filed}
             unchanged={unchanged}
@@ -280,10 +333,13 @@ export const ProbeInput = component$<ProbeInputProps>((props) => {
               ✓
             </span>
             <span>
-              <span class="uppercase tracking-[0.12em] text-[var(--color-ink-muted)]">
-                {touched.value
-                  ? "Filed, edits pending · "
-                  : "Filed to the working copy · "}
+              <span class="text-[var(--color-ink-muted)]">
+                {touched.value &&
+                (!unchanged ||
+                  (customOpen.value &&
+                    customText.value.trim() !== props.probe.answer))
+                  ? "Current answer · "
+                  : "Answered · "}
               </span>
               <span style={{ fontFamily: "var(--font-serif)" }}>
                 {probeAnswerText(props.probe)}

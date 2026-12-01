@@ -1,14 +1,20 @@
+import { FolioBinder, draftHref } from "../../../components/house/folio-binder";
 import { currentModelLocale } from "../../../i18n/model-language";
 import { component$, useStore, useVisibleTask$, $ } from "@qwik.dev/core";
-import { useNavigate, Link } from "@qwik.dev/router";
+import { useLocation, useNavigate, Link } from "@qwik.dev/router";
 import type { DocumentHead } from "@qwik.dev/router";
 import { AntiTabulaRasa } from "../../../components/onboarding/anti-tabula-rasa";
 import { DossierFolioSkeleton } from "../../../components/onboarding/dossier-folio-skeleton";
 import {
   interviewStyleHint,
+  invalidateWarmDossier,
   markDossierFiledForDesk,
 } from "../../../utils/dossier-warm";
-import { ConversationalInterview } from "../../../components/onboarding/conversational-interview";
+import { dossierProse } from "../../../utils/dossier-prose";
+import {
+  ConversationalInterview,
+  type InterviewResume,
+} from "../../../components/onboarding/conversational-interview";
 import { ThemedDialog } from "../../../components/ui/themed-dialog";
 import { useConvexClient } from "../../../utils/convex-context";
 import { useAuth } from "../../../utils/auth-context";
@@ -38,7 +44,7 @@ import {
   loadDraftHtml,
   loadProjectBriefForFolio,
   saveProjectBriefForFolio,
-  saveStartingMaterial,
+  EMPTY_INTERVIEW_ANSWERS,
 } from "../../../utils/anti-tabula-rasa";
 import {
   loadBriefEditions,
@@ -68,7 +74,10 @@ interface RefiningStore {
   formAttachments: DossierAttachment[];
   voiceMessages: InterviewMessage[];
   voiceProbes: DossierProbe[] | null;
-  voiceMaterial: string;
+  material: string;
+  filename: string;
+  resume: InterviewResume | null;
+  formTriage: ConstraintTriage | null;
   folioId: string | null;
   startOverOpen: boolean;
   startOverBusy: boolean;
@@ -85,6 +94,7 @@ interface RefiningStore {
  */
 export default component$(() => {
   const nav = useNavigate();
+  const route = useLocation();
   const auth = useAuth();
   const clientSig = useConvexClient();
   const store = useStore<RefiningStore>({
@@ -100,7 +110,10 @@ export default component$(() => {
     formAttachments: [],
     voiceMessages: [],
     voiceProbes: null,
-    voiceMaterial: "",
+    material: "",
+    filename: "",
+    resume: null,
+    formTriage: null,
     folioId: null,
     startOverOpen: false,
     startOverBusy: false,
@@ -115,6 +128,8 @@ export default component$(() => {
     );
     store.folioId = requestedFolioId ?? activeFolioId;
     store.brief = await loadProjectBriefForFolio(store.folioId);
+    store.material = store.brief?.existingProse?.text ?? "";
+    store.filename = store.brief?.existingProse?.filename ?? "";
     store.briefEditions = await loadBriefEditions(store.folioId);
     store.draftText = store.folioId
       ? await loadFolioContentFromIdb(store.folioId)
@@ -124,16 +139,17 @@ export default component$(() => {
     store.hydrated = true;
   });
 
-  const onFormSubmit = $(
+  const saveRevision = $(
     async (
       answers: ProjectInterviewAnswers,
-      _existing?: string,
-      _filename?: string,
+      material: string,
+      filename?: string,
       attachments?: DossierAttachment[],
       probes?: DossierProbe[],
       constraintTriage?: ConstraintTriage | null,
     ) => {
-      if (!store.brief || !store.folioId) return;
+      if (!store.brief || !store.folioId || store.filingState !== "idle")
+        return;
       store.filingState = "filing";
       try {
         const next = createProjectBrief(
@@ -142,6 +158,7 @@ export default component$(() => {
           attachments,
           probes,
           constraintTriage,
+          dossierProse(material, filename) ?? null,
         );
         await saveProjectBriefForFolio(store.folioId, next);
         store.brief = next;
@@ -149,40 +166,7 @@ export default component$(() => {
         store.filingState = "filed";
         // Navigate first: the "revised" stamp finishes on the desk.
         markDossierFiledForDesk("revised");
-        await nav("/editor/");
-      } catch (error) {
-        store.filingState = "idle";
-        throw error;
-      }
-    },
-  );
-
-  const onConversationComplete = $(
-    async ({
-      answers,
-      attachments,
-      probes,
-    }: {
-      answers: ProjectInterviewAnswers;
-      attachments: DossierAttachment[];
-      probes: DossierProbe[];
-    }) => {
-      if (!store.brief || !store.folioId) return;
-      store.filingState = "filing";
-      try {
-        const next = createProjectBrief(
-          answers,
-          store.brief,
-          attachments,
-          probes,
-        );
-        await saveProjectBriefForFolio(store.folioId, next);
-        store.brief = next;
-        void captureProductEvent("dossier_completed", { mode: "refine" });
-        store.filingState = "filed";
-        // Navigate first: the "revised" stamp finishes on the desk.
-        markDossierFiledForDesk("revised");
-        await nav("/editor/");
+        await nav(draftHref(store.folioId));
       } catch (error) {
         store.filingState = "idle";
         throw error;
@@ -288,33 +272,24 @@ export default component$(() => {
     };
   });
 
-  // The "Start over" affordance is the only destructive action on this page,
-  // so it sits in its own confirm dialog rather than alongside the other top
-  // bar buttons. Confirming wipes the dossier's answers (the brief row stays
-  // so we don't orphan attachments and notes), stashes the existing manuscript
-  // text as the next interview's starting material, and routes to /dossier/
-  // create so the writer re-files from a blank slate without losing their draft.
+  // Start a new brief for this folio, using its own manuscript as the seed.
   const confirmStartOver = $(async () => {
-    if (!store.brief || !store.folioId) return;
+    if (!store.brief || !store.folioId || store.startOverBusy) return;
     store.startOverBusy = true;
     try {
-      const blank: ProjectInterviewAnswers = {
-        workingTitle: "",
-        format: "",
-        audience: "",
-        goal: "",
-        tone: "",
-        constraints: "",
-        successSignal: "",
-      };
-      const next = createProjectBrief(blank, null, [], []);
+      const plain = htmlToPlainText(
+        await loadFolioContentFromIdb(store.folioId),
+      ).trim();
+      const next = createProjectBrief(
+        EMPTY_INTERVIEW_ANSWERS,
+        null,
+        [],
+        [],
+        null,
+        dossierProse(plain),
+      );
       await saveProjectBriefForFolio(store.folioId, next);
-      // `store.draftText` is the folio body as HTML (the guard above
-      // guarantees a folio). Strip to prose before carrying it across — the
-      // form's existing-material textarea and the AI prompt both want text,
-      // not markup. `htmlToPlainText` is idempotent on already-plain input.
-      const plain = htmlToPlainText(store.draftText).trim();
-      if (plain) saveStartingMaterial(plain);
+      invalidateWarmDossier(store.folioId);
       store.brief = next;
       store.formAnswers = null;
       store.formAttachments = [];
@@ -330,6 +305,7 @@ export default component$(() => {
     return (
       <div class={DOSSIER_ROUTE_CLASS}>
         {DossierFolioSkeleton({
+          folioId: route.url.searchParams.get("folio"),
           surface: interviewStyleHint(),
           backHref: "/editor/",
           backLabel: "Back to desk",
@@ -341,10 +317,17 @@ export default component$(() => {
   if (!store.brief) {
     return (
       <div
-        class="min-h-screen flex flex-col items-center justify-center px-6 py-16 bg-[var(--color-paper)] text-[var(--color-ink)]"
+        class="min-h-screen flex flex-col bg-[var(--color-paper)] text-[var(--color-ink)]"
         style={{ fontFamily: "var(--font-serif)" }}
       >
-        <div class="max-w-xl w-full text-center space-y-6">
+        <div class="brief-folder-edge">
+          <FolioBinder
+            current="brief"
+            folioId={store.folioId}
+            hasBrief={false}
+          />
+        </div>
+        <div class="m-auto max-w-xl w-full px-6 py-16 text-center space-y-6">
           <h1
             class="text-3xl"
             style={{ fontFamily: "var(--font-display)", fontWeight: 600 }}
@@ -371,9 +354,6 @@ export default component$(() => {
     );
   }
 
-  const switchSurface = $(() => {
-    store.style = store.style === "form" ? "conversational" : "form";
-  });
   const openStartOver = $(() => {
     store.startOverOpen = true;
   });
@@ -383,28 +363,17 @@ export default component$(() => {
   // surfaces swaps a leaf, not the page.
   return (
     <div class={dossierRouteClass(store.style)}>
-      <nav class="px-4 py-2 text-sm" aria-label="Dossier context">
-        <Link
-          href={
-            store.folioId
-              ? `/house/?folio=${encodeURIComponent(store.folioId)}`
-              : "/house/"
-          }
-          class="underline underline-offset-4 text-[var(--color-ink-light)]"
-        >
-          House, collection &amp; inherited standards
-        </Link>
-      </nav>
       {store.style === "form" ? (
         <AntiTabulaRasa
+          folioId={store.folioId}
           mode="refine"
           draftScope={`refine:${store.folioId}`}
           draftBase={String(store.brief.updatedAt)}
+          filedBrief={store.brief}
           filingState={store.filingState}
-          chromeBackHref="/editor/"
+          chromeBackHref={draftHref(store.folioId)}
           chromeBackLabel="Back to desk"
           chromeShowStartOver
-          onSwitchSurface$={switchSurface}
           onStartOver$={openStartOver}
           initialAnswers={
             (store.formAnswers ??
@@ -416,16 +385,30 @@ export default component$(() => {
               : store.brief.attachments
           }
           initialProbes={store.voiceProbes ?? store.brief.probes}
-          initialMaterial={store.voiceMaterial}
-          onReviewVoice$={({ answers, attachments, probes, material, messages }) => {
+          initialMaterial={store.material}
+          initialFilename={store.filename}
+          fromConversation={!!store.resume}
+          onUseConversation$={({
+            answers,
+            attachments,
+            probes,
+            material,
+            filename,
+            messages,
+            constraintTriage,
+          }) => {
             store.formAnswers = answers;
             store.formAttachments = attachments;
             store.voiceProbes = probes;
-            store.voiceMaterial = material;
-            store.voiceMessages = messages;
+            store.material = material;
+            store.filename = filename;
+            store.formTriage = constraintTriage;
+            store.voiceMessages = messages ?? [];
             store.style = "conversational";
           }}
-          initialConstraintTriage={store.brief.constraintTriage}
+          initialConstraintTriage={
+            store.formTriage ?? store.brief.constraintTriage
+          }
           briefEditions={store.briefEditions}
           draftReview={store.dossierCheck}
           draftReviewLoading={store.dossierCheckLoading}
@@ -433,29 +416,39 @@ export default component$(() => {
           onReadDraft$={runDossierCheck}
           onApplyDraftObservation$={applyObservation}
           onDismissDraftObservation$={dismissObservation}
-          onSubmit$={onFormSubmit}
+          onSubmit$={saveRevision}
         />
       ) : (
         <ConversationalInterview
+          folioId={store.folioId}
           mode="refine"
           filingState={store.filingState}
-          chromeBackHref="/editor/"
+          chromeBackHref={draftHref(store.folioId)}
           chromeBackLabel="Back to desk"
           chromeShowStartOver
-          onSwitchSurface$={$(() => {
-            store.voiceMessages = [];
-            void switchSurface();
-          })}
           onStartOver$={openStartOver}
           initialBrief={store.brief}
           initialDraftAnswers={store.formAnswers ?? undefined}
-          initialAttachments={store.voiceProbes ? store.formAttachments : store.brief.attachments}
+          initialAttachments={
+            store.voiceProbes ? store.formAttachments : store.brief.attachments
+          }
           initialProbes={store.voiceProbes ?? undefined}
-          initialMaterial={store.voiceMaterial}
+          initialMaterial={store.material}
           initialVoiceMessages={store.voiceMessages}
           briefEditions={store.briefEditions}
-          onComplete$={onConversationComplete}
-          onUseForm$={({ answers, attachments, probes }) => {
+          resume={store.resume}
+          onComplete$={({ answers, attachments, probes }) =>
+            saveRevision(
+              answers,
+              store.material,
+              store.filename,
+              attachments,
+              probes,
+              store.formTriage,
+            )
+          }
+          onUseForm$={({ answers, attachments, probes, resume }) => {
+            store.resume = resume;
             store.voiceMessages = [];
             store.formAnswers = answers;
             store.formAttachments = attachments;

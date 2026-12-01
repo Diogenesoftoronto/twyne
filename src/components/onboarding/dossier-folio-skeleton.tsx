@@ -14,6 +14,7 @@ import { DossierTopBar } from "./dossier-top-bar";
  */
 export const DossierFolioSkeleton = (props: {
   surface: "form" | "conversational";
+  folioId?: string | null;
   backHref: string;
   backLabel: string;
 }) =>
@@ -24,9 +25,9 @@ export const DossierFolioSkeleton = (props: {
         backHref={props.backHref}
         backLabel={props.backLabel}
         mode={props.surface}
-        switchHref=""
+        folioId={props.folioId}
+        loading
         showStartOver={false}
-        variant="inset"
         onSwitch$={$(() => {})}
         onStartOver$={$(() => {})}
       />
