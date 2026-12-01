@@ -1,10 +1,17 @@
 import { expect, test } from "bun:test";
 import {
   assembleContextStack,
+  contextForModels,
   effectiveBrief,
   emptyHouseState,
 } from "./house-model";
 import type { ProjectBrief } from "../types";
+import {
+  createProjectBrief,
+  normalizeProjectBrief,
+  EMPTY_INTERVIEW_ANSWERS,
+} from "./anti-tabula-rasa";
+import { dossierProse } from "./dossier-prose";
 
 test("nearest context wins, charter accumulates, and projection never rewrites the dossier", () => {
   const house = emptyHouseState();
@@ -80,6 +87,46 @@ test("nearest context wins, charter accumulates, and projection never rewrites t
       answers: { ...brief.answers, tone: "" },
     }).fields.tone.layer,
   ).toBe("collection");
+});
+
+test("a folio keeps the complete prose while model context reads an excerpt and answered Particulars", () => {
+  const source = "A classroom example. ".repeat(150);
+  const brief = createProjectBrief(
+    EMPTY_INTERVIEW_ANSWERS,
+    null,
+    [],
+    [
+      {
+        id: "outcome",
+        kind: "choice",
+        prompt: "Who decides?",
+        answer: "Erika",
+      },
+      { id: "later", kind: "choice", prompt: "Unanswered question" },
+    ],
+    null,
+    dossierProse(source, "notes.md"),
+  );
+  const stored = normalizeProjectBrief(brief);
+  expect(stored.existingProse).toEqual({ text: source, filename: "notes.md" });
+  expect(stored.answers.workingTitle).toBe("");
+  const stack = assembleContextStack(emptyHouseState(), "keating", stored);
+  const context = contextForModels(stack).text;
+  expect(context).toContain("Who decides? → Erika");
+  expect(context).not.toContain("Unanswered question");
+  const excerpt = effectiveBrief(stack, stored).existingProse?.text;
+  expect(excerpt).toHaveLength(2000);
+  expect(context).toContain(excerpt!);
+  expect(createProjectBrief(stored.answers, stored).existingProse).toEqual(
+    stored.existingProse,
+  );
+  expect(
+    createProjectBrief(stored.answers, stored, [], [], null, null)
+      .existingProse,
+  ).toBeUndefined();
+  expect(
+    normalizeProjectBrief({ answers: EMPTY_INTERVIEW_ANSWERS }).existingProse,
+  ).toBeUndefined();
 });
 
 test("later manual edits supersede amendment provenance", () => {

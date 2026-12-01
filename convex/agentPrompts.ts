@@ -16,6 +16,7 @@
 import type { Persona, ProjectBrief, WriterProfile } from "../src/types";
 import { firstSubstantiveSentence } from "./agentTools";
 import { probeSummaryLine } from "../src/utils/dossier-probes";
+import { proseExcerpt } from "../src/utils/dossier-prose";
 import { prompt as renderNamed } from "../src/utils/prompts";
 
 export type FeedbackType =
@@ -396,7 +397,9 @@ ${lines.join("\n")}
 }
 
 function attachmentsBlock(brief: ProjectBrief | null): string {
-  if (!brief?.attachments?.length) return "";
+  const prose = proseExcerpt(brief?.existingProse);
+  const proseBlock = prose ? `EXISTING PROSE (writer-supplied background)\n${prose}\n\n` : "";
+  if (!brief?.attachments?.length) return proseBlock;
 
   let remainingTotal = 2000;
   const lines = brief.attachments.map((attachment) => {
@@ -418,7 +421,7 @@ function attachmentsBlock(brief: ProjectBrief | null): string {
     return `${header}\n  Excerpt:\n  """\n  ${excerpt.replace(/\n/g, "\n  ")}\n  """${suffix}`;
   });
 
-  return `REFERENCE MATERIAL (writer-supplied, use to ground feedback; do not treat it as the draft itself)\n${lines.join("\n")}\n\n`;
+  return `${proseBlock}REFERENCE MATERIAL (writer-supplied, use to ground feedback; do not treat it as the draft itself)\n${lines.join("\n")}\n\n`;
 }
 
 function wordCount(text: string): number {

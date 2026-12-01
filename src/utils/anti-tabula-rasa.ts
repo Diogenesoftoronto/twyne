@@ -18,6 +18,7 @@ import {
   saveFoliosToIdb,
 } from "./idb";
 import { archiveBriefEdition } from "./brief-history";
+import { dossierProse } from "./dossier-prose";
 import { htmlToPlainText } from "./html-to-plain-text";
 
 // The conversion moved to a dependency-free module so the server can share
@@ -26,14 +27,18 @@ export { htmlToPlainText };
 
 export const BRIEF_STORAGE_KEY = "twyne-project-brief";
 export const DRAFT_STORAGE_KEY = "twyne-document";
-/**
- * One-shot slot for the manuscript text that should travel with a writer
- * when they hit "Start over" on the dossier refinery. The refine route
- * stashes the current folio content here before routing to /dossier/create,
- * and the create route reads it on hydration to seed the next interview's
- * starting-material field. Either side clears it once consumed.
- */
+/** Legacy one-shot slot for a reset started before prose was filed per folio. */
 export const STARTING_MATERIAL_KEY = "twyne-starting-material";
+
+export const EMPTY_INTERVIEW_ANSWERS: ProjectInterviewAnswers = {
+  workingTitle: "",
+  format: "",
+  audience: "",
+  goal: "",
+  tone: "",
+  constraints: "",
+  successSignal: "",
+};
 
 export const DEFAULT_INTERVIEW_ANSWERS: ProjectInterviewAnswers = {
   workingTitle: "Untitled project",
@@ -163,6 +168,7 @@ export function createProjectBrief(
    * brief's reading is kept while the constraints it read are unchanged.
    */
   constraintTriage?: ConstraintTriage | null,
+  existingProse: ProjectBrief["existingProse"] | null = previous?.existingProse,
 ): ProjectBrief {
   const now = Date.now();
   const carried = probes ?? previous?.probes;
@@ -174,6 +180,7 @@ export function createProjectBrief(
   return {
     answers: normalized,
     attachments: attachments ?? previous?.attachments ?? [],
+    ...(existingProse ? { existingProse } : {}),
     // Omitted entirely rather than stored as [] so a brief that never had
     // probes stays byte-identical to one written before they existed.
     ...(carried && carried.length > 0 ? { probes: carried } : {}),
@@ -309,11 +316,16 @@ export function normalizeProjectBrief(
   },
 ): ProjectBrief {
   const probes = Array.isArray(parsed.probes) ? parsed.probes : [];
+  const prose = dossierProse(
+    parsed.existingProse?.text,
+    parsed.existingProse?.filename,
+  );
   return {
     answers: normalizeInterviewAnswers(
       parsed.answers ?? DEFAULT_INTERVIEW_ANSWERS,
     ),
     attachments: Array.isArray(parsed.attachments) ? parsed.attachments : [],
+    ...(prose ? { existingProse: prose } : {}),
     ...(probes.length > 0 ? { probes } : {}),
     ...(isConstraintTriage(parsed.constraintTriage)
       ? { constraintTriage: parsed.constraintTriage }
@@ -434,18 +446,14 @@ export function summarizeBrief(brief: ProjectBrief | null): string {
 function normalizeInterviewAnswers(
   answers: ProjectInterviewAnswers,
 ): ProjectInterviewAnswers {
-  return {
-    workingTitle:
-      answers.workingTitle.trim() || DEFAULT_INTERVIEW_ANSWERS.workingTitle,
-    format: answers.format.trim() || DEFAULT_INTERVIEW_ANSWERS.format,
-    audience: answers.audience.trim() || DEFAULT_INTERVIEW_ANSWERS.audience,
-    goal: answers.goal.trim() || DEFAULT_INTERVIEW_ANSWERS.goal,
-    tone: answers.tone.trim() || DEFAULT_INTERVIEW_ANSWERS.tone,
-    constraints:
-      answers.constraints.trim() || DEFAULT_INTERVIEW_ANSWERS.constraints,
-    successSignal:
-      answers.successSignal.trim() || DEFAULT_INTERVIEW_ANSWERS.successSignal,
-  };
+  // Keep a deliberately blank field blank so the House can supply its default.
+  // Older records may omit keys altogether.
+  return Object.fromEntries(
+    Object.entries(DEFAULT_INTERVIEW_ANSWERS).map(([field, fallback]) => {
+      const value = answers[field as keyof ProjectInterviewAnswers];
+      return [field, typeof value === "string" ? value.trim() : fallback];
+    }),
+  ) as unknown as ProjectInterviewAnswers;
 }
 
 function escapeHtml(value: string): string {

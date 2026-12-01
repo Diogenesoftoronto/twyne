@@ -135,7 +135,7 @@ import {
   normalizeInterviewDossierDraft,
   type InterviewConfidence,
 } from "../src/utils/interview-dossier-draft";
-import { api, internal } from "./_generated/api";
+import { internal } from "./_generated/api";
 
 /* ── Provider selection ─────────────────────────────────────────── */
 
@@ -1210,6 +1210,9 @@ const probeValidator = v.object({
 const projectBriefValidator = v.object({
   answers: projectInterviewAnswersValidator,
   attachments: v.array(attachmentValidator),
+  existingProse: v.optional(
+    v.object({ text: v.string(), filename: v.optional(v.string()) }),
+  ),
   probes: v.optional(v.array(probeValidator)),
   constraintTriage: v.optional(
     v.object({

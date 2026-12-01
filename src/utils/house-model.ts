@@ -15,8 +15,11 @@
  *
  * Pure: storage lives in `house-store.ts`, sync in `house-sync.ts`.
  */
+import { isAnswered, probeSummaryLine } from "./dossier-probes";
+import { proseExcerpt } from "./dossier-prose";
 import type {
   DossierAttachment,
+  DossierProbe,
   ProjectBrief,
   ProjectInterviewAnswers,
 } from "../types";
@@ -176,6 +179,8 @@ export interface ContextStack {
   fields: Record<DossierField, StackField>;
   charter: StackCharterItem[];
   attachments: DossierAttachment[];
+  prose: string;
+  particulars: DossierProbe[];
   /** Filed amendments for this folio, newest first. */
   amendments: LedgerEntry[];
 }
@@ -274,6 +279,8 @@ export function assembleContextStack(
     fields,
     charter,
     attachments: brief?.attachments ?? [],
+    prose: proseExcerpt(brief?.existingProse),
+    particulars: (brief?.probes ?? []).filter(isAnswered),
     amendments,
   };
 }
@@ -310,6 +317,7 @@ export function effectiveBrief(
   return {
     answers,
     attachments: stack.attachments,
+    ...(stack.prose ? { existingProse: { text: stack.prose } } : {}),
     ...(brief?.probes?.length ? { probes: brief.probes } : {}),
     // Pinned to the constraints text it read (which includes house
     // standards), so the note gate ignores it once either side changes.
@@ -345,6 +353,19 @@ export function contextForModels(stack: ContextStack): ModelContext {
     const line = `${DOSSIER_FIELD_LABELS[field]}: ${entry.value}`;
     lines.push(line);
     byLayer.set(entry.layer, (byLayer.get(entry.layer) ?? 0) + line.length);
+  }
+  if (stack.particulars.length) {
+    const block = [
+      "Particulars:",
+      ...stack.particulars.map(probeSummaryLine),
+    ].join("\n");
+    lines.push(block);
+    byLayer.set("folio", (byLayer.get("folio") ?? 0) + block.length);
+  }
+  if (stack.prose) {
+    const line = `Existing prose: ${stack.prose}`;
+    lines.push(line);
+    byLayer.set("folio", (byLayer.get("folio") ?? 0) + line.length);
   }
   if (stack.charter.length) {
     lines.push("Charter:");

@@ -734,6 +734,8 @@ export interface DossierProbe {
 export interface ProjectBrief {
   answers: ProjectInterviewAnswers;
   attachments: DossierAttachment[];
+  /** Writer-supplied notes or an imported draft, kept with this edition. */
+  existingProse?: { text: string; filename?: string };
   completedAt: number;
   updatedAt: number;
   /**
