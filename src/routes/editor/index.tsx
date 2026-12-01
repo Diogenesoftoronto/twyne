@@ -92,7 +92,12 @@ import {
   type EditorialBoardTab,
 } from "../../components/editorial-board/editorial-board-overlay";
 import { BOARD_TABS } from "../../components/editorial-board/board-tabs";
-import { editorialDateline, folioNumeral } from "../../utils/editorial-format";
+import { folioNumeral } from "../../utils/editorial-format";
+import {
+  DEFAULT_EDITOR_VIEW_PREFERENCES,
+  EDITOR_VIEW_PREFERENCES_KEY,
+  loadEditorViewPreferences,
+} from "../../utils/editor-view-preferences";
 import { startHouseSync } from "../../utils/house-sync";
 import { useConvexClient } from "../../utils/convex-context";
 import { api } from "../../../convex/_generated/api";
@@ -235,44 +240,112 @@ interface LayoutStore {
  * /dossier/refine. This route owns the workspace and migrates the legacy
  * single-draft key into Folio I on first load.
  */
-/** The folio's dividers, standing on the masthead rule instead of a row of
- *  their own. Kept here rather than in house.css so the desk does not load
- *  the whole House stylesheet. */
-const DESK_BINDER_CSS = `
-.desk-binder .folio-binder {
+const DESK_HEADER_CSS = `
+.desk-header { container: desk-header / inline-size; }
+.desk-masthead-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: "drawer wordmark tools" "binder binder binder";
+  align-items: center;
+}
+.desk-masthead-row > .desk-drawer-toggle {
+  grid-area: drawer;
+  margin-inline-start: .5rem;
+}
+.desk-letterhead {
+  grid-area: wordmark;
+  justify-self: center;
+  padding-block: .3rem;
+}
+.desk-letterhead .desk-wordmark {
+  display: block;
+  font: 700 1.5rem/1 var(--font-display);
+  letter-spacing: .06em;
+  color: var(--color-ink);
+  text-decoration: none;
+}
+.desk-masthead-tools {
+  grid-area: tools;
+  margin-inline-end: .5rem;
+  padding-block: .25rem;
+}
+.desk-binder { grid-area: binder; min-width: 0; }
+.desk-binder--unfiled [data-tab="brief"] { color: var(--color-vermilion); }
+.desk-masthead-row[data-layout="compact"]:has(.desk-binder) {
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  grid-template-areas: "drawer wordmark binder tools";
+  column-gap: .5rem;
+}
+.desk-masthead-row[data-layout="compact"]:has(.desk-binder) .desk-letterhead {
   padding: 0;
-  border: 0;
-  background: none;
-  gap: 0;
 }
-.desk-binder .folio-binder__tab {
-  min-height: 1.9rem;
-  padding: 0.3rem 0.7rem;
-  transition: background-color 160ms ease, color 160ms ease;
+.desk-masthead-row[data-layout="compact"]:has(.desk-binder) .desk-wordmark {
+  font-size: 1rem;
 }
-.desk-binder .folio-binder__tab[aria-current] {
-  position: relative;
-  /* Cover the masthead's double rule so Desk reads as the open leaf. */
-  margin-bottom: -2px;
-  padding-bottom: calc(0.3rem + 2px);
+.desk-masthead-row[data-layout="compact"]:has(.desk-binder) .desk-binder {
+  align-self: stretch;
+  display: grid;
 }
-.desk-binder--unfiled .folio-binder__tab:nth-child(2) {
-  color: var(--color-vermilion);
-  border-color: var(--color-vermilion);
+.desk-masthead-row[data-layout="compact"]:has(.desk-binder) .folio-binder {
+  border-block: 0;
+  border-inline: 1px solid var(--color-paper-3);
 }
-@media (max-width: 639px) {
-  .desk-masthead-row:has(.desk-binder) { gap: .35rem; padding: .45rem .5rem .375rem; }
-  .desk-masthead-row:has(.desk-binder) .desk-letterhead { display: none; }
-  .desk-binder { margin-inline-end: auto; }
-  .desk-binder .folio-binder__tab { min-width: 0; padding-inline: .5rem; }
+@container desk-header (max-width: 40rem) {
+  .desk-masthead-row[data-layout="compact"]:has(.desk-binder) {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: "drawer binder tools";
+    column-gap: .125rem;
+  }
+  .desk-masthead-row[data-layout="compact"]:has(.desk-binder) .desk-letterhead {
+    display: none;
+  }
+  .desk-masthead-row .desk-masthead-tools {
+    margin-inline-end: .25rem;
+    gap: .25rem;
+    padding-block: 0;
+  }
+  .desk-masthead-row > .desk-drawer-toggle { margin-inline-start: .25rem; }
 }
-@media (prefers-reduced-motion: reduce) {
-  .desk-binder, .desk-binder .folio-binder__tab { transition: none; }
+@container desk-header (max-width: 25rem) {
+  .desk-masthead-row .desk-letterhead { display: none; }
+  .desk-masthead-row[data-layout="compact"] .folio-binder__tab {
+    padding-inline: .125rem;
+    font-size: .75rem;
+  }
+  .desk-masthead-row .desk-drawer-toggle,
+  .desk-masthead-row .desk-masthead-tools > .icon-btn {
+    min-height: 2.75rem;
+  }
+}
+@container desk-header (max-width: 19rem) {
+  .desk-masthead-row[data-layout="compact"]:has(.desk-binder) {
+    grid-template-areas: "drawer . tools" "binder binder binder";
+  }
 }
 `;
 
 export default component$(() => {
-  useStyles$(DESK_BINDER_CSS);
+  useStyles$(DESK_HEADER_CSS);
+  const deskHeaderLayout = useSignal(
+    DEFAULT_EDITOR_VIEW_PREFERENCES.deskHeaderLayout,
+  );
+  // eslint-disable-next-line qwik/no-use-visible-task
+  useVisibleTask$(
+    ({ cleanup }) => {
+      const refresh = () => {
+        deskHeaderLayout.value =
+          loadEditorViewPreferences(localStorage).deskHeaderLayout;
+      };
+      refresh();
+      const onStorage = (event: StorageEvent) => {
+        if (event.key === EDITOR_VIEW_PREFERENCES_KEY || event.key === null)
+          refresh();
+      };
+      window.addEventListener("storage", onStorage);
+      cleanup(() => window.removeEventListener("storage", onStorage));
+    },
+    { strategy: "document-ready" },
+  );
   const nav = useNavigate();
   const location = useLocation();
   const clientSig = useConvexClient();
@@ -1552,6 +1625,30 @@ export default component$(() => {
         ? "Owner · Can edit"
         : "Can edit";
 
+  const deskBinder =
+    store.activeFolioId &&
+    !store.sharedLixId &&
+    !location.url.searchParams.has("shared") && (
+      <div
+        class={{
+          "desk-binder": true,
+          "desk-binder--unfiled":
+            store.hydrated &&
+            !activeBrief &&
+            !dossierPending &&
+            !store.dossierError,
+        }}
+        onPointerEnter$={warmDossier$}
+        onFocusIn$={warmDossier$}
+      >
+        <FolioBinder
+          current="draft"
+          folioId={store.activeFolioId}
+          hasBrief={dossierPending ? null : !!activeBrief || store.dossierError}
+        />
+      </div>
+    );
+
   return (
     <div class="min-h-screen relative">
       {/* ── Local-only nudge: prompt sign-in so work follows across devices ── */}
@@ -1970,16 +2067,16 @@ export default component$(() => {
           <header
             inert={!store.hydrated}
             hidden={store.zenActive}
-            class={`border-b-2 border-double border-[var(--color-paper-3)] bg-[var(--color-paper)]${store.zenActive ? " zen-masthead" : ""}`}
+            class={`desk-header border-b border-[var(--color-paper-3)] bg-[var(--color-paper)]${store.zenActive ? " zen-masthead" : ""}`}
           >
-            <div class="desk-masthead-row flex items-center px-5 pt-3 pb-1.5 gap-4">
+            <div class="desk-masthead-row" data-layout={deskHeaderLayout.value}>
               <button
                 onClick$={() => {
                   store.leftSidebarOpen = !store.leftSidebarOpen;
                   const max = maxRightPanelWidth(store.leftSidebarOpen);
                   if (store.rightPanelWidth > max) store.rightPanelWidth = max;
                 }}
-                class="icon-btn p-1.5 text-[var(--color-ink-light)] hover:text-[var(--color-vermilion)]"
+                class="desk-drawer-toggle icon-btn p-1.5 text-[var(--color-ink-light)] hover:text-[var(--color-vermilion)]"
                 title="Open the drawer"
                 aria-label="Toggle the drawer sidebar"
                 aria-expanded={store.leftSidebarOpen}
@@ -1996,51 +2093,15 @@ export default component$(() => {
                 </svg>
               </button>
 
-              {/* The folder's dividers stand on the masthead rule: House,
-                  Brief and Desk are leaves of the same folio, so the open
-                  leaf (Desk) shares the masthead's paper. This replaces the
-                  separate Refine dossier shortcut. */}
-              {store.activeFolioId &&
-                !store.sharedLixId &&
-                !location.url.searchParams.has("shared") && (
-                  <div
-                    class={`desk-binder flex self-stretch items-end -mb-1.5${store.hydrated && !activeBrief && !dossierPending && !store.dossierError ? " desk-binder--unfiled" : ""}`}
-                    onPointerEnter$={warmDossier$}
-                    onFocusIn$={warmDossier$}
-                  >
-                    <FolioBinder
-                      current="draft"
-                      folioId={store.activeFolioId}
-                      hasBrief={dossierPending ? null : !!activeBrief || store.dossierError}
-                    />
-                  </div>
-                )}
-
-              {/* When the Board narrows the column, the kicker and dateline
-                  step aside, then the wordmark shrinks and finally steps
-                  aside too, so the masthead never wraps taller or overflows. */}
-              <div class="desk-letterhead @container flex-1 min-w-0 flex flex-col items-center">
-                <p class="dept-label @max-[16.5rem]:hidden">
-                  An Anti-Tabula-Rasa Quarterly
-                </p>
-                <a
-                  href="/"
-                  class="masthead-wordmark press leading-none mt-0.5 ink-bleed"
-                  style="font-family: var(--font-display); font-weight: 700; letter-spacing: 0.06em; color: var(--color-ink); text-decoration: none;"
-                >
+              <div class="desk-letterhead">
+                <a href="/" class="desk-wordmark ink-bleed">
                   TWYNE
                 </a>
-                <p
-                  class="mt-1 max-w-full truncate text-[10px] text-[var(--color-ink-muted)] tracking-wider @max-[18.25rem]:hidden"
-                  style="font-family: var(--font-typewriter);"
-                >
-                  {editorialDateline()}
-                </p>
               </div>
 
-              {/* Wraps rather than sliding under the Board when the column is
-                  narrower than the controls. */}
-              <div class="flex flex-wrap items-center justify-end gap-2 whitespace-nowrap">
+              {deskHeaderLayout.value === "compact" && deskBinder}
+
+              <div class="desk-masthead-tools flex flex-wrap items-center justify-end gap-2 whitespace-nowrap">
                 {workspaceOpened.value && (
                   <FolioMenu
                     brief={activeBrief}
@@ -2192,11 +2253,7 @@ export default component$(() => {
                   </svg>
                 </button>
               </div>
-            </div>
-            <div class="flex items-center justify-center gap-3 pb-2 px-5">
-              <span class="flex-1 h-px bg-[var(--color-ink)]" />
-              <span class="text-[var(--color-vermilion)] text-xs">✦</span>
-              <span class="flex-1 h-px bg-[var(--color-ink)]" />
+              {deskHeaderLayout.value === "wordmark" && deskBinder}
             </div>
           </header>
 

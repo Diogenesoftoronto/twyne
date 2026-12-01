@@ -374,40 +374,6 @@
     padding: 1.25rem 1rem 1.5rem;
   }
 }
-/* A folio sheet wears its folder's dividers on its top edge: House (this
-   leaf), Brief and Desk stand above the paper, and the open leaf merges into
-   the sheet instead of sitting as a row inside it. */
-.house-cabinet .house-sheet:has(> .folio-binder) {
-  margin-top: 2.1rem;
-}
-.house-cabinet .house-sheet > .folio-binder {
-  position: absolute;
-  bottom: 100%;
-  left: 1.5rem;
-  right: 1.5rem;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  justify-content: flex-start;
-}
-.house-cabinet .house-sheet > .folio-binder .folio-binder__tab {
-  transition:
-    background-color 160ms ease,
-    color 160ms ease;
-}
-.house-cabinet .house-sheet > .folio-binder .folio-binder__tab[aria-current] {
-  position: relative;
-  margin-bottom: -1px;
-  padding-bottom: calc(0.4rem + 1px);
-  background: var(--color-editor-bg);
-}
-@media (max-width: 640px) {
-  .house-cabinet .house-sheet > .folio-binder {
-    left: 0.75rem;
-    right: 0.75rem;
-  }
-}
 .house-sheet__kicker {
   font: 0.62rem var(--font-typewriter);
   letter-spacing: 0.3em;

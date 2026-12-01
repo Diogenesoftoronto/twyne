@@ -12,10 +12,12 @@ describe("editor view preferences", () => {
       "broken",
       "null",
       '{"zenMode":"false","compositorOpen":1}',
+      '{"deskHeaderLayout":"unknown"}',
     ]) {
       expect(loadEditorViewPreferences({ getItem: () => value })).toEqual({
         zenMode: true,
         compositorOpen: false,
+        deskHeaderLayout: "wordmark",
       });
     }
   });
@@ -28,17 +30,22 @@ describe("editor view preferences", () => {
       },
     };
     saveEditorViewPreferences(storage, {
+      deskHeaderLayout: "compact",
+    });
+    saveEditorViewPreferences(storage, {
       zenMode: false,
       compositorOpen: true,
     });
     expect(loadEditorViewPreferences(storage)).toEqual({
       zenMode: false,
       compositorOpen: true,
+      deskHeaderLayout: "compact",
     });
     expect([...values.keys()]).toEqual([EDITOR_VIEW_PREFERENCES_KEY]);
     expect(JSON.parse(values.get(EDITOR_VIEW_PREFERENCES_KEY)!)).toEqual({
       zenMode: false,
       compositorOpen: true,
+      deskHeaderLayout: "compact",
     });
   });
   test("unavailable browser storage never blocks writing or opening tools", () => {
@@ -48,10 +55,15 @@ describe("editor view preferences", () => {
           throw new Error("blocked");
         },
       }),
-    ).toEqual({ zenMode: true, compositorOpen: false });
+    ).toEqual({
+      zenMode: true,
+      compositorOpen: false,
+      deskHeaderLayout: "wordmark",
+    });
     expect(() =>
       saveEditorViewPreferences(
         {
+          getItem: () => null,
           setItem: () => {
             throw new Error("quota");
           },
