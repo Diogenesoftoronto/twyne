@@ -61,3 +61,65 @@ button .destination-tag {
   vertical-align: 0.08em;
 }
 
+/* Note actions with a destination size to both the label and the tag. */
+.board-key--ask,
+.persona-note__send--tagged {
+  width: auto;
+  min-height: 2rem;
+  flex: none;
+  gap: 0.35rem;
+  padding-inline: 0.55rem;
+  white-space: nowrap;
+}
+
+.persona-note__send--tagged {
+  font: 0.75rem var(--font-sans);
+  background: color-mix(in srgb, var(--comment-color) 35%, var(--color-ink));
+}
+
+.board-key--ask {
+  color: var(--color-ink-light);
+}
+
+:is(.board-key--ask, .persona-note__send--tagged) .destination-tag {
+  margin-inline-start: 0;
+  padding-inline-start: 0.4rem;
+  border-inline-start: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+  color: color-mix(in srgb, var(--consequence-ink) 55%, var(--color-ink));
+}
+
+.persona-note__send--tagged:enabled .destination-tag {
+  color: color-mix(in srgb, var(--consequence-ink) 30%, var(--color-paper));
+}
+
+.persona-note__send--tagged:enabled .destination-tag__mark {
+  border-color: currentColor;
+  background: currentColor;
+}
+
+.board-compose {
+  flex-wrap: wrap;
+  padding-inline-end: 0.5rem;
+}
+
+.board-compose .board-compose__input {
+  flex: 1 1 9rem;
+}
+
+.board-compose__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-inline-start: auto;
+}
+
+.board-compose__actions .persona-note__tool {
+  width: 2rem;
+  height: 2rem;
+}
+
+.board-compose__actions .persona-note__tool:disabled {
+  opacity: 0.55;
+  color: var(--color-ink-muted);
+  background: transparent;
+}

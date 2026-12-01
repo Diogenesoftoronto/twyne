@@ -52,7 +52,6 @@ import {
   type NoteDecision,
   type NoteDecisionKind,
 } from "../../utils/note-decisions";
-import { revealQuoteFromEvent } from "../../utils/quote-grounding";
 import {
   downloadBlob,
   exportRoomAnalysisMarkdown,
@@ -2519,9 +2518,6 @@ export const PersonasPanel = component$(
                             )}
                           <GroundedNote
                             class="comment-markdown"
-                            onClick$={(event: Event) =>
-                              revealQuoteFromEvent(event)
-                            }
                             text={r.text}
                             manuscript={store.manuscript}
                           />
@@ -2537,9 +2533,6 @@ export const PersonasPanel = component$(
                         >
                           <GroundedNote
                             class="comment-markdown"
-                            onClick$={(event: Event) =>
-                              revealQuoteFromEvent(event)
-                            }
                             text={r.text}
                             manuscript={store.manuscript}
                           />
@@ -2626,39 +2619,42 @@ export const PersonasPanel = component$(
                       }),
                     ]}
                   />
-                  <button
-                    type="button"
-                    class="persona-note__tool focus-ring"
-                    aria-label="File without asking for an answer"
-                    title="File only — no answer"
-                    disabled={!store.replyDraft.trim() || store.isReplying}
-                    onClick$={() => {
-                      if (feedback.noteId) submitReply(feedback.noteId, false);
-                    }}
-                  >
-                    <FileIcon />
-                  </button>
-                  <button
-                    type="button"
-                    class="persona-note__tool focus-ring"
-                    aria-label="Cancel reply"
-                    title="Cancel (Esc)"
-                    disabled={store.isReplying}
-                    onClick$={cancelReply}
-                  >
-                    <CloseIcon />
-                  </button>
-                  <button
-                    type="submit"
-                    class="persona-note__send focus-ring"
-                    aria-label={`Ask ${feedback.personaName}`}
-                    title="Send and ask the editor to answer (Enter)"
-                    disabled={!store.replyDraft.trim() || store.isReplying}
-                    aria-busy={store.isReplying}
-                  >
-                    <SendIcon />
-                    <DestinationTag to={aiConsequenceFor(store.aiSettings)} quiet />
-                  </button>
+                  <div class="board-compose__actions">
+                    <button
+                      type="button"
+                      class="persona-note__tool focus-ring"
+                      aria-label="File without asking for an answer"
+                      title="File only — no answer"
+                      disabled={!store.replyDraft.trim() || store.isReplying}
+                      onClick$={() => {
+                        if (feedback.noteId) submitReply(feedback.noteId, false);
+                      }}
+                    >
+                      <FileIcon />
+                    </button>
+                    <button
+                      type="button"
+                      class="persona-note__tool focus-ring"
+                      aria-label="Cancel reply"
+                      title="Cancel (Esc)"
+                      disabled={store.isReplying}
+                      onClick$={cancelReply}
+                    >
+                      <CloseIcon />
+                    </button>
+                    <button
+                      type="submit"
+                      class="persona-note__send persona-note__send--tagged focus-ring"
+                      aria-label={`Send reply to ${feedback.personaName} and ask for an answer`}
+                      title="Send and ask the editor to answer (Enter)"
+                      disabled={!store.replyDraft.trim() || store.isReplying}
+                      aria-busy={store.isReplying}
+                    >
+                      <SendIcon />
+                      <span>Send</span>
+                      <DestinationTag to={aiConsequenceFor(store.aiSettings)} />
+                    </button>
+                  </div>
                 </form>
               );
 
@@ -2727,7 +2723,7 @@ export const PersonasPanel = component$(
                         "comments" && (
                         <button
                           type="button"
-                          class="board-key board-key--icon"
+                          class="board-key board-key--ask focus-ring"
                           aria-label={
                             store.fixingNoteId === feedback.noteId
                               ? "Drafting a fix"
@@ -2739,7 +2735,8 @@ export const PersonasPanel = component$(
                           title="Ask this editor to propose an edit to the passage"
                         >
                           <FixIcon />
-                          <DestinationTag to={aiConsequenceFor(store.aiSettings)} quiet />
+                          <span>Ask for a fix</span>
+                          <DestinationTag to={aiConsequenceFor(store.aiSettings)} />
                         </button>
                       )}
                   </>
@@ -2916,14 +2913,13 @@ export const PersonasPanel = component$(
                       }
                       onClick$={
                         store.compactView
-                          ? (event: Event) => {
-                              if (revealQuoteFromEvent(event)) return;
+                          ? $(() => {
                               const cur = new Set(store.expandedFeedback);
                               if (cur.has(noteKey)) cur.delete(noteKey);
                               else cur.add(noteKey);
                               store.expandedFeedback = cur;
-                            }
-                          : (event: Event) => revealQuoteFromEvent(event)
+                            })
+                          : undefined
                       }
                       text={feedback.feedback}
                       manuscript={store.manuscript}
@@ -3148,9 +3144,6 @@ export const PersonasPanel = component$(
                         <GroundedNote
                           data-speech-id={`${sheetKey}-sheet`}
                           class="note-sheet__body comment-markdown"
-                          onClick$={(event: Event) =>
-                            revealQuoteFromEvent(event)
-                          }
                           text={sheetNote.feedback}
                           manuscript={store.manuscript}
                         />

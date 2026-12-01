@@ -12,7 +12,6 @@ import {
   type PropFunction,
 } from "@qwik.dev/core";
 import { renderMarkdown } from "../../utils/markdown";
-import { revealQuoteFromEvent } from "../../utils/quote-grounding";
 import { SpeakButton } from "../ui/speak-button";
 import { PersonaPortrait } from "../personas/persona-portrait";
 import { EditorialActivity } from "../ui/editorial-activity";
@@ -171,7 +170,6 @@ export const PersonaNotePanel = component$<PersonaNotePanelProps>((props) => {
           <GroundedNote
             data-speech-id={`note-popover-${note.id}`}
             class="comment-markdown persona-note__text"
-            onClick$={(event: Event) => revealQuoteFromEvent(event)}
             text={note.note}
           />
           <NoteEvidenceList evidence={note.evidence} context={note.note} />
@@ -200,7 +198,6 @@ export const PersonaNotePanel = component$<PersonaNotePanelProps>((props) => {
             >
               <GroundedNote
                 class="comment-markdown"
-                onClick$={(event: Event) => revealQuoteFromEvent(event)}
                 text={note.streamingReply}
               />
             </div>
@@ -266,13 +263,14 @@ export const PersonaNotePanel = component$<PersonaNotePanelProps>((props) => {
         />
         <button
           type="submit"
-          class="persona-note__send focus-ring"
+          class="persona-note__send persona-note__send--tagged focus-ring"
           disabled={!note.draft.trim() || note.replying}
-          aria-label="Reply"
-          title="Reply (Enter)"
+          aria-label="Send reply"
+          title="Send reply (Enter)"
         >
           <SendIcon />
-          <DestinationTag to={destination.value} quiet />
+          <span>Send</span>
+          <DestinationTag to={destination.value} />
         </button>
       </form>
     </div>
@@ -304,10 +302,6 @@ const PersonaThreadReply = component$<{
         <PersonaPortrait personaId={personaId} name={author} size={22} />
       </span>
     )}
-    <GroundedNote
-      class="comment-markdown"
-      onClick$={(event: Event) => revealQuoteFromEvent(event)}
-      text={text}
-    />
+    <GroundedNote class="comment-markdown" text={text} />
   </div>
 ));
