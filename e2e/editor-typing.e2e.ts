@@ -88,7 +88,7 @@ test("typing in a long annotated manuscript stays responsive and source includes
   // The previous synchronous source handler took hundreds of ms per character.
   expect(p95).toBeLessThan(100);
   await page.getByRole("button", { name: "Source", exact: true }).click();
-  await expect(page.locator(".typst-source-editor .cm-content")).toContainText(
-    tail.trim(),
-  );
+  const source = page.getByRole("textbox", { name: "Typst source" });
+  await source.press("ControlOrMeta+End");
+  await expect(source).toContainText(tail.trim());
 });

@@ -192,9 +192,10 @@ for (const paragraphs of [80, 800]) {
     expect(report.json.metrics["Input to next frame"].p95).toBeLessThan(100);
     expect(report.json.metrics["Input to next frame"].p99).toBeLessThan(150);
     await page.getByRole("button", { name: "Source", exact: true }).click();
-    await expect(
-      page.locator(".typst-source-editor .cm-content"),
-    ).toContainText(burst.trim());
+    // CodeMirror renders visible lines. The measured edits are at the end.
+    const source = page.getByRole("textbox", { name: "Typst source" });
+    await source.press("ControlOrMeta+End");
+    await expect(source).toContainText(burst.repeat(9).trim());
     await page.reload();
     await expect(page.locator(".ProseMirror")).toContainText(
       burst.repeat(9).trim(),
