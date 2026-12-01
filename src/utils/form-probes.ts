@@ -1,31 +1,18 @@
 import type { DossierProbe, ProjectInterviewAnswers } from "../types";
 import type { InterviewMessage, InterviewTurnResult } from "./ai-client";
+import { FIELD_FACETS } from "./brief-facets";
 import { createAppError, successResult } from "./application-errors";
 import type { ApplicationResult } from "../types/application-errors";
-import { isAnswered } from "./dossier-probes";
+import { isAnswered, normalizeProbe, probeAnswerText } from "./dossier-probes";
 
 export const FORM_PROBE_COUNT = 3;
 
-/**
- * Staleness key for a Particulars draft. The questions are drafted ahead,
- * while the writer is still on the landing question, so that answer is
- * left out: rewording the last field shouldn't throw away questions that
- * are already on the page and make the writer wait for new ones.
- */
+/** Redraft after a material change, including the landing answer typed last. */
 export function probeDraftKey(answers: ProjectInterviewAnswers): string {
-  const { successSignal: drafting, ...settled } = answers;
-  void drafting;
-  return JSON.stringify(settled);
+  return JSON.stringify(answers);
 }
 
-function compact(value: string, fallback: string, max = 72): string {
-  const normalized = value.replace(/\s+/g, " ").trim() || fallback;
-  return normalized.length <= max
-    ? normalized
-    : `${normalized.slice(0, max - 1).trimEnd()}…`;
-}
-
-function probeIdentity(probe: DossierProbe): string {
+function probeIdentity(probe: Pick<DossierProbe, "prompt">): string {
   return probe.prompt.replace(/\s+/g, " ").trim().toLocaleLowerCase();
 }
 
@@ -83,76 +70,252 @@ export function mergeProviderFormProbes(
   current: ReadonlyArray<DossierProbe>,
   provider: ReadonlyArray<DossierProbe>,
   localFallback: ReadonlyArray<DossierProbe>,
+  editingIds: readonly string[] = [],
 ): DossierProbe[] {
-  const answered = current.filter(isAnswered);
-  const visibleQuestionLimit = Math.max(FORM_PROBE_COUNT, answered.length);
+  const retained = current.filter(
+    (probe) => isAnswered(probe) || editingIds.includes(probe.id),
+  );
+  const visibleQuestionLimit = Math.max(FORM_PROBE_COUNT, retained.length);
   return mergeFormProbesWithLimit(
     visibleQuestionLimit,
-    answered,
+    retained,
     provider,
     localFallback,
   );
 }
 
-/**
- * Questions that require no account, provider, or network connection.
- *
- * The form is explicitly a local-first entry point, so the Particulars step
- * cannot become an empty AI-shaped hole when the writer chooses "just check
- * things out." These are deterministic but still use the writer's current
- * title, reader, goal, tone, and constraints rather than presenting a generic
- * questionnaire.
+type Field = keyof ProjectInterviewAnswers;
+type LocalQuestion =
+  | { prompt: string; template: string }
+  | { prompt: string; options: string[] };
+
+const followUps: Record<Field, LocalQuestion> = {
+  workingTitle: {
+    prompt: "What should the title tell us about your angle?",
+    template: "The title should suggest ___.",
+  },
+  format: {
+    prompt: "What should carry the middle of the piece?",
+    options: [
+      "One worked example",
+      "A sequence of steps",
+      "Two contrasting cases",
+      "A scene followed by analysis",
+    ],
+  },
+  audience: {
+    prompt: "What can the opening assume the reader already knows?",
+    template: "Assume the reader already knows ___.",
+  },
+  goal: {
+    prompt: "Which idea should the reader reconsider?",
+    template: "They may think ___. Ask them to consider ___.",
+  },
+  tone: {
+    prompt: "How should the draft sound when it makes a difficult point?",
+    options: [
+      "State it plainly",
+      "Walk through an example",
+      "Let a scene make the point",
+      "Pose a question",
+    ],
+  },
+  constraints: {
+    prompt: "What should go first if the draft runs long?",
+    template: "Cut ___ before cutting ___.",
+  },
+  successSignal: {
+    prompt: "What could a reader say afterward that would count as success?",
+    template: "I would listen for ___.",
+  },
+};
+
+// A specific gap in the grading takes precedence over a general genre question.
+const facetInputs: Partial<
+  Record<
+    Field,
+    Record<
+      string,
+      { prompt?: string } & ({ template: string } | { options: string[] })
+    >
+  >
+> = {
+  format: {
+    size: {
+      prompt: "What length should the writer aim for?",
+      template: "Aim for ___.",
+    },
+    venue: { template: "Write this for ___." },
+  },
+  audience: {
+    knows: {
+      options: [
+        "They are new to the subject",
+        "They know the problem firsthand",
+        "They have tried a similar approach",
+      ],
+    },
+    narrow: { template: "I would leave out material aimed at ___." },
+  },
+  goal: { missable: { template: "The draft misses if ___." } },
+  tone: {
+    imitable: { template: "One sentence in that voice: ___" },
+    avoid: { template: "Avoid phrasing like ___." },
+  },
+  successSignal: {
+    threshold: {
+      prompt: "What’s the smallest result you’d count as success?",
+      template: "It would be enough if ___.",
+    },
+    earned: { template: "Even if ___, it falls short unless ___." },
+  },
+};
+
+const startingQuestions: Partial<Record<Field, LocalQuestion>> = {
+  audience: {
+    prompt: "Who is the one reader you most want to reach?",
+    template: "Write for ___.",
+  },
+  goal: {
+    prompt: "What do you want that reader to do differently?",
+    template: "Help them ___.",
+  },
+  successSignal: {
+    prompt: "How could you tell the piece helped?",
+    template: "I would know if ___.",
+  },
+};
+
+const formDecisions = {
+  proposal: {
+    audience: {
+      prompt: "Which concern should the proposal address first?",
+      options: [
+        "Evidence that it works",
+        "Time the reader would need to commit",
+        "Who would benefit",
+        "What trying it would cost",
+      ],
+    },
+    goal: {
+      prompt: "What is the smallest commitment you want from the reader?",
+      template: "Ask them to ___.",
+    },
+    successSignal: {
+      prompt: "What would show the reader is ready to act?",
+      template: "Look for ___.",
+    },
+  },
+  guide: {
+    audience: {
+      prompt: "Where is a first-time reader likely to get stuck?",
+      template: "They may get stuck when ___.",
+    },
+    goal: {
+      prompt: "What should the first worked example demonstrate?",
+      options: [
+        "The simplest complete task",
+        "A common mistake and its fix",
+        "How to choose between two approaches",
+      ],
+    },
+    successSignal: {
+      prompt: "How can the reader check their own result?",
+      template: "They can verify it by ___.",
+    },
+  },
+  story: {
+    audience: {
+      prompt: "When should the reader understand what is at stake?",
+      options: [
+        "Before the character does",
+        "Alongside the character",
+        "Only in hindsight",
+      ],
+    },
+    goal: {
+      prompt: "Which decision changes the course of the story?",
+      template: "Everything changes when ___.",
+    },
+    successSignal: {
+      prompt: "What image should stay with the reader after the ending?",
+      template: "Leave them with ___.",
+    },
+  },
+} satisfies Record<string, Partial<Record<Field, LocalQuestion>>>;
+
+/** Offline questions use the same weak-field ranking as provider questions.
+ * The format supplies a writing decision; the answer supplies the detail.
  */
 export function buildLocalFormProbes(
   answers: ProjectInterviewAnswers,
+  focus: ReadonlyArray<ProbeFocus> = [],
 ): DossierProbe[] {
-  const title = compact(answers.workingTitle, "this piece", 54);
-  const audience = compact(answers.audience, "the intended reader", 68);
-  const goal = compact(answers.goal, "the central goal", 68);
-  const tone = compact(answers.tone, "the intended voice", 62);
-  const constraints = compact(
-    answers.constraints,
-    "the promise the draft must keep",
-    68,
-  );
-
-  return [
-    {
-      id: "local-particular-reader-change",
-      kind: "blanks",
-      prompt: `For ${audience}, what should change by the end of “${title}”?`,
-      template: "They begin ___ and leave ___",
-      relatesTo: "successSignal",
-    },
-    {
-      id: "local-particular-goal",
-      kind: "choice",
-      prompt: `Which result matters most for this goal: ${goal}?`,
-      options: [
-        "Understand the central idea",
-        "Change a belief",
-        "Take a specific action",
-        "Feel the stakes",
-      ],
-      relatesTo: "goal",
-    },
-    {
-      id: "local-particular-protection",
-      kind: "scale",
-      prompt: `How firmly should the room protect “${tone}” while honoring ${constraints}?`,
-      min: 1,
-      max: 5,
-      minLabel: "Flexible",
-      maxLabel: "Non-negotiable",
-      relatesTo: "tone",
-    },
-  ];
+  const format = answers.format
+    .toLowerCase()
+    .replace(/\bnon[- ]?fiction\b/g, "");
+  const family = /\b(proposal|pitch)\b/.test(format)
+    ? "proposal"
+    : /\b(guide|tutorial|manual|how[- ]to)\b/.test(format)
+      ? "guide"
+      : /\b(fiction|short story|novel)\b/.test(format)
+        ? "story"
+        : undefined;
+  const fields = new Set<Field>([
+    ...focus.map((spot) => spot.field),
+    "audience",
+    "successSignal",
+    "constraints",
+  ]);
+  return [...fields].slice(0, FORM_PROBE_COUNT).map((field) => {
+    const tailored =
+      family &&
+      (field === "goal" || field === "audience" || field === "successSignal");
+    const starter = !answers[field].trim()
+      ? startingQuestions[field]
+      : undefined;
+    const gap = focus.find((spot) => spot.field === field);
+    const facet =
+      gap && FIELD_FACETS[field].find((item) => item.question === gap.question);
+    const input = facet && facetInputs[field]?.[facet.id];
+    const specific =
+      facet && input ? { prompt: facet.question, ...input } : undefined;
+    const question =
+      starter ??
+      specific ??
+      (tailored ? formDecisions[family][field] : followUps[field]);
+    const base = {
+      id: `local-particular-${starter ? "start" : specific ? facet?.id : tailored ? family : "brief"}-${field}`,
+      relatesTo: field,
+      prompt: question.prompt,
+    };
+    return "template" in question
+      ? { ...base, kind: "blanks", template: question.template }
+      : { ...base, kind: "choice", options: [...question.options] };
+  });
 }
 
 /** A soft spot in the brief, and what a stranger would ask about it. */
 export interface ProbeFocus {
   field: keyof ProjectInterviewAnswers;
   question: string;
+}
+
+/** A local Particular can phrase the same facet as a shorter question. */
+export function particularForFocus(
+  probes: DossierProbe[],
+  focus: ProbeFocus,
+): DossierProbe | undefined {
+  const facet = FIELD_FACETS[focus.field].find(
+    (item) => item.question === focus.question,
+  );
+  const prompt = probeIdentity({ prompt: focus.question });
+  return probes.find(
+    (probe) =>
+      (!probe.relatesTo || probe.relatesTo === focus.field) &&
+      (probeIdentity(probe) === prompt ||
+        (facet && probe.id === `local-particular-${facet.id}-${focus.field}`)),
+  );
 }
 
 const FOCUS_LABELS: Record<keyof ProjectInterviewAnswers, string> = {
@@ -182,7 +345,11 @@ export function buildFormProbeMessages(
   collected: DossierProbe[],
   focus: ReadonlyArray<ProbeFocus> = [],
 ): InterviewMessage[] {
-  const target = focus[collected.length];
+  const covered = new Set(
+    collected.map((probe) => probe.relatesTo).filter(Boolean),
+  );
+  const unassigned = collected.filter((probe) => !probe.relatesTo).length;
+  const target = focus.filter((spot) => !covered.has(spot.field))[unassigned];
   return [
     {
       author: "interviewer",
@@ -200,16 +367,22 @@ export function buildFormProbeMessages(
         `Success signal: ${answers.successSignal}`,
       ].join("\n"),
     },
+    ...collected.flatMap((probe): InterviewMessage[] => [
+      { author: "interviewer", text: probe.prompt },
+      {
+        author: "writer",
+        text: isAnswered(probe) ? probeAnswerText(probe) : "(Already asked.)",
+      },
+    ]),
     {
       author: "writer",
-      text: target
-        ? `(${TYPED_QUESTION} about my ${FOCUS_LABELS[target.field]} answer. Someone handed this brief cold would ask: "${target.question}")`
-        : `(${TYPED_QUESTION} about whichever of those answers is vaguest)`,
+      text: [
+        target
+          ? `(${TYPED_QUESTION} about my ${FOCUS_LABELS[target.field]} answer. Someone handed this brief cold would ask: "${target.question}")`
+          : `(${TYPED_QUESTION} about whichever of those answers is vaguest)`,
+        "Ask for one missing decision that changes the draft. Use a detail from my brief without quoting whole answers. Skip anything already settled. Offer distinct, plausible choices or a short completion in my own words. Use a scale only for a genuine trade-off with named endpoints.",
+      ].join(" "),
     },
-    ...collected.flatMap((probe) => [
-      { author: "interviewer" as const, text: probe.prompt },
-      { author: "writer" as const, text: "(noted — ask another)" },
-    ]),
   ];
 }
 
@@ -222,7 +395,8 @@ export function requireFormProbe(
   result: InterviewTurnResult | null,
 ): ApplicationResult<DossierProbe> {
   if (result?.kind === "question" && result.probe) {
-    return successResult(result.probe);
+    const probe = normalizeProbe(result.probe);
+    if (probe) return successResult(probe);
   }
 
   return {

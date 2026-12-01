@@ -8,7 +8,9 @@ import {
   mergeFormProbes,
   mergeFormProbesWithLimit,
   mergeProviderFormProbes,
+  particularForFocus,
   requireFormProbe,
+  probeDraftKey,
 } from "./form-probes";
 
 const answers: ProjectInterviewAnswers = {
@@ -28,13 +30,34 @@ const probe: DossierProbe = {
   options: ["Editors", "Writers"],
 };
 
+test("matches an existing Particular to its question or local facet on the same field", () => {
+  const focus = {
+    field: "audience",
+    question: "What does this reader already know?",
+  } as const;
+  const local = {
+    ...probe,
+    id: "local-particular-knows-audience",
+    relatesTo: "audience",
+  } as const;
+  const provider = {
+    ...probe,
+    prompt: "  WHAT does this   reader already know? ",
+  };
+  expect(particularForFocus([local], focus)).toBe(local);
+  expect(particularForFocus([provider], focus)).toBe(provider);
+  expect(
+    particularForFocus([{ ...provider, relatesTo: "goal" }], focus),
+  ).toBeUndefined();
+});
+
 describe("buildFormProbeMessages", () => {
   test("includes current answers and previously collected questions", () => {
     const messages = buildFormProbeMessages(answers, [probe]);
 
     expect(messages[1]?.text).toContain("Working title: The Particulars");
     expect(messages[1]?.text).toContain("Goal: Explain the failure");
-    expect(messages.at(-2)).toEqual({
+    expect(messages.at(-3)).toEqual({
       author: "interviewer",
       text: probe.prompt,
     });
@@ -49,16 +72,16 @@ describe("buildFormProbeMessages with the brief's soft spots", () => {
 
   test("each question is aimed at the next soft answer, weakest first", () => {
     const first = buildFormProbeMessages(answers, [], focus);
-    expect(first[2]?.text).toContain("about my success signal answer");
-    expect(first[2]?.text).toContain("How much of that counts?");
+    expect(first.at(-1)?.text).toContain("about my success signal answer");
+    expect(first.at(-1)?.text).toContain("How much of that counts?");
     const second = buildFormProbeMessages(answers, [probe], focus);
-    expect(second[2]?.text).toContain("about my audience answer");
+    expect(second.at(-1)?.text).toContain("about my audience answer");
   });
 
   test("past the soft spots, or without any, the interviewer chooses", () => {
-    expect(buildFormProbeMessages(answers, [probe, probe], focus)[2]?.text).toContain(
-      "whichever of those answers is vaguest",
-    );
+    expect(
+      buildFormProbeMessages(answers, [probe, probe], focus).at(-1)?.text,
+    ).toContain("whichever of those answers is vaguest");
     expect(buildFormProbeMessages(answers, [])[2]?.text).toContain(
       "whichever of those answers is vaguest",
     );
@@ -80,6 +103,17 @@ describe("requireFormProbe", () => {
 
   test.each([
     ["an empty response", null],
+    [
+      "a choice with duplicate options",
+      { kind: "question", probe: { ...probe, options: ["Same", "Same"] } },
+    ],
+    [
+      "a blank without a writable slot",
+      {
+        kind: "question",
+        probe: { ...probe, kind: "blanks", template: "Nothing to fill in." },
+      },
+    ],
     [
       "a prose-only question",
       {
@@ -114,23 +148,102 @@ describe("requireFormProbe", () => {
 });
 
 describe("buildLocalFormProbes", () => {
-  test("always produces an ordered local-first Particulars set", () => {
-    const probes = buildLocalFormProbes(answers);
+  test.each([
+    [
+      "Concept proposal",
+      "Which concern should the proposal address first?",
+      "What would show the reader is ready to act?",
+    ],
+    [
+      "Workshop guide",
+      "Where is a first-time reader likely to get stuck?",
+      "How can the reader check their own result?",
+    ],
+    [
+      "Short story",
+      "When should the reader understand what is at stake?",
+      "What image should stay with the reader after the ending?",
+    ],
+  ])(
+    "turns weak answers into distinct drafting decisions for a %s",
+    (format, reader, signal) => {
+      const spots = [
+        { field: "successSignal" as const, question: "What changes?" },
+        { field: "audience" as const, question: "Who reads?" },
+      ];
+      const questions = buildLocalFormProbes({ ...answers, format }, spots);
+      expect(questions.map((p) => p.prompt).slice(0, 2)).toEqual([
+        signal,
+        reader,
+      ]);
+      expect(new Set(questions.map((p) => p.relatesTo)).size).toBe(
+        FORM_PROBE_COUNT,
+      );
+      expect(new Set(questions.map((p) => p.id)).size).toBe(FORM_PROBE_COUNT);
+      expect(questions.every((p) => p.prompt.length < 86)).toBe(true);
+    },
+  );
 
-    expect(probes).toHaveLength(FORM_PROBE_COUNT);
-    expect(probes.map((item) => item.kind)).toEqual([
-      "blanks",
-      "choice",
-      "scale",
-    ]);
-    expect(probes[0]?.prompt).toContain(answers.audience);
-    expect(probes[1]?.prompt).toContain(answers.goal);
-    expect(probes[2]?.prompt).toContain(answers.tone);
-    expect(new Set(probes.map((item) => item.prompt)).size).toBe(
-      FORM_PROBE_COUNT,
+  test("a measured gap in the success threshold overrides the generic proposal prompt", () => {
+    const [threshold] = buildLocalFormProbes(
+      { ...answers, format: "Proposal" },
+      [
+        {
+          field: "successSignal",
+          question: "How much of that counts as success?",
+        },
+      ],
+    );
+    expect(threshold?.template).toBe("It would be enough if ___.");
+    expect(threshold?.prompt).toBe(
+      "What’s the smallest result you’d count as success?",
     );
   });
 
+  test("starts with the reader when the audience is missing and treats nonfiction as nonfiction", () => {
+    const sparse = buildLocalFormProbes({
+      ...answers,
+      audience: "",
+      format: "Proposal",
+    });
+    expect(sparse[0]?.prompt).toBe(
+      "Who is the one reader you most want to reach?",
+    );
+    const essay = buildLocalFormProbes({
+      ...answers,
+      format: "Narrative non-fiction",
+    });
+    expect(essay[0]?.prompt).toBe(
+      "What can the opening assume the reader already knows?",
+    );
+  });
+
+  test("revisiting the landing answer invalidates a stale set", () => {
+    expect(probeDraftKey(answers)).not.toEqual(
+      probeDraftKey({ ...answers, successSignal: "They schedule a call" }),
+    );
+  });
+
+  test("the provider receives filed answers and the next uncovered question last", () => {
+    const msgs = buildFormProbeMessages(
+      answers,
+      [{ ...probe, answer: "Editors", relatesTo: "audience" }],
+      [
+        { field: "goal", question: "What decision?" },
+        { field: "audience", question: "Who?" },
+      ],
+    );
+    expect(msgs.at(-2)?.text).toBe("Editors");
+    expect(msgs.at(-1)?.text).toContain("What decision?");
+  });
+
+  test("late provider turns keep an in-progress local input and cap the list", () => {
+    const local = buildLocalFormProbes(answers);
+    const next = mergeProviderFormProbes(local, [probe], local, [local[1]!.id]);
+    expect(next[0]).toEqual(local[1]!);
+    expect(next).toContainEqual(probe);
+    expect(next).toHaveLength(3);
+  });
   test("handles empty and very long answers without empty or unbounded copy", () => {
     const probes = buildLocalFormProbes({
       workingTitle: "",
