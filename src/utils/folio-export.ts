@@ -19,7 +19,10 @@ import {
 } from "./idb";
 import { reconcileTypstSource } from "./typst/document";
 import { loadBibliographyForFolio } from "./bibliography";
-import { loadPersonaNotesLocally } from "./convex-sync";
+import {
+  loadPersonaNotesLocally,
+  loadPersonaRepliesLocally,
+} from "./convex-sync";
 
 export interface FolioExportRequest {
   folioId: string | null | undefined;
@@ -97,16 +100,22 @@ export async function readActiveFolioTypstSource(
 export async function buildFolioExportPayload(
   req: FolioExportRequest,
 ): Promise<ExportPayload> {
-  const [html, folios, bibliography, apparatusSettings, marginalia] =
-    await Promise.all([
-      readActiveFolioHtml(req.folioId),
-      loadFoliosFromIdb(),
-      loadBibliographyForFolio(req.folioId),
-      loadApparatusSettingsFromIdb(),
-      shouldIncludePersonaComments(req)
-        ? loadPersonaNotesLocally(req.folioId ?? undefined)
-        : Promise.resolve([]),
-    ]);
+  const includeComments = shouldIncludePersonaComments(req);
+  const [
+    html,
+    folios,
+    bibliography,
+    apparatusSettings,
+    marginalia,
+    marginaliaReplies,
+  ] = await Promise.all([
+    readActiveFolioHtml(req.folioId),
+    loadFoliosFromIdb(),
+    loadBibliographyForFolio(req.folioId),
+    loadApparatusSettingsFromIdb(),
+    includeComments ? loadPersonaNotesLocally(req.folioId) : [],
+    includeComments ? loadPersonaRepliesLocally(req.folioId) : [],
+  ]);
 
   const typstSource =
     req.typstSource ?? (await readActiveFolioTypstSource(req.folioId, html));
@@ -122,6 +131,7 @@ export async function buildFolioExportPayload(
     folios,
     bibliography,
     marginalia,
+    marginaliaReplies,
     citationStyle: apparatusSettings.defaultCitationStyle,
     layout: req.layout,
     header: req.header,

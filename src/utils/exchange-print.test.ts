@@ -82,6 +82,96 @@ describe("print stylesheet", () => {
     expect(html).toContain("article { max-width: 70ch; }");
   });
 
+  test("downloads comment threads with passage links and keeps a clean export private", async () => {
+    await withPrintDom(async ({ dom }) => {
+      const draft = payload({
+        html: '<p><a href="https://example.test/"><span class="twyne-persona-note" data-persona-note-id="n1" data-persona-note-note="private mark text"><span style="color: red">A passage</span></span></a>.</p><ol start="3"><li><p>First item</p><p>More detail</p><ul><li><p>Nested item</p></li></ul></li></ol>',
+      });
+      const annotated = exportHtml({
+        ...draft,
+        marginalia: [
+          {
+            noteId: "n1",
+            personaId: "copy-editor",
+            personaName: "Copy editor",
+            personaColor: "red",
+            anchor: "A passage",
+            feedback: "Give this more context.\nKeep <this> wording.",
+            timestamp: 1,
+            type: "critique",
+          },
+        ],
+        marginaliaReplies: [
+          {
+            id: "r1",
+            noteId: "n1",
+            author: "Writer",
+            authorKind: "user",
+            text: "How?",
+            timestamp: 2,
+          },
+          {
+            id: "r2",
+            noteId: "n1",
+            author: "Copy editor",
+            authorKind: "persona",
+            text: "Add the date.",
+            timestamp: 3,
+          },
+          {
+            id: "r3",
+            noteId: "elsewhere",
+            author: "Writer",
+            authorKind: "user",
+            text: "Orphaned reply",
+            timestamp: 4,
+          },
+        ],
+      });
+      const page = new dom.window.DOMParser().parseFromString(
+        annotated,
+        "text/html",
+      );
+      expect(page.querySelector("a + sup a")?.getAttribute("href")).toBe(
+        "#editor-comment-1",
+      );
+      const comment = page.querySelector("#editor-comment-1");
+      expect(comment?.querySelector("blockquote")?.textContent).toBe(
+        "A passage",
+      );
+      expect(comment?.querySelector("p")?.textContent).toBe(
+        "Give this more context.\nKeep <this> wording.",
+      );
+      expect(
+        comment?.querySelectorAll(".editor-comment-replies li"),
+      ).toHaveLength(2);
+      expect(comment?.querySelector("a")?.getAttribute("href")).toBe(
+        "#editor-comment-ref-1",
+      );
+      expect(
+        page.querySelector('article > ol[start="3"] li > ul'),
+      ).not.toBeNull();
+      expect(annotated).not.toContain("Orphaned reply");
+      expect(annotated).not.toContain("private mark text");
+
+      const clean = exportHtml(draft);
+      const cleanPage = new dom.window.DOMParser().parseFromString(
+        clean,
+        "text/html",
+      );
+      expect(
+        cleanPage.querySelector('a > span[style="color: red"]')?.textContent,
+      ).toBe("A passage");
+      expect(clean).not.toContain("data-persona-note");
+      expect(clean).not.toContain('id="editor-comments-title"');
+
+      const imported = await importAs(new File([annotated], "draft.html"));
+      expect(imported.html).toContain("A passage");
+      expect(imported.html).not.toContain("editor-comment");
+      expect(imported.html).not.toContain("Add the date.");
+    });
+  });
+
   test("does not duplicate a title already leading the manuscript", () => {
     const html = exportHtml(payload({ html: "<h1>Specimen</h1><p>Body.</p>" }));
     expect(html).not.toContain('<header class="export-titleblock">');

@@ -254,7 +254,7 @@ export const FolioMenu = component$<FolioMenuProps>((props) => {
    * silently fell back to DEFAULT_LAYOUT, so a writer who had set their own
    * margins got someone else's page.
    */
-  const buildExportPayload = $(() =>
+  const buildExportPayload = $((forPublishing = false) =>
     buildFolioExportPayload({
       folioId: props.activeFolioId,
       folioName: props.activeFolioName,
@@ -262,7 +262,7 @@ export const FolioMenu = component$<FolioMenuProps>((props) => {
       layout: props.layout,
       header: props.header,
       footer: props.footer,
-      includePersonaComments: includePersonaComments.value,
+      includePersonaComments: !forPublishing && includePersonaComments.value,
     }),
   );
 
@@ -677,7 +677,7 @@ export const FolioMenu = component$<FolioMenuProps>((props) => {
     micropubError.value = null;
     micropubResult.value = null;
     try {
-      const payload = await buildExportPayload();
+      const payload = await buildExportPayload(true);
       const standalone = exportHtml(payload);
       const article =
         standalone.match(/<article>([\s\S]*?)<\/article>/i)?.[1] ??
@@ -766,15 +766,16 @@ export const FolioMenu = component$<FolioMenuProps>((props) => {
                 class="mt-0.5 block text-[10px] leading-4 text-[var(--color-ink-muted)]"
                 style="font-family: var(--font-serif);"
               >
-                Adds the room&apos;s notes as endnotes.
+                The HTML page includes comments and their replies.
               </span>
             </span>
           </label>
           <MenuItem
-            icon="file-pdf"
-            label="PDF…"
-            onClick$={doExportPdf}
+            icon="code-file"
+            label="HTML page (.html)"
+            onClick$={() => doExport("html")}
           />
+          <MenuItem icon="file-pdf" label="PDF…" onClick$={doExportPdf} />
           <MenuItem
             icon="file-pdf"
             label={typstBusy.value ? "Preparing Typst export…" : "PDF (Typst)…"}
@@ -798,11 +799,6 @@ export const FolioMenu = component$<FolioMenuProps>((props) => {
             icon="document-text"
             label="Markdown (.md)"
             onClick$={() => doExport("markdown")}
-          />
-          <MenuItem
-            icon="code-file"
-            label="Standalone HTML"
-            onClick$={() => doExport("html")}
           />
           <MenuItem
             icon="document-text"

@@ -825,6 +825,10 @@ body {
   -webkit-hyphens: auto;
 }
 
+.twyne-editor .ProseMirror > p {
+  margin-block-end: 0.85em;
+}
+
 /* The opening glyph remains manuscript text. Its transparent engraving is a
  * view-only background; slow/missing artwork keeps the ordinary drop cap. */
 .twyne-editor .ProseMirror[data-opening-initial-size="small"] {
@@ -1110,11 +1114,10 @@ body {
   list-style: none;
   padding-left: 0.2em;
 }
-.twyne-editor .ProseMirror ul[data-type="taskList"] li {
+.twyne-editor .ProseMirror ul[data-type="taskList"] > li {
   display: flex;
   align-items: flex-start;
   gap: 0.55em;
-  margin: 0.25em 0;
 }
 .twyne-editor .ProseMirror ul[data-type="taskList"] li > label {
   display: grid;
@@ -7807,7 +7810,7 @@ a {
 .twyne-editor .ProseMirror ul,
 .twyne-editor .ProseMirror ol {
   padding-left: 1.6em;
-  margin: 0 0 1.1rem;
+  margin-block: 0 0.85em;
 }
 .twyne-editor .ProseMirror ul {
   list-style: disc outside;
@@ -7828,20 +7831,25 @@ a {
   list-style-type: lower-roman;
 }
 
-/* Nested lists tuck under their parent rather than opening a gap. */
-.twyne-editor .ProseMirror li > ul,
-.twyne-editor .ProseMirror li > ol {
-  margin: 0.25rem 0 0.25rem;
-}
 .twyne-editor .ProseMirror li {
-  margin: 0.2rem 0;
   padding-left: 0.15em;
 }
-/* A list item's paragraph is a layout wrapper, not a new block of
-   prose — the paragraph's own bottom margin would double-space the
-   list. */
-.twyne-editor .ProseMirror li > p {
+.twyne-editor .ProseMirror li + li {
+  margin-block-start: 0.4em;
+}
+.twyne-editor .ProseMirror li > p,
+.twyne-editor .ProseMirror li[data-type="taskItem"] > div > p {
   margin: 0;
+}
+.twyne-editor .ProseMirror li > p + p,
+.twyne-editor .ProseMirror li[data-type="taskItem"] > div > p + p {
+  margin-block-start: 0.65em;
+}
+.twyne-editor .ProseMirror li :is(ul, ol) {
+  margin-block: 0.3em 0;
+}
+.twyne-editor .ProseMirror li :is(ul, ol) > li + li {
+  margin-block-start: 0.3em;
 }
 .twyne-editor .ProseMirror li::marker {
   color: var(--color-ink-muted);
