@@ -24,7 +24,7 @@ describe("folio export persona comments", () => {
 
     expect(menu).toContain("const includePersonaComments = useSignal(false)");
     expect(menu).toContain(
-      "includePersonaComments: includePersonaComments.value",
+      "includePersonaComments: !forPublishing && includePersonaComments.value",
     );
     expect(editor).toContain("includePersonaCommentsInExport: false");
     expect(editor).toContain(

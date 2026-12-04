@@ -18,6 +18,7 @@ import type {
   LayoutSettings,
   ProjectBrief,
   PersonaFeedback,
+  PersonaReply,
   RoomAnalysis,
 } from "../types";
 import {
@@ -100,6 +101,8 @@ function wrapStandaloneHtml(
     header?: string;
     footer?: string;
     brief?: ProjectBrief | null;
+    apparatus?: string;
+    hasEditorComments?: boolean;
   } = {},
 ): string {
   const layout = options.layout ?? DEFAULT_LAYOUT;
@@ -185,7 +188,7 @@ function wrapStandaloneHtml(
     min-height: 100vh;
     margin: 0;
     padding: 0;
-    line-height: 1.7;
+    line-height: 1.8;
     color: #1a1611;
     background: #e7ded0;
   }
@@ -285,7 +288,7 @@ function wrapStandaloneHtml(
   h1, h2, h3 { font-family: "Libre Baskerville", Georgia, serif; font-weight: 600; }
   h1 { font-size: 2.1rem; margin-bottom: 1.4rem; }
   h2 { font-size: 1.4rem; margin-top: 2.2rem; }
-  p { margin: 0 0 1.1rem; }
+  p { margin: 0 0 0.85em; }
   blockquote {
     border-left: 3px solid #b04a3a;
     padding-left: 1rem;
@@ -333,18 +336,18 @@ function wrapStandaloneHtml(
     margin: 1rem 0; text-align: center; font-family: "Times New Roman", serif;
     white-space: pre-wrap; break-inside: avoid;
   }
-  /* Match the editor's nesting: markers cycle by depth, and a list
-     item's paragraph does not double-space the list. */
-  ul, ol { padding-left: 1.6em; margin: 0 0 1.1rem; }
+  ul, ol { padding-left: 1.6em; margin-block: 0 0.85em; }
   ul { list-style: disc outside; }
   ul ul { list-style-type: circle; }
   ul ul ul { list-style-type: square; }
   ol { list-style: decimal outside; }
   ol ol { list-style-type: lower-alpha; }
   ol ol ol { list-style-type: lower-roman; }
-  li { margin: 0.2rem 0; }
-  li > p { margin: 0; }
-  li > ul, li > ol { margin: 0.25rem 0; }
+  li + li { margin-block-start: 0.4em; }
+  li > p, li[data-type="taskItem"] > div > p { margin: 0; }
+  li > p + p, li[data-type="taskItem"] > div > p + p { margin-block-start: 0.65em; }
+  li :is(ul, ol) { margin-block: 0.3em 0; }
+  li :is(ul, ol) > li + li { margin-block-start: 0.3em; }
   ul[data-type="taskList"] { list-style: none; padding-left: 0; }
   .tableWrapper { max-width: 100%; overflow-x: auto; }
   a { color: #75251c; text-decoration-thickness: 0.08em; text-underline-offset: 0.16em; }
@@ -361,6 +364,32 @@ function wrapStandaloneHtml(
   .endnotes li, .footnotes li { margin: 0 0 0.55rem; }
   .endnotes li sup, .footnotes li sup { margin-right: 0.35rem; }
   .endnote-source { font-variant: small-caps; letter-spacing: 0.04em; }
+  .editor-comments {
+    column-span: all;
+    margin-block-start: 2.5rem;
+    padding-block-start: 1rem;
+    border-block-start: 1px solid #c7b89c;
+    overflow-wrap: anywhere;
+  }
+  .editor-comments h2 { margin-block: 0 1rem; }
+  .editor-comments li + li { margin-block-start: 1rem; }
+  .editor-comments .editor-comment-quote {
+    margin: 0.25em 0;
+    border: 0;
+    padding: 0;
+    color: #554a3d;
+  }
+  .editor-comments .editor-comment-text {
+    margin: 0.25em 0;
+    text-align: start;
+    white-space: pre-wrap;
+  }
+  .editor-comments .editor-comment-replies { margin-block-start: 0.6em; }
+  .editor-comment-replies li + li { margin-block-start: 0.5em; }
+  .editor-comment-ref { margin-inline-start: 0.2em; }
+  .editor-comment-back, .editor-comments-jump { font: 0.85rem "DM Sans", Arial, sans-serif; }
+  .editor-comments-jump { display: inline-block; margin-block-end: 1rem; }
+  .editor-comments li:target { background: #f6e2a8; }
 </style>
 </head>
 <body>
@@ -368,8 +397,10 @@ function wrapStandaloneHtml(
 ${printedPageFrame(layout)}
 ${running ? `<div class="twyne-chrome"><span>${escapeHtml(running)}</span></div>` : ""}
 ${titleBlock}
+${options.hasEditorComments ? '<a class="editor-comments-jump" href="#editor-comments-title">View editor comments</a>' : ""}
 <article>
 ${decoratePrintedOpening(body, layout)}
+${options.apparatus ?? ""}
 </article>
 ${footer ? `<div class="twyne-chrome f"><span>${escapeHtml(footer)}</span></div>` : ""}
 </main>
@@ -461,6 +492,16 @@ function toSuperscript(n: number): string {
  * nodes are preserved — they are handled separately.
  */
 function stripEditorMarks(html: string): string {
+  if (
+    typeof DOMParser !== "undefined" &&
+    /twyne-(?:persona-note|suggestion|comment-mark)|data-(?:persona-note-id|suggestion-|comment-id)/i.test(
+      html,
+    )
+  ) {
+    const body = new DOMParser().parseFromString(html, "text/html").body;
+    unwrapEditorMarks(body);
+    return body.innerHTML;
+  }
   return (
     html
       // Remove persona-note spans but keep the text inside.
@@ -481,34 +522,99 @@ function stripEditorMarks(html: string): string {
   );
 }
 
-/** Build the endnotes section HTML from marginalia + inline endnotes. */
-function buildEndnotesSection(
-  inlineNotes: string[],
-  marginalia: PersonaFeedback[],
+function unwrapEditorMarks(body: HTMLElement): void {
+  const marks = body.querySelectorAll(
+    "span:is(.twyne-persona-note, .twyne-suggestion, .twyne-comment-mark, [data-persona-note-id], [data-suggestion-id], [data-comment-id])",
+  );
+  for (const mark of marks) {
+    mark.replaceWith(...Array.from(mark.childNodes));
+  }
+}
+
+/** Attach one reference to each stored comment that still has a mark. */
+function prepareCommentedHtml(html: string, comments: PersonaFeedback[]) {
+  const linked = new Set<number>();
+  if (
+    !comments.length ||
+    !html.includes("data-persona-note-id") ||
+    typeof DOMParser === "undefined"
+  ) {
+    return { html: stripEditorMarks(html), linked };
+  }
+  const document = new DOMParser().parseFromString(html, "text/html");
+  const numbers = new Map<string, number>();
+  comments.forEach(({ noteId }, index) => {
+    if (noteId && !numbers.has(noteId)) numbers.set(noteId, index + 1);
+  });
+  for (const mark of document.body.querySelectorAll(
+    "span[data-persona-note-id]",
+  )) {
+    const number = numbers.get(mark.getAttribute("data-persona-note-id") ?? "");
+    if (!number || linked.has(number)) continue;
+
+    const reference = document.createElement("sup");
+    const link = document.createElement("a");
+    reference.className = "editor-comment-ref";
+    link.id = `editor-comment-ref-${number}`;
+    link.href = `#editor-comment-${number}`;
+    link.setAttribute("aria-label", `Editor comment ${number}`);
+    link.textContent = `[${number}]`;
+    reference.append(link);
+    // A passage can already be hyperlinked. Keep the two links siblings.
+    (mark.closest("a") ?? mark).after(reference);
+    linked.add(number);
+  }
+  unwrapEditorMarks(document.body);
+  return { html: document.body.innerHTML, linked };
+}
+
+function buildEditorCommentsSection(
+  comments: PersonaFeedback[],
+  replies: PersonaReply[],
+  linked: Set<number>,
 ): string {
-  const entries: Array<{ source: string; text: string }> = [];
-
-  for (const text of inlineNotes) {
-    entries.push({ source: "note", text });
+  if (!comments.length) return "";
+  const repliesByNote = new Map<string, PersonaReply[]>();
+  for (const reply of replies) {
+    const thread = repliesByNote.get(reply.noteId) ?? [];
+    thread.push(reply);
+    repliesByNote.set(reply.noteId, thread);
   }
-
-  for (const m of marginalia) {
-    const author = m.personaName || "Editor";
-    const quote = m.anchor ? `"${m.anchor}" — ` : "";
-    entries.push({
-      source: author,
-      text: `${quote}${m.feedback}`,
-    });
+  for (const thread of repliesByNote.values()) {
+    thread.sort((a, b) => a.timestamp - b.timestamp);
   }
+  const items = comments.map((comment, index) => {
+    const number = index + 1;
+    const author = escapeHtml(comment.personaName || "Editor");
+    const quote = comment.anchor
+      ? `<blockquote class="editor-comment-quote">${escapeHtml(comment.anchor)}</blockquote>`
+      : "";
+    const thread = comment.noteId
+      ? repliesByNote.get(comment.noteId)
+      : undefined;
+    const discussion = thread?.length
+      ? `<ol class="editor-comment-replies" aria-label="Replies">${thread
+          .map(
+            (reply) =>
+              `<li><strong>${escapeHtml(reply.author)}</strong><p class="editor-comment-text">${escapeHtml(reply.text)}</p></li>`,
+          )
+          .join("")}</ol>`
+      : "";
+    const back = linked.has(number)
+      ? `<a class="editor-comment-back" href="#editor-comment-ref-${number}">Back to passage</a>`
+      : "";
+    return `<li id="editor-comment-${number}"><strong>${author}</strong>${quote}<p class="editor-comment-text">${escapeHtml(comment.feedback)}</p>${discussion}${back}</li>`;
+  });
+  return `<section class="editor-comments" aria-labelledby="editor-comments-title">\n<h2 id="editor-comments-title">Editor comments</h2>\n<ol>\n${items.join("\n")}\n</ol>\n</section>\n`;
+}
 
-  if (entries.length === 0) return "";
-
-  const items = entries
+function buildEndnotesSection(inlineNotes: string[]): string {
+  if (!inlineNotes.length) return "";
+  const items = inlineNotes
     .map(
-      (e, i) =>
+      (note, i) =>
         `<li id="endnote-${i + 1}"><sup>${toSuperscript(i + 1)}</sup> ` +
-        `<span class="endnote-source">${escapeHtml(e.source)}</span>: ` +
-        `${escapeHtml(e.text)}</li>`,
+        `<span class="endnote-source">note</span>: ${escapeHtml(note)}</li>`,
     )
     .join("\n");
 
@@ -570,8 +676,10 @@ export interface ExportPayload {
   /** Optional running header / footer text. */
   header?: string;
   footer?: string;
-  /** Persona marginalia — appended as endnotes in the exported document. */
+  /** Persona marginalia explicitly selected for export. */
   marginalia?: PersonaFeedback[];
+  /** Replies in the selected persona comment threads. */
+  marginaliaReplies?: PersonaReply[];
   /** Bibliography entries — appended as footnotes in the exported document. */
   bibliography?: BibEntry[];
   /** Citation style for formatting footnotes/endnotes. */
@@ -655,7 +763,8 @@ export function exportMarkdown(p: ExportPayload): string {
 
 export function exportHtml(p: ExportPayload): string {
   const style = p.citationStyle ?? "mla";
-  const cleaned = stripEditorMarks(p.html);
+  const comments = p.marginalia ?? [];
+  const { html: cleaned, linked } = prepareCommentedHtml(p.html, comments);
   const allNotes = extractInlineNotes(cleaned);
   const inlineNotes = allNotes
     .filter((n) => n.kind === "endnote")
@@ -664,17 +773,24 @@ export function exportHtml(p: ExportPayload): string {
     .filter((n) => n.kind === "footnote")
     .map((n) => n.text);
   const body = replaceNotesWithSuperscripts(cleaned);
-  const endnotes = buildEndnotesSection(inlineNotes, p.marginalia ?? []);
+  const endnotes = buildEndnotesSection(inlineNotes);
   const footnotes = buildFootnotesSection(
     inlineFootnotes,
     p.bibliography ?? [],
     style,
   );
-  return wrapStandaloneHtml(p.title, body + endnotes + footnotes, {
+  const editorComments = buildEditorCommentsSection(
+    comments,
+    p.marginaliaReplies ?? [],
+    linked,
+  );
+  return wrapStandaloneHtml(p.title, body, {
     layout: p.layout,
     header: p.header,
     footer: p.footer,
     brief: p.brief ?? null,
+    apparatus: endnotes + footnotes + editorComments,
+    hasEditorComments: comments.length > 0,
   });
 }
 
@@ -1132,7 +1248,17 @@ function parseHtmlImport(text: string, filename: string): ImportResult {
 
   const content = source.cloneNode(true) as Element;
   removeHtmlImportNonContent(content);
-  if (twyneArticle) removePrintedOrnaments(content);
+  if (twyneArticle) {
+    removePrintedOrnaments(content);
+    for (const node of Array.from(content.getElementsByTagName("*"))) {
+      if (
+        hasClass(node, "editor-comments") ||
+        hasClass(node, "editor-comment-ref")
+      ) {
+        node.parentNode?.removeChild(node);
+      }
+    }
+  }
   return { title, html: serializeChildren(content).trim() };
 }
 
