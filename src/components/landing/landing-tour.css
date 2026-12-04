@@ -1,0 +1,482 @@
+/* ─────────────────────────────────────────────────────────────
+ * The room, working: the scroll-driven tour of the writing room.
+ *
+ * Base rules are the static tour: narration beside (or above) the
+ * room, driven by clicking. Under [data-scroll-ready], and while the
+ * stage fits ([data-scene-static] absent), the section grows tall and
+ * its stage pins; the page scroll then walks the stops, and the
+ * narration, spotlight and pointer follow. --p (0 → 1) comes from
+ * scroll-scenes.ts.
+ * ───────────────────────────────────────────────────────────── */
+
+.walk {
+  --n: 9;
+  --walk-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --walk-dim: color-mix(in srgb, var(--shade) 15%, transparent);
+  position: relative;
+}
+.walk__stage {
+  position: relative;
+}
+.walk__grid {
+  display: grid;
+  gap: 1.25rem;
+}
+@media (min-width: 1180px) {
+  .walk__grid {
+    grid-template-columns: 17rem minmax(0, 1fr);
+    gap: clamp(1.75rem, 2.6vw, 3rem);
+  }
+}
+
+/* ── Narration ── */
+.walk__story {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1.1rem;
+  min-width: 0;
+}
+.walk__kicker {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0;
+  font-family: var(--font-typewriter);
+  font-size: 0.66rem;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--color-vermilion);
+}
+.walk__count {
+  letter-spacing: 0.12em;
+  color: var(--color-ink-muted);
+}
+.walk__card {
+  animation: walk-in 0.6s var(--walk-ease) both;
+}
+.walk__numeral {
+  display: block;
+  font-family: var(--font-display);
+  font-size: clamp(2.6rem, 4vw, 3.5rem);
+  font-style: italic;
+  line-height: 0.9;
+  color: var(--accent);
+  transition: color 0.4s ease;
+}
+.walk__tag {
+  margin: 0.35rem 0 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.35rem, 2vw, 1.7rem);
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--color-ink);
+}
+.walk__note {
+  max-width: 34rem;
+  margin: 0.6rem 0 0;
+  font-family: var(--font-serif);
+  font-size: 1rem;
+  line-height: 1.55;
+  color: var(--color-ink-light);
+}
+
+.walk__nav {
+  display: grid;
+  gap: 0.6rem;
+}
+.walk__index {
+  position: relative;
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-left: 1px solid color-mix(in srgb, var(--color-ink) 16%, transparent);
+}
+/* The thread of the tour, filled as far as the visitor has come. */
+.walk__index::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -1px;
+  width: 2px;
+  height: 100%;
+  background: var(--color-vermilion);
+  transform: scaleY(var(--done, 0));
+  transform-origin: top;
+  transition: transform 0.5s var(--walk-ease);
+}
+.walk__stop {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  width: 100%;
+  padding: 0.28rem 0.8rem;
+  border: 0;
+  background: none;
+  font-family: var(--font-serif);
+  font-size: 0.9rem;
+  text-align: left;
+  color: var(--color-ink-muted);
+  cursor: pointer;
+  transition: color 0.3s ease;
+}
+.walk__stop:hover {
+  color: var(--color-ink);
+}
+.walk__stop-num {
+  flex: none;
+  width: 2rem;
+  font-family: var(--font-typewriter);
+  font-size: 0.6rem;
+  letter-spacing: 0.12em;
+}
+.walk__stop.is-past {
+  color: var(--color-ink-light);
+}
+.walk__stop.is-active {
+  color: var(--color-ink);
+}
+.walk__stop.is-active .walk__stop-tag {
+  font-style: italic;
+}
+.walk__stop.is-active .walk__stop-num {
+  color: var(--stop-accent);
+}
+.walk__controls {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.walk__hint {
+  flex: 1;
+  font-family: var(--font-typewriter);
+  font-size: 0.58rem;
+  letter-spacing: 0.2em;
+  text-align: center;
+  text-transform: uppercase;
+  color: var(--color-ink-muted);
+}
+.walk__arrow {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 1px solid color-mix(in srgb, var(--color-ink) 22%, transparent);
+  border-radius: 50%;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  cursor: pointer;
+}
+.walk__arrow:hover:not(:disabled) {
+  border-color: var(--color-vermilion);
+  color: var(--color-vermilion);
+}
+.walk__arrow:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* Narrower than the side-by-side layout: the narration sits above the
+   room and the index becomes a row of dots. */
+@media (max-width: 1179px) {
+  .walk__story {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 0.6rem 2rem;
+  }
+  .walk__kicker {
+    grid-column: 1 / -1;
+  }
+  .walk__card {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: baseline;
+    column-gap: 0.9rem;
+  }
+  .walk__numeral {
+    grid-row: span 2;
+    font-size: 2.5rem;
+  }
+  .walk__tag {
+    margin: 0;
+  }
+  .walk__note {
+    grid-column: 2;
+    margin-top: 0.3rem;
+    font-size: 0.95rem;
+  }
+  .walk__nav {
+    justify-items: end;
+  }
+  .walk__index {
+    display: flex;
+    gap: 0.1rem;
+    border: 0;
+  }
+  .walk__index::before {
+    display: none;
+  }
+  .walk__stop {
+    display: grid;
+    place-items: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    padding: 0;
+  }
+  .walk__stop-num,
+  .walk__stop-tag {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .walk__stop::after {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border: 1.5px solid currentColor;
+    border-radius: 50%;
+    transition:
+      transform 0.3s ease,
+      background-color 0.3s ease;
+  }
+  .walk__stop.is-past::after {
+    background: currentColor;
+  }
+  .walk__stop.is-active::after {
+    border-color: var(--stop-accent);
+    background: var(--stop-accent);
+    transform: scale(1.35);
+  }
+  .walk__hint {
+    display: none;
+  }
+}
+@media (max-width: 720px) {
+  .walk__story {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .walk__nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .walk__index {
+    flex-wrap: wrap;
+  }
+  .walk__numeral {
+    font-size: 2.1rem;
+  }
+  .walk__note {
+    grid-column: 1 / -1;
+    font-size: 0.92rem;
+    line-height: 1.5;
+  }
+}
+
+/* ── The room and its spotlight ── */
+/* The wrapper's corners clip the spotlight's dimmed field to the room. */
+.walk__room {
+  position: relative;
+  height: clamp(34rem, 80vh, 50rem);
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 10px;
+}
+@media (max-width: 720px) {
+  .walk__room {
+    height: min(78svh, 42rem);
+    min-height: 30rem;
+  }
+}
+.walk__spot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 5;
+  width: var(--sw, 0px);
+  height: var(--sh, 0px);
+  border: 1.5px solid var(--accent);
+  border-radius: 8px;
+  opacity: 0;
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent),
+    0 0 0 200vmax var(--walk-dim);
+  transform: translate3d(var(--sx, 0px), var(--sy, 0px), 0);
+  pointer-events: none;
+  transition:
+    transform 0.7s var(--walk-ease),
+    width 0.7s var(--walk-ease),
+    height 0.7s var(--walk-ease),
+    opacity 0.45s ease,
+    border-color 0.45s ease;
+}
+.walk__room[data-spot="on"] .walk__spot,
+.walk__room[data-spot="inside"] .walk__spot {
+  opacity: 1;
+}
+/* Set into the frame's top edge like a legend. */
+.walk__spot-label {
+  position: absolute;
+  bottom: calc(100% - 0.5rem);
+  left: 0.7rem;
+  padding: 0.22rem 0.5rem;
+  border-radius: 3px;
+  background: var(--accent);
+  font-family: var(--font-typewriter);
+  font-size: 0.58rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--color-paper);
+}
+.walk__room[data-spot="inside"] .walk__spot-label {
+  top: 0.45rem;
+  bottom: auto;
+}
+.walk__cursor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 6;
+  width: 26px;
+  height: 26px;
+  margin: -3px 0 0 -5px;
+  opacity: 0;
+  filter: drop-shadow(0 3px 4px rgb(0 0 0 / 0.28));
+  transform: translate3d(var(--cx, 50%), var(--cy, 50%), 0);
+  pointer-events: none;
+  transition:
+    transform 0.95s cubic-bezier(0.65, 0, 0.35, 1) 0.1s,
+    opacity 0.45s ease;
+}
+.walk__room[data-spot="on"] .walk__cursor,
+.walk__room[data-spot="inside"] .walk__cursor {
+  opacity: 1;
+}
+.walk__cursor svg {
+  display: block;
+}
+.walk__tap {
+  position: absolute;
+  top: -5px;
+  left: -3px;
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  animation: walk-tap 0.8s ease-out 0.95s both;
+}
+
+@keyframes walk-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@keyframes walk-tap {
+  from {
+    opacity: 1;
+    transform: scale(0.3);
+  }
+  to {
+    opacity: 0;
+    transform: scale(2.6);
+  }
+}
+
+/* ── Pinned: the stage holds still and the scroll walks the room ── */
+[data-scroll-ready] .walk:not([data-scene-static]) {
+  height: calc(100svh + var(--n) * 72svh);
+}
+[data-scroll-ready] .walk:not([data-scene-static]) .walk__stage {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100svh;
+  padding-block: clamp(0.75rem, 3vh, 1.75rem) clamp(4.75rem, 9vh, 5.5rem);
+}
+/* The grid may not shrink below its narration, and the room has no
+   intrinsic height (only a floor), so a stage that cannot hold both
+   overflows and scroll-scenes.ts falls back to the static tour. */
+[data-scroll-ready] .walk:not([data-scene-static]) .walk__grid {
+  flex: 1 1 0;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+[data-scroll-ready] .walk:not([data-scene-static]) .walk__story {
+  justify-content: safe center;
+}
+[data-scroll-ready] .walk:not([data-scene-static]) .walk__room {
+  height: auto;
+  min-height: 26rem;
+  contain: size;
+}
+/* The thread follows the scroll itself, not just the stop. */
+[data-scroll-ready] .walk:not([data-scene-static]) .walk__index::before {
+  transform: scaleY(var(--p, 0));
+  transition: none;
+}
+@media (min-width: 1180px) {
+  [data-scroll-ready] .walk:not([data-scene-static]) .walk__grid {
+    grid-template-rows: minmax(0, 1fr);
+  }
+}
+/* Laptops: tighten the narration before giving up on pinning. */
+@media (min-width: 1180px) and (max-height: 820px) {
+  [data-scroll-ready] .walk:not([data-scene-static]) .walk__story {
+    gap: 0.8rem;
+  }
+  [data-scroll-ready] .walk:not([data-scene-static]) .walk__numeral {
+    font-size: 2.4rem;
+  }
+  [data-scroll-ready] .walk:not([data-scene-static]) .walk__note {
+    font-size: 0.92rem;
+    line-height: 1.5;
+  }
+  [data-scroll-ready] .walk:not([data-scene-static]) .walk__stop {
+    padding-block: 0.18rem;
+    font-size: 0.84rem;
+  }
+}
+/* Phones: the room shows one column; the narration stays compact. */
+@media (max-width: 720px) {
+  /* The dock is taller on phones. */
+  [data-scroll-ready] .walk:not([data-scene-static]) .walk__stage {
+    padding-block: 0.75rem 6.25rem;
+  }
+  [data-scroll-ready] .walk:not([data-scene-static]) .walk__story {
+    gap: 0.45rem;
+  }
+  [data-scroll-ready] .walk:not([data-scene-static]) .walk__kicker {
+    font-size: 0.58rem;
+  }
+  [data-scroll-ready] .walk:not([data-scene-static]) .walk__room {
+    min-height: 22rem;
+  }
+  [data-scroll-ready] .walk:not([data-scene-static]) .walk__arrow {
+    width: 2rem;
+    height: 2rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .walk__card,
+  .walk__tap {
+    animation: none;
+  }
+  .walk__tap {
+    display: none;
+  }
+  .walk__spot,
+  .walk__cursor,
+  .walk__index::before {
+    transition: none;
+  }
+}

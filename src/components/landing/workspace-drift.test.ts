@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
 import { BOARD_TABS } from "../editorial-board/board-tabs";
 import { PERSONAS } from "../../utils/personas";
 import { editorialDateline, folioNumeral } from "../../utils/editorial-format";
@@ -6,6 +7,7 @@ import { SPINE_CRITERIA } from "../../types";
 import {
   PREVIEW_CRITERION_IDS,
   PREVIEW_FOLIO_IDS,
+  PREVIEW_MARKED_PERSONA_IDS,
   PREVIEW_PERSONAS,
 } from "./workspace-preview";
 import { TOUR_STOPS } from "./workspace-tour";
@@ -63,6 +65,12 @@ describe("preview cast", () => {
       expect(preview.note.trim()).not.toBe("");
     }
   });
+
+  test("every editor marks the draft once, so each note has a passage", () => {
+    expect([...PREVIEW_MARKED_PERSONA_IDS].sort()).toEqual(
+      PERSONAS.map((p) => p.id).sort(),
+    );
+  });
 });
 
 describe("tour stops", () => {
@@ -73,6 +81,29 @@ describe("tour stops", () => {
     for (const stop of TOUR_STOPS) {
       expect(tabIds.has(stop.tab)).toBe(true);
       expect(PREVIEW_FOLIO_IDS).toContain(stop.folioId);
+      if (stop.reveal?.folioId)
+        expect(PREVIEW_FOLIO_IDS).toContain(stop.reveal.folioId);
+    }
+  });
+
+  test("every stop opens a board tab the room has", () => {
+    // Every tab the visitor can click maps back to a stop.
+    const stopTabs = new Set(TOUR_STOPS.map((stop) => stop.tab));
+    for (const tab of BOARD_TABS) expect(stopTabs.has(tab.id)).toBe(true);
+  });
+
+  test("the spotlight only frames parts the room renders", () => {
+    // Targets are `data-room-target` names in the room's components; a
+    // renamed target would leave a stop with nothing to frame.
+    const source = ["room-drawer", "room-desk", "room-board"]
+      .map((file) =>
+        readFileSync(new URL(`./${file}.tsx`, import.meta.url), "utf8"),
+      )
+      .join("\n");
+    expect(source).toContain("data-room-target");
+    for (const stop of TOUR_STOPS) {
+      for (const target of [...stop.target, ...(stop.reveal?.target ?? [])])
+        expect(source).toContain(`"${target}"`);
     }
   });
 });

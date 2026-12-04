@@ -12,7 +12,13 @@ import type { AnalyticsAuthMethod, AuthFlow } from "./auth-analytics";
 
 export { ANALYTICS_VERSION } from "./analytics-version";
 
-export type LandingCtaLocation = "header" | "hero" | "mid_page" | "footer";
+export type LandingCtaLocation =
+  | "header"
+  | "hero"
+  | "mid_page"
+  | "try_it"
+  | "dock"
+  | "footer";
 export type LandingCtaDestination =
   | "onboarding"
   | "dossier"

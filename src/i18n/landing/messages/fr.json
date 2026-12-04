@@ -21,7 +21,9 @@
     "askNote": "Twyne reprend à partir de votre réponse et vous demande ce qui manque encore au dossier.",
     "titleOnly": "Commencer avec le titre seul",
     "titleChange": "Changer le titre",
-    "ctaWalk": "Voir les démonstrations"
+    "ctaWalk": "Voir les démonstrations",
+    "ctaTry": "Soumettre une phrase aux éditeurs",
+    "scrollCue": "Faites défiler pour rencontrer les éditeurs"
   },
   "problem": {
     "title": "Le texte était écrit. Restait à le sortir.",
@@ -58,6 +60,59 @@
     "s7Title": "Les lecteurs, puis le livre",
     "s7Body": "Des lecteurs test via VoxQ, puis un paquet KDP ou un dossier de soumission pour les agents.",
     "filmNote": "Entrez dans l’atelier tel qu’il est aujourd’hui : une minute, sous-titrée."
+  },
+  "try": {
+    "kicker": "À vous. Rien ne quitte cette page.",
+    "title": "Racontez-moi le texte en une phrase. Puis continuez de faire défiler.",
+    "titleTitled": "Racontez-moi « {title} » en une phrase. Puis continuez de faire défiler.",
+    "untitled": "Texte sans titre",
+    "words": "{count, plural, one {# mot} other {# mots}}",
+    "label": "Votre texte en une phrase",
+    "placeholder": "Un guide pour élever des abeilles sur un toit en ville, pour les locataires.",
+    "own": "Écrire la vôtre",
+    "samplesLabel": "Phrases d’exemple",
+    "sampleNote": "Un exemple. Écrivez la vôtre et les éditeurs la liront.",
+    "sample1Label": "Une tribune",
+    "sample1": "Tout le monde dit que le télétravail a tué le bureau, mais mon essai soutient qu’on a juste cessé d’avoir besoin du trajet, à commencer par les 312 heures que j’ai passées dans le train en 2019.",
+    "sample2Label": "Des mémoires",
+    "sample2": "Des mémoires sur ma grand-mère, qui n’a jamais rien écrit et gardait chaque recette dans ses mains jusqu’au mois de mars où elle est morte à Lisbonne.",
+    "sample3Label": "Une demande de subvention",
+    "sample3": "Les études montrent que les bibliothèques rurales sont le seul lieu public que les adolescents peuvent rejoindre à pied, donc ce projet gardera six succursales du Cap-Breton ouvertes jusqu’à 21 h.",
+    "roleDevil": "L’avocate du diable",
+    "roleAngel": "La gardienne des forces",
+    "roleScholar": "L’érudit",
+    "roleEditor": "Le chef de la révision",
+    "roleReader": "Le lecteur visé",
+    "rubric": "La grille",
+    "thesis": "Thèse",
+    "structure": "Structure",
+    "style": "Style",
+    "evidence": "Preuves",
+    "citations": "Citations",
+    "marginalia": "Annotations",
+    "send": "Commencer le dossier avec cette phrase →",
+    "rail": "Aller à un éditeur",
+    "fine": "Un aperçu qui tourne dans votre navigateur. Dans Twyne, les éditeurs lisent chaque version à la lumière de votre dossier.",
+    "cue": "Continuez de faire défiler. Cinq éditeurs arrivent pour la lire.",
+    "note": {
+      "devilWaiting": "Donnez-moi une affirmation et je la contesterai.",
+      "angelWaiting": "Commencez n’importe où. J’y trouverai le meilleur.",
+      "scholarWaiting": "Dites quelque chose qu’il faudrait prouver.",
+      "editorWaiting": "Rien à couper pour l’instant. Ça change vite.",
+      "readerWaiting": "Je vous écoute. Dites-moi pourquoi ça me concerne.",
+      "devilAbsolute": "« {quote} » ? Citez un cas où ce n’est pas vrai : l’argument en sortira renforcé, pas affaibli.",
+      "devilObjection": "Qui n’est pas d’accord ? Placez sa meilleure objection dans la phrase suivante, et répondez-y.",
+      "angelSpecific": "« {quote} » est ce qu’il y a de plus précis ici. Gardez-le et construisez à partir de lui.",
+      "angelVoice": "Il y a déjà une voix ici. Continuez d’écrire avec elle.",
+      "scholarSource": "« {quote} » demande une source. Collez le lien et le bureau des citations la vérifiera pour vous.",
+      "scholarCite": "Que citeriez-vous ici ? Un nom, une date, un numéro de page. Le lecteur fait confiance au précis.",
+      "editorStrike": "Rayez « {quote} ». La phrase tient debout sans lui.",
+      "editorPassive": "« {quote} » : qui agit ? Mettez l’acteur en premier.",
+      "editorClean": "Texte propre. Je le lirais seulement une fois à voix haute pour vérifier le rythme.",
+      "readerLong": "J’ai perdu le fil ici : {count} mots d’une seule traite. Coupez là où vous feriez une pause.",
+      "readerShort": "Je suis curieux, mais il m’en faut un peu plus pour savoir pourquoi ça me concerne.",
+      "readerHooked": "Vous m’avez eu dès la première ligne. Dites-moi ce que j’aurai à la fin."
+    }
   },
   "audiences": {
     "title": "Trois sortes d’auteurs, un seul bureau.",
@@ -368,7 +423,7 @@
   },
   "room": {
     "title": "L’atelier, au travail",
-    "lede": "Explorez une copie de l’atelier d’écriture. Chaque étape de cette visite fait partie de ce que vous pouvez utiliser dans Twyne dès maintenant.",
+    "lede": "Faites défiler une copie de l’atelier d’écriture, ou cliquez pour l’explorer. Chaque étape de cette visite est une partie de Twyne que vous pouvez utiliser dès maintenant.",
     "platesTitle": "Comment un texte traverse l’atelier",
     "p1Title": "Répondre au dossier",
     "p1Body": "Dix minutes de questions sur le public, le but et ce à quoi ressemble un bon résultat. L’entretien devient un dossier de projet que lit chaque outil de l’atelier : aucun brouillon ne part d’une page blanche.",
@@ -387,6 +442,22 @@
     "desktopPrefix": "Vous préférez votre propre bureau ?",
     "desktopLink": "Télécharger Twyne pour ordinateur",
     "desktopSuffix": "pour Mac, Windows et Linux."
+  },
+  "finale": {
+    "title": "Votre dossier vous attend.",
+    "body": "Votre phrase vous suit. L’entretien repart d’elle et ne demande que ce qui manque encore.",
+    "empty": "Votre texte, en une phrase.",
+    "caption": "Cinq éditeurs · une grille",
+    "signinPrefix": "Vous écrivez déjà avec Twyne ?",
+    "signinSuffix": "Votre phrase vous suit."
+  },
+  "dock": {
+    "label": "Votre texte",
+    "prompt": "Racontez-moi le texte en une phrase.",
+    "close": "Fermer la fiche",
+    "notes": "Lire les notes des éditeurs",
+    "marked": "{count, plural, one {# éditeur l’a annotée} other {# éditeurs l’ont annotée}}",
+    "score": "Grille {score}"
   },
   "footer": {
     "motto": "Bien écrire est une conversation. Est. MMXXV.",

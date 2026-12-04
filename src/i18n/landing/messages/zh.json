@@ -21,7 +21,9 @@
     "askNote": "Twyne 会接着你的回答，继续询问简报还缺少的内容。",
     "titleOnly": "只用标题开始",
     "titleChange": "修改标题",
-    "ctaWalk": "查看演示"
+    "ctaWalk": "查看演示",
+    "ctaTry": "拿一句话试试编辑们",
+    "scrollCue": "向下滚动，见见编辑们"
   },
   "problem": {
     "title": "稿子写完了，却没能发出去。",
@@ -58,6 +60,59 @@
     "s7Title": "先找读者，再出书",
     "s7Body": "通过 VoxQ 找试读读者，然后生成 KDP 文件包，或一套投给文学经纪人的投稿材料。",
     "filmNote": "走进今天的写作室：一分钟，带字幕。"
+  },
+  "try": {
+    "kicker": "轮到你了。内容不会离开这个页面。",
+    "title": "用一句话告诉我这篇作品。然后继续向下滚动。",
+    "titleTitled": "用一句话告诉我《{title}》。然后继续向下滚动。",
+    "untitled": "未命名作品",
+    "words": "{count, plural, one {# 个词} other {# 个词}}",
+    "label": "用一句话说你的作品",
+    "placeholder": "一本写给租房者的城市屋顶养蜂指南。",
+    "own": "自己写一句",
+    "samplesLabel": "示例句子",
+    "sampleNote": "这是示例。写下你自己的句子，编辑们就会读你的。",
+    "sample1Label": "评论文章",
+    "sample1": "所有人都说远程办公杀死了办公室，但我的文章认为我们只是不再需要通勤，就从我 2019 年在火车上度过的 312 个小时说起。",
+    "sample2Label": "回忆录",
+    "sample2": "一本关于我祖母的回忆录：她从不写下任何东西，每一道菜谱都记在手上，直到那年三月她在里斯本去世。",
+    "sample3Label": "资助申请",
+    "sample3": "研究表明，乡村图书馆是青少年唯一能步行到达的公共空间，所以本项目将让布雷顿角的六家分馆开放到晚上九点。",
+    "roleDevil": "唱反调的人",
+    "roleAngel": "优点守护者",
+    "roleScholar": "学者",
+    "roleEditor": "文字总编",
+    "roleReader": "目标读者",
+    "rubric": "评分标准",
+    "thesis": "论点",
+    "structure": "结构",
+    "style": "文风",
+    "evidence": "证据",
+    "citations": "引用",
+    "marginalia": "旁批",
+    "send": "用这句话开始简报 →",
+    "rail": "跳到某位编辑",
+    "fine": "这是在你的浏览器里运行的预览。在 Twyne 中，编辑们会对照你的简报阅读每一稿。",
+    "cue": "继续向下滚动。五位编辑正赶来读它。",
+    "note": {
+      "devilWaiting": "给我一个论断，我来反驳。",
+      "angelWaiting": "从哪里开始都行。我会找到其中最好的部分。",
+      "scholarWaiting": "说点需要证明的东西。",
+      "editorWaiting": "暂时没什么可删的。这很快会变。",
+      "readerWaiting": "我在听。告诉我这和我有什么关系。",
+      "devilAbsolute": "“{quote}”？举出一个它不成立的例子，论证会更有力，而不是更弱。",
+      "devilObjection": "谁会不同意？把他们最有力的反对意见写进下一句，然后回应它。",
+      "angelSpecific": "“{quote}”是这里最具体的东西。留住它，从它往外展开。",
+      "angelVoice": "这里已经有了自己的声音。继续用它写下去。",
+      "scholarSource": "“{quote}”需要出处。贴上链接，引用台会替你核实。",
+      "scholarCite": "这里你会引用什么？一个名字、一个日期、一个页码。读者信任具体的东西。",
+      "editorStrike": "删掉“{quote}”。没有它，这句话也站得住。",
+      "editorPassive": "“{quote}”：是谁做的？把行动者放在前面。",
+      "editorClean": "文字干净。我只会大声读一遍，检查节奏。",
+      "readerLong": "我在这里跟丢了：一口气 {count} 个词。在你会停顿的地方断开。",
+      "readerShort": "我有兴趣，但还需要多一点，才知道这和我有什么关系。",
+      "readerHooked": "第一句就抓住我了。告诉我读到最后会得到什么。"
+    }
   },
   "audiences": {
     "title": "三类写作者，一张编辑台。",
@@ -368,7 +423,7 @@
   },
   "room": {
     "title": "正在运转的写作室",
-    "lede": "在写作室的副本里随便点点。这趟导览的每一站，都是你现在就能用的 Twyne 功能。",
+    "lede": "向下滚动浏览这间写作室的副本，或点击四处看看。这次导览的每一站都是你现在就能用的 Twyne 功能。",
     "platesTitle": "一篇作品如何走过写作室",
     "p1Title": "回答简报",
     "p1Body": "十分钟的问题，关于读者、目的，以及怎样才算写得好。访谈会变成一份项目简报，写作室里的每个工具都会读取它，所以没有哪一稿是从白纸开始的。",
@@ -387,6 +442,22 @@
     "desktopPrefix": "更想在自己的电脑上写？",
     "desktopLink": "下载 Twyne 桌面版",
     "desktopSuffix": "适用于 Mac、Windows 和 Linux。"
+  },
+  "finale": {
+    "title": "你的简报在等你。",
+    "body": "你的这句话会跟着你走。访谈从它接着往下问，只问还缺的内容。",
+    "empty": "用一句话说你的作品。",
+    "caption": "五位编辑 · 一套评分标准",
+    "signinPrefix": "已经在用 Twyne 写作？",
+    "signinSuffix": "你的这句话会跟着你。"
+  },
+  "dock": {
+    "label": "你的作品",
+    "prompt": "用一句话告诉我这篇作品。",
+    "close": "收起便笺",
+    "notes": "查看编辑们的批注",
+    "marked": "{count, plural, one {# 位编辑做了标记} other {# 位编辑做了标记}}",
+    "score": "评分 {score}"
   },
   "footer": {
     "motto": "好的写作是一场对话。Est. MMXXV.",

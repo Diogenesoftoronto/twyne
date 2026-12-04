@@ -1,0 +1,1138 @@
+/* ─────────────────────────────────────────────────────────────
+ * The landing page's working copy of the writing room.
+ *
+ * Laid out as the editor is: the Drawer, the desk (masthead,
+ * toolbar, ruler, sheet, status line) and the Editorial Board. The
+ * sheet borrows the editor's own manuscript classes and the board its
+ * `.editorial-board-*` tabs; everything else here is a lightweight
+ * copy in the same tokens, so light and dark themes follow for free.
+ *
+ * Nothing inside the room scrolls. Long columns are reveal regions
+ * (`[data-room-scroll]`) whose inner sheet the tour slides with
+ * `--room-shift`, so a pinned stage never traps a touch scroll.
+ * ───────────────────────────────────────────────────────────── */
+
+.room {
+  --room-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  container: room / inline-size;
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  isolation: isolate;
+  border: 1px solid color-mix(in srgb, var(--color-ink) 16%, transparent);
+  border-radius: 10px;
+  background: var(--color-paper);
+  box-shadow:
+    0 1px 0 color-mix(in srgb, var(--emboss) 70%, transparent) inset,
+    0 40px 90px -50px color-mix(in srgb, var(--shade) 55%, transparent);
+  color: var(--color-ink);
+  text-align: left;
+}
+
+.room__track {
+  --drawer-full: 15rem;
+  --board-full: 21.5rem;
+  --drawer-w: var(--drawer-full);
+  --board-w: var(--board-full);
+  display: grid;
+  grid-template-columns: var(--drawer-w) minmax(0, 1fr) var(--board-w);
+  height: 100%;
+  transition: grid-template-columns 0.55s var(--room-ease);
+}
+.room[data-drawer="closed"] .room__track {
+  --drawer-w: 0px;
+}
+.room[data-panel="closed"] .room__track {
+  --board-w: 0px;
+}
+.room__col {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+/* Rails keep their width while they open and close, so their contents
+   slide out from under the desk rather than reflowing. */
+.room__col--drawer > * {
+  width: var(--drawer-full);
+  margin-left: auto;
+}
+.room__col--board > * {
+  width: var(--board-full);
+}
+
+@container room (max-width: 1020px) {
+  .room__track {
+    --drawer-full: 13rem;
+    --board-full: 18.5rem;
+  }
+}
+
+/* Phones: one column at a time, sliding as the editor's rails do. */
+@container room (max-width: 640px) {
+  .room__track {
+    --pane-i: 1;
+    width: 300%;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    transform: translate3d(calc(var(--pane-i) * -100% / 3), 0, 0);
+    transition: transform 0.55s var(--room-ease);
+  }
+  .room[data-pane="drawer"] .room__track {
+    --pane-i: 0;
+  }
+  .room[data-pane="board"] .room__track {
+    --pane-i: 2;
+  }
+  .room__col--drawer > *,
+  .room__col--board > * {
+    width: 100%;
+  }
+  .room__col {
+    visibility: hidden;
+    transition: visibility 0s 0.55s;
+  }
+  .room[data-pane="drawer"] .room__col--drawer,
+  .room[data-pane="page"] .room__col--desk,
+  .room[data-pane="board"] .room__col--board {
+    visibility: visible;
+    transition-delay: 0s;
+  }
+  .room .room-drawer__close {
+    display: inline-flex;
+  }
+}
+
+/* ── Reveal regions ── */
+.room-reveal {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+.room-reveal__inner {
+  transform: translate3d(0, var(--room-shift, 0px), 0);
+  transition: transform 0.75s var(--room-ease);
+}
+/* A soft foot where a column runs on below the fold. */
+.room-reveal::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 2rem;
+  background: linear-gradient(
+    transparent,
+    var(--room-fade, var(--color-paper-2))
+  );
+  pointer-events: none;
+}
+
+.room-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  border: 0;
+  border-radius: 2px;
+  background: transparent;
+  color: var(--color-ink-light);
+}
+button.room-icon:hover {
+  color: var(--color-vermilion);
+}
+
+/* ─────────────────────────── The Drawer ─────────────────────────── */
+.room-drawer {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  border-right: 3px double var(--color-paper-3);
+  background: var(--color-paper-2);
+}
+.room-drawer__head {
+  position: relative;
+  flex: none;
+  padding: 0.85rem 1rem 0.75rem;
+  border-bottom: 1px solid var(--color-paper-3);
+}
+.room-drawer__title {
+  margin: 0.2rem 0 0;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  color: var(--color-ink);
+}
+.room-drawer__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.85rem;
+  margin: 0.4rem 0 0;
+  font-size: 0.7rem;
+  color: var(--color-ink-light);
+}
+.room-drawer__meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+.room-drawer__close {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border: 0;
+  background: transparent;
+  color: var(--color-ink-muted);
+  font-family: var(--font-typewriter);
+  font-size: 1.1rem;
+}
+.room-drawer__body {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0.85rem 0.85rem 2rem;
+}
+.room-folios,
+.room-folios__list {
+  display: grid;
+  gap: 0.3rem;
+}
+.room-folio {
+  display: grid;
+  gap: 0.1rem;
+  width: 100%;
+  padding: 0.45rem 0.75rem;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  background: transparent;
+  color: var(--color-ink-light);
+  font-family: var(--font-serif);
+  font-size: 0.86rem;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 0.35s ease,
+    border-color 0.35s ease,
+    box-shadow 0.35s ease;
+}
+.room-folio:hover {
+  background: color-mix(in srgb, var(--color-paper-soft) 60%, transparent);
+}
+.room-folio.is-active {
+  border-color: var(--color-paper-3);
+  background: var(--color-paper-soft);
+  box-shadow: 0 8px 18px -14px color-mix(in srgb, var(--shade) 60%, transparent);
+  color: var(--color-ink);
+  font-style: italic;
+}
+.room-folio__num {
+  font-family: var(--font-typewriter);
+  font-size: 0.58rem;
+  font-style: normal;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--color-ink-muted);
+}
+.room-folio--new {
+  border: 1px dashed var(--color-paper-3);
+  color: var(--color-ink-muted);
+  cursor: default;
+}
+.room-ornament {
+  font-family: var(--font-display);
+  text-align: center;
+  color: var(--color-ink-muted);
+}
+.room-dossier .filed-dossier-paper {
+  font-size: 0.95em;
+}
+.room-doors {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--font-serif);
+  font-size: 0.86rem;
+  color: var(--color-ink-light);
+}
+.room-doors li {
+  padding: 0.35rem 0.75rem;
+}
+.room-doors .dept-label {
+  display: block;
+}
+
+/* ─────────────────────────── The desk ─────────────────────────── */
+.room-desk {
+  container: desk / inline-size;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--color-paper);
+}
+.room-masthead {
+  flex: none;
+  padding: 0.45rem 0.8rem 0;
+  border-bottom: 3px double var(--color-paper-3);
+}
+.room-masthead__row {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 0.6rem;
+}
+.room-binder {
+  display: flex;
+  align-self: end;
+  gap: 0.1rem;
+  margin-bottom: -0.45rem;
+}
+.room-binder span {
+  padding: 0.2rem 0.55rem 0.3rem;
+  border: 1px solid var(--color-paper-3);
+  border-bottom: 0;
+  border-radius: 4px 4px 0 0;
+  background: var(--color-paper-2);
+  font-family: var(--font-typewriter);
+  font-size: 0.66rem;
+  color: var(--color-ink-light);
+}
+.room-binder .is-brief {
+  border-color: color-mix(in srgb, var(--color-vermilion) 55%, transparent);
+  color: var(--color-vermilion);
+}
+.room-binder .is-open {
+  position: relative;
+  z-index: 1;
+  border-top: 2px solid var(--color-vermilion);
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+.room-wordmark {
+  justify-self: center;
+  font-family: var(--font-display);
+  font-size: 1.55rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  color: var(--color-ink);
+}
+.room-masthead__end {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+.room-file {
+  margin-left: 0.25rem;
+  padding: 0.3rem 0.6rem;
+  border: 1px solid var(--color-paper-3);
+  border-radius: 3px;
+  background: var(--color-paper-soft);
+  font-family: var(--font-sans);
+  font-size: 0.7rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.room-rule {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.4rem 0 0.45rem;
+}
+.room-rule span {
+  flex: 1;
+  height: 1px;
+  background: var(--color-ink);
+}
+.room-rule i {
+  font-size: 0.6rem;
+  font-style: normal;
+  line-height: 1;
+  color: var(--color-vermilion);
+}
+/* As the rails narrow the desk, the binder steps aside, then the File
+   menu, as the editor's masthead does. */
+@container desk (max-width: 600px) {
+  .room-binder {
+    display: none;
+  }
+  .room-masthead__row {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+}
+@container desk (max-width: 420px) {
+  .room-file {
+    display: none;
+  }
+}
+
+.room-toolbar {
+  display: flex;
+  flex: none;
+  gap: 0.1rem;
+  overflow: hidden;
+  padding: 0 0.5rem;
+  border-bottom: 1px solid var(--color-paper-3);
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  white-space: nowrap;
+  color: var(--color-ink-light);
+}
+.room-toolbar__item {
+  padding: 0.45rem 0.55rem 0.4rem;
+}
+.room-toolbar__item:first-child {
+  margin-right: 0.2rem;
+  border-right: 1px solid var(--color-paper-3);
+}
+.room-toolbar__item.is-on {
+  font-weight: 600;
+  color: var(--color-vermilion);
+  box-shadow: inset 0 -2px var(--color-vermilion);
+}
+.room-ruler {
+  flex: none;
+  height: 0.6rem;
+  border-bottom: 1px solid var(--color-paper-3);
+  background:
+    repeating-linear-gradient(
+        90deg,
+        color-mix(in srgb, var(--color-ink) 32%, transparent) 0 1px,
+        transparent 1px 0.5rem
+      )
+      0 100% / 100% 0.25rem no-repeat,
+    var(--color-paper-2);
+}
+
+.room-desk__well {
+  --room-fade: var(--color-paper-soft);
+  background: var(--color-paper-soft);
+}
+.room-desk__well > .room-reveal__inner {
+  padding: 1rem clamp(0.5rem, 3cqw, 1.5rem) 3rem;
+}
+.room-sheet {
+  position: relative;
+  max-width: 38rem;
+  margin: 0 auto;
+  padding: 1.7rem clamp(1rem, 5cqw, 2.5rem) 2.5rem;
+  border: 1px solid color-mix(in srgb, var(--color-ink) 12%, transparent);
+  background: var(--color-editor-bg);
+  box-shadow: 0 18px 40px -30px
+    color-mix(in srgb, var(--shade) 60%, transparent);
+}
+/* The editor's manuscript type, set a size down for a page this small. */
+.room-sheet .ProseMirror {
+  font-size: 0.94rem;
+  line-height: 1.62;
+  outline: none;
+}
+.room-sheet .ProseMirror h1 {
+  margin: 0 0 0.9em;
+  font-size: 1.85em;
+  line-height: 1.12;
+  text-align: center;
+}
+.room-sheet .ProseMirror h2 {
+  margin: 1.1em 0 0.45em;
+  font-size: 1.3em;
+}
+.room-sheet .ProseMirror p {
+  margin: 0 0 0.7em;
+}
+.room-sheet .ProseMirror blockquote {
+  margin: 0.4em 0 0.9em;
+}
+@container room (max-width: 640px) {
+  .room-sheet .ProseMirror {
+    font-size: 0.9rem;
+  }
+}
+
+.room-status {
+  display: flex;
+  flex: none;
+  gap: 0.9rem;
+  overflow: hidden;
+  padding: 0.4rem 0.8rem;
+  border-top: 1px solid var(--color-paper-3);
+  background: var(--color-paper);
+  font-family: var(--font-sans);
+  font-size: 0.66rem;
+  white-space: nowrap;
+  color: var(--color-ink-muted);
+}
+.room-status__section {
+  margin-left: auto;
+  font-family: var(--font-typewriter);
+}
+
+/* Marks: the editor's persona-note highlight, inked in as they arrive. */
+.room-mark {
+  cursor: pointer;
+  animation: room-ink 0.7s ease-out both;
+}
+.room-mark.is-active {
+  background: color-mix(in srgb, var(--note-color) 26%, transparent);
+}
+@keyframes room-ink {
+  from {
+    background-color: transparent;
+    border-bottom-color: transparent;
+  }
+}
+.room-anchor {
+  animation:
+    room-pop 0.45s var(--room-ease) both,
+    room-ring 1.6s ease-out 0.5s;
+}
+@keyframes room-ring {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--anchor-color) 55%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 10px transparent;
+  }
+}
+.room-cite {
+  margin-left: 1px;
+  font-family: var(--font-typewriter);
+  font-size: 0.62em;
+  font-weight: 600;
+  color: var(--color-mustard);
+  transition: color 0.4s ease;
+}
+.room-cite.is-verified {
+  color: var(--color-sage);
+}
+.room-cite.is-verified::after {
+  content: "✓";
+  margin-left: 1px;
+}
+
+/* The open note hangs under its paragraph, over what follows. */
+.room-has-note {
+  position: relative;
+}
+.room-note {
+  position: absolute;
+  z-index: 3;
+  top: calc(100% + 1.6rem);
+  left: clamp(0px, 14%, 5rem);
+  right: -0.4rem;
+  display: block;
+  min-height: 4.6rem;
+  padding: 0.55rem 0.75rem 0.6rem 4.8rem;
+  border: 1.5px solid var(--comment-color);
+  border-radius: 6px;
+  background: var(--color-paper);
+  box-shadow: 0 14px 28px -18px rgb(32 25 16 / 0.45);
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  font-style: normal;
+  line-height: 1.4;
+  text-align: left;
+  text-indent: 0;
+  hyphens: manual;
+  animation: room-pop 0.5s var(--room-ease) both;
+}
+.room-note__bust {
+  position: absolute;
+  left: 0.45rem;
+  bottom: 0;
+  width: 3.9rem;
+  height: calc(100% + 1.4rem);
+  border-radius: 6px 6px 0 0;
+  object-fit: cover;
+  object-position: 50% 8%;
+}
+.room-note__who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.5rem;
+}
+.room-note__who strong {
+  font-family: var(--font-display);
+  font-size: 0.84rem;
+  color: var(--color-ink);
+}
+.room-note__who span {
+  font-family: var(--font-typewriter);
+  font-size: 0.56rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--comment-color);
+}
+.room-note__text {
+  display: block;
+  margin-top: 0.25rem;
+  font-family: var(--font-serif);
+  font-size: 0.8rem;
+  font-style: italic;
+  line-height: 1.45;
+  color: var(--color-ink-light);
+}
+.room-note__actions {
+  display: flex;
+  gap: 0.9rem;
+  margin-top: 0.35rem;
+  font-family: var(--font-typewriter);
+  font-size: 0.56rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-ink-muted);
+}
+
+/* A grammar suggestion, sitting on the words it would change. */
+.room-fix {
+  position: relative;
+}
+.room-fix__word {
+  background: color-mix(in srgb, var(--color-vermilion) 8%, transparent);
+  text-decoration: underline wavy var(--color-vermilion) 1.5px;
+  text-underline-offset: 3px;
+}
+.room-fix__pop {
+  position: absolute;
+  z-index: 3;
+  top: calc(100% + 0.35rem);
+  right: -0.5rem;
+  display: grid;
+  gap: 0.25rem;
+  width: 13.5rem;
+  padding: 0.5rem 0.7rem 0.55rem;
+  border: 1px solid var(--color-paper-3);
+  border-top: 2px solid var(--color-vermilion);
+  border-radius: 3px;
+  background: var(--color-paper);
+  box-shadow: 0 14px 28px -18px rgb(32 25 16 / 0.45);
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  font-style: normal;
+  line-height: 1.35;
+  text-align: left;
+  text-indent: 0;
+  animation: room-pop 0.45s var(--room-ease) both;
+}
+.room-fix__kicker {
+  font-family: var(--font-typewriter);
+  font-size: 0.56rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-vermilion);
+}
+.room-fix__swap s {
+  color: var(--color-ink-muted);
+}
+.room-fix__actions {
+  display: flex;
+  gap: 0.4rem;
+  margin-top: 0.15rem;
+}
+.room-fix__actions span {
+  padding: 0.15rem 0.5rem;
+  border: 1px solid var(--color-paper-3);
+  font-family: var(--font-typewriter);
+  font-size: 0.56rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.room-fix__actions span:first-child {
+  border-color: var(--color-ink);
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
+
+/* ─────────────────────────── The Board ─────────────────────────── */
+.room-board {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  border-left: 1px solid var(--color-paper-3);
+  background: color-mix(in srgb, var(--color-paper) 94%, transparent);
+  box-shadow: -0.35rem 0 0.5rem rgb(32 25 16 / 0.08);
+}
+.room-board__topline {
+  flex: none;
+  min-height: 2.4rem;
+  padding: 0.3rem 0.5rem 0.3rem 0.9rem;
+}
+.room-board__head {
+  position: relative;
+  flex: none;
+}
+.room-board .editorial-board-contexts {
+  position: relative;
+}
+.room-board .editorial-board-context > strong {
+  overflow: hidden;
+  font-size: 0.6rem;
+  letter-spacing: -0.01em;
+  text-overflow: ellipsis;
+}
+.room-board__well {
+  --room-fade: var(--color-paper-2);
+  background: color-mix(in srgb, var(--color-paper-2) 78%, transparent);
+}
+.room-board__body {
+  padding: 0.8rem 0.85rem 2rem;
+}
+.room-board__foot {
+  margin: 1rem 0 0;
+  font-family: var(--font-typewriter);
+  font-size: 0.56rem;
+  letter-spacing: 0.14em;
+  text-align: center;
+  text-transform: uppercase;
+  color: var(--color-ink-muted);
+}
+.room-panel {
+  display: grid;
+  gap: 0.6rem;
+  animation: room-fade 0.45s var(--room-ease) both;
+}
+.room-panel > *,
+.room-panel li {
+  min-width: 0;
+}
+.room-panel ul,
+.room-panel ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.room-panel__head h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--color-ink);
+}
+.room-panel__head p {
+  margin: 0.1rem 0 0;
+  font-family: var(--font-serif);
+  font-size: 0.74rem;
+  font-style: italic;
+  color: var(--color-ink-muted);
+}
+
+.room-cast-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.room-cast-bar__faces {
+  display: flex;
+  padding-left: 6px;
+}
+.room-cast-bar__faces img {
+  width: 1.65rem;
+  height: 1.65rem;
+  margin-left: -6px;
+  border: 1.5px solid var(--c);
+  border-radius: 50%;
+  background: var(--color-paper-soft);
+  object-fit: cover;
+  object-position: 50% 10%;
+}
+.room-cast-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.4rem;
+}
+.room-cast-actions span {
+  padding: 0.45rem 0.3rem;
+  border: 1px solid color-mix(in srgb, var(--color-ink) 40%, transparent);
+  font-family: var(--font-typewriter);
+  font-size: 0.56rem;
+  letter-spacing: 0.16em;
+  text-align: center;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.room-cast-actions .is-dark {
+  border-color: var(--color-ink);
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
+.room-cast {
+  display: grid;
+  gap: 0.35rem;
+}
+.room-cast__card {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--color-paper-3);
+  border-radius: 2px;
+  background: var(--color-paper);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.35s ease,
+    box-shadow 0.35s ease;
+}
+.room-cast__card.is-active {
+  border-color: var(--c);
+  box-shadow:
+    inset 3px 0 0 var(--c),
+    0 8px 18px -14px color-mix(in srgb, var(--shade) 60%, transparent);
+}
+.room-cast__face {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  border: 1px solid var(--c);
+  border-radius: 50%;
+  background: var(--color-paper-soft);
+  font-size: 0.72rem;
+  color: var(--c);
+}
+.room-cast__who {
+  min-width: 0;
+}
+.room-cast__who strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--color-ink);
+}
+.room-cast__who span {
+  display: block;
+  font-size: 0.66rem;
+  color: var(--color-ink-muted);
+}
+
+.room-grade {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem;
+  border: 1px solid var(--color-paper-3);
+  background: var(--color-paper);
+}
+.room-grade__stamp {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  border-radius: 2px;
+  background: var(--color-vermilion);
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--color-paper);
+  opacity: 0.3;
+  transform: rotate(-4deg) scale(0.7);
+  transition:
+    transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) 0.55s,
+    opacity 0.3s ease 0.55s;
+}
+.room-rubric.is-graded .room-grade__stamp {
+  opacity: 1;
+  transform: rotate(-4deg) scale(1);
+}
+.room-grade strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+.room-grade > span > span {
+  display: block;
+  font-size: 0.68rem;
+  color: var(--color-ink-muted);
+}
+.room-criteria {
+  display: grid;
+  gap: 0.45rem;
+}
+.room-criteria li {
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--color-paper-3);
+  border-radius: 2px;
+  background: var(--color-paper);
+}
+.room-criteria__row {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.room-criteria__row strong {
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+.room-criteria__row span {
+  font-family: var(--font-typewriter);
+  font-size: 0.66rem;
+  color: var(--color-ink-muted);
+}
+.room-criteria__bar {
+  display: block;
+  height: 5px;
+  margin-top: 0.4rem;
+  overflow: hidden;
+  background: var(--color-paper-soft);
+}
+.room-criteria__bar > span {
+  display: block;
+  width: calc(var(--score) * 10%);
+  height: 100%;
+  background: var(--color-cobalt);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.9s var(--room-ease) calc(var(--i) * 0.12s);
+}
+.room-rubric.is-graded .room-criteria__bar > span {
+  transform: scaleX(1);
+}
+.room-criteria__note {
+  display: block;
+  margin-top: 0.35rem;
+  font-family: var(--font-serif);
+  font-size: 0.7rem;
+  line-height: 1.35;
+  color: var(--color-ink-light);
+}
+
+.room-notes {
+  display: grid;
+  gap: 0.4rem;
+}
+.room-notes li {
+  padding: 0.45rem 0.65rem;
+  border-left: 2px solid var(--c);
+  background: var(--color-paper-soft);
+}
+.room-notes__who {
+  display: block;
+  font-family: var(--font-typewriter);
+  font-size: 0.56rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--c);
+}
+.room-notes__text {
+  display: -webkit-box;
+  margin-top: 0.2rem;
+  overflow: hidden;
+  font-family: var(--font-serif);
+  font-size: 0.76rem;
+  line-height: 1.45;
+  color: var(--color-ink-light);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+
+.room-steer {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--color-paper-3);
+  background: color-mix(in srgb, var(--color-mustard) 5%, var(--color-paper));
+}
+.room-steer span:last-child {
+  font-family: var(--font-serif);
+  font-size: 0.76rem;
+  font-style: italic;
+  color: var(--color-ink-muted);
+}
+.room-panel__kicker {
+  margin: 0.2rem 0 0;
+}
+.room-sources {
+  display: grid;
+  gap: 0.4rem;
+}
+.room-sources li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  padding: 0.55rem 0.6rem;
+  border: 1px solid var(--color-paper-3);
+  background: var(--color-paper-soft);
+}
+.room-sources__kind {
+  flex: none;
+  margin-top: 0.1rem;
+  padding: 0.1rem 0.35rem;
+  font-family: var(--font-typewriter);
+  font-size: 0.54rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-paper);
+}
+.room-sources__body {
+  flex: 1;
+  min-width: 0;
+}
+.room-sources__body strong,
+.room-sources__body span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.room-sources__body strong {
+  font-family: var(--font-display);
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+.room-sources__body span {
+  font-family: var(--font-serif);
+  font-size: 0.66rem;
+  color: var(--color-ink-muted);
+}
+.room-sources__state {
+  flex: none;
+  font-family: var(--font-typewriter);
+  font-size: 0.62rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.room-sources__state.is-checking {
+  color: var(--color-ink-muted);
+  animation: room-blink 1.1s steps(2, jump-none) infinite;
+}
+.room-sources__state.is-ok,
+.room-sources__state.is-bad {
+  animation: room-stamp 0.5s var(--room-ease) calc(var(--i) * 0.18s) both;
+}
+.room-sources__state.is-ok {
+  color: var(--color-sage);
+}
+.room-sources__state.is-bad {
+  color: var(--color-vermilion);
+}
+
+.room-tools h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--color-ink-light);
+}
+.room-tools__card {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--color-paper-3);
+  border-left: 3px solid var(--color-vermilion-2);
+  background: var(--color-paper);
+  font-size: 0.8rem;
+}
+.room-tools__card s {
+  color: var(--color-ink-muted);
+}
+.room-tools ul {
+  display: grid;
+  gap: 0.3rem;
+  font-size: 0.74rem;
+  color: var(--color-ink-light);
+}
+.room-tools li::before {
+  content: "◦ ";
+  color: var(--color-ink-muted);
+}
+
+.room-versions {
+  display: grid;
+  gap: 0.45rem;
+}
+.room-versions li {
+  display: block;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--color-paper-3);
+  border-radius: 2px;
+  background: var(--color-paper);
+}
+.room-versions li.is-current {
+  border-color: var(--color-ink);
+}
+.room-versions__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.room-versions__row strong {
+  font-family: var(--font-display);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.room-versions__when {
+  display: block;
+  margin-top: 0.2rem;
+  font-family: var(--font-typewriter);
+  font-size: 0.62rem;
+  color: var(--color-ink-muted);
+}
+.room-versions__note {
+  display: block;
+  margin-top: 0.25rem;
+  font-family: var(--font-serif);
+  font-size: 0.74rem;
+  line-height: 1.4;
+  color: var(--color-ink-light);
+}
+
+@keyframes room-pop {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.97);
+  }
+}
+@keyframes room-fade {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+@keyframes room-blink {
+  50% {
+    opacity: 0.35;
+  }
+}
+@keyframes room-stamp {
+  from {
+    opacity: 0;
+    transform: scale(1.6) rotate(-6deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .room__track,
+  .room-reveal__inner,
+  .room-grade__stamp,
+  .room-criteria__bar > span,
+  .room-cite,
+  .room-folio,
+  .room-cast__card {
+    transition: none;
+  }
+  .room-mark,
+  .room-anchor,
+  .room-note,
+  .room-fix__pop,
+  .room-panel,
+  .room-sources__state {
+    animation: none;
+  }
+}

@@ -21,7 +21,9 @@
     "askNote": "Twyne carries on from your answer and asks what it still needs for the brief.",
     "titleOnly": "Start with just the title",
     "titleChange": "Change the title",
-    "ctaWalk": "See the walkthroughs"
+    "ctaWalk": "See the walkthroughs",
+    "ctaTry": "Try one sentence on the editors",
+    "scrollCue": "Scroll to meet the editors"
   },
   "problem": {
     "title": "The writing was done. Getting it out was not.",
@@ -58,6 +60,59 @@
     "s7Title": "Readers, then the book",
     "s7Body": "Test readers through VoxQ, then a KDP package or a submission kit for agents.",
     "filmNote": "Step into the room as it is today: one minute, with captions."
+  },
+  "try": {
+    "kicker": "Your turn. Nothing leaves this page.",
+    "title": "Tell me the piece in one sentence. Then keep scrolling.",
+    "titleTitled": "Tell me “{title}” in one sentence. Then keep scrolling.",
+    "untitled": "Untitled piece",
+    "words": "{count, plural, one {# word} other {# words}}",
+    "label": "Your piece in one sentence",
+    "placeholder": "A guide to keeping bees on a city rooftop, for people who rent.",
+    "own": "Write your own",
+    "samplesLabel": "Sample sentences",
+    "sampleNote": "A sample. Write your own and the editors read yours.",
+    "sample1Label": "An op-ed",
+    "sample1": "Everyone says remote work killed the office, but my essay argues we just stopped needing the commute, starting with the 312 hours I spent on a train in 2019.",
+    "sample2Label": "A memoir",
+    "sample2": "A memoir about my grandmother, who never wrote anything down and kept every recipe in her hands until the March she died in Lisbon.",
+    "sample3Label": "A grant proposal",
+    "sample3": "Research shows rural libraries are the only public space teenagers can reach on foot, so this project will basically keep six branches in Cape Breton open until nine.",
+    "roleDevil": "The Devil’s Advocate",
+    "roleAngel": "The Patron of Strengths",
+    "roleScholar": "The Scholar",
+    "roleEditor": "The Copy Chief",
+    "roleReader": "The Target Reader",
+    "rubric": "The rubric",
+    "thesis": "Thesis",
+    "structure": "Structure",
+    "style": "Style",
+    "evidence": "Evidence",
+    "citations": "Citations",
+    "marginalia": "Marginalia",
+    "send": "Start the brief with this →",
+    "rail": "Jump to an editor",
+    "fine": "A preview that runs in your browser. In Twyne the editors read every draft against your brief.",
+    "cue": "Keep scrolling. Five editors are on their way to read it.",
+    "note": {
+      "devilWaiting": "Give me a claim and I’ll argue with it.",
+      "angelWaiting": "Start anywhere. I’ll find the best thing in it.",
+      "scholarWaiting": "Say something you’d have to prove.",
+      "editorWaiting": "Nothing to cut yet. That changes fast.",
+      "readerWaiting": "I’m listening. Tell me why it matters to me.",
+      "devilAbsolute": "“{quote}”? Name one case where it isn’t true and the argument gets stronger, not weaker.",
+      "devilObjection": "Who disagrees with this? Put their best objection in the next sentence and answer it.",
+      "angelSpecific": "“{quote}” is the most specific thing here. Keep it, and build outward from it.",
+      "angelVoice": "There’s a voice here already. Keep writing in it.",
+      "scholarSource": "“{quote}” needs a source. Paste the link and the citation desk will check it for you.",
+      "scholarCite": "What would you cite here? A name, a date, a page number. Readers trust the specific.",
+      "editorStrike": "Strike “{quote}”. The sentence stands up on its own without it.",
+      "editorPassive": "“{quote}”: who did it? Put the actor first.",
+      "editorClean": "Clean copy. I’d only read it aloud once to check the rhythm.",
+      "readerLong": "I lost the thread here: {count} words in one breath. Split it where you’d pause.",
+      "readerShort": "I’m curious, but I need a little more to know why this matters to me.",
+      "readerHooked": "You had me at the first line. Tell me what I’ll have by the end."
+    }
   },
   "audiences": {
     "title": "Three kinds of writer, one desk.",
@@ -368,7 +423,7 @@
   },
   "room": {
     "title": "The room, working",
-    "lede": "Click around a copy of the editing room. Every stop on this tour is part of Twyne you can use now.",
+    "lede": "Scroll through a copy of the editing room, or click around it. Every stop on this tour is part of Twyne you can use now.",
     "platesTitle": "How a piece moves through the room",
     "p1Title": "Answer the brief",
     "p1Body": "Ten minutes of questions about audience, purpose, and what good looks like. The interview becomes a project brief that every tool in the room reads, so no draft starts from a blank page.",
@@ -387,6 +442,22 @@
     "desktopPrefix": "Prefer your own desk?",
     "desktopLink": "Download Twyne for desktop",
     "desktopSuffix": "for Mac, Windows and Linux."
+  },
+  "finale": {
+    "title": "Your brief is waiting.",
+    "body": "Your sentence goes with you. The interview carries on from it and asks only what it still needs.",
+    "empty": "Your piece, in one sentence.",
+    "caption": "Five editors · one rubric",
+    "signinPrefix": "Already writing with Twyne?",
+    "signinSuffix": "Your sentence comes with you."
+  },
+  "dock": {
+    "label": "Your piece",
+    "prompt": "Tell me the piece in one sentence.",
+    "close": "Close the slip",
+    "notes": "Read the editors’ notes",
+    "marked": "{count, plural, one {# editor marked it} other {# editors marked it}}",
+    "score": "Rubric {score}"
   },
   "footer": {
     "motto": "Good writing is a conversation. Est. MMXXV.",

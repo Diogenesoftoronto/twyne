@@ -4265,175 +4265,6 @@ button.answer-strength__kind[aria-pressed="true"] {
   outline-offset: 3px;
 }
 
-/* Room-tour hotspots pinned over the workspace preview */
-@keyframes tour-pulse {
-  0% {
-    box-shadow: 0 0 0 0
-      color-mix(in srgb, var(--hotspot-accent) 55%, transparent);
-  }
-  70% {
-    box-shadow: 0 0 0 10px transparent;
-  }
-  100% {
-    box-shadow: 0 0 0 0 transparent;
-  }
-}
-.tour-hotspot {
-  position: absolute;
-  z-index: 2;
-  width: 1.9rem;
-  height: 1.9rem;
-  translate: -50% -50%;
-  display: none;
-  align-items: center;
-  justify-content: center;
-  font-size: 0.85rem;
-  line-height: 1;
-  color: var(--hotspot-accent);
-  background: var(--color-paper);
-  border: 1.5px solid var(--hotspot-accent);
-  border-radius: 999px;
-  box-shadow: 0 8px 18px -10px color-mix(in srgb, var(--shade) 60%, transparent);
-  animation: tour-pulse 2.4s ease-out infinite;
-  cursor: pointer;
-}
-.tour-hotspot:hover {
-  transform: scale(1.12);
-}
-@media (min-width: 64rem) {
-  .tour-hotspot {
-    display: flex;
-  }
-}
-.tour-hotspot.is-active {
-  background: var(--hotspot-accent);
-  color: var(--color-paper);
-  animation: none;
-}
-.tour-hotspot:focus-visible {
-  outline: 2px solid var(--color-vermilion);
-  outline-offset: 2px;
-}
-
-/* Room-tour reader slip floating over the preview */
-.tour-slip-anchor {
-  position: absolute;
-  z-index: 3;
-  width: 0;
-  height: 0;
-}
-.tour-slip {
-  position: absolute;
-  left: 0;
-  translate: -50% 0;
-  width: 15.5rem;
-  padding: 0.6rem 0.8rem 0.7rem;
-  background: var(--color-paper-soft);
-  border: 1px solid color-mix(in srgb, var(--color-ink) 20%, transparent);
-  border-left: 3px solid var(--slip-accent);
-  border-radius: 2px;
-  box-shadow: 0 18px 34px -18px
-    color-mix(in srgb, var(--shade) 60%, transparent);
-  text-align: left;
-}
-.tour-slip--above {
-  bottom: 18px;
-}
-.tour-slip--below {
-  top: 18px;
-}
-.tour-slip__tag {
-  font-family: var(--font-typewriter);
-  font-size: 0.66rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--slip-accent);
-}
-.tour-slip__note {
-  margin-top: 0.25rem;
-  font-family: var(--font-serif);
-  font-size: 0.82rem;
-  line-height: 1.45;
-  color: var(--color-ink-light);
-}
-.tour-slip__controls {
-  margin-top: 0.55rem;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-}
-.tour-slip__dots {
-  display: flex;
-  align-items: center;
-  gap: 0.3rem;
-}
-/* Narrow screens: the slip docks as a bottom sheet so it never leaves
-   the frame or covers the hotspot it describes. */
-@media (max-width: 1023.98px) {
-  .tour-slip-anchor {
-    left: 50% !important;
-    top: auto !important;
-    bottom: 0.75rem;
-  }
-  .tour-slip--above,
-  .tour-slip--below {
-    top: auto;
-    bottom: 0;
-  }
-  .tour-slip {
-    width: min(22rem, calc(100vw - 4rem));
-  }
-}
-
-/* Room-tour slip controls */
-.tour-step {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.6rem;
-  height: 1.6rem;
-  flex-shrink: 0;
-  font-family: var(--font-display);
-  font-size: 0.85rem;
-  color: var(--color-ink-light);
-  border: 1px solid color-mix(in srgb, var(--color-ink) 22%, transparent);
-  border-radius: 999px;
-  background: transparent;
-  cursor: pointer;
-}
-.tour-step:hover {
-  color: var(--color-ink);
-  border-color: var(--color-vermilion);
-}
-.tour-step:focus-visible {
-  outline: 2px solid var(--color-vermilion);
-  outline-offset: 2px;
-}
-.tour-dot {
-  width: 0.5rem;
-  height: 0.5rem;
-  padding: 0;
-  border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--color-ink) 30%, transparent);
-  background: transparent;
-  cursor: pointer;
-}
-.tour-dot.is-active {
-  background: var(--dot-accent);
-  border-color: var(--dot-accent);
-  transform: scale(1.25);
-}
-.tour-dot:focus-visible {
-  outline: 2px solid var(--color-vermilion);
-  outline-offset: 2px;
-}
-@media (prefers-reduced-motion: reduce) {
-  .tour-hotspot {
-    animation: none;
-  }
-}
-
 /* Step numerals in the how-it-works ledger */
 .landing-step-num {
   font-family: var(--font-display);
@@ -4699,12 +4530,12 @@ button.answer-strength__kind[aria-pressed="true"] {
    Each character is its own step, delayed by its position, so the reveal
    reads as keystrokes rather than a fade. Characters are visible by default
    and only hidden once the observer is installed, so a page without JS
-   simply reads. */
-@keyframes landing-type-in {
-  to {
-    opacity: 1;
-  }
-}
+   simply reads.
+
+   The step is a zero-length transition, not a keyframe animation: the end
+   state is the computed value itself. A 1ms `steps()` animation with
+   `forwards` fill left the characters past about a second of delay stuck
+   at opacity 0 in Chromium ("…through the" without "room"). */
 .landing-typed__word {
   display: inline-block;
   white-space: pre;
@@ -4722,8 +4553,8 @@ button.answer-strength__kind[aria-pressed="true"] {
   [data-reveal].is-revealed
   .landing-typed-reveal
   .landing-typed__char {
-  animation: landing-type-in 1ms steps(1, end) forwards;
-  animation-delay: calc(var(--i) * 34ms);
+  opacity: 1;
+  transition: opacity 0s linear calc(var(--i) * 34ms);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -4741,7 +4572,7 @@ button.answer-strength__kind[aria-pressed="true"] {
   }
   [data-reveal-ready] .landing-typed-reveal .landing-typed__char {
     opacity: 1;
-    animation: none;
+    transition: none;
   }
 }
 

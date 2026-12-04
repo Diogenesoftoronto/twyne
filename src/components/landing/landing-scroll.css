@@ -1,0 +1,1479 @@
+/* ─────────────────────────────────────────────────────────────
+ * Landing page scroll choreography.
+ *
+ * Every scene reads one number, --p (0 → 1), written by
+ * scroll-scenes.ts onto its [data-scene] element. All motion is gated
+ * behind [data-scroll-ready], which only the landing page's visible task
+ * sets (and never under prefers-reduced-motion), so the base rules here
+ * describe a complete, static, fully legible page. A pinned scene whose
+ * stage cannot fit the window gets [data-scene-static] and keeps that
+ * static layout too; `--pin` below is the selector shorthand for "pinned
+ * and fitting", written out in full because CSS has no macros.
+ * ───────────────────────────────────────────────────────────── */
+
+/* ── Hero: the photograph pushes in as the type lifts away ── */
+.landing-hero__alts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 1.5rem;
+  margin: 0;
+}
+.landing-scroll-cue {
+  position: absolute;
+  bottom: 1.5rem;
+  left: 50%;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  gap: 0.6rem;
+  transform: translateX(-50%);
+  color: var(--hero-ink-soft);
+  font-family: var(--font-typewriter);
+  font-size: 0.66rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  text-decoration: none;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.landing-scroll-cue i {
+  display: block;
+  width: 1px;
+  height: 2.4rem;
+  background: linear-gradient(var(--mark), transparent);
+  transform-origin: top;
+  animation: landing-cue 2.4s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+@keyframes landing-cue {
+  0% {
+    transform: scaleY(0);
+    transform-origin: top;
+  }
+  50% {
+    transform: scaleY(1);
+    transform-origin: top;
+  }
+  51% {
+    transform-origin: bottom;
+  }
+  100% {
+    transform: scaleY(0);
+    transform-origin: bottom;
+  }
+}
+/* The cue only earns its place where the hero fills the window. */
+@media (max-height: 700px), (max-width: 600px) {
+  .landing-scroll-cue {
+    display: none;
+  }
+}
+
+[data-scroll-ready] .landing-hero .landing-hero__photo {
+  transform: scale(calc(1 + var(--p, 0) * 0.22))
+    translateY(calc(var(--p, 0) * 5%));
+  will-change: transform;
+}
+[data-scroll-ready] .landing-hero__inner {
+  transform: translateY(calc(var(--p, 0) * -90px));
+  opacity: calc(1 - var(--p, 0) * 1.4);
+}
+[data-scroll-ready] .landing-scroll-cue {
+  opacity: calc(1 - var(--p, 0) * 4);
+}
+
+/* ── The film: the frame opens out as it rises into view ── */
+[data-scroll-ready] .landing-film {
+  --open: clamp(0, calc(var(--p, 1) * 1.6), 1);
+}
+[data-scroll-ready] .landing-film .launch-film {
+  clip-path: inset(
+    calc((1 - var(--open)) * 10%) calc((1 - var(--open)) * 16%) round
+      calc((1 - var(--open)) * 36px)
+  );
+  transform: translateY(calc((1 - var(--open)) * 60px))
+    scale(calc(0.92 + var(--open) * 0.08));
+}
+
+/* ── Marquee: the cast and the rubric, sliding at scroll speed ── */
+.landing-marquee {
+  width: 100vw;
+  margin-inline: calc(50% - 50vw);
+  overflow: hidden;
+  padding-block: clamp(1.5rem, 4vw, 3rem);
+  border-block: 1px solid color-mix(in srgb, var(--color-ink) 14%, transparent);
+  user-select: none;
+}
+.landing-marquee__row {
+  display: flex;
+  gap: 1.4rem;
+  width: max-content;
+  margin: 0;
+  white-space: nowrap;
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 6vw, 4.75rem);
+  font-style: italic;
+  line-height: 1.15;
+  color: var(--color-ink);
+  transform: translate3d(calc(-6% - var(--p, 0.5) * 24%), 0, 0);
+}
+.landing-marquee__orn {
+  color: var(--color-vermilion);
+  font-style: normal;
+}
+.landing-marquee__row--back {
+  margin-top: 0.75rem;
+  font-family: var(--font-typewriter);
+  font-size: clamp(0.85rem, 1.6vw, 1.15rem);
+  font-style: normal;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: var(--color-ink-muted);
+  transform: translate3d(calc(-40% + var(--p, 0.5) * 30%), 0, 0);
+}
+
+/* ─────────────────────────────────────────────────────────────
+ * Your turn: the pinned try-it stage.
+ * Stage 0 is writing; editor k arrives at --i: k; the rubric at 6.
+ * --show is how far a thing has arrived (0 → 1), scrubbed by scroll.
+ * Static (no motion, or a window too short), --p is 1: all shown.
+ * ───────────────────────────────────────────────────────────── */
+.try-room {
+  --n: 7;
+  position: relative;
+  margin-block: clamp(3rem, 8vw, 6rem);
+}
+.try-note,
+.try-mark,
+.try-rubric,
+.try-room__rail button {
+  --show: clamp(0, calc((var(--p, 1) * var(--n, 7) - var(--i, 0)) * 2), 1);
+}
+.try-room__stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+.try-room__head {
+  text-align: center;
+}
+.try-room__kicker {
+  margin: 0;
+  font-family: var(--font-typewriter);
+  font-size: 0.7rem;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--color-vermilion);
+}
+.try-room__title {
+  max-width: 46rem;
+  margin: 0.5rem auto 0;
+  font-size: clamp(1.5rem, 3.2vw, 2.4rem);
+  line-height: 1.14;
+  overflow-wrap: break-word;
+}
+.try-room__grid {
+  display: grid;
+  gap: 1.25rem;
+  width: min(1180px, 100%);
+  margin-inline: auto;
+}
+@media (min-width: 900px) {
+  .try-room__grid {
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+    gap: clamp(1.5rem, 3vw, 3rem);
+    align-items: start;
+  }
+}
+.try-room__desk {
+  display: grid;
+  gap: 1rem;
+}
+
+/* The sheet. Proof and textarea share one grid cell and identical type,
+   so the proof's marks sit exactly under the words being typed. */
+.try-sheet {
+  position: relative;
+  padding: clamp(1rem, 2.4vw, 1.75rem);
+  padding-left: clamp(1.4rem, 3vw, 2.25rem);
+  background: var(--color-editor-bg);
+  border: 1px solid color-mix(in srgb, var(--color-ink) 16%, transparent);
+  border-radius: 3px;
+  box-shadow:
+    0 1px 0 color-mix(in srgb, var(--emboss) 70%, transparent) inset,
+    0 30px 60px -40px color-mix(in srgb, var(--shade) 55%, transparent);
+  transform: rotate(-0.4deg);
+}
+.try-sheet::before {
+  /* the margin rule every manuscript page carries */
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: clamp(0.7rem, 1.6vw, 1.15rem);
+  width: 1px;
+  background: color-mix(in srgb, var(--color-vermilion) 35%, transparent);
+}
+.try-sheet__meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+  font-family: var(--font-typewriter);
+  font-size: 0.66rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--color-ink-muted);
+}
+.try-sheet__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.try-sheet__meta > :last-child {
+  flex: none;
+}
+.try-sheet__field {
+  display: grid;
+  /* ledger lines ruled in the field's own type size, so every line of
+     writing sits on one */
+  background: repeating-linear-gradient(
+    180deg,
+    transparent 0,
+    transparent calc(1.7em - 1px),
+    var(--color-editor-line) calc(1.7em - 1px),
+    var(--color-editor-line) 1.7em
+  );
+  font-family: var(--font-serif);
+  font-size: clamp(1.05rem, 1.6vw, 1.3rem);
+  line-height: 1.7;
+}
+.try-sheet__proof,
+.try-sheet__input {
+  grid-area: 1 / 1;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font: inherit;
+  letter-spacing: normal;
+  word-spacing: normal;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  word-break: normal;
+  tab-size: 4;
+}
+.try-sheet__proof {
+  min-height: 3.4em;
+  color: transparent;
+  pointer-events: none;
+}
+.try-sheet__input {
+  width: 100%;
+  height: 100%;
+  min-height: 3.4em;
+  resize: none;
+  overflow: hidden;
+  background: transparent;
+  color: var(--color-ink);
+  caret-color: var(--color-vermilion);
+  outline: none;
+}
+.try-sheet__input::placeholder {
+  color: var(--color-ink-muted);
+  font-style: italic;
+}
+.try-sheet:focus-within {
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--color-vermilion) 45%, transparent),
+    0 30px 60px -40px color-mix(in srgb, var(--shade) 55%, transparent);
+}
+
+/* A highlighter swipe, drawn left to right as the editor arrives. The
+   strike is the same swipe, a thin rule at mid-x-height. */
+.try-mark {
+  --hl: color-mix(in srgb, var(--c) 30%, transparent);
+  color: transparent;
+  background-color: transparent;
+  background-image: linear-gradient(var(--hl), var(--hl));
+  background-repeat: no-repeat;
+  background-size: calc(var(--show) * 100%) 100%;
+  border-radius: 2px;
+}
+.try-mark--strike {
+  --hl: var(--c);
+  background-image: linear-gradient(
+    transparent 54%,
+    var(--hl) 54%,
+    var(--hl) 64%,
+    transparent 64%
+  );
+}
+
+.try-sheet__samples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 1rem;
+  padding-top: 0.85rem;
+  border-top: 1px dashed color-mix(in srgb, var(--color-ink) 18%, transparent);
+}
+.try-chip {
+  padding: 0.35rem 0.7rem;
+  border: 1px solid color-mix(in srgb, var(--color-ink) 22%, transparent);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-ink-light);
+  font-family: var(--font-typewriter);
+  font-size: 0.66rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease;
+}
+.try-chip:hover {
+  background: color-mix(in srgb, var(--color-ink) 8%, transparent);
+  color: var(--color-ink);
+}
+.try-chip.is-active {
+  background: var(--color-ink);
+  border-color: var(--color-ink);
+  color: var(--color-paper);
+}
+.try-chip:focus-visible {
+  outline: 2px solid var(--color-vermilion);
+  outline-offset: 2px;
+}
+.try-sheet__note {
+  margin: 0.6rem 0 0;
+  font-family: var(--font-serif);
+  font-size: 0.85rem;
+  font-style: italic;
+  color: var(--color-ink-muted);
+}
+
+/* The rubric card: bars fill to the score as it arrives. */
+.try-rubric {
+  padding: 1rem 1.25rem 1.25rem;
+  background: var(--color-paper-soft);
+  border: 1px solid color-mix(in srgb, var(--color-ink) 16%, transparent);
+  border-radius: 3px;
+  box-shadow: 0 24px 48px -36px
+    color-mix(in srgb, var(--shade) 55%, transparent);
+}
+.try-rubric__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-family: var(--font-typewriter);
+  font-size: 0.68rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--color-ink-muted);
+}
+.try-rubric__head strong {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  letter-spacing: -0.02em;
+  color: var(--color-vermilion);
+}
+.try-rubric ul {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.try-rubric li {
+  display: grid;
+  grid-template-columns: minmax(5rem, 7rem) 1fr 3rem;
+  align-items: center;
+  gap: 0.75rem;
+  font-family: var(--font-serif);
+  font-size: 0.92rem;
+  color: var(--color-ink-light);
+}
+.try-rubric__bar {
+  position: relative;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-ink) 10%, transparent);
+}
+.try-rubric__bar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: calc(var(--score) * 10% * var(--show));
+  border-radius: inherit;
+  background: var(--color-ink);
+  transition: width 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.try-rubric__num {
+  text-align: right;
+  font-family: var(--font-typewriter);
+  font-size: 0.75rem;
+}
+.try-rubric__send {
+  justify-content: center;
+  width: 100%;
+  margin-top: 1rem;
+}
+
+/* The notes: each editor steps in from the margin. */
+.try-notes {
+  display: grid;
+  gap: 0.7rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.try-note {
+  display: grid;
+  grid-template-columns: 4.25rem 1fr;
+  gap: 0.9rem;
+  align-items: start;
+  padding: 0.8rem 1rem 0.9rem 0.8rem;
+  background: var(--color-paper-soft);
+  border: 1px solid color-mix(in srgb, var(--color-ink) 14%, transparent);
+  border-left: 3px solid var(--c);
+  border-radius: 3px;
+  box-shadow: 0 18px 36px -30px
+    color-mix(in srgb, var(--shade) 60%, transparent);
+}
+.try-note__portrait {
+  width: 4.25rem;
+  height: 5.3rem;
+  object-fit: cover;
+  object-position: top;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--c) 12%, var(--color-paper));
+}
+.try-note__who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.15rem 0.55rem;
+  margin: 0;
+}
+.try-note__who strong {
+  font-family: var(--font-display);
+  font-size: 0.98rem;
+  color: var(--color-ink);
+}
+.try-note__who span {
+  font-family: var(--font-typewriter);
+  font-size: 0.6rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--c);
+}
+.try-note__text {
+  margin: 0.3rem 0 0;
+  font-family: var(--font-serif);
+  font-size: 0.95rem;
+  line-height: 1.5;
+  color: var(--color-ink-light);
+}
+
+/* Only while pinned, and only until the first editor arrives. */
+.try-cue {
+  display: none;
+}
+[data-scroll-ready] .try-room:not([data-scene-static]) .try-notes {
+  position: relative;
+}
+[data-scroll-ready] .try-room:not([data-scene-static]) .try-cue {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 0.6rem;
+  min-height: 6rem;
+  padding: 1rem;
+  border: 1px dashed color-mix(in srgb, var(--color-ink) 22%, transparent);
+  border-radius: 3px;
+  text-align: center;
+  font-family: var(--font-serif);
+  font-size: 0.95rem;
+  font-style: italic;
+  color: var(--color-ink-muted);
+  opacity: calc(1 - clamp(0, calc((var(--p, 0) * var(--n, 7) - 0.55) * 3), 1));
+  pointer-events: none;
+}
+.try-cue__arrow {
+  font-style: normal;
+  color: var(--color-vermilion);
+  animation: try-cue-bob 1.8s ease-in-out infinite;
+}
+@keyframes try-cue-bob {
+  50% {
+    transform: translateY(4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .try-cue__arrow {
+    animation: none;
+  }
+}
+.try-room__rail {
+  display: none;
+}
+.try-room__fine {
+  margin: 0;
+  text-align: center;
+  font-family: var(--font-serif);
+  font-size: 0.85rem;
+  font-style: italic;
+  color: var(--color-ink-muted);
+}
+
+/* ── Pinned: the stage holds still while scroll brings in the room ── */
+[data-scroll-ready] .try-room:not([data-scene-static]) {
+  height: 620svh;
+  margin-block: 0;
+}
+[data-scroll-ready] .try-room:not([data-scene-static]) .try-room__stage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  justify-content: center;
+  gap: clamp(0.75rem, 2vh, 1.25rem);
+  padding-block: clamp(1rem, 3vh, 2rem) clamp(4.5rem, 9vh, 5.5rem);
+}
+[data-scroll-ready] .try-room:not([data-scene-static]) .try-note {
+  opacity: var(--show);
+  transform: translate3d(calc((1 - var(--show)) * 48px), 0, 0)
+    rotate(calc((1 - var(--show)) * 3deg));
+}
+[data-scroll-ready] .try-room:not([data-scene-static]) .try-rubric__head,
+[data-scroll-ready] .try-room:not([data-scene-static]) .try-rubric ul {
+  opacity: calc(0.35 + var(--show) * 0.65);
+  filter: grayscale(calc(1 - var(--show)));
+}
+[data-scroll-ready] .try-room:not([data-scene-static]) .try-rubric__bar::after {
+  transition: none;
+}
+[data-scroll-ready] .try-room:not([data-scene-static]) .try-room__rail {
+  position: absolute;
+  top: 50%;
+  right: max(0px, calc(50% - 640px));
+  display: grid;
+  gap: 0.65rem;
+  transform: translateY(-50%);
+}
+[data-scroll-ready] .try-room:not([data-scene-static]) .try-room__rail button {
+  display: grid;
+  place-items: center;
+  width: 1.4rem;
+  height: 1.4rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+[data-scroll-ready] .try-room:not([data-scene-static]) .try-room__rail span {
+  width: 9px;
+  height: 9px;
+  border: 1.5px solid var(--c);
+  border-radius: 50%;
+  background: color-mix(
+    in srgb,
+    var(--c) calc(var(--show) * 100%),
+    transparent
+  );
+  transform: scale(calc(0.8 + var(--show) * 0.4));
+}
+[data-scroll-ready]
+  .try-room:not([data-scene-static])
+  .try-room__rail
+  button:focus-visible {
+  outline: 2px solid var(--color-vermilion);
+  border-radius: 50%;
+}
+
+@media (min-width: 900px) {
+  [data-scroll-ready] .try-room:not([data-scene-static]) .try-note {
+    padding-block: 0.6rem 0.7rem;
+  }
+  [data-scroll-ready] .try-room:not([data-scene-static]) .try-note__portrait {
+    height: 4.5rem;
+  }
+}
+/* Laptops: tighten the stage before giving up on pinning it. */
+@media (min-width: 900px) and (max-height: 860px) {
+  [data-scroll-ready] .try-room:not([data-scene-static]) .try-room__title {
+    font-size: clamp(1.3rem, 2.4vw, 1.9rem);
+  }
+  [data-scroll-ready] .try-room:not([data-scene-static]) .try-note__text {
+    font-size: 0.86rem;
+    line-height: 1.42;
+  }
+  [data-scroll-ready] .try-room:not([data-scene-static]) .try-note {
+    grid-template-columns: 3.25rem 1fr;
+    gap: 0.7rem;
+  }
+  [data-scroll-ready] .try-room:not([data-scene-static]) .try-note__portrait {
+    width: 3.25rem;
+    height: 3.6rem;
+  }
+  [data-scroll-ready] .try-room:not([data-scene-static]) .try-notes {
+    gap: 0.5rem;
+  }
+  [data-scroll-ready] .try-room:not([data-scene-static]) .try-room__fine {
+    display: none;
+  }
+}
+
+/* Phones: the notes become a pile, each new editor's card sliding up over
+   the last, which settles back into the pile with its words faded, so no
+   card is ever read half-hidden. The rubric is the last card. The slip
+   steps aside in this scene, so the stage centres in the whole window. */
+@media (max-width: 899px) {
+  [data-scroll-ready] .try-room:not([data-scene-static]) {
+    height: 700svh;
+  }
+  [data-scroll-ready] .try-room:not([data-scene-static]) .try-room__stage {
+    justify-content: center;
+    padding-block: 1rem;
+  }
+  [data-scroll-ready] .try-room:not([data-scene-static]) .try-room__grid {
+    grid-template-areas: "sheet" "deck";
+    grid-template-rows: auto auto;
+    min-height: 0;
+    gap: 1rem;
+    /* room above the deck for the pile's settled edges */
+    padding-top: 0.25rem;
+    overflow: hidden;
+  }
+  [data-scroll-ready] .try-room:not([data-scene-static]) .try-room__desk {
+    display: contents;
+  }
+  [data-scroll-ready] .try-room:not([data-scene-static]) .try-sheet {
+    grid-area: sheet;
+    padding: 0.9rem 1rem 0.9rem 1.4rem;
+  }
+  [data-scroll-ready] .try-room:not([data-scene-static]) .try-sheet__field {
+    max-height: 26svh;
+    overflow-y: auto;
+    font-size: 1rem;
+  }
+  [data-scroll-ready] .try-room:not([data-scene-static]) .try-sheet__samples {
+    margin-top: 0.6rem;
+    padding-top: 0.6rem;
+  }
+  [data-scroll-ready] .try-room:not([data-scene-static]) .try-sheet__note {
+    display: none;
+  }
+  [data-scroll-ready] .try-room:not([data-scene-static]) .try-notes,
+  [data-scroll-ready] .try-room:not([data-scene-static]) .try-rubric {
+    grid-area: deck;
+    align-self: start;
+  }
+  [data-scroll-ready] .try-room:not([data-scene-static]) .try-note {
+    /* how far the next editor has covered this card */
+    --past: clamp(0, calc((var(--p, 1) * var(--n, 7) - var(--i) - 1) * 2), 1);
+    grid-area: 1 / 1;
+    margin-top: 0.6rem;
+    /* hidden until its editor arrives, so the deck never shows the next
+       card waiting below */
+    opacity: clamp(0, calc(var(--show) * 3 - 1.2), 1);
+    transform-origin: 50% 0;
+    transform: translate3d(
+        0,
+        calc((1 - var(--show)) * 115% - var(--past) * 0.6rem),
+        0
+      )
+      scale(calc(1 - var(--past) * 0.05))
+      rotate(calc((1 - var(--show)) * -3deg));
+    pointer-events: none;
+  }
+  [data-scroll-ready] .try-room:not([data-scene-static]) .try-note > * {
+    opacity: calc(1 - var(--past));
+  }
+  [data-scroll-ready] .try-room:not([data-scene-static]) .try-rubric {
+    position: relative;
+    z-index: 2;
+    margin-top: 0.6rem;
+    opacity: clamp(0, calc(var(--show) * 3 - 1.2), 1);
+    transform: translate3d(0, calc((1 - var(--show)) * 115%), 0);
+  }
+  [data-scroll-ready] .try-room:not([data-scene-static]) .try-rubric__head,
+  [data-scroll-ready] .try-room:not([data-scene-static]) .try-rubric ul {
+    opacity: 1;
+    filter: none;
+  }
+  /* the dock owns the bottom edge on phones */
+  [data-scroll-ready] .try-room:not([data-scene-static]) .try-room__rail,
+  [data-scroll-ready] .try-room:not([data-scene-static]) .try-room__fine {
+    display: none;
+  }
+  [data-scroll-ready] .try-room:not([data-scene-static]) .try-room__kicker {
+    font-size: 0.6rem;
+  }
+  [data-scroll-ready] .try-room:not([data-scene-static]) .try-room__title {
+    font-size: 1.3rem;
+  }
+}
+
+/* ─────────────────────────────────────────────────────────────
+ * How it works: four plates on a horizontal track.
+ * Static: the alternating spreads (.landing-plate) stack as before.
+ * Pinned: vertical scroll slides the rail sideways; the plate in
+ * focus straightens and the others lean away.
+ * ───────────────────────────────────────────────────────────── */
+.landing-track {
+  --count: 4;
+  position: relative;
+  margin-top: clamp(4rem, 8vw, 7rem);
+}
+.landing-track__stage {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(1.25rem, 3vh, 2.25rem);
+}
+.landing-track__head {
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  gap: 1.5rem;
+  width: min(1180px, 100%);
+  margin-inline: auto;
+}
+.landing-track__counter,
+.landing-track__progress {
+  display: none;
+}
+.landing-track__rail {
+  display: grid;
+  gap: 5rem;
+  max-width: 72rem;
+  margin: clamp(2.5rem, 6vw, 4rem) auto 0;
+  padding: 0;
+  list-style: none;
+}
+@media (min-width: 768px) {
+  .landing-track__rail {
+    gap: 7rem;
+  }
+}
+
+[data-scroll-ready] .landing-track:not([data-scene-static]) {
+  height: calc((var(--count) - 1) * 95svh + 100svh);
+}
+[data-scroll-ready]
+  .landing-track:not([data-scene-static])
+  .landing-track__stage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  justify-content: center;
+  padding-block: 1.5rem clamp(4.5rem, 9vh, 5.5rem);
+}
+[data-scroll-ready]
+  .landing-track:not([data-scene-static])
+  .landing-track__head {
+  justify-content: space-between;
+}
+[data-scroll-ready]
+  .landing-track:not([data-scene-static])
+  .landing-track__viewport {
+  width: 100vw;
+  min-height: 0;
+  margin-inline: calc(50% - 50vw);
+  overflow: hidden;
+}
+[data-scroll-ready]
+  .landing-track:not([data-scene-static])
+  .landing-track__rail {
+  display: flex;
+  gap: clamp(3rem, 10vw, 9rem);
+  width: max-content;
+  max-width: none;
+  margin: 0;
+  padding-inline: max(1rem, calc(50vw - min(590px, 46vw)));
+  transform: translate3d(
+    calc(var(--p, 0) * var(--track-shift, 0) * -1px),
+    0,
+    0
+  );
+  will-change: transform;
+}
+[data-scroll-ready]
+  .landing-track:not([data-scene-static])
+  .landing-track__plate {
+  --d: calc(var(--p, 0) * (var(--count) - 1) - var(--k));
+  --ad: min(1, max(var(--d), calc(var(--d) * -1)));
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: clamp(2rem, 4vw, 4rem);
+  align-items: center;
+  width: min(92vw, 1180px);
+  margin: 0;
+  opacity: calc(1 - var(--ad) * 0.55);
+  transform: scale(calc(1 - var(--ad) * 0.08));
+}
+/* Copy leads and the plate follows on every slide, so the eye never has
+   to hunt; the stacked fallback keeps its alternating spreads. */
+[data-scroll-ready]
+  .landing-track:not([data-scene-static])
+  .landing-track__copy[data-reveal] {
+  order: 1;
+  opacity: 1;
+  transform: none;
+  transition: none;
+}
+[data-scroll-ready]
+  .landing-track:not([data-scene-static])
+  .landing-track__figure.landing-plate__figure[data-reveal] {
+  order: 2;
+  opacity: 1;
+  transform: rotate(calc(var(--tilt) * var(--ad) * 2.2))
+    translateY(calc(var(--ad) * 24px));
+  transition: box-shadow 0.35s ease;
+}
+[data-scroll-ready]
+  .landing-track:not([data-scene-static])
+  .landing-track__figure
+  .landing-plate__frame {
+  max-height: min(62svh, 560px);
+}
+[data-scroll-ready]
+  .landing-track:not([data-scene-static])
+  .landing-track__copy
+  .landing-step-num {
+  font-size: clamp(2.5rem, 5vw, 4rem);
+}
+[data-scroll-ready]
+  .landing-track:not([data-scene-static])
+  .landing-track__counter {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  font-family: var(--font-display);
+  color: var(--color-vermilion);
+}
+[data-scroll-ready]
+  .landing-track:not([data-scene-static])
+  .landing-track__counter
+  b {
+  --d: calc(var(--p, 0) * (var(--count) - 1) - var(--k));
+  --ad: min(1, max(var(--d), calc(var(--d) * -1)));
+  position: absolute;
+  right: 2.6rem;
+  bottom: 0;
+  font-size: 2rem;
+  opacity: calc(1 - var(--ad) * 1.6);
+  transform: translateY(calc(var(--d) * -16px));
+}
+[data-scroll-ready]
+  .landing-track:not([data-scene-static])
+  .landing-track__counter
+  em {
+  font-family: var(--font-typewriter);
+  font-size: 0.8rem;
+  font-style: normal;
+  letter-spacing: 0.18em;
+  color: var(--color-ink-muted);
+}
+[data-scroll-ready]
+  .landing-track:not([data-scene-static])
+  .landing-track__progress {
+  display: block;
+  width: min(1180px, 100%);
+  height: 2px;
+  margin-inline: auto;
+  background: color-mix(in srgb, var(--color-ink) 12%, transparent);
+}
+[data-scroll-ready]
+  .landing-track:not([data-scene-static])
+  .landing-track__progress
+  i {
+  display: block;
+  width: calc(var(--p, 0) * 100%);
+  height: 100%;
+  background: var(--color-vermilion);
+}
+@media (max-width: 899px) {
+  [data-scroll-ready]
+    .landing-track:not([data-scene-static])
+    .landing-track__stage {
+    padding-bottom: 6.25rem;
+  }
+  [data-scroll-ready]
+    .landing-track:not([data-scene-static])
+    .landing-track__plate {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 1rem;
+    width: 84vw;
+    /* on a phone a neighbour is only slivers of cut-off words: let it go */
+    opacity: calc(1 - var(--ad) * 1.1);
+  }
+  [data-scroll-ready]
+    .landing-track:not([data-scene-static])
+    .landing-track__figure.landing-plate__figure[data-reveal] {
+    order: 0;
+  }
+  [data-scroll-ready]
+    .landing-track:not([data-scene-static])
+    .landing-track__rail {
+    gap: 6vw;
+    padding-inline: 8vw;
+  }
+  [data-scroll-ready]
+    .landing-track:not([data-scene-static])
+    .landing-track__copy
+    p {
+    margin-top: 0.5rem;
+    font-size: 0.95rem;
+    line-height: 1.55;
+  }
+  [data-scroll-ready]
+    .landing-track:not([data-scene-static])
+    .landing-track__copy
+    .landing-step-num {
+    font-size: 2rem;
+  }
+  [data-scroll-ready]
+    .landing-track:not([data-scene-static])
+    .landing-track__figure
+    .landing-plate__frame {
+    max-height: 38svh;
+  }
+  [data-scroll-ready]
+    .landing-track:not([data-scene-static])
+    .landing-track__head
+    h2 {
+    font-size: 1.5rem;
+  }
+  /* the progress rule already says where you are */
+  [data-scroll-ready]
+    .landing-track:not([data-scene-static])
+    .landing-track__counter {
+    display: none;
+  }
+}
+
+/* ─────────────────────────────────────────────────────────────
+ * Walkthroughs: following three pieces.
+ * Wide screens with motion: the walkthrough pins and the page scroll
+ * walks every journey step by step (journey-walkthrough.tsx maps --p to
+ * the step). Each tab carries a rule showing how far the scroll has
+ * carried that piece. Phones and short windows keep the tap-through
+ * walkthrough (data-scene-media / data-scene-static).
+ * ───────────────────────────────────────────────────────────── */
+.jw-tab__track {
+  display: none;
+}
+@media (min-width: 1024px) {
+  [data-scroll-ready] .jw:not([data-scene-static]) {
+    height: calc(var(--steps, 12) * 60svh + 100svh);
+  }
+  [data-scroll-ready] .jw:not([data-scene-static]) .jw-pin {
+    position: sticky;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    height: 100svh;
+    padding-block: 1rem clamp(4.75rem, 10vh, 6rem);
+  }
+  [data-scroll-ready] .jw:not([data-scene-static]) .jw-stage {
+    margin-top: 1rem;
+  }
+  [data-scroll-ready] .jw:not([data-scene-static]) .jw-note {
+    margin-top: 0.6rem;
+  }
+  /* The screen gives way to the window; its views already scroll inside. */
+  [data-scroll-ready]
+    .jw[data-device="desktop"]:not([data-scene-static])
+    .jw-screen {
+    height: clamp(20rem, calc(100svh - 18rem), 36rem);
+  }
+  [data-scroll-ready]
+    .jw[data-device="mobile"]:not([data-scene-static])
+    .jw-screen {
+    height: clamp(20rem, calc(100svh - 16rem), 38rem);
+  }
+  [data-scroll-ready] .jw:not([data-scene-static]) .jw-tab {
+    position: relative;
+  }
+  [data-scroll-ready] .jw:not([data-scene-static]) .jw-tab__track {
+    position: absolute;
+    right: 0;
+    bottom: -1px;
+    left: 0;
+    display: block;
+    height: 3px;
+    overflow: hidden;
+    background: color-mix(in srgb, var(--color-ink) 8%, transparent);
+  }
+  [data-scroll-ready] .jw:not([data-scene-static]) .jw-tab__track i {
+    display: block;
+    height: 100%;
+    background: var(--color-vermilion);
+    transform-origin: left;
+    transform: scaleX(
+      clamp(0, calc((var(--p, 0) * var(--steps, 12) - var(--o)) / var(--n)), 1)
+    );
+  }
+  [dir="rtl"]
+    [data-scroll-ready]
+    .jw:not([data-scene-static])
+    .jw-tab__track
+    i {
+    transform-origin: right;
+  }
+  /* The active tab's own underline would double the rule. */
+  [data-scroll-ready]
+    .jw:not([data-scene-static])
+    .jw-tab[aria-selected="true"] {
+    border-bottom-color: transparent;
+  }
+  /* A new piece arrives like the next chapter: the frame slides up into
+     place while the narration follows it. */
+  [data-scroll-ready]
+    .jw:not([data-scene-static])
+    .jw-panel.is-active
+    .jw-frame {
+    animation: jw-chapter 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  [data-scroll-ready]
+    .jw:not([data-scene-static])
+    .jw-panel.is-active
+    .jw-narration {
+    animation: jw-chapter 0.6s 0.06s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+@keyframes jw-chapter {
+  from {
+    opacity: 0;
+    transform: translateY(28px) rotate(-0.6deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ── Closing scene: the visitor's piece, and the stamp coming down ── */
+.landing-closing__sheet {
+  position: relative;
+  width: min(36rem, 100%);
+  margin: 2rem auto 0;
+  padding: 1.75rem 1.75rem 1.25rem;
+  background: var(--color-editor-bg);
+  border: 1px solid color-mix(in srgb, var(--color-ink) 16%, transparent);
+  border-radius: 3px;
+  box-shadow: 0 30px 60px -40px
+    color-mix(in srgb, var(--shade) 60%, transparent);
+  text-align: start;
+  transform: rotate(-0.8deg);
+}
+.landing-closing__title {
+  margin: 0 0 0.6rem;
+  font-family: var(--font-display);
+  font-size: clamp(1.15rem, 2vw, 1.4rem);
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--color-ink);
+  overflow-wrap: break-word;
+}
+.landing-closing__sheet blockquote {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: clamp(1.05rem, 1.8vw, 1.25rem);
+  line-height: 1.65;
+  color: var(--color-ink);
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+.landing-closing__sheet.is-empty blockquote {
+  font-style: italic;
+  color: var(--color-ink-muted);
+}
+.landing-closing__sheet figcaption {
+  margin-top: 1rem;
+  font-family: var(--font-typewriter);
+  font-size: 0.66rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--color-ink-muted);
+}
+.landing-closing__stamp {
+  position: absolute;
+  right: -1.25rem;
+  bottom: -2rem;
+  width: 8rem;
+  height: 8rem;
+  opacity: 0.85;
+  transform: rotate(-12deg);
+  pointer-events: none;
+}
+.landing-closing__sheet.is-empty .landing-closing__stamp {
+  opacity: 0.3;
+}
+[data-scroll-ready] .landing-closing__stamp {
+  --land: clamp(0, calc((var(--p, 1) - 0.35) / 0.35), 1);
+  opacity: calc(var(--land) * 0.85);
+  transform: scale(calc(3.2 - var(--land) * 2.2))
+    rotate(calc(-30deg + var(--land) * 18deg));
+}
+[data-scroll-ready] .landing-closing__sheet.is-empty .landing-closing__stamp {
+  opacity: calc(var(--land) * 0.3);
+}
+.landing-closing__signin {
+  margin: 1.5rem 0 0;
+  font-family: var(--font-serif);
+  font-size: 0.95rem;
+  color: var(--color-ink-light);
+}
+.landing-closing__signin a {
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--color-vermilion);
+  text-underline-offset: 4px;
+}
+
+/* ─────────────────────────────────────────────────────────────
+ * The slip: the visitor's piece at the foot of the window.
+ * A manuscript slip, not a toolbar: the same paper and margin rule as
+ * the try-it sheet, the title and sentence set in the page's own type,
+ * the editors' inks for who marked it. Opens upward to write in.
+ * ───────────────────────────────────────────────────────────── */
+.landing-dock {
+  position: fixed;
+  bottom: max(0.85rem, env(safe-area-inset-bottom));
+  left: 50%;
+  z-index: 40;
+  width: min(58rem, calc(100vw - 2rem));
+  opacity: 0;
+  transform: translate3d(-50%, calc(100% + 2rem), 0);
+  transition:
+    transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.3s ease;
+}
+.landing-dock.is-visible {
+  opacity: 1;
+  transform: translate3d(-50%, 0, 0);
+}
+.landing-dock__bar,
+.landing-dock__panel {
+  position: relative;
+  background: var(--color-editor-bg);
+  border: 1px solid color-mix(in srgb, var(--color-ink) 18%, transparent);
+  border-radius: 3px;
+  box-shadow:
+    0 1px 0 color-mix(in srgb, var(--emboss) 70%, transparent) inset,
+    0 24px 48px -26px color-mix(in srgb, var(--shade) 75%, transparent),
+    0 3px 8px -4px color-mix(in srgb, var(--shade) 45%, transparent);
+}
+/* The margin rule every manuscript page in the room carries. */
+.landing-dock__bar::before,
+.landing-dock__panel::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0.8rem;
+  width: 1px;
+  background: color-mix(in srgb, var(--color-vermilion) 40%, transparent);
+}
+.landing-dock__bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  gap: 0.25rem 0.85rem;
+  padding: 0.45rem 0.45rem 0.45rem 1.35rem;
+}
+/* How far down the page the reader is, ruled along the slip's top edge. */
+.landing-dock__progress {
+  position: absolute;
+  top: -1px;
+  left: 0;
+  width: calc(var(--page-p, 0) * 100%);
+  height: 2px;
+  background: var(--color-vermilion);
+  border-radius: 3px 0 0 0;
+}
+.landing-dock__slip {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+  padding: 0.3rem 0.5rem;
+  border: 0;
+  border-radius: 2px;
+  background: transparent;
+  color: inherit;
+  text-align: start;
+  cursor: text;
+}
+.landing-dock__slip:hover {
+  background: color-mix(in srgb, var(--color-ink) 4%, transparent);
+}
+.landing-dock__slip:focus-visible {
+  outline: 2px solid var(--color-vermilion);
+  outline-offset: 1px;
+}
+.landing-dock__kicker {
+  overflow: hidden;
+  font-family: var(--font-typewriter);
+  font-size: 0.6rem;
+  letter-spacing: 0.18em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--color-ink-muted);
+}
+.landing-dock__line {
+  overflow: hidden;
+  font-family: var(--font-serif);
+  font-size: 1rem;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-ink);
+}
+.landing-dock__line.is-empty {
+  font-style: italic;
+  color: var(--color-ink-muted);
+}
+.landing-dock__line.is-empty::before {
+  content: "✎ ";
+  font-style: normal;
+  color: var(--color-vermilion);
+}
+.landing-dock__room {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  align-self: stretch;
+  padding-inline: 0.85rem 0.2rem;
+  border-left: 1px dashed color-mix(in srgb, var(--color-ink) 20%, transparent);
+}
+.landing-dock__dots {
+  display: inline-flex;
+  gap: 0.3rem;
+}
+.landing-dock__dots i {
+  width: 0.5rem;
+  height: 0.5rem;
+  border: 1.5px solid var(--c);
+  border-radius: 50%;
+  transition:
+    background 0.3s ease,
+    transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.landing-dock__dots i.is-on {
+  background: var(--c);
+  transform: scale(1.15);
+}
+.landing-dock__room b {
+  min-width: 1.6rem;
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--color-vermilion);
+}
+.landing-dock__signin {
+  padding: 0.55rem 0.4rem;
+  font-family: var(--font-typewriter);
+  font-size: 0.66rem;
+  letter-spacing: 0.16em;
+  text-decoration: underline;
+  text-decoration-color: color-mix(
+    in srgb,
+    var(--color-vermilion) 60%,
+    transparent
+  );
+  text-transform: uppercase;
+  text-underline-offset: 4px;
+  white-space: nowrap;
+  color: var(--color-ink);
+}
+.landing-dock__signin:hover {
+  text-decoration-color: var(--color-vermilion);
+}
+.landing-dock__start {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.6rem;
+  padding: 0 1.1rem;
+  border: 0;
+  border-radius: 2px;
+  background: var(--color-ink);
+  color: var(--color-paper);
+  font-family: var(--font-typewriter);
+  font-size: 0.68rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+.landing-dock__start:hover {
+  background: var(--color-vermilion);
+}
+.landing-dock__signin:focus-visible,
+.landing-dock__start:focus-visible,
+.landing-dock__notes:focus-visible,
+.landing-dock__close:focus-visible {
+  outline: 2px solid var(--color-vermilion);
+  outline-offset: 2px;
+}
+
+/* Open: the slip unfolds upward into a sheet to write on. */
+.landing-dock__panel {
+  margin-bottom: 0.45rem;
+  padding: 0.85rem 0.9rem 0.6rem 1.6rem;
+  transform-origin: bottom center;
+  animation: landing-dock-open 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.landing-dock__panel[hidden] {
+  display: none;
+}
+@keyframes landing-dock-open {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scaleY(0.96);
+  }
+}
+.landing-dock__label {
+  display: block;
+  font-family: var(--font-typewriter);
+  font-size: 0.6rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--color-vermilion);
+}
+.landing-dock__field {
+  display: block;
+  /* grows with the sentence instead of scrolling it out of sight */
+  field-sizing: content;
+  min-height: 3.4em;
+  max-height: 10.2em;
+  width: 100%;
+  margin-top: 0.4rem;
+  padding: 0;
+  border: 0;
+  resize: none;
+  background: repeating-linear-gradient(
+    180deg,
+    transparent 0,
+    transparent calc(1.7em - 1px),
+    var(--color-editor-line) calc(1.7em - 1px),
+    var(--color-editor-line) 1.7em
+  );
+  color: var(--color-ink);
+  caret-color: var(--color-vermilion);
+  font-family: var(--font-serif);
+  font-size: 1.1rem;
+  line-height: 1.7;
+  outline: none;
+}
+.landing-dock__field::placeholder {
+  font-style: italic;
+  color: var(--color-ink-muted);
+}
+.landing-dock__foot {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 0.4rem;
+  font-family: var(--font-typewriter);
+  font-size: 0.62rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-ink-muted);
+}
+.landing-dock__notes {
+  margin-inline-start: auto;
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--color-vermilion);
+  text-underline-offset: 3px;
+}
+.landing-dock__close {
+  display: grid;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  border: 1px solid color-mix(in srgb, var(--color-ink) 20%, transparent);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-ink);
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+/* Phones: the slip and the way on share the top row; the editors, the
+   score and sign-in sit on a quieter second row. */
+@media (max-width: 639px) {
+  .landing-dock {
+    width: calc(100vw - 1.25rem);
+    bottom: max(0.6rem, env(safe-area-inset-bottom));
+  }
+  .landing-dock__bar {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "slip start"
+      "room signin";
+    gap: 0.15rem 0.5rem;
+    padding: 0.35rem 0.35rem 0.3rem 1.1rem;
+  }
+  .landing-dock__bar::before,
+  .landing-dock__panel::before {
+    left: 0.6rem;
+  }
+  .landing-dock__slip {
+    grid-area: slip;
+    padding: 0.2rem 0.3rem;
+  }
+  .landing-dock__line {
+    font-size: 0.95rem;
+  }
+  .landing-dock__start {
+    grid-area: start;
+    min-height: 2.4rem;
+    padding: 0 0.8rem;
+    font-size: 0.62rem;
+    letter-spacing: 0.1em;
+  }
+  .landing-dock__room {
+    grid-area: room;
+    padding: 0.15rem 0.3rem 0.1rem;
+    border-left: 0;
+  }
+  .landing-dock__room b {
+    font-size: 1rem;
+  }
+  .landing-dock__signin {
+    grid-area: signin;
+    justify-self: end;
+    padding: 0.3rem 0.4rem;
+    font-size: 0.6rem;
+  }
+  .landing-dock__panel {
+    padding: 0.7rem 0.7rem 0.5rem 1.25rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-scroll-cue i {
+    animation: none;
+  }
+  .landing-dock {
+    transition: none;
+  }
+}

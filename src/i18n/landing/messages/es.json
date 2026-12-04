@@ -21,7 +21,9 @@
     "askNote": "Twyne continúa a partir de tu respuesta y te pregunta lo que aún le falta al brief.",
     "titleOnly": "Empezar solo con el título",
     "titleChange": "Cambiar el título",
-    "ctaWalk": "Ver los recorridos"
+    "ctaWalk": "Ver los recorridos",
+    "ctaTry": "Prueba una frase con los editores",
+    "scrollCue": "Desplázate para conocer a los editores"
   },
   "problem": {
     "title": "La escritura estaba hecha. Sacarla, no.",
@@ -58,6 +60,59 @@
     "s7Title": "Lectores, y después el libro",
     "s7Body": "Lectores de prueba con VoxQ y después un paquete para KDP o un kit de envío para agentes literarios.",
     "filmNote": "Entra en la sala tal como es hoy: un minuto, con subtítulos."
+  },
+  "try": {
+    "kicker": "Tu turno. Nada sale de esta página.",
+    "title": "Cuéntame la pieza en una frase. Después sigue desplazándote.",
+    "titleTitled": "Cuéntame «{title}» en una frase. Después sigue desplazándote.",
+    "untitled": "Pieza sin título",
+    "words": "{count, plural, one {# palabra} other {# palabras}}",
+    "label": "Tu pieza en una frase",
+    "placeholder": "Una guía para criar abejas en una azotea de la ciudad, para gente que alquila.",
+    "own": "Escribe la tuya",
+    "samplesLabel": "Frases de ejemplo",
+    "sampleNote": "Un ejemplo. Escribe la tuya y los editores leerán la tuya.",
+    "sample1Label": "Una columna",
+    "sample1": "Todo el mundo dice que el teletrabajo mató la oficina, pero mi ensayo sostiene que simplemente dejamos de necesitar el trayecto, empezando por las 312 horas que pasé en un tren en 2019.",
+    "sample2Label": "Unas memorias",
+    "sample2": "Unas memorias sobre mi abuela, que nunca escribió nada y guardaba cada receta en sus manos hasta el marzo en que murió en Lisboa.",
+    "sample3Label": "Una solicitud de subvención",
+    "sample3": "Los estudios muestran que las bibliotecas rurales son el único espacio público al que los adolescentes llegan a pie, así que este proyecto mantendrá seis sucursales de Cabo Bretón abiertas hasta las nueve.",
+    "roleDevil": "La abogada del diablo",
+    "roleAngel": "La protectora de los aciertos",
+    "roleScholar": "El erudito",
+    "roleEditor": "El jefe de corrección",
+    "roleReader": "El lector objetivo",
+    "rubric": "La rúbrica",
+    "thesis": "Tesis",
+    "structure": "Estructura",
+    "style": "Estilo",
+    "evidence": "Evidencia",
+    "citations": "Citas",
+    "marginalia": "Notas al margen",
+    "send": "Empieza el brief con esta frase →",
+    "rail": "Ir a un editor",
+    "fine": "Una vista previa que funciona en tu navegador. En Twyne, los editores leen cada borrador frente a tu brief.",
+    "cue": "Sigue desplazándote. Cinco editores vienen a leerla.",
+    "note": {
+      "devilWaiting": "Dame una afirmación y la discutiré.",
+      "angelWaiting": "Empieza por donde sea. Encontraré lo mejor.",
+      "scholarWaiting": "Di algo que tendrías que demostrar.",
+      "editorWaiting": "Nada que cortar todavía. Eso cambia rápido.",
+      "readerWaiting": "Te escucho. Dime por qué me importa.",
+      "devilAbsolute": "¿«{quote}»? Nombra un caso en que no sea cierto y el argumento saldrá más fuerte, no más débil.",
+      "devilObjection": "¿Quién no está de acuerdo? Pon su mejor objeción en la siguiente frase y respóndela.",
+      "angelSpecific": "«{quote}» es lo más concreto de aquí. Consérvalo y construye a partir de ahí.",
+      "angelVoice": "Aquí ya hay una voz. Sigue escribiendo con ella.",
+      "scholarSource": "«{quote}» necesita una fuente. Pega el enlace y la mesa de citas lo comprobará por ti.",
+      "scholarCite": "¿Qué citarías aquí? Un nombre, una fecha, un número de página. El lector confía en lo concreto.",
+      "editorStrike": "Tacha «{quote}». La frase se sostiene sola sin eso.",
+      "editorPassive": "«{quote}»: ¿quién lo hizo? Pon primero a quien actúa.",
+      "editorClean": "Texto limpio. Solo lo leería una vez en voz alta para comprobar el ritmo.",
+      "readerLong": "Aquí perdí el hilo: {count} palabras de un tirón. Córtala donde harías una pausa.",
+      "readerShort": "Me intriga, pero necesito un poco más para saber por qué me importa.",
+      "readerHooked": "Me atrapaste en la primera línea. Dime qué tendré al final."
+    }
   },
   "audiences": {
     "title": "Tres tipos de escritor, una sola mesa.",
@@ -368,7 +423,7 @@
   },
   "room": {
     "title": "La sala, en funcionamiento",
-    "lede": "Explora una copia de la sala de edición. Cada parada de este recorrido es una parte de Twyne que puedes usar ahora.",
+    "lede": "Desplázate por una copia de la sala de edición, o haz clic para recorrerla. Cada parada de este recorrido es una parte de Twyne que ya puedes usar.",
     "platesTitle": "Cómo avanza una pieza por la sala",
     "p1Title": "Responde al brief",
     "p1Body": "Diez minutos de preguntas sobre el público, el propósito y cómo se ve un buen resultado. La entrevista se convierte en un brief del proyecto que lee cada herramienta de la sala, así que ningún borrador empieza desde una página en blanco.",
@@ -387,6 +442,22 @@
     "desktopPrefix": "¿Prefieres tu propia mesa?",
     "desktopLink": "Descarga Twyne para escritorio",
     "desktopSuffix": "para Mac, Windows y Linux."
+  },
+  "finale": {
+    "title": "Tu brief te espera.",
+    "body": "Tu frase va contigo. La entrevista sigue desde ella y solo pregunta lo que aún le falta.",
+    "empty": "Tu pieza, en una frase.",
+    "caption": "Cinco editores · una rúbrica",
+    "signinPrefix": "¿Ya escribes con Twyne?",
+    "signinSuffix": "Tu frase va contigo."
+  },
+  "dock": {
+    "label": "Tu pieza",
+    "prompt": "Cuéntame la pieza en una frase.",
+    "close": "Cerrar la ficha",
+    "notes": "Leer las notas de los editores",
+    "marked": "{count, plural, one {# editor la marcó} other {# editores la marcaron}}",
+    "score": "Rúbrica {score}"
   },
   "footer": {
     "motto": "Escribir bien es una conversación. Est. MMXXV.",

@@ -27,6 +27,11 @@ import ImgApprovalStamp from "~/media/approval-stamp.svg?jsx";
 import type { LandingCtaLocation } from "../../utils/product-analytics";
 import { tidyTitle, TITLE_MAX_LENGTH } from "../../utils/brief-opening";
 import { followPointer } from "../../utils/pointer-follow";
+import { TryTheRoom } from "./try-the-room";
+import { LandingDock } from "./landing-dock";
+import { wordCount } from "./landing-critique";
+import { startScrollScenes } from "./scroll-scenes";
+import "./landing-scroll.css";
 
 interface LandingPageProps {
   /**
@@ -42,6 +47,30 @@ interface LandingPageProps {
 
 /** Where the desktop builds live on this site (first-party downloads). */
 const DESKTOP_DOWNLOAD_URL = "/downloads/";
+
+/**
+ * What the visitor has written on the page (title and sentence), kept for
+ * this tab so a sign-in round trip or a reload never costs them their words.
+ * The brief's own hand-off (`utils/brief-opening`) takes over on send.
+ */
+const DRAFT_KEY = "twyne.landing.draft";
+
+/** The editors' names never translate, so the marquee needs no copy. */
+const CAST = [
+  "Mlle. Sceptique",
+  "Sœur Encourageante",
+  "Professeur Athenæum",
+  "M. Le Stylo",
+  "Le Lecteur",
+];
+const CRITERIA = [
+  "try.thesis",
+  "try.structure",
+  "try.style",
+  "try.evidence",
+  "try.citations",
+  "try.marginalia",
+];
 
 /**
  * Split text into per-word, per-character spans for the CSS keystroke reveal
@@ -71,8 +100,9 @@ const typedSpans = (text: string) => {
 
 /**
  * The four movements of a piece in the room as it exists today, each shown
- * as a live UI preview facing its text. `side` is where the plate sits on
- * desktop; plates alternate so the page reads like a magazine spread. The
+ * as a live UI preview beside its text on the horizontal track. `tilt` is
+ * how far a plate leans while it is out of focus; `side` and the drift set
+ * the stacked layout the page falls back to without scroll motion. The
  * previews are the product's own components fed canned data.
  */
 const plates = [
@@ -158,6 +188,13 @@ const LandingContent = component$<LandingPageProps>(
     const titled = useSignal(false);
     const opening = useSignal("");
     const retitling = useSignal(false);
+    // Which sample sentence the try-it sheet shows, or -1 for the visitor's
+    // own. It opens on a sample so the editors have something to say on the
+    // first scroll; anything the visitor writes replaces it.
+    const sample = useSignal(0);
+    // Set while a saved draft is put back, so restoring does not move focus.
+    const restoring = useSignal(false);
+    const sending = useSignal(false);
     const setTitle = $(() => {
       title.value = tidyTitle(title.value);
       if (title.value) titled.value = true;
@@ -169,6 +206,10 @@ const LandingContent = component$<LandingPageProps>(
       const asked = track(() => titled.value);
       const el = root.value;
       if (!el) return;
+      if (restoring.value) {
+        restoring.value = false;
+        return;
+      }
       if (asked) {
         el.querySelector<HTMLElement>(".landing-opener .composer-input")?.focus(
           { preventScroll: true },
@@ -185,6 +226,91 @@ const LandingContent = component$<LandingPageProps>(
     const startWithTitle = $(() => {
       if (title.value) void onStartBrief$("hero", undefined, title.value);
     });
+    /**
+     * Every other way into the brief carries whatever the visitor has
+     * written so far: a set title, their own sentence, or both. A second tap
+     * while the first is navigating does nothing.
+     */
+    const startFrom = $((location: LandingCtaLocation) => {
+      if (sending.value) return;
+      sending.value = true;
+      setTimeout(() => (sending.value = false), 1500);
+      const text = opening.value.trim() || undefined;
+      const working = (titled.value && tidyTitle(title.value)) || undefined;
+      void onStartBrief$(location, text, working);
+    });
+
+    // Keep the title and sentence for this tab. The first run puts back a
+    // saved draft; every later run saves the current one.
+    const restored = useSignal(false);
+    // eslint-disable-next-line qwik/no-use-visible-task
+    useVisibleTask$(({ track }) => {
+      const draft = {
+        title: track(() => title.value),
+        titled: track(() => titled.value),
+        opening: track(() => opening.value),
+      };
+      let storage: Storage | null = null;
+      try {
+        storage = window.sessionStorage;
+      } catch {
+        return; /* storage refused: the draft lives for this visit */
+      }
+      if (!restored.value) {
+        restored.value = true;
+        try {
+          const saved = JSON.parse(storage.getItem(DRAFT_KEY) ?? "null") as {
+            title?: unknown;
+            titled?: unknown;
+            opening?: unknown;
+          } | null;
+          if (!saved) return;
+          const savedTitle = tidyTitle(saved.title);
+          const savedOpening =
+            typeof saved.opening === "string" ? saved.opening : "";
+          if (savedTitle && !draft.title) title.value = savedTitle;
+          if (savedOpening && !draft.opening) {
+            opening.value = savedOpening;
+            sample.value = -1;
+          }
+          if (saved.titled === true && savedTitle && !draft.titled) {
+            restoring.value = true;
+            titled.value = true;
+          }
+        } catch {
+          /* a corrupt draft is simply dropped */
+        }
+        return;
+      }
+      try {
+        if (draft.title.trim() || draft.opening.trim()) {
+          storage.setItem(DRAFT_KEY, JSON.stringify(draft));
+        } else {
+          storage.removeItem(DRAFT_KEY);
+        }
+      } catch {
+        /* quota or privacy mode: nothing to do */
+      }
+    });
+
+    // Scroll choreography. `data-scroll-ready` is what turns on the pinned
+    // stages and scrubbed transforms in landing-scroll.css; without it, and
+    // always under reduced motion, the page is a plain, legible document.
+    // eslint-disable-next-line qwik/no-use-visible-task
+    useVisibleTask$(({ cleanup }) => {
+      const el = root.value;
+      if (!el) return;
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      el.setAttribute("data-scroll-ready", "");
+      const stop = startScrollScenes(el);
+      cleanup(() => {
+        stop();
+        el.removeAttribute("data-scroll-ready");
+      });
+    });
+
+    const ownWords = wordCount(opening.value.trim());
+    const workingTitle = titled.value ? tidyTitle(title.value) : "";
 
     // Slips lean toward the pointer and the hero's lamp follows it.
     // eslint-disable-next-line qwik/no-use-visible-task
@@ -271,7 +397,7 @@ const LandingContent = component$<LandingPageProps>(
                 </Link>
               )}
               <button
-                onClick$={() => onStartBrief$("header")}
+                onClick$={() => startFrom("header")}
                 class="broadsheet-cta"
               >
                 {signedIn ? t("nav.openDesk") : t("nav.startWriting")}
@@ -281,8 +407,10 @@ const LandingContent = component$<LandingPageProps>(
 
           {/* ── Hero: the problem, set on the desk itself ── */}
           <section
+            id="landing-hero"
             class="landing-hero landing-hero--garden paper-foxed"
             data-lamp
+            data-scene="exit"
           >
             {/* A pool of lamplight under the pointer, over the desk. */}
             <div class="landing-hero__lamp" aria-hidden="true" />
@@ -345,6 +473,7 @@ const LandingContent = component$<LandingPageProps>(
                       value={opening.value}
                       onValueChange$={$((value: string) => {
                         opening.value = value;
+                        sample.value = -1;
                       })}
                       onSend$={sendOpening}
                       allowVoice={false}
@@ -417,14 +546,31 @@ const LandingContent = component$<LandingPageProps>(
                   </form>
                 )}
               </div>
-              <a href="#walkthroughs" class="landing-hero__alt">
-                {t("hero.ctaWalk")} <span aria-hidden="true">→</span>
-              </a>
+              <p class="landing-hero__alts">
+                <a href="#try" class="landing-hero__alt">
+                  {t("hero.ctaTry")} <span aria-hidden="true">↓</span>
+                </a>
+                <a href="#walkthroughs" class="landing-hero__alt">
+                  {t("hero.ctaWalk")} <span aria-hidden="true">→</span>
+                </a>
+              </p>
             </div>
+            <a
+              class="landing-scroll-cue"
+              href="#try"
+              aria-hidden="true"
+              tabIndex={-1}
+            >
+              <span>{t("hero.scrollCue")}</span>
+              <i />
+            </a>
           </section>
 
           {/* ── The film, straight after the question ── */}
-          <section class="landing-film mx-auto mt-14 max-w-4xl md:mt-20">
+          <section
+            class="landing-film mx-auto mt-14 max-w-4xl md:mt-20"
+            data-scene="enter"
+          >
             <LaunchFilm minimal />
             <p class="landing-turn__film-note">{t("turn.filmNote")}</p>
           </section>
@@ -520,6 +666,36 @@ const LandingContent = component$<LandingPageProps>(
             </div>
           </section>
 
+          {/* ── The cast and the rubric, sliding past at scroll speed ── */}
+          <div
+            class="landing-marquee mt-20 md:mt-28"
+            data-scene="pass"
+            aria-hidden="true"
+          >
+            <p class="landing-marquee__row">
+              {[...CAST, ...CAST].map((name, i) => [
+                <span key={`n${i}`}>{name}</span>,
+                <span key={`o${i}`} class="landing-marquee__orn">
+                  ❦
+                </span>,
+              ])}
+            </p>
+            <p class="landing-marquee__row landing-marquee__row--back">
+              {[...CRITERIA, ...CRITERIA, ...CRITERIA].map((key, i) => [
+                <span key={`c${i}`}>{t(key)}</span>,
+                <span key={`d${i}`}>·</span>,
+              ])}
+            </p>
+          </div>
+
+          {/* ── Your turn: the editors read the visitor's own sentence ── */}
+          <TryTheRoom
+            title={workingTitle}
+            opening={opening}
+            sample={sample}
+            onSend$={() => startFrom("try_it")}
+          />
+
           {/* ── Who it is for ── */}
           <section
             id="audiences"
@@ -611,65 +787,100 @@ const LandingContent = component$<LandingPageProps>(
             </div>
           </section>
 
-          {/* ── How it works today: four plates ── */}
+          {/* ── How it works today: four plates on a horizontal track ──
+              Stacked spreads without scroll motion; with it, the stage pins
+              and the page scroll slides the plates sideways, the one in
+              focus straightening as it arrives. */}
           <section
             id="how-it-works"
-            class="mx-auto mt-20 max-w-6xl scroll-mt-8 md:mt-28"
+            class="landing-track scroll-mt-8"
+            data-scene="pin"
+            style={`--count: ${plates.length}`}
           >
-            <h2
-              class="landing-title ink-bleed landing-typed-reveal text-center text-3xl leading-tight sm:text-4xl"
-              data-reveal
-              aria-label={t("room.platesTitle")}
-            >
-              {typedSpans(t("room.platesTitle"))}
-            </h2>
-            <ol class="mt-14 space-y-20 md:mt-20 md:space-y-28">
-              {plates.map((plate) => {
-                const portrait = plate.orientation === "portrait";
-                const Preview = plate.preview;
-                return (
-                  <li
-                    key={plate.numeral}
-                    class={[
-                      "landing-plate",
-                      portrait ? "landing-plate--portrait" : "",
-                      plate.side === "right" ? "landing-plate--right" : "",
-                    ]}
-                  >
-                    <figure
-                      class="landing-plate__figure"
-                      data-reveal
-                      style={`--tilt: ${plate.tilt}; --drift-x: ${plate.driftX}; --drift-y: ${plate.driftY}`}
-                    >
-                      <div class="landing-plate__frame">
-                        <Preview />
-                      </div>
-                    </figure>
-                    <div data-reveal style="--reveal-delay: 120ms;">
-                      <div class="flex items-baseline gap-3">
-                        <span class="landing-step-num">{plate.numeral}</span>
-                        <h3
-                          class="text-xl text-[var(--color-ink)] sm:text-2xl"
-                          style="font-family: var(--font-display); font-weight: 600;"
-                        >
-                          {t(`room.${plate.copy}Title`)}
-                        </h3>
-                      </div>
-                      <p
-                        class="mt-4 max-w-prose text-[1.0625rem] leading-relaxed text-[var(--color-ink-light)]"
-                        style="font-family: var(--font-serif);"
+            <div class="landing-track__stage" data-scene-stage>
+              <div class="landing-track__head">
+                <h2
+                  class="landing-title ink-bleed landing-typed-reveal text-3xl leading-tight sm:text-4xl"
+                  data-reveal
+                  aria-label={t("room.platesTitle")}
+                >
+                  {typedSpans(t("room.platesTitle"))}
+                </h2>
+                <span class="landing-track__counter" aria-hidden="true">
+                  <span class="contents">
+                    {plates.map((plate, i) => (
+                      <b key={plate.numeral} style={`--k: ${i}`}>
+                        {plate.numeral}
+                      </b>
+                    ))}
+                  </span>
+                  <em>/ {plates[plates.length - 1].numeral}</em>
+                </span>
+              </div>
+              <div class="landing-track__viewport">
+                <ol class="landing-track__rail" data-scene-track>
+                  {plates.map((plate, i) => {
+                    const portrait = plate.orientation === "portrait";
+                    const Preview = plate.preview;
+                    return (
+                      <li
+                        key={plate.numeral}
+                        class={[
+                          "landing-plate landing-track__plate",
+                          portrait ? "landing-plate--portrait" : "",
+                          plate.side === "right" ? "landing-plate--right" : "",
+                        ]}
+                        style={`--k: ${i}`}
                       >
-                        {t(`room.${plate.copy}Body`)}
-                      </p>
-                    </div>
-                  </li>
-                );
-              })}
-            </ol>
+                        <figure
+                          class="landing-plate__figure landing-track__figure"
+                          data-reveal
+                          style={`--tilt: ${plate.tilt}; --drift-x: ${plate.driftX}; --drift-y: ${plate.driftY}`}
+                        >
+                          <div class="landing-plate__frame">
+                            <Preview />
+                          </div>
+                        </figure>
+                        <div
+                          class="landing-track__copy"
+                          data-reveal
+                          style="--reveal-delay: 120ms;"
+                        >
+                          <div class="flex items-baseline gap-3">
+                            <span class="landing-step-num">
+                              {plate.numeral}
+                            </span>
+                            <h3
+                              class="text-xl text-[var(--color-ink)] sm:text-2xl"
+                              style="font-family: var(--font-display); font-weight: 600;"
+                            >
+                              {t(`room.${plate.copy}Title`)}
+                            </h3>
+                          </div>
+                          <p
+                            class="mt-4 max-w-prose text-[1.0625rem] leading-relaxed text-[var(--color-ink-light)]"
+                            style="font-family: var(--font-serif);"
+                          >
+                            {t(`room.${plate.copy}Body`)}
+                          </p>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ol>
+              </div>
+              <span class="landing-track__progress" aria-hidden="true">
+                <i />
+              </span>
+            </div>
           </section>
 
-          {/* ── Closing CTA ── */}
-          <section class="mt-20 md:mt-28">
+          {/* ── Closing scene: the visitor's piece, approved for the desk ── */}
+          <section
+            id="landing-closing"
+            class="landing-closing mt-8 md:mt-28"
+            data-scene="enter"
+          >
             <div class="landing-closing-artwork paper-sheet paper-foxed relative overflow-hidden px-6 py-14 text-center sm:px-8 md:px-14 md:py-20">
               {/* Letterpress impression washed into the original aged-paper surface. */}
               <img
@@ -693,20 +904,50 @@ const LandingContent = component$<LandingPageProps>(
               <div class="relative z-10" data-reveal>
                 <ImgGriffinMark class="mx-auto h-7 w-7" aria-hidden="true" />
                 <h2
+                  key={ownWords > 0 ? "own" : "open"}
                   class="landing-title ink-bleed landing-typed-reveal mt-5 text-3xl leading-tight sm:text-4xl"
-                  aria-label={t("close.title")}
+                  aria-label={
+                    ownWords > 0 ? t("finale.title") : t("close.title")
+                  }
                 >
-                  {typedSpans(t("close.title"))}
+                  {typedSpans(
+                    ownWords > 0 ? t("finale.title") : t("close.title"),
+                  )}
                 </h2>
-                <p class="landing-deck mx-auto mt-4 max-w-md text-base">
-                  {t("close.body")}
+                {/* The visitor's piece as they left it, and the stamp
+                    coming down on it as the scene scrolls in. */}
+                <figure
+                  class={[
+                    "landing-closing__sheet",
+                    { "is-empty": ownWords === 0 },
+                  ]}
+                >
+                  {workingTitle && (
+                    <p class="landing-closing__title">{workingTitle}</p>
+                  )}
+                  <blockquote>
+                    {opening.value.trim() || t("finale.empty")}
+                  </blockquote>
+                  <figcaption>
+                    {ownWords > 0 && (
+                      <>{t("try.words", { count: ownWords })} · </>
+                    )}
+                    {t("finale.caption")}
+                  </figcaption>
+                  <ImgApprovalStamp
+                    class="landing-closing__stamp"
+                    aria-hidden="true"
+                  />
+                </figure>
+                <p class="landing-deck mx-auto mt-8 max-w-md text-base">
+                  {ownWords > 0 ? t("finale.body") : t("close.body")}
                 </p>
                 <div class="mt-9 flex flex-wrap justify-center gap-3">
                   <button
-                    onClick$={() => onStartBrief$("footer")}
+                    onClick$={() => startFrom("footer")}
                     class="broadsheet-cta"
                   >
-                    {t("close.ctaStart")}
+                    {ownWords > 0 ? t("try.send") : t("close.ctaStart")}
                   </button>
                   {onSkipToEditor$ && (
                     <button
@@ -717,6 +958,13 @@ const LandingContent = component$<LandingPageProps>(
                     </button>
                   )}
                 </div>
+                {!signedIn && (
+                  <p class="landing-closing__signin">
+                    {t("finale.signinPrefix")}{" "}
+                    <Link href="/signin/">{t("nav.signIn")}</Link>.{" "}
+                    {t("finale.signinSuffix")}
+                  </p>
+                )}
                 <p
                   class="mt-6 text-[0.9rem] text-[var(--color-ink-light)]"
                   style="font-family: var(--font-serif);"
@@ -773,6 +1021,13 @@ const LandingContent = component$<LandingPageProps>(
             </nav>
           </footer>
         </div>
+        <LandingDock
+          signedIn={signedIn}
+          title={workingTitle}
+          opening={opening}
+          sample={sample}
+          onStart$={() => startFrom("dock")}
+        />
       </div>
     );
   },
