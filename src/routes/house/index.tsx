@@ -850,7 +850,6 @@ export default component$(() => {
     const editions = state.editions[id] ?? [];
     return (
       <article class="house-sheet" key={`folio-${id}`}>
-        <FolioBinder current="house" folioId={id} hasBrief={!!brief} />
         <p class="house-sheet__kicker">
           Folio{stack.collection ? ` · ${stack.collection.name}` : ""}
         </p>
@@ -1412,6 +1411,14 @@ export default component$(() => {
     </div>
   );
 
+  const binderFolioId =
+    state.loaded &&
+    state.tab === "cabinet" &&
+    sel.kind === "folio" &&
+    state.folios.some((folio) => folio.id === sel.id)
+      ? sel.id
+      : null;
+
   return (
     <div class="house">
       <div class="house__inner">
@@ -1440,9 +1447,7 @@ export default component$(() => {
             <Link href="/library/" class="btn-paper">
               Library
             </Link>
-            {/* An open folio sheet carries its own Desk divider; a second
-                way back would only repeat it. */}
-            {state.tab === "cabinet" && sel.kind === "folio" ? null : (
+            {binderFolioId ? null : (
               <Link
                 href={sel.kind === "folio" ? draftHref(sel.id) : "/editor/"}
                 class="btn-press"
@@ -1452,6 +1457,14 @@ export default component$(() => {
             )}
           </div>
         </header>
+
+        {binderFolioId && (
+          <FolioBinder
+            current="house"
+            folioId={binderFolioId}
+            hasBrief={!!state.briefs[binderFolioId]}
+          />
+        )}
 
         <div class="house-tabs" role="group" aria-label="The House">
           {TABS.map((tab) => {

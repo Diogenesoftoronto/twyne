@@ -15,18 +15,12 @@ interface DossierTopBarProps {
   loading?: boolean;
 }
 
-/** The folder dividers occupy the old back-link slot. Interview actions stay
- * with the current writing mode, outside the navigation between leaves. */
+/** Interview actions stay above the folio’s navigation. */
 export const DossierTopBar = component$((props: DossierTopBarProps) => {
   const menu = useSignal<HTMLDetailsElement>();
   const form = props.mode === "form";
   return (
     <div class="brief-folder-edge">
-      <FolioBinder
-        current="brief"
-        folioId={props.folioId ?? null}
-        hasBrief={props.showStartOver}
-      />
       {props.loading ? (
         <span class="brief-folder-mode">{form ? "Form" : "Conversation"}</span>
       ) : (
@@ -90,6 +84,11 @@ export const DossierTopBar = component$((props: DossierTopBarProps) => {
           </div>
         </details>
       )}
+      <FolioBinder
+        current="brief"
+        folioId={props.folioId ?? null}
+        hasBrief={props.showStartOver}
+      />
     </div>
   );
 });

@@ -200,7 +200,23 @@ test("source drafts recover after reload and valid source applies with paginated
     workspace.getByRole("button", { name: "Apply source", exact: true }),
   ).toBeVisible();
   await expect(workspace.getByRole("alert")).toBeVisible({ timeout: 30000 });
+  const binder = page.getByRole("navigation", { name: "Folio binder" });
+  await binder.getByRole("link", { name: "House", exact: true }).click();
+  await expect(binder.locator('[aria-current="page"]')).toHaveText("House");
+  await binder.getByRole("link", { name: "Desk", exact: true }).click();
+  await expect(binder.locator('[aria-current="page"]')).toHaveText("Desk");
+  const write = workspace.getByRole("button", { name: "Write", exact: true });
+  const apply = workspace.getByRole("button", {
+    name: "Apply source",
+    exact: true,
+  });
+  await expect(apply).toBeVisible();
+  await expect(write).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".ProseMirror")).toBeVisible();
   await page.reload();
+  await expect(apply).toBeVisible();
+  await expect(write).toHaveAttribute("aria-pressed", "true");
+  await chooseView(page, "Source");
   await expect(
     page.getByRole("textbox", { name: "Typst source" }),
   ).toContainText("#this-is-not-valid(", { timeout: 30000 });
@@ -209,7 +225,7 @@ test("source drafts recover after reload and valid source applies with paginated
   ).toBeVisible();
 
   const source =
-    "= Revised manuscript\n\nWords written in native source.\n\n#pagebreak()\n\nSecond typeset page.";
+    "= Revised manuscript\n\nProse written in native source.\n\n#pagebreak()\n\nSecond typeset page.";
   await replaceSource(page, source);
   await expect(workspace.locator(".typst-status")).toContainText("2 pages", {
     timeout: 30000,
@@ -222,7 +238,7 @@ test("source drafts recover after reload and valid source applies with paginated
   ).toHaveCount(0, { timeout: 30000 });
   await chooseView(page, "Write");
   await expect(page.locator(".ProseMirror")).toContainText(
-    "Words written in native source.",
+    "Prose written in native source.",
   );
   await expect(page.locator(".ProseMirror")).not.toContainText(
     "original manuscript",
@@ -234,7 +250,7 @@ test("source drafts recover after reload and valid source applies with paginated
   );
   await page.keyboard.press("ControlOrMeta+Shift+z");
   await expect(page.locator(".ProseMirror")).toContainText(
-    "Words written in native source.",
+    "Prose written in native source.",
   );
   // Write mode keeps the last proof until the writer opens it again.
   await chooseView(page, "Proof");
@@ -290,7 +306,7 @@ test("source drafts recover after reload and valid source applies with paginated
 
   await page.reload();
   await expect(page.locator(".ProseMirror")).toContainText(
-    "Words written in native source.",
+    "Prose written in native source.",
     { timeout: 30000 },
   );
   await chooseView(page, "Source");
@@ -298,7 +314,7 @@ test("source drafts recover after reload and valid source applies with paginated
   await recoveredSource.click();
   await page.keyboard.press("ControlOrMeta+End");
   await expect(recoveredSource).toContainText(
-    "Words written in native source.",
+    "Prose written in native source.",
   );
   await expect(
     workspace.getByRole("button", { name: "Apply source", exact: true }),
@@ -310,7 +326,7 @@ test("source drafts recover after reload and valid source applies with paginated
     );
     return loadFolioContentSnapshotFromIdb("e2e-typst-editor");
   });
-  expect(saved.typstSource).toContain("Words written in native source.");
+  expect(saved.typstSource).toContain("Prose written in native source.");
   expect(saved.format).toBe("typst");
   expect(runtimeErrors).toEqual([]);
 });

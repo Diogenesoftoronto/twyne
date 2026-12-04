@@ -142,7 +142,7 @@ export const TypstWorkspace = component$<{
     current?.setProofActive(isTypstProofActive(view, splitOpen));
   });
 
-  // Focus after the source pane has become visible, including recovered drafts.
+  // Focus after the source pane has become visible.
   // eslint-disable-next-line qwik/no-use-visible-task
   useVisibleTask$(({ track, cleanup }) => {
     const activeMode = track(() => mode.value);
@@ -225,7 +225,6 @@ export const TypstWorkspace = component$<{
       }
       session.value = noSerialize(current);
       codeEditor.setReadOnly(!!readOnly || state.applying);
-      if (state.dirty) mode.value = "source";
     } catch (error) {
       if (!disposed) {
         state.error = String(error);
@@ -434,7 +433,11 @@ export const TypstWorkspace = component$<{
         <div class="typst-draft-bar">
           <span class="typst-draft-message">
             <Icon name="edit" size={16} /> Source draft{" "}
-            <span class="typst-draft-detail">· kept on this device</span>
+            <span class="typst-draft-detail">
+              {mode.value === "write" && !props.readOnly
+                ? "· apply or discard to resume writing"
+                : "· kept on this device"}
+            </span>
           </span>
           <div class="typst-draft-actions">
             <button

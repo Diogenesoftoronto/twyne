@@ -196,6 +196,11 @@ test("the House file, brief and desk follow the selected folio across the binder
   });
   await page.goto("/house/?folio=keating");
   const binder = page.getByRole("navigation", { name: "Folio binder" });
+  await expect(binder.locator("[data-tab]")).toHaveText([
+    "Brief",
+    "House",
+    "Desk",
+  ]);
   await expect(binder.locator('[aria-current="page"]')).toHaveText("House");
   await expect(page.locator(".house-sheet__title")).toHaveText(
     "Concept Proposal for Keating",
@@ -229,6 +234,14 @@ test("the House file, brief and desk follow the selected folio across the binder
     "Keating gives learners",
   );
   await expect(binder.locator('[aria-current="page"]')).toHaveText("Desk");
+  const header = page.locator(".desk-masthead-row");
+  const drawer = page.getByRole("button", { name: "Toggle the drawer sidebar" });
+  await expect(header).toHaveAttribute("data-layout", "wordmark");
+  const binderBox = (await binder.boundingBox())!;
+  const headerBox = (await header.boundingBox())!;
+  const drawerBox = (await drawer.boundingBox())!;
+  expect(binderBox.width).toBe(headerBox.width);
+  expect(binderBox.y).toBeGreaterThanOrEqual(drawerBox.y + drawerBox.height);
   await page.screenshot({
     path: info.outputPath("draft.png"),
     animations: "disabled",
@@ -274,4 +287,45 @@ test("the House file, brief and desk follow the selected folio across the binder
     path: info.outputPath("phone.png"),
     animations: "disabled",
   });
+
+  await page.goto("/settings/");
+  const compact = page.getByRole("checkbox", { name: "Compact Desk header" });
+  await expect(compact).not.toBeChecked();
+  await compact.check();
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        JSON.parse(localStorage.getItem("twyne:editor:view:v1") ?? "{}")
+          .deskHeaderLayout,
+      ),
+    )
+    .toBe("compact");
+  await page.reload();
+  await expect(compact).toBeChecked();
+  await page.goto("/house/?folio=keating");
+  await binder.getByRole("link", { name: "Desk", exact: true }).click();
+  await expect(header).toHaveAttribute("data-layout", "compact");
+  await expect(
+    page.getByRole("button", { name: "File", exact: true }),
+  ).toBeVisible();
+  await expect(
+    binder.getByRole("link", { name: "Brief", exact: true }),
+  ).toBeInViewport();
+  for (const width of [1280, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    const compactBox = (await binder.boundingBox())!;
+    const toggleBox = (await drawer.boundingBox())!;
+    expect(compactBox.y).toBeLessThan(toggleBox.y + toggleBox.height);
+    expect(compactBox.x).toBeGreaterThanOrEqual(toggleBox.x + toggleBox.width);
+    expect(
+      await binder.locator("[data-tab]").evaluateAll((tabs) =>
+        tabs.every((tab) => tab.scrollWidth <= tab.clientWidth),
+      ),
+    ).toBe(true);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+  }
+  await page.reload();
+  await expect(header).toHaveAttribute("data-layout", "compact");
 });

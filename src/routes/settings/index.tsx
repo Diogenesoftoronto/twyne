@@ -4,6 +4,12 @@ import { component$, useStore, useVisibleTask$, $ } from "@qwik.dev/core";
 import { Link, type DocumentHead } from "@qwik.dev/router";
 import { ApplicationNotice } from "../../components/ui/application-notice";
 import { LanguageSettings } from "../../components/settings/language-settings";
+import {
+  DEFAULT_EDITOR_VIEW_PREFERENCES,
+  loadEditorViewPreferences,
+  saveEditorViewPreferences,
+  type DeskHeaderLayout,
+} from "../../utils/editor-view-preferences";
 import { JudgementModelSettings } from "../../components/settings/judgement-model-settings";
 import { SceneMediaSettingsPanel } from "../../components/settings/scene-media-settings";
 import { useGT } from "gt-qwik";
@@ -204,6 +210,7 @@ interface SettingsStore {
   theme: ThemePreference;
   themeCustomOpen: boolean;
   themeToast: string | null;
+  deskHeaderLayout: DeskHeaderLayout;
   motion: MotionPreference;
   cursors: CursorPreference;
 }
@@ -490,6 +497,7 @@ export default component$(() => {
     theme: { ...DEFAULT_THEME_PREFERENCE },
     themeCustomOpen: false,
     themeToast: null,
+    deskHeaderLayout: DEFAULT_EDITOR_VIEW_PREFERENCES.deskHeaderLayout,
     motion: "system",
     cursors: "house",
   });
@@ -516,6 +524,8 @@ export default component$(() => {
       store.mcpServers = apparatus.mcpServers.map((s) => ({ ...s }));
       store.theme = readThemePreference();
       store.themeCustomOpen = Boolean(store.theme.custom);
+      store.deskHeaderLayout =
+        loadEditorViewPreferences(localStorage).deskHeaderLayout;
       store.motion = readMotionPreference();
       store.cursors = readCursorPreference();
       store.loaded = true;
@@ -1406,6 +1416,34 @@ export default component$(() => {
                   )}
                 </div>
               )}
+
+              <div class="mt-6 border-t border-[var(--color-paper-3)] pt-3">
+                <label class="flex min-h-11 cursor-pointer items-center gap-3 text-sm">
+                  <input
+                    type="checkbox"
+                    class="size-4 shrink-0 accent-[var(--color-vermilion)]"
+                    checked={store.deskHeaderLayout === "compact"}
+                    aria-describedby="compact-desk-header-help"
+                    onChange$={(_, input) => {
+                      const deskHeaderLayout = input.checked
+                        ? "compact"
+                        : "wordmark";
+                      store.deskHeaderLayout = deskHeaderLayout;
+                      saveEditorViewPreferences(localStorage, {
+                        deskHeaderLayout,
+                      });
+                    }}
+                  />
+                  Compact Desk header
+                </label>
+                <p
+                  id="compact-desk-header-help"
+                  class="text-xs text-[var(--color-ink-light)]"
+                >
+                  Put the folio dividers and Desk controls on one row. Kept on
+                  this device.
+                </p>
+              </div>
 
               <fieldset class="mt-6 border-t border-[var(--color-paper-3)] pt-4">
                 <legend
