@@ -1336,6 +1336,15 @@ export default component$(() => {
                 the same desk. Custom domains are available by request in
                 account settings.
               </p>
+              <p class="manual-p">
+                Free and Pro both include the publication desk. For help setting
+                up your team’s House style, approval workflow or next book
+                release, see the{" "}
+                <a href="/pricing/#publishing-plans" class="underline">
+                  Studio and Press plans
+                </a>
+                .
+              </p>
               <h3 class="manual-h3" id="bulk-proof">
                 Preview house rules in the annotated galley
               </h3>

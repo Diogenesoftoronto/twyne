@@ -21,3 +21,9 @@ New subscription UI intentionally excludes legacy-only feature promises. Payment
 Free accounts can buy `twyne_credit_10`, `twyne_credit_25` or `twyne_credit_50` through the same authenticated checkout action using `pack_id`, independently of Pro. No recurring payment or premium entitlement is created. Hosted editorial requests already use the linked account wallet without a Pro check; legacy voice, research and collaboration gates are unchanged.
 
 Credit packs use the existing server `NOTORGANIC_ENABLED=true` gate, independently of the Pro subscription flags. The pricing page also requires `checkout.available=true` and each pack in authenticated wallet `checkout.packIds`; it never enables an unmapped amount based on a UI constant. Keep the Pro gates disabled if only one-time purchases are ready.
+
+## Studio and Press
+
+Studio is USD 49 per seat per month before tax. It adds hands-on support for House rules, model-assisted rule feedback and editorial approval workflows. Press is USD 99 per seat per month before tax. It includes Studio support plus help preparing publication themes, KDP packages and agent kits.
+
+Both plans take access requests through support@twyne.love. The pricing page asks for the plan and seat count. Emailing a request does not create a subscription or charge a wallet. Hosted AI runs against each writer’s own wallet or configured models. Free and Pro retain the publishing tools, and custom domains and VoxQ reader testing require separate requests.
