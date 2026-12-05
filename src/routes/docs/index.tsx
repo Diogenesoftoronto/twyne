@@ -1,3 +1,4 @@
+import { GriffinMoment } from "../../components/brand/griffin-moment";
 import {
   component$,
   useComputed$,
@@ -304,7 +305,10 @@ export default component$(() => {
       <div class="manual-shell">
         <header class="manual-masthead">
           <div>
-            <p class="manual-eyebrow">Twyne · A writer’s reference</p>
+            <p class="manual-eyebrow flex items-center gap-2">
+              <GriffinMoment motion="turn" class="h-8 w-8 shrink-0" />
+              Twyne · A writer’s reference
+            </p>
             <h1>The Manual</h1>
             <p class="manual-deck">
               From the first idea to the final proof. A guide to your writing
