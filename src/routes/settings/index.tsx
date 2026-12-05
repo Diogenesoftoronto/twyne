@@ -1495,6 +1495,12 @@ export default component$(() => {
                     );
                   })}
                 </div>
+                <Link
+                  href="/settings/garden-print/"
+                  class="mt-3 inline-block text-sm text-[var(--color-ink)] underline underline-offset-4"
+                >
+                  Edit the homepage garden animation
+                </Link>
               </fieldset>
 
               <fieldset class="mt-6 border-t border-[var(--color-paper-3)] pt-4">

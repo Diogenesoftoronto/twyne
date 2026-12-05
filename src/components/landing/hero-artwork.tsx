@@ -1,9 +1,11 @@
 import { component$, useSignal, useVisibleTask$ } from "@qwik.dev/core";
 import printUrl from "~/media/hero-garden-type.webp?url";
 import { MOTION_CHANGE_EVENT, REDUCED_MOTION_QUERY } from "~/utils/motion";
+import { readGardenSettings } from "./garden-print-settings";
+import type { GardenPrintControls } from "./garden-print-timeline";
 
 /** The same printed plate underlies the live artwork and its static reading. */
-export const HeroArtwork = component$(() => {
+export const HeroArtwork = component$((props: Partial<GardenPrintControls>) => {
   const plate = useSignal<HTMLDivElement>();
   // eslint-disable-next-line qwik/no-use-visible-task
   useVisibleTask$(
@@ -26,12 +28,19 @@ export const HeroArtwork = component$(() => {
       const reduced = window.matchMedia(REDUCED_MOTION_QUERY);
       let inView = false;
       let running: AbortController | undefined;
+      const saved = readGardenSettings();
+      const controls = (): GardenPrintControls => ({
+        settings: props.settings ?? saved,
+        paused: props.paused ?? false,
+        replay: props.replay ?? 0,
+      });
+      const head = { progress: 0, replay: props.replay ?? 0 };
 
       const start = async (session: AbortController) => {
         try {
           const { animateGardenPrint } = await import("./garden-print-sketch");
           if (!session.signal.aborted) {
-            animateGardenPrint(layer, print, session.signal);
+            animateGardenPrint(layer, print, session.signal, controls, head);
           }
         } catch {
           session.abort(); // The server-rendered print stays in place.

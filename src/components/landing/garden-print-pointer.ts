@@ -1,3 +1,5 @@
+import type { GardenPrintSettings } from "./garden-print-settings";
+
 /** Position and radius in the sketch's source-image pixels, before CSS cropping. */
 export interface PrintPointer {
   x: number;
@@ -11,7 +13,7 @@ export function createPrintPointer(
   width: number,
   height: number,
   signal: AbortSignal,
-): (deltaMs: number) => PrintPointer {
+): (deltaMs: number, settings: GardenPrintSettings) => PrintPointer {
   const pointer: PrintPointer = { x: 0, y: 0, radius: 1, strength: 0 };
   const hero = host.closest<HTMLElement>(".landing-hero");
   if (!hero || signal.aborted || width <= 0 || height <= 0)
@@ -21,6 +23,7 @@ export function createPrintPointer(
   let client: { x: number; y: number; radiusScale: number } | null = null;
   let frameDistance = 0;
   let travelPhase = 0;
+  let activation = 0;
   const leave = () => {
     client = null;
     frameDistance = 0;
@@ -58,9 +61,12 @@ export function createPrintPointer(
   hero.addEventListener("pointercancel", leave, options);
   window.addEventListener("blur", leave, options);
 
-  return (deltaMs) => {
-    if (signal.aborted) {
+  return (deltaMs, settings) => {
+    if (signal.aborted || !settings.hover) {
+      activation = 0;
       pointer.strength = 0;
+      frameDistance = 0;
+      travelPhase = 0;
       return pointer;
     }
     let overInk = false;
@@ -102,26 +108,38 @@ export function createPrintPointer(
         overInk =
           imageX >= 0 && imageX <= width && imageY >= 0 && imageY <= height;
         if (overInk) {
-          const ease = pointer.strength === 0 ? 1 : 1 - Math.exp(-deltaMs / 68);
+          const ease = activation === 0 ? 1 : 1 - Math.exp(-deltaMs / 68);
+          const radiusEase =
+            activation === 0
+              ? 1
+              : 1 - Math.exp(-deltaMs / (settings.settleMs * 0.4));
           // A fast sweep opens the lens; sustained travel gently varies its reach.
           const motionScale =
-            1 + Math.min(1, speed / 1.4) * (0.6 + 0.16 * Math.sin(travelPhase));
+            1 +
+            Math.min(1, speed / 1.4) *
+              (0.6 * settings.velocity +
+                0.16 * settings.ripple * Math.sin(travelPhase));
+          const randomScale =
+            1 + (client.radiusScale - 1) * settings.randomness;
           const radius =
             (Math.min(140, Math.max(95, box.width * 0.14)) *
-              client.radiusScale *
+              settings.radius *
+              randomScale *
               motionScale) /
             scale;
           pointer.x += (imageX - pointer.x) * ease;
           pointer.y += (imageY - pointer.y) * ease;
-          pointer.radius += (radius - pointer.radius) * ease;
+          pointer.radius += (radius - pointer.radius) * radiusEase;
         }
       }
     }
     const target = overInk ? 1 : 0;
-    pointer.strength +=
-      (target - pointer.strength) *
-      (1 - Math.exp(-deltaMs / (overInk ? 115 : 170)));
-    if (pointer.strength < 0.001) pointer.strength = 0;
+    activation +=
+      (target - activation) *
+      (1 -
+        Math.exp(-Math.max(0, deltaMs) / (overInk ? 115 : settings.settleMs)));
+    if (activation < 0.001) activation = 0;
+    pointer.strength = Math.min(1, activation) * settings.strength;
     return pointer;
   };
 }

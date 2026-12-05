@@ -4,6 +4,12 @@ import depthUrl from "~/media/hero-garden-depth.png?url";
 import { createGardenDepthWarp } from "./garden-print-depth";
 import { createPrintPointer, type PrintPointer } from "./garden-print-pointer";
 import { mirrorGardenMargins } from "./garden-print-margins";
+import {
+  advanceGardenPlayhead,
+  gardenInkWeights,
+  type GardenPrintControls,
+  type GardenPlayhead,
+} from "./garden-print-timeline";
 
 // The modular 2D renderer calls these hooks when setting pixel density.
 accessibility(p5);
@@ -14,7 +20,6 @@ type DrawPass = (
   pointer: PrintPointer,
 ) => void;
 const turn = Math.PI * 2;
-const cycleMs = 12000;
 const inkColors = ["#e77851", "#b69a78", "#f2ddbc"];
 const typecase = [".:·", "+×/", "x*‡", "#%&"];
 
@@ -90,7 +95,7 @@ function registration(
     lens.fillStyle = mask;
     lens.fillRect(0, 0, lensSize, lensSize);
     lens.globalCompositeOperation = "source-over";
-    ctx.globalAlpha = strength;
+    ctx.globalAlpha = Math.min(1, strength);
     ctx.drawImage(lens.canvas, x - radius, y - radius, 2 * radius, 2 * radius);
     ctx.globalAlpha = 1;
   };
@@ -245,14 +250,17 @@ function drawHoverInk(
   ctx: CanvasRenderingContext2D,
   pointer: PrintPointer,
   angle: number,
+  amount: number,
 ) {
-  if (!pointer.strength) return;
+  if (!pointer.strength || !amount) return;
+  const count = amount * 9;
   ctx.save();
   ctx.font = `${Math.max(7, pointer.radius * 0.085)}px monospace`;
-  for (let i = 0; i < 9; i++) {
+  for (let i = 0; i < count; i++) {
     const direction = i * 2.4 + 0.24 * Math.sin(angle + i);
-    const distance = pointer.radius * (0.12 + 0.37 * (i / 9));
-    ctx.globalAlpha = pointer.strength * (0.45 + 0.18 * Math.sin(angle + i));
+    const distance = pointer.radius * (0.12 + 0.37 * (i / count));
+    const alpha = pointer.strength * (0.45 + 0.18 * Math.sin(angle + i));
+    ctx.globalAlpha = Math.min(1, alpha * Math.min(1, count - i));
     ctx.fillStyle = inkColors[i % inkColors.length];
     ctx.fillText(
       "·+×:‡"[i % 5],
@@ -267,13 +275,17 @@ export function animateGardenPrint(
   host: HTMLElement,
   print: HTMLImageElement,
   signal: AbortSignal,
+  readControls: () => GardenPrintControls,
+  head: GardenPlayhead,
 ) {
   const width = Math.min(1080, host.clientWidth);
   if (!width || signal.aborted) return;
   const height = Math.round((width * print.naturalHeight) / print.naturalWidth);
-  const effects = [registration, scatter, halftone].map((prepare) =>
-    prepare(print, width, height),
-  );
+  const effects = {
+    registration: registration(print, width, height),
+    scatter: scatter(print, width, height),
+    halftone: halftone(print, width, height),
+  };
   const layer = surface(width, height);
   const readPointer = createPrintPointer(host, width, height, signal);
   let requestedDepth = false;
@@ -281,7 +293,10 @@ export function animateGardenPrint(
   let depthMix = 0;
   const sketch = new p5((p) => {
     let drawMargins: (() => void) | undefined;
-    let started = 0;
+    let previousFrame = 0;
+    let paintedProgress = -1;
+    let paintedPointer = false;
+    let paintedSettings: GardenPrintControls["settings"] | undefined;
     p.loadingAnimation();
     p.setup = () => {
       p.createCanvas(width, height);
@@ -291,32 +306,55 @@ export function animateGardenPrint(
       ctx.canvas.style.width = "100%";
       ctx.canvas.style.height = "100%";
       drawMargins = mirrorGardenMargins(host, ctx.canvas, signal);
-      started = performance.now();
+      previousFrame = performance.now();
     };
     p.draw = () => {
       if (signal.aborted || !host.isConnected) {
         p.noLoop();
         return;
       }
-      const angle =
-        (((performance.now() - started) % cycleMs) / cycleMs) * turn;
-      const pointer = readPointer(p.deltaTime);
+      const now = performance.now();
+      const controls = readControls();
+      const { settings } = controls;
+      const progress = advanceGardenPlayhead(
+        head,
+        controls,
+        now - previousFrame,
+      );
+      previousFrame = now;
+      const angle = progress * turn;
+      const pointer = readPointer(p.deltaTime, settings);
+      if (
+        paintedProgress === progress &&
+        paintedSettings === settings &&
+        !paintedPointer &&
+        !pointer.strength
+      )
+        return;
+      paintedProgress = progress;
+      paintedSettings = settings;
+      paintedPointer = pointer.strength > 0;
+      const weights = gardenInkWeights(progress, settings);
       const ctx = p.drawingContext as CanvasRenderingContext2D;
       ctx.fillStyle = "#000";
       ctx.fillRect(0, 0, width, height);
       ctx.globalCompositeOperation = "lighter";
-      for (const [i, draw] of effects.entries()) {
+      // Reducing an ink reveals the typeset plate underneath it.
+      const plateWeight = 1 - weights.reduce((sum, weight) => sum + weight, 0);
+      if (plateWeight > 0.00001) {
+        ctx.globalAlpha = plateWeight;
+        ctx.drawImage(print, 0, 0, width, height);
+      }
+      for (const [i, effect] of settings.order.entries()) {
+        if (!weights[i]) continue;
         layer.clearRect(0, 0, width, height);
-        draw(layer, angle, pointer);
-        // These three offset cosine lobes sum to 4.5. Keep a little of
-        // every ink on the page even at the peak of another impression.
-        const wave = 1 + Math.cos(angle - (i * turn) / 3);
-        ctx.globalAlpha = 0.05 + (0.85 * wave * wave) / 4.5;
+        effects[effect](layer, angle, pointer);
+        ctx.globalAlpha = weights[i];
         ctx.drawImage(layer.canvas, 0, 0);
       }
       ctx.globalAlpha = 1;
       ctx.globalCompositeOperation = "source-over";
-      if (pointer.strength > 0 && !requestedDepth) {
+      if (settings.depth > 0 && pointer.strength > 0 && !requestedDepth) {
         requestedDepth = true;
         void loadDepthImage()
           .then((depth) => {
@@ -328,9 +366,9 @@ export function animateGardenPrint(
             /* The ink interaction also works on a flat print. */
           });
       }
-      if (depthWarp && pointer.strength > 0) {
+      if (depthWarp && settings.depth > 0 && pointer.strength > 0) {
         depthMix += (1 - depthMix) * (1 - Math.exp(-p.deltaTime / 180));
-        const gain = depthMix * pointer.strength;
+        const gain = depthMix * pointer.strength * settings.depth;
         const shiftX =
           (1 - (2 * pointer.x) / width) * Math.min(14, width * 0.018) * gain;
         const shiftY =
@@ -338,9 +376,16 @@ export function animateGardenPrint(
         const frame = depthWarp(ctx.canvas, shiftX, shiftY);
         if (frame !== ctx.canvas) ctx.drawImage(frame, 0, 0);
       }
-      drawHoverInk(ctx, pointer, angle);
+      drawHoverInk(ctx, pointer, angle, settings.flecks);
       drawMargins?.();
     };
+    window.addEventListener(
+      "resize",
+      () => {
+        paintedProgress = -1;
+      },
+      { signal },
+    );
   }, host);
   signal.addEventListener("abort", () => void sketch.remove(), { once: true });
 }
