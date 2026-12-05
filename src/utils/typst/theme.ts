@@ -344,6 +344,8 @@ export function typstPageSetup(
     ...(kitStyles(payload.kit) ? [kitStyles(payload.kit)] : []),
     frameStyles,
     `#set columns(gutter: ${resolveColumnGap(layout) * 12}pt)`,
-    `#set page(width: ${page.widthIn}in, height: ${page.heightIn}in, columns: ${resolveColumns(layout)}, margin: (${margin}), fill: rgb("#fbf6e7"), background: ${background}, header-ascent: 20%, footer-descent: 20%, header: [${header ? `#set text(font: "Special Elite", size: 8pt, fill: rgb("#4a3f33"))\n#set par(justify: false)\n${furniture(`#text(${typstString(header)})`)}` : ""}], footer: [${footer ? `#set text(font: "Special Elite", size: 8pt, fill: rgb("#4a3f33"))\n#set par(justify: false)\n${footer}` : ""}])`,
+    payload.paperback
+      ? '#set page(width: 5.5in, height: 8.5in, margin: (inside: 0.9in, outside: 0.55in, top: 0.65in, bottom: 0.65in), numbering: "1", fill: white)'
+      : `#set page(width: ${page.widthIn}in, height: ${page.heightIn}in, columns: ${resolveColumns(layout)}, margin: (${margin}), fill: rgb("#fbf6e7"), background: ${background}, header-ascent: 20%, footer-descent: 20%, header: [${header ? `#set text(font: "Special Elite", size: 8pt, fill: rgb("#4a3f33"))\n#set par(justify: false)\n${furniture(`#text(${typstString(header)})`)}` : ""}], footer: [${footer ? `#set text(font: "Special Elite", size: 8pt, fill: rgb("#4a3f33"))\n#set par(justify: false)\n${footer}` : ""}])`,
   ].join("\n\n");
 }

@@ -35,6 +35,7 @@ import {
 } from "../../utils/published-metadata";
 
 interface Profile {
+  theme?: string;
   handle: string;
   displayName: string | null;
   bio: string | null;
@@ -142,7 +143,10 @@ export default component$(() => {
   const WriterLink = onCustomDomain ? "a" : Link;
 
   return (
-    <main class="min-h-screen bg-[var(--color-paper)] text-[var(--color-ink)]">
+    <main
+      data-publication-theme={profile.value?.theme}
+      class="min-h-screen bg-[var(--color-paper)] text-[var(--color-ink)]"
+    >
       <header class="border-b border-[var(--color-paper-3)]">
         <div class="mx-auto max-w-2xl px-6 pt-10 pb-8">
           <p

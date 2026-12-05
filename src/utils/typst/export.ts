@@ -8,6 +8,7 @@ import { prefetchTypstPackages } from "./packages";
 
 export interface TypstExportOptions {
   signal?: AbortSignal;
+  onPageCount?: (pages: number) => void;
   onProgress?: (message: string) => void;
 }
 
@@ -69,12 +70,23 @@ export async function exportTypst(
       options.onProgress,
     );
     controller.signal.throwIfAborted();
-    return (
-      await compileRequest(
-        { source: document.source, assets, packages: [...packages] },
-        { ...options, signal: controller.signal },
+    const compiled = await compileRequest(
+      { source: document.source, assets, packages: [...packages] },
+      { ...options, signal: controller.signal },
+    );
+    if (
+      payload.paperback &&
+      compiled.pageSizes?.some(
+        (page) =>
+          Math.abs(page.width - 396) > 0.5 || Math.abs(page.height - 612) > 0.5,
       )
-    ).pdf;
+    ) {
+      throw new Error(
+        "The manuscript overrides the paperback trim size. Remove the custom page dimensions and export again.",
+      );
+    }
+    options.onPageCount?.(compiled.pageCount);
+    return compiled.pdf;
   } finally {
     clearTimeout(timeout);
     options.signal?.removeEventListener("abort", abort);

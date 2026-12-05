@@ -559,6 +559,17 @@ export const FolioMenu = component$<FolioMenuProps>((props) => {
     }
   });
 
+  const checkExternalRelease = $(async (title: string, content: string) => {
+    if (!auth.value.user) return;
+    if (!clientSig.value || !props.activeFolioId)
+      throw new Error("Connect your account to check the publication rules.");
+    await clientSig.value.query(api.published.checkExternalRelease, {
+      folioId: props.activeFolioId,
+      title,
+      content,
+    });
+  });
+
   const doPublishPds = $(async () => {
     pdsPublishedNow.value = false;
     pdsBusy.value = true;
@@ -589,6 +600,7 @@ export const FolioMenu = component$<FolioMenuProps>((props) => {
         auth.value.atproto?.handle ||
         props.authorName ||
         "My Twyne publication";
+      await checkExternalRelease(folio.name, html);
       const publication = await ensurePublication(agent, {
         name: pubName,
       });
@@ -678,6 +690,7 @@ export const FolioMenu = component$<FolioMenuProps>((props) => {
     micropubResult.value = null;
     try {
       const payload = await buildExportPayload(true);
+      await checkExternalRelease(payload.title, payload.html);
       const standalone = exportHtml(payload);
       const article =
         standalone.match(/<article>([\s\S]*?)<\/article>/i)?.[1] ??
@@ -738,6 +751,14 @@ export const FolioMenu = component$<FolioMenuProps>((props) => {
             onClick$={() => (menuOpen.value = false)}
           >
             Dossier &amp; House context
+          </Link>
+          <Link
+            href={`/house/publication/?folio=${encodeURIComponent(props.activeFolioId ?? "")}`}
+            role="menuitem"
+            class="block px-3 py-2 text-sm hover:bg-[var(--color-paper-2)]"
+            onClick$={() => (menuOpen.value = false)}
+          >
+            Publication desk &amp; book packages
           </Link>
           {/* One docket for the whole group: every export is a file
               written to this device; nothing is sent anywhere. */}

@@ -663,6 +663,7 @@ function htmlDecode(s: string): string {
 /* ── Public surface ────────────────────────────────────────────── */
 
 export interface ExportPayload {
+  paperback?: boolean;
   title: string;
   html: string;
   /** Canonical manuscript source; HTML is its projection for legacy consumers. */

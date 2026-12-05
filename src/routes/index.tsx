@@ -92,7 +92,7 @@ export const head: DocumentHead = {
     {
       name: "description",
       content:
-        "Twyne is a writing desk that starts from a brief and reads every draft with a room of editors. Publishing to your own domain, team review and book packages are in development.",
+        "Write with five editors, check house style, send a manuscript for approval, and download a KDP package or agent submission kit.",
     },
     {
       property: "og:title",
@@ -101,7 +101,7 @@ export const head: DocumentHead = {
     {
       property: "og:description",
       content:
-        "Start with a brief and write with five editorial personas, rubric review and a citation desk. Twyne Publishing, in development, carries the piece to your domain, your team's review, or a book package.",
+        "Take a manuscript from first draft through editorial approval to a public reading page. Choose a publication theme or export a book package.",
     },
   ],
   scripts: [

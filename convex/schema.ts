@@ -1,3 +1,4 @@
+import { publicationTheme, styleFields } from "./lib/publicationStyle";
 import { defineSchema, defineTable } from "convex/server";
 import { noteEvidenceFields } from "./lib/noteEvidence";
 import { v } from "convex/values";
@@ -525,7 +526,41 @@ export default defineSchema({
   // `ownerHandle` is denormalized at publish time so the reader route
   // can resolve without an extra hop; it's null until the owner has
   // claimed a handle (legacy pieces backfill on next publish). ──
+  publicationStyles: defineTable({ ownerId: v.string(), ...styleFields }).index(
+    "by_owner",
+    ["ownerId"],
+  ),
+  readerRequests: defineTable({
+    ownerId: v.string(),
+    requestedAt: v.number(),
+  }).index("by_owner", ["ownerId"]),
+  releaseDrafts: defineTable({
+    ownerId: v.string(),
+    content: v.string(),
+  }).index("by_owner", ["ownerId"]),
+  releaseReviews: defineTable({
+    ownerId: v.string(),
+    folioId: v.string(),
+    editorId: v.string(),
+    publisherId: v.string(),
+    draft: v.id("releaseDrafts"),
+    title: v.string(),
+    revision: v.number(),
+    status: v.union(
+      v.literal("submitted"),
+      v.literal("changes requested"),
+      v.literal("approved"),
+      v.literal("published"),
+    ),
+    note: v.string(),
+    handle: v.optional(v.string()),
+    slug: v.optional(v.string()),
+  })
+    .index("by_owner_folio", ["ownerId", "folioId"])
+    .index("by_editor", ["editorId"])
+    .index("by_publisher", ["publisherId"]),
   published: defineTable({
+    theme: v.optional(publicationTheme),
     ownerId: v.string(),
     ownerHandle: v.optional(v.string()),
     slug: v.string(),
@@ -540,6 +575,7 @@ export default defineSchema({
   })
     .index("by_slug", ["slug"])
     .index("by_ownerId", ["ownerId"])
+    .index("by_owner_folio", ["ownerId", "folioId"])
     .index("by_ownerHandle_slug", ["ownerHandle", "slug"])
     .index("by_ownerHandle_kind_publishedAt", [
       "ownerHandle",

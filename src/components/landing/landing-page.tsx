@@ -99,9 +99,9 @@ function exampleHref(url: URL, example: (typeof HERO_EXAMPLES)[number]) {
 
 /** One card per audience; each opens the walkthrough that follows it. */
 const AUDIENCES = [
-  { copy: "a1", walk: "fieldnote", today: true },
-  { copy: "a2", walk: "marsh-lane", today: false },
-  { copy: "a3", walk: "orchard", today: false },
+  { copy: "a1", walk: "fieldnote" },
+  { copy: "a2", walk: "marsh-lane" },
+  { copy: "a3", walk: "orchard" },
 ];
 
 export const LandingPage = component$<LandingPageProps>((props) => (
@@ -809,12 +809,7 @@ const LandingContent = component$<LandingPageProps>(
                   <p class="landing-audience__body">
                     {t(`audiences.${audience.copy}Body`)}
                   </p>
-                  <p
-                    class={[
-                      "landing-status",
-                      audience.today ? "is-today" : "is-coming",
-                    ]}
-                  >
+                  <p class="landing-status is-today">
                     {t(`audiences.${audience.copy}Status`)}
                   </p>
                   <a
@@ -998,7 +993,10 @@ const LandingContent = component$<LandingPageProps>(
           </section>
 
           <details id="journey" class="landing-roadmap mx-auto mt-16 max-w-3xl">
-            <summary>{t("turn.coming")}</summary>
+            <summary>
+              {t("turn.desk")}{" "}
+              <span class="landing-status is-today">{t("turn.ready")}</span>
+            </summary>
             <ul>
               {["s4", "s5", "s6", "s7"].map((stage) => (
                 <li key={stage}>
@@ -1007,6 +1005,13 @@ const LandingContent = component$<LandingPageProps>(
                 </li>
               ))}
             </ul>
+            <a href="/house/publication/" class="underline">
+              {t("turn.desk")} →
+            </a>
+            {" · "}
+            <a href="/docs/#publication-desk" class="underline">
+              {t("turn.guide")}
+            </a>
           </details>
 
           {/* ── Colophon ── */}

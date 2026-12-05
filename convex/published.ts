@@ -1,3 +1,10 @@
+import { paginationOptsValidator } from "convex/server";
+import {
+  sanitizeHtml,
+  manuscriptText,
+  styleFindings,
+  styleFields,
+} from "./lib/publicationStyle";
 /**
  * Publish / unpublish / read-by-slug for the public reader route. The
  * slug is generated from the title with a short random suffix so
@@ -10,8 +17,13 @@
  * guideline is non-negotiable on that point.
  */
 
-import { mutation, query, type MutationCtx } from "./_generated/server";
-import { v } from "convex/values";
+import {
+  mutation,
+  query,
+  type QueryCtx,
+  type MutationCtx,
+} from "./_generated/server";
+import { v, ConvexError } from "convex/values";
 import { ownedHandles } from "./profiles";
 import { scheduleAchievementCheck } from "./achievements";
 
@@ -50,42 +62,6 @@ async function generateUniqueSlug(
   return `${base}-${shortId()}${shortId()}`;
 }
 
-/* ── Sanitisation ─────────────────────────────────────────────── */
-
-/**
- * Strip dangerous tags from the HTML we publish. The editor's output
- * is already well-formed; this is defence-in-depth against a user
- * pasting raw HTML from elsewhere.
- */
-function sanitizeHtml(html: string): string {
-  if (typeof window === "undefined") {
-    // SSR / Convex action: best-effort string-based strip. Convex
-    // server runtime doesn't have DOMParser.
-    return html
-      .replace(/<script[\s\S]*?<\/script>/gi, "")
-      .replace(/<style[\s\S]*?<\/style>/gi, "")
-      .replace(/<iframe[\s\S]*?<\/iframe>/gi, "")
-      .replace(/<object[\s\S]*?<\/object>/gi, "")
-      .replace(/<embed\b[^>]*\/?>/gi, "")
-      .replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "")
-      .replace(/javascript:/gi, "");
-  }
-  // Browser: use a DOMParser to drop nodes outright.
-  const doc = new DOMParser().parseFromString(html, "text/html");
-  doc
-    .querySelectorAll("script, style, iframe, object, embed")
-    .forEach((el) => el.remove());
-  doc.querySelectorAll("*").forEach((el) => {
-    for (const attr of Array.from(el.attributes)) {
-      if (/^on/i.test(attr.name)) el.removeAttribute(attr.name);
-      if (attr.name === "href" && /^\s*javascript:/i.test(attr.value ?? "")) {
-        el.removeAttribute("href");
-      }
-    }
-  });
-  return doc.body.innerHTML;
-}
-
 /* ── Public API ───────────────────────────────────────────────── */
 
 export const publish = mutation({
@@ -107,93 +83,115 @@ export const publish = mutation({
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) throw new Error("Not signed in");
     const ownerId = identity.tokenIdentifier;
-    await scheduleAchievementCheck(ctx, { soon: true });
+    if (await reviewFor(ctx, ownerId, args.folioId))
+      throw new ConvexError(
+        "Use the review desk to release the approved version.",
+      );
+    return writePublication(ctx, ownerId, args);
+  },
+});
 
-    // Look up the owner's claimed handle so reader URLs use the first-class
-    // /<handle>/<slug> shape; null when the writer hasn't claimed one yet
-    // (the /p/[slug] legacy path still serves the piece).
-    const aliases = await ownedHandles(ctx, ownerId);
-    const handleRow = aliases[0];
-    const ownerHandle = handleRow?.handle ?? undefined;
+async function writePublication(
+  ctx: MutationCtx,
+  ownerId: string,
+  args: {
+    folioId: string;
+    title: string;
+    authorName?: string;
+    briefSummary?: string;
+    content: string;
+    kind?: "post" | "blog";
+  },
+) {
+  await scheduleAchievementCheck(ctx, { soon: true });
 
-    const now = Date.now();
-    const cleanContent = sanitizeHtml(args.content);
-    const cleanTitle = (args.title || "Untitled").trim().slice(0, 200);
+  // Look up the owner's claimed handle so reader URLs use the first-class
+  // /<handle>/<slug> shape; null when the writer hasn't claimed one yet
+  // (the /p/[slug] legacy path still serves the piece).
+  const aliases = await ownedHandles(ctx, ownerId);
+  const handleRow = aliases[0];
+  const ownerHandle = handleRow?.handle ?? undefined;
 
-    // Gate the blog kind on admin status. A non-admin who asks
-    // for "blog" gets a "post" with `requestedBlog: true` in
-    // the response so the client can show a "you're not an
-    // admin" message. We never silently flip the kind — that
-    // would mask a privilege confusion.
-    let resolvedKind: "post" | "blog" = "post";
-    let requestedBlog = false;
-    if (args.kind === "blog") {
-      requestedBlog = true;
-      const isAdmin = await ctx.db
-        .query("admins")
-        .withIndex("by_userId", (q) => q.eq("userId", ownerId))
-        .first();
-      if (isAdmin) resolvedKind = "blog";
-    }
+  const now = Date.now();
+  const cleanContent = sanitizeHtml(args.content);
+  const cleanTitle = (args.title || "Untitled").trim().slice(0, 200);
 
-    // If a published row already exists for this owner + folio, update
-    // it in place and keep the same slug.
-    const existingRows = await ctx.db
-      .query("published")
-      .withIndex("by_ownerId", (q) => q.eq("ownerId", ownerId))
-      .collect();
-    const existing = existingRows.find((r) => r.folioId === args.folioId);
+  // Gate the blog kind on admin status. A non-admin who asks
+  // for "blog" gets a "post" with `requestedBlog: true` in
+  // the response so the client can show a "you're not an
+  // admin" message. We never silently flip the kind — that
+  // would mask a privilege confusion.
+  let resolvedKind: "post" | "blog" = "post";
+  let requestedBlog = false;
+  if (args.kind === "blog") {
+    requestedBlog = true;
+    const isAdmin = await ctx.db
+      .query("admins")
+      .withIndex("by_userId", (q) => q.eq("userId", ownerId))
+      .first();
+    if (isAdmin) resolvedKind = "blog";
+  }
 
-    if (existing) {
-      await ctx.db.patch(existing._id, {
-        title: cleanTitle,
-        authorName: args.authorName ?? existing.authorName,
-        briefSummary: args.briefSummary ?? existing.briefSummary,
-        ownerHandle: aliases.some(
-          (alias) => alias.handle === existing.ownerHandle,
-        )
-          ? existing.ownerHandle
-          : (ownerHandle ?? existing.ownerHandle),
-        content: cleanContent,
-        // The kind can move on re-publish (admin decides what
-        // a given folio is today).
-        kind: resolvedKind,
-        updatedAt: now,
-      });
-      return {
-        slug: existing.slug,
-        ownerHandle: ownerHandle ?? existing.ownerHandle ?? null,
-        _id: existing._id,
-        updated: true,
-        kind: resolvedKind,
-        requestedBlog,
-      };
-    }
-
-    const slug = await generateUniqueSlug(ctx, cleanTitle);
-    const id = await ctx.db.insert("published", {
-      ownerId,
-      ownerHandle,
-      slug,
-      folioId: args.folioId,
-      kind: resolvedKind,
+  // If a published row already exists for this owner + folio, update
+  // it in place and keep the same slug.
+  const existing = await ctx.db
+    .query("published")
+    .withIndex("by_owner_folio", (q) =>
+      q.eq("ownerId", ownerId).eq("folioId", args.folioId),
+    )
+    .unique();
+  const style = await checkStyle(ctx, ownerId, cleanTitle, cleanContent);
+  if (existing) {
+    await ctx.db.patch(existing._id, {
       title: cleanTitle,
-      authorName: args.authorName,
-      briefSummary: args.briefSummary,
+      authorName: args.authorName ?? existing.authorName,
+      briefSummary: args.briefSummary ?? existing.briefSummary,
+      ownerHandle: aliases.some(
+        (alias) => alias.handle === existing.ownerHandle,
+      )
+        ? existing.ownerHandle
+        : (ownerHandle ?? existing.ownerHandle),
       content: cleanContent,
-      publishedAt: now,
+      theme: style?.theme,
+      // The kind can move on re-publish (admin decides what
+      // a given folio is today).
+      kind: resolvedKind,
       updatedAt: now,
     });
     return {
-      slug,
-      ownerHandle: ownerHandle ?? null,
-      _id: id,
-      updated: false,
+      slug: existing.slug,
+      ownerHandle: ownerHandle ?? existing.ownerHandle ?? null,
+      _id: existing._id,
+      updated: true,
       kind: resolvedKind,
       requestedBlog,
     };
-  },
-});
+  }
+
+  const slug = await generateUniqueSlug(ctx, cleanTitle);
+  const id = await ctx.db.insert("published", {
+    ownerId,
+    ownerHandle,
+    slug,
+    folioId: args.folioId,
+    kind: resolvedKind,
+    title: cleanTitle,
+    authorName: args.authorName,
+    briefSummary: args.briefSummary,
+    content: cleanContent,
+    theme: style?.theme,
+    publishedAt: now,
+    updatedAt: now,
+  });
+  return {
+    slug,
+    ownerHandle: ownerHandle ?? null,
+    _id: id,
+    updated: false,
+    kind: resolvedKind,
+    requestedBlog,
+  };
+}
 
 export const unpublish = mutation({
   args: { slug: v.string() },
@@ -207,6 +205,12 @@ export const unpublish = mutation({
       .first();
     if (!row) return { ok: true, missing: true };
     if (row.ownerId !== ownerId) throw new Error("Not the owner");
+    const review = await reviewFor(ctx, ownerId, row.folioId);
+    if (review?.status === "published")
+      await ctx.db.patch("releaseReviews", review._id, {
+        status: "approved",
+        slug: undefined,
+      });
     await ctx.db.delete(row._id);
     return { ok: true, missing: false };
   },
@@ -228,6 +232,7 @@ export const getBySlug = query({
       authorName: row.authorName ?? null,
       briefSummary: row.briefSummary ?? null,
       content: row.content,
+      theme: (await styleFor(ctx, row.ownerId))?.theme ?? row.theme,
       publishedAt: row.publishedAt,
       updatedAt: row.updatedAt,
     };
@@ -257,6 +262,7 @@ export const getByHandleAndSlug = query({
       authorName: row.authorName ?? null,
       briefSummary: row.briefSummary ?? null,
       content: row.content,
+      theme: (await styleFor(ctx, row.ownerId))?.theme ?? row.theme,
       publishedAt: row.publishedAt,
       updatedAt: row.updatedAt,
     };
@@ -387,5 +393,311 @@ export const getMetadataBySlug = query({
       authorName: row.authorName ?? null,
       publishedAt: row.publishedAt,
     };
+  },
+});
+
+async function caller(ctx: QueryCtx) {
+  const identity = await ctx.auth.getUserIdentity();
+  if (!identity) throw new ConvexError("Sign in to use the publication desk.");
+  return identity.tokenIdentifier;
+}
+function styleFor(ctx: QueryCtx, ownerId: string) {
+  return ctx.db
+    .query("publicationStyles")
+    .withIndex("by_owner", (q) => q.eq("ownerId", ownerId))
+    .unique();
+}
+function reviewFor(ctx: QueryCtx, ownerId: string, folioId: string) {
+  return ctx.db
+    .query("releaseReviews")
+    .withIndex("by_owner_folio", (q) =>
+      q.eq("ownerId", ownerId).eq("folioId", folioId),
+    )
+    .unique();
+}
+async function checkStyle(
+  ctx: QueryCtx,
+  ownerId: string,
+  title: string,
+  content: string,
+) {
+  const style = await styleFor(ctx, ownerId);
+  if (style) {
+    const findings = styleFindings(
+      title + " " + manuscriptText(content),
+      style,
+    );
+    if (findings.length) throw new ConvexError(findings.join("\n"));
+  }
+  return style;
+}
+export const saveStyle = mutation({
+  args: styleFields,
+  handler: async (ctx, args) => {
+    const ownerId = await caller(ctx);
+    const normalize = (terms: string[]) =>
+      Array.from(new Set(terms.map((term) => term.trim()).filter(Boolean)));
+    const required = normalize(args.required),
+      banned = normalize(args.banned);
+    if (
+      [...required, ...banned].some((term) => term.length > 160) ||
+      required.length + banned.length > 100
+    )
+      throw new ConvexError(
+        "Use up to 100 terms, each at most 160 characters.",
+      );
+    if (
+      required.some(
+        (term) => styleFindings(term, { required: [], banned }).length,
+      )
+    )
+      throw new ConvexError("A required term contains a banned phrase.");
+    const fields = { required, banned, theme: args.theme };
+    const current = await styleFor(ctx, ownerId);
+    if (current) await ctx.db.patch("publicationStyles", current._id, fields);
+    else await ctx.db.insert("publicationStyles", { ownerId, ...fields });
+  },
+});
+export const requestReaders = mutation({
+  args: {},
+  handler: async (ctx) => {
+    const ownerId = await caller(ctx);
+    const current = await ctx.db
+      .query("readerRequests")
+      .withIndex("by_owner", (q) => q.eq("ownerId", ownerId))
+      .unique();
+    if (!current)
+      await ctx.db.insert("readerRequests", {
+        ownerId,
+        requestedAt: Date.now(),
+      });
+  },
+});
+export const desk = query({
+  args: {},
+  handler: async (ctx) => {
+    const user = await caller(ctx);
+    const [style, readerRequest] = await Promise.all([
+      styleFor(ctx, user),
+      ctx.db
+        .query("readerRequests")
+        .withIndex("by_owner", (q) => q.eq("ownerId", user))
+        .unique(),
+    ]);
+    return {
+      style: style
+        ? { required: style.required, banned: style.banned, theme: style.theme }
+        : null,
+      readerRequested: !!readerRequest,
+    };
+  },
+});
+export const reviewPage = query({
+  args: {
+    role: v.union(
+      v.literal("author"),
+      v.literal("editor"),
+      v.literal("publisher"),
+    ),
+    paginationOpts: paginationOptsValidator,
+  },
+  handler: async (ctx, args) => {
+    const user = await caller(ctx),
+      rows = ctx.db.query("releaseReviews");
+    const assigned =
+      args.role === "author"
+        ? rows.withIndex("by_owner_folio", (q) => q.eq("ownerId", user))
+        : args.role === "editor"
+          ? rows.withIndex("by_editor", (q) => q.eq("editorId", user))
+          : rows.withIndex("by_publisher", (q) => q.eq("publisherId", user));
+    const result = await assigned.order("desc").paginate(args.paginationOpts);
+    return {
+      ...result,
+      page: result.page.map(
+        ({ _id, title, revision, status, note, handle, slug }) => ({
+          _id,
+          title,
+          revision,
+          status,
+          note,
+          handle,
+          slug,
+        }),
+      ),
+    };
+  },
+});
+export const checkManuscript = query({
+  args: { title: v.string(), content: v.string() },
+  handler: async (ctx, args) => {
+    const style = await styleFor(ctx, await caller(ctx));
+    return style
+      ? styleFindings(
+          args.title + " " + manuscriptText(sanitizeHtml(args.content)),
+          style,
+        )
+      : [];
+  },
+});
+export const submitReview = mutation({
+  args: {
+    folioId: v.string(),
+    title: v.string(),
+    content: v.string(),
+    editor: v.string(),
+    publisher: v.string(),
+  },
+  handler: async (ctx, args) => {
+    const ownerId = await caller(ctx);
+    const lookup = (handle: string) =>
+      ctx.db
+        .query("handles")
+        .withIndex("by_handle", (q) =>
+          q.eq("handle", handle.trim().replace(/^@/, "").toLowerCase()),
+        )
+        .unique();
+    const [editor, publisher] = await Promise.all([
+      lookup(args.editor),
+      lookup(args.publisher),
+    ]);
+    if (!editor || !publisher)
+      throw new ConvexError("Choose existing editor and publisher handles.");
+    if (new Set([ownerId, editor.userId, publisher.userId]).size !== 3)
+      throw new ConvexError(
+        "Assign distinct author, editor and publisher accounts.",
+      );
+    if (!(await ownedHandles(ctx, ownerId)).length)
+      throw new ConvexError(
+        "Claim a writer handle in Settings before submitting for publication.",
+      );
+    const content = sanitizeHtml(args.content),
+      title = args.title.trim();
+    if (
+      !title ||
+      title.length > 200 ||
+      !args.folioId ||
+      !manuscriptText(content)
+    )
+      throw new ConvexError("A folio, title and manuscript are required.");
+    await checkStyle(ctx, ownerId, title, content);
+    const current = await reviewFor(ctx, ownerId, args.folioId);
+    const fields = {
+      title,
+      editorId: editor.userId,
+      publisherId: publisher.userId,
+      status: "submitted" as const,
+      note: "",
+      revision: (current?.revision ?? 0) + 1,
+    };
+    if (current) {
+      if (
+        current.status === "submitted" &&
+        current.title === title &&
+        current.editorId === editor.userId &&
+        current.publisherId === publisher.userId &&
+        (await ctx.db.get("releaseDrafts", current.draft))?.content === content
+      )
+        return current._id;
+      await ctx.db.patch("releaseDrafts", current.draft, { content });
+      await ctx.db.patch("releaseReviews", current._id, fields);
+      return current._id;
+    }
+    const draft = await ctx.db.insert("releaseDrafts", { ownerId, content });
+    return ctx.db.insert("releaseReviews", {
+      ownerId,
+      folioId: args.folioId,
+      draft,
+      ...fields,
+    });
+  },
+});
+export const readReview = query({
+  args: { id: v.id("releaseReviews") },
+  handler: async (ctx, { id }) => {
+    const user = await caller(ctx),
+      row = await ctx.db.get("releaseReviews", id);
+    if (!row || ![row.editorId, row.ownerId, row.publisherId].includes(user))
+      throw new ConvexError("Review unavailable.");
+    return {
+      revision: row.revision,
+      text: manuscriptText(
+        (await ctx.db.get("releaseDrafts", row.draft))!.content,
+      ),
+    };
+  },
+});
+export const decideReview = mutation({
+  args: {
+    id: v.id("releaseReviews"),
+    revision: v.number(),
+    decision: v.union(
+      v.literal("approved"),
+      v.literal("changes requested"),
+      v.literal("published"),
+    ),
+    note: v.string(),
+  },
+  handler: async (ctx, args) => {
+    const user = await caller(ctx),
+      row = await ctx.db.get("releaseReviews", args.id);
+    if (!row || row.revision !== args.revision)
+      throw new ConvexError("Refresh and read the current revision.");
+    if (args.decision === "published") {
+      if (row.publisherId !== user || row.status !== "approved")
+        throw new ConvexError(
+          "Only the assigned publisher can release an approved revision.",
+        );
+      const draft = await ctx.db.get("releaseDrafts", row.draft);
+      if (!draft) throw new ConvexError("Revision missing.");
+      const result = await writePublication(ctx, row.ownerId, {
+        title: row.title,
+        folioId: row.folioId,
+        content: draft.content,
+      });
+      await ctx.db.patch("releaseReviews", row._id, {
+        status: "published",
+        slug: result.slug,
+        handle: result.ownerHandle ?? undefined,
+      });
+    } else {
+      if (row.editorId !== user || row.status !== "submitted")
+        throw new ConvexError(
+          "Only the assigned editor can decide on a submitted revision.",
+        );
+      if (
+        args.note.length > 4000 ||
+        (args.decision === "changes requested" && !args.note.trim())
+      )
+        throw new ConvexError(
+          "Describe the requested changes in up to 4000 characters.",
+        );
+      await ctx.db.patch("releaseReviews", row._id, {
+        status: args.decision,
+        note: args.note.trim(),
+      });
+    }
+  },
+});
+
+/** Recheck the exact outgoing folio when the signed-in author sends it to another publisher. */
+export const checkExternalRelease = query({
+  args: { folioId: v.string(), title: v.string(), content: v.string() },
+  handler: async (ctx, args) => {
+    const ownerId = await caller(ctx);
+    const content = sanitizeHtml(args.content);
+    await checkStyle(ctx, ownerId, args.title, content);
+    const review = await reviewFor(ctx, ownerId, args.folioId);
+    if (review) {
+      const draft = await ctx.db.get("releaseDrafts", review.draft);
+      if (
+        review.status !== "published" ||
+        review.title !== args.title.trim() ||
+        draft?.content !== content
+      )
+        throw new ConvexError(
+          "Release this revision from the publication desk before sharing it elsewhere.",
+        );
+    }
+    return null;
   },
 });

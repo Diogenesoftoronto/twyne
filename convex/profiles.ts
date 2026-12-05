@@ -527,7 +527,12 @@ export const getProfile = query({
       .query("handles")
       .withIndex("by_handle", (q: any) => q.eq("handle", normalized))
       .unique();
-    return row ? await serializeHandle(ctx, row) : null;
+    if (!row) return null;
+    const style = await ctx.db
+      .query("publicationStyles")
+      .withIndex("by_owner", (q) => q.eq("ownerId", row.userId))
+      .unique();
+    return { ...(await serializeHandle(ctx, row)), theme: style?.theme };
   },
 });
 

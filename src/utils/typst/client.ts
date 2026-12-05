@@ -85,6 +85,7 @@ export interface TypstCompilation {
   pdf: Blob;
   pages: string[];
   pageCount: number;
+  pageSizes?: { width: number; height: number }[];
 }
 
 /** The renderer returns one SVG with independent page groups and shared glyph definitions. */
@@ -213,6 +214,7 @@ export function compileRequest(
           pdf: new Blob([data.bytes], { type: "application/pdf" }),
           pages: splitProofPages(data.svg, data.pageSizes),
           pageCount: data.pageSizes?.length ?? 0,
+          pageSizes: data.pageSizes,
         });
     };
     // Repeated images share buffers; clone instead of transferring a buffer twice.
