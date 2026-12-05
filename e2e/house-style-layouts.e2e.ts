@@ -48,6 +48,9 @@ for (const width of [1280, 320]) {
         await expect(surface.locator("ins")).toHaveText(after);
       } else await expect(word(before)).toBeVisible();
       const apply = page.locator("[data-apply]");
+      await expect(apply).toHaveText(
+        ["Use “gray”", "Cut “very”", "Use “wheeled”"][n % 3],
+      );
       await apply.click();
       await expect(apply).toContainText("Undo");
       if (id === "parallel")

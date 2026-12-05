@@ -191,9 +191,6 @@ export const LayoutGallery = component$<{ initial: string; folio: string }>(
       },
       { strategy: "document-ready" },
     );
-    const setRule = $((i: number) => {
-      active.value = i;
-    });
     const apply = $(() => {
       const i = active.value;
       applied.value = applied.value.map((v, j) => (i === j ? !v : v));
@@ -233,7 +230,7 @@ export const LayoutGallery = component$<{ initial: string; folio: string }>(
                   aria-controls="proof-footnote"
                   aria-label={`Footnote ${j + 1}, ${r.label}, ${applied.value[j] ? "applied" : "open"}`}
                   aria-pressed={i === j}
-                  onClick$={() => setRule(j)}
+                  onClick$={() => (active.value = j)}
                 >
                   {j + 1}
                   {applied.value[j] && (
@@ -270,7 +267,7 @@ export const LayoutGallery = component$<{ initial: string; folio: string }>(
             key={r.label}
             data-rule={j}
             aria-pressed={i === j}
-            onClick$={() => setRule(j)}
+            onClick$={() => (active.value = j)}
           >
             <span>{roman[j]}</span>
             {r.label}
@@ -454,7 +451,7 @@ export const LayoutGallery = component$<{ initial: string; folio: string }>(
                           type="button"
                           data-rule={j}
                           aria-pressed={i === j}
-                          onClick$={() => setRule(j)}
+                          onClick$={() => (active.value = j)}
                         >
                           <small>{String(j + 1).padStart(2, "0")}</small>
                           <span>{sentence(j)}</span>
@@ -535,7 +532,7 @@ export const LayoutGallery = component$<{ initial: string; folio: string }>(
                           class="hg-row"
                           data-rule={j}
                           aria-expanded={i === j}
-                          onClick$={() => setRule(j)}
+                          onClick$={() => (active.value = j)}
                         >
                           <small>{roman[j]}</small>
                           <b>{r.label}</b>
@@ -676,7 +673,7 @@ export const LayoutGallery = component$<{ initial: string; folio: string }>(
                           applied={applied.value[j]}
                           selected={i === j}
                           noteId="proof-footnote"
-                          onSelect$={() => setRule(j)}
+                          onSelect$={() => (active.value = j)}
                         />
                       ))}
                     </ol>
