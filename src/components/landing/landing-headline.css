@@ -1,0 +1,22 @@
+/* All roles share a grid cell, keeping the benefit and controls in place
+   when one language wraps a longer role onto a second line. */
+.landing-headlines--lead {
+  align-items: end;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .landing-headlines--lead > [data-active] {
+    animation: landing-role-arrive 620ms cubic-bezier(0.22, 0.75, 0.28, 1) both;
+  }
+
+  @keyframes landing-role-arrive {
+    from {
+      opacity: 0.75;
+      transform: translateY(0.1em);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}

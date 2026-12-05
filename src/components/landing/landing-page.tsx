@@ -8,12 +8,14 @@ import {
 } from "@qwik.dev/core";
 import { Link, useLocation } from "@qwik.dev/router";
 import { useTranslate } from "gt-qwik";
+import { HeroArtwork } from "./hero-artwork";
 import { WorkspaceTour } from "./workspace-tour";
 import { LaunchFilm } from "./launch-film";
 import { JourneyWalkthrough } from "./journey-walkthrough";
 import { LandingI18n } from "./landing-i18n";
 import { ChatComposer } from "../ui/chat-composer";
 import "./landing-artwork.css";
+import "./landing-headline.css";
 import "./landing-journey.css";
 import { AccountMenu } from "../auth/account-menu";
 import { useAuth } from "../../utils/auth-context";
@@ -138,7 +140,12 @@ const LandingContent = component$<LandingPageProps>(
     useVisibleTask$(({ cleanup }) => {
       const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
       const timer = window.setInterval(() => {
-        if (motion.matches || document.hidden || linkedExample.value >= 0)
+        if (
+          motion.matches ||
+          document.documentElement.dataset.motion === "still" ||
+          document.hidden ||
+          linkedExample.value >= 0
+        )
           return;
         const hero = root.value?.querySelector(".landing-hero");
         if (
@@ -388,18 +395,7 @@ const LandingContent = component$<LandingPageProps>(
           >
             {/* A pool of lamplight under the pointer, over the desk. */}
             <div class="landing-hero__lamp" aria-hidden="true" />
-            <img
-              class="landing-hero__photo"
-              src="/assets/landing/options-2026-09/option-03-1536.avif"
-              srcset="/assets/landing/options-2026-09/option-03-768.avif 768w, /assets/landing/options-2026-09/option-03-1536.avif 1536w"
-              sizes="100vw"
-              width={1536}
-              height={1024}
-              alt=""
-              aria-hidden="true"
-              fetchPriority="high"
-              decoding="async"
-            />
+            <HeroArtwork />
             <div class="landing-hero__inner mx-auto max-w-3xl text-center">
               <div class="landing-hero-audiences">
                 {HERO_AUDIENCES.map((kind) => (
@@ -445,7 +441,16 @@ const LandingContent = component$<LandingPageProps>(
                 </a>
               </div>
               <h1 class="landing-title ink-bleed landing-hero__title">
-                {t("hero.lead")}{" "}
+                <span class="landing-headlines landing-headlines--lead">
+                  {HERO_EXAMPLES.map((example, index) => (
+                    <span
+                      key={example.copy}
+                      data-active={heroExample.value === index ? "" : undefined}
+                    >
+                      {t(`hero.${example.copy}Lead`)}
+                    </span>
+                  ))}
+                </span>{" "}
                 <span class="landing-headlines">
                   {HERO_EXAMPLES.map((example, index) => {
                     const line = t(`hero.${example.copy}`);

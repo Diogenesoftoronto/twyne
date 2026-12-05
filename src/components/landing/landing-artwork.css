@@ -5,10 +5,9 @@
     radial-gradient(circle at 45% 85%, var(--grain-3) 0, transparent 1px),
     linear-gradient(
       180deg,
-      var(--color-paper) 0%,
-      color-mix(in srgb, var(--color-paper) 52%, transparent) 7%,
-      transparent 17%,
-      transparent 85%,
+      color-mix(in srgb, var(--color-paper) 17%, transparent) 0%,
+      transparent 8%,
+      transparent 88%,
       color-mix(in srgb, var(--color-paper) 52%, transparent) 95%,
       var(--color-paper) 100%
     ),
@@ -22,8 +21,87 @@
 }
 
 .landing-page .landing-hero--garden .landing-hero__photo {
-  object-position: center bottom;
+  --engraving-fit: cover;
+  --engraving-anchor: center bottom;
+  background-color: #0c0c0b;
   animation: none;
+  pointer-events: none;
+}
+.hero-engraving > img {
+  width: 100%;
+  height: 100%;
+  object-fit: var(--engraving-fit);
+  object-position: var(--engraving-anchor);
+}
+.hero-engraving::before,
+.hero-engraving::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: var(--resting-margin, 0);
+  background: var(--engraving) var(--detail-anchor, center bottom) /
+    var(--detail-size, cover) no-repeat;
+  mask-image: radial-gradient(
+    ellipse var(--detail-window, 54% 86%) at var(--edge)
+      var(--detail-height, 38%),
+    black 18%,
+    transparent 100%
+  );
+}
+.hero-engraving::before {
+  --edge: 0%;
+  --offset: -0.6rem;
+}
+.hero-engraving::after {
+  --edge: 100%;
+  --offset: 0.5rem;
+}
+
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .hero-engraving {
+    --develop-time: 1.95s;
+  }
+  :root[data-motion="calm"] .hero-engraving {
+    --develop-time: 0.85s;
+  }
+  :root:not([data-motion="still"]) .hero-engraving[data-developed]::before,
+  :root:not([data-motion="still"]) .hero-engraving[data-developed]::after {
+    animation: garden-margin var(--develop-time)
+      cubic-bezier(0.18, 0.65, 0.3, 1) backwards;
+  }
+  :root:not([data-motion="still"]) .hero-engraving[data-developed]::after {
+    animation-delay: calc(var(--develop-time) * 0.14);
+  }
+  @keyframes garden-margin {
+    0% {
+      opacity: var(--resting-margin, 0);
+      transform: translate(var(--offset), 0.25rem);
+    }
+    42%,
+    67% {
+      opacity: var(--margin-ink, 1);
+      transform: none;
+    }
+    100% {
+      opacity: var(--resting-margin, 0);
+      transform: none;
+    }
+  }
+}
+
+.hero-engraving__type {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+.hero-engraving__type > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: var(--engraving-fit);
+  object-position: var(--engraving-anchor);
 }
 
 .landing-page .landing-room-intro {
@@ -93,9 +171,54 @@
 
 @media (max-width: 600px) {
   .landing-page .landing-hero--garden .landing-hero__photo {
-    object-fit: contain;
+    --engraving-fit: contain;
   }
 
+  .landing-hero--garden {
+    padding-block: 3.5rem 4.5rem;
+  }
+  /* On phones, keep the complete book at the foot and crop each botanical
+     margin independently around the opening lines. */
+  .hero-engraving::before,
+  .hero-engraving::after,
+  .hero-engraving__print-margin {
+    --detail-anchor: var(--edge) top;
+    --detail-image-height: 80%;
+    --detail-size: auto var(--detail-image-height);
+    --detail-window: 26% 57%;
+    --detail-height: 12%;
+    --resting-margin: 0.68;
+    --margin-ink: 0.78;
+  }
+  .hero-engraving__print-margin {
+    --edge: 0%;
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    z-index: 1;
+    pointer-events: none;
+    opacity: var(--resting-margin);
+    mask-image: radial-gradient(
+      ellipse var(--detail-window) at var(--edge) var(--detail-height),
+      black 18%,
+      transparent 100%
+    );
+  }
+  .hero-engraving__print-margin[data-side="right"] {
+    --edge: 100%;
+  }
+  .hero-engraving__print-margin > canvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: auto;
+    max-width: none;
+    height: var(--detail-image-height);
+  }
+  .hero-engraving__print-margin[data-side="right"] > canvas {
+    left: auto;
+    right: 0;
+  }
   .landing-page .landing-room-intro > img {
     object-position: 48% center;
   }
