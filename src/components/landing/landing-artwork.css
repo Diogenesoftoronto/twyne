@@ -603,12 +603,16 @@
   }
 }
 
-.landing-page .landing-hero--proof .landing-hero__outgoing {
+.landing-page .landing-hero--garden .landing-hero__outgoing {
   z-index: -2;
   object-fit: fill;
   object-position: center bottom;
   pointer-events: none;
   animation: artwork-crossfade var(--artwork-fade) ease-in-out forwards;
+}
+
+.landing-page .landing-hero--garden .landing-hero__outgoing--original {
+  object-fit: cover;
 }
 
 .landing-hero__paper-crossfade {
@@ -657,13 +661,13 @@
 }
 
 @media (max-width: 600px) {
-  .landing-page .landing-hero--proof .landing-hero__outgoing {
+  .landing-page .landing-hero--garden .landing-hero__outgoing {
     object-fit: contain;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .landing-page .landing-hero--proof .landing-hero__outgoing,
+  .landing-page .landing-hero--garden .landing-hero__outgoing,
   .landing-hero__paper-crossfade {
     display: none;
   }

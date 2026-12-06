@@ -126,7 +126,11 @@ const LandingContent = component$<LandingPageProps>(
     const artworkIndex = useSignal(0);
     const pauseArtwork = useSignal(false);
     const artworkLoading = useSignal(false);
-    const leavingArtwork = useSignal<{ url: string; changesPaper: boolean }>();
+    const leavingArtwork = useSignal<{
+      url: string;
+      changesPaper: boolean;
+      original: boolean;
+    }>();
     const [artworkId, galleryArtwork] = HERO_ARTWORKS[artworkIndex.value];
     const heroProof = staticArtwork ?? galleryArtwork;
 
@@ -176,6 +180,7 @@ const LandingContent = component$<LandingPageProps>(
           leavingArtwork.value = {
             url: frame?.toDataURL("image/webp", 0.86) || current.artworkUrl,
             changesPaper: Boolean(current.paper) !== Boolean(next.paper),
+            original: !!current.original,
           };
           window.setTimeout(() => {
             if (hero.isConnected) leavingArtwork.value = undefined;
@@ -469,8 +474,8 @@ const LandingContent = component$<LandingPageProps>(
             id="landing-hero"
             class={{
               "landing-hero landing-hero--garden paper-foxed": true,
-              "landing-hero--proof": !!heroProof,
-              "landing-hero--proof-paper": !!heroProof?.paper,
+              "landing-hero--proof": !heroProof.original,
+              "landing-hero--proof-paper": !!heroProof.paper,
             }}
             style={{
               "--proof-paper": heroProof.paper,
@@ -488,7 +493,11 @@ const LandingContent = component$<LandingPageProps>(
             {!staticArtwork && leavingArtwork.value && (
               <>
                 <img
-                  class="landing-hero__photo landing-hero__outgoing"
+                  class={{
+                    "landing-hero__photo landing-hero__outgoing": true,
+                    "landing-hero__outgoing--original":
+                      leavingArtwork.value.original,
+                  }}
                   src={leavingArtwork.value.url}
                   alt=""
                   aria-hidden="true"

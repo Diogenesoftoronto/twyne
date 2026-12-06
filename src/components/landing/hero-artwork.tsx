@@ -12,6 +12,7 @@ import antipodesDepthUrl from "~/media/hero-astra-antipodes-depth.png?url";
 import observatoryUrl from "~/media/hero-astra-observatory-plate.webp?url";
 import observatoryDepthUrl from "~/media/hero-astra-observatory-depth.png?url";
 import printUrl from "~/media/hero-garden-type.webp?url";
+import printDepthUrl from "~/media/hero-garden-depth.png?url";
 import { MOTION_CHANGE_EVENT, REDUCED_MOTION_QUERY } from "~/utils/motion";
 import { readGardenSettings } from "./garden-print-settings";
 import type { PrintSpot } from "./garden-print-riso";
@@ -20,6 +21,7 @@ import type { GardenPrintControls } from "./garden-print-timeline";
 interface HeroProof {
   artworkUrl: string;
   depthUrl: string;
+  original?: boolean;
   paper?: string;
   poster?: boolean;
   spot?: PrintSpot;
@@ -80,6 +82,10 @@ export const HERO_ARTWORKS: readonly (readonly [string, HeroProof])[] = [
       paper: "#e4e9dc",
       spot: [0.92, 0.09, 0.14],
     },
+  ],
+  [
+    "original",
+    { artworkUrl: printUrl, depthUrl: printDepthUrl, original: true },
   ],
 ];
 
@@ -207,7 +213,7 @@ export const HeroArtwork = component$(
                 session.signal,
                 controls,
                 head,
-                proof,
+                proof?.original ? undefined : proof,
               );
             }
           } catch {
