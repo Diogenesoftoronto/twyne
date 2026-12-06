@@ -1,3 +1,5 @@
+import { risoFragment, type PrintSpot } from "./garden-print-riso";
+
 const vertexSource = `
 attribute vec2 position;
 varying vec2 uv;
@@ -7,7 +9,7 @@ void main() {
   gl_Position = vec4(position, 0.0, 1.0);
 }`;
 
-const fragmentSource = `
+const fragmentSource = (riso: boolean) => `
 #ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
 #else
@@ -17,6 +19,7 @@ uniform sampler2D frame;
 uniform sampler2D depthMap;
 uniform vec2 shift;
 varying vec2 uv;
+${riso ? risoFragment : ""}
 void main() {
   // Pin the outer edge so the virtual viewpoint never uncovers empty pixels.
   vec2 edge = min(uv, 1.0 - uv);
@@ -24,8 +27,23 @@ void main() {
   float nearHere = texture2D(depthMap, uv).r;
   float nearSource = texture2D(depthMap, uv - travel * nearHere).r;
   vec2 source = uv - travel * (0.5 * (nearHere + nearSource));
-  gl_FragColor = texture2D(frame, source);
+  ${riso ? "gl_FragColor = vec4(printRiso(source), 1.0);" : "gl_FragColor = texture2D(frame, source);"}
 }`;
+
+interface PrintShaderOptions {
+  lightPaper: boolean;
+  spot: PrintSpot;
+  plumDensity?: number;
+  poster?: boolean;
+}
+
+interface InkPull {
+  x: number;
+  y: number;
+  radius: number;
+  strength: number;
+  registration: number;
+}
 
 /** Shift the finished print in source pixels using a registered, near-white depth map. */
 export function createGardenDepthWarp(
@@ -33,11 +51,13 @@ export function createGardenDepthWarp(
   width: number,
   height: number,
   signal: AbortSignal,
+  riso?: PrintShaderOptions,
 ):
   | ((
       frame: HTMLCanvasElement,
       shiftX: number,
       shiftY: number,
+      pull?: InkPull,
     ) => HTMLCanvasElement)
   | undefined {
   if (signal.aborted || !width || !height || !depth.naturalWidth) return;
@@ -70,7 +90,7 @@ export function createGardenDepthWarp(
   try {
     for (const [type, source] of [
       [gl.VERTEX_SHADER, vertexSource],
-      [gl.FRAGMENT_SHADER, fragmentSource],
+      [gl.FRAGMENT_SHADER, fragmentSource(Boolean(riso))],
     ] as const) {
       const shader = gl.createShader(type);
       if (!shader) throw new Error("Unable to allocate print shader");
@@ -124,6 +144,28 @@ export function createGardenDepthWarp(
     );
     gl.uniform1i(gl.getUniformLocation(program, "frame"), 0);
     const shift = gl.getUniformLocation(program, "shift");
+    const inkPull = riso && gl.getUniformLocation(program, "inkPull");
+    const register = riso && gl.getUniformLocation(program, "register");
+    if (riso) {
+      gl.uniform2f(
+        gl.getUniformLocation(program, "platePixels"),
+        width,
+        height,
+      );
+      gl.uniform3f(gl.getUniformLocation(program, "spot"), ...riso.spot);
+      gl.uniform1f(
+        gl.getUniformLocation(program, "poster"),
+        Number(!!riso.poster),
+      );
+      gl.uniform1f(
+        gl.getUniformLocation(program, "plumDensity"),
+        riso.plumDensity ?? 1,
+      );
+      gl.uniform1f(
+        gl.getUniformLocation(program, "lightPaper"),
+        Number(riso.lightPaper),
+      );
+    }
     gl.viewport(0, 0, width, height);
     if (gl.getError() !== gl.NO_ERROR) {
       dispose();
@@ -135,11 +177,11 @@ export function createGardenDepthWarp(
       once: true,
       signal,
     });
-    return (frame, shiftX, shiftY) => {
+    return (frame, shiftX, shiftY, pull) => {
       if (
         disposed ||
         gl.isContextLost() ||
-        (!shiftX && !shiftY) ||
+        (!riso && !shiftX && !shiftY) ||
         frame.width !== width ||
         frame.height !== height
       )
@@ -155,6 +197,16 @@ export function createGardenDepthWarp(
           frame,
         );
         gl.uniform2f(shift, shiftX / width, shiftY / height);
+        if (riso && inkPull && register) {
+          gl.uniform4f(
+            inkPull,
+            (pull?.x ?? 0) / width,
+            (pull?.y ?? 0) / height,
+            pull?.radius ?? 0,
+            pull?.strength ?? 0,
+          );
+          gl.uniform1f(register, pull?.registration ?? 0);
+        }
         gl.drawArrays(gl.TRIANGLES, 0, 3);
         return canvas;
       } catch {

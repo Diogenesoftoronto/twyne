@@ -2,6 +2,7 @@ import p5 from "p5/core";
 import accessibility from "p5/accessibility";
 import depthUrl from "~/media/hero-garden-depth.png?url";
 import { createGardenDepthWarp } from "./garden-print-depth";
+import type { PrintSpot } from "./garden-print-riso";
 import { createPrintPointer, type PrintPointer } from "./garden-print-pointer";
 import { mirrorGardenMargins } from "./garden-print-margins";
 import {
@@ -21,24 +22,26 @@ type DrawPass = (
 ) => void;
 const turn = Math.PI * 2;
 const inkColors = ["#e77851", "#b69a78", "#f2ddbc"];
+const folioInks = ["#a64028", "#584448", "#837263"];
 const typecase = [".:·", "+×/", "x*‡", "#%&"];
 
-// Depth Anything V2 Small, sampled from the aligned source engraving.
-// White is nearest. Reuse the decoded map when the hero re-enters view.
-let depthImage: Promise<HTMLImageElement> | undefined;
-function loadDepthImage() {
-  if (!depthImage) {
+// White is nearest. Reuse each plate’s decoded map when the hero re-enters view.
+const depthImages = new Map<string, Promise<HTMLImageElement>>();
+function loadDepthImage(url: string) {
+  let pending = depthImages.get(url);
+  if (!pending) {
     const image = new Image();
-    image.src = depthUrl;
-    depthImage = image
+    image.src = url;
+    pending = image
       .decode()
       .then(() => image)
       .catch((error) => {
-        depthImage = undefined;
+        depthImages.delete(url);
         throw error;
       });
+    depthImages.set(url, pending);
   }
-  return depthImage;
+  return pending;
 }
 
 function surface(width: number, height: number) {
@@ -117,6 +120,7 @@ function sampleInk(
   height: number,
   pitch: number,
   angle: number,
+  onLightPaper: boolean,
 ) {
   const sample = surface(Math.ceil(width / 4), Math.ceil(height / 4));
   const { width: sw, height: sh } = sample.canvas;
@@ -137,7 +141,8 @@ function sampleInk(
       const r = data[i],
         g = data[i + 1],
         b = data[i + 2];
-      const tone = (r + 2 * g + b) / 1020;
+      const luma = (r + 2 * g + b) / 1020;
+      const tone = onLightPaper ? 1 - luma : luma;
       if (tone < 0.14) continue;
       const hash = Math.sin(col * 127.1 + row * 311.7) * 43758.5453;
       marks.push({
@@ -145,7 +150,8 @@ function sampleInk(
         y,
         tone,
         seed: hash - Math.floor(hash),
-        ink: r - g > 46 ? 0 : tone < 0.57 ? 1 : 2,
+        ink:
+          r - g > 46 ? 0 : (onLightPaper ? tone >= 0.38 : tone < 0.57) ? 1 : 2,
       });
     }
   }
@@ -156,17 +162,26 @@ function scatter(
   photo: HTMLImageElement,
   width: number,
   height: number,
+  paper: string | undefined,
 ): DrawPass {
+  const inks = paper ? folioInks : inkColors;
   const size = Math.max(6, width / 108);
-  const marks = sampleInk(photo, width, height, size * 0.85, 0.025);
+  const marks = sampleInk(
+    photo,
+    width,
+    height,
+    size * 0.85,
+    0.025,
+    Boolean(paper),
+  );
   // Cache the twelve glyphs in each ink. Drift only changes their positions.
   const letters = typecase.join("");
   const cell = Math.ceil(size * 1.5);
-  const atlas = surface(letters.length * cell, inkColors.length * cell);
+  const atlas = surface(letters.length * cell, inks.length * cell);
   atlas.font = `${size}px monospace`;
   atlas.textAlign = "center";
   atlas.textBaseline = "middle";
-  inkColors.forEach((ink, row) => {
+  inks.forEach((ink, row) => {
     atlas.fillStyle = ink;
     for (let col = 0; col < letters.length; col++) {
       atlas.fillText(letters[col], (col + 0.5) * cell, (row + 0.5) * cell);
@@ -181,7 +196,7 @@ function scatter(
     row: mark.ink,
   }));
   return (ctx, angle, pointer) => {
-    ctx.fillStyle = "#100e0c";
+    ctx.fillStyle = paper ?? "#100e0c";
     ctx.fillRect(0, 0, width, height);
     const lift = 0.55 + 0.45 * Math.sin(angle);
     for (const mark of type) {
@@ -211,10 +226,19 @@ function halftone(
   photo: HTMLImageElement,
   width: number,
   height: number,
+  paper: string | undefined,
 ): DrawPass {
+  const inks = paper ? folioInks : inkColors;
   const pitch = Math.max(4, width / 146);
-  const marks = sampleInk(photo, width, height, pitch, Math.PI / 8);
-  const byInk = inkColors.map((_, ink) =>
+  const marks = sampleInk(
+    photo,
+    width,
+    height,
+    pitch,
+    Math.PI / 8,
+    Boolean(paper),
+  );
+  const byInk = inks.map((_, ink) =>
     marks
       .filter((mark) => mark.ink === ink)
       .map((dot) => ({
@@ -228,10 +252,10 @@ function halftone(
       })),
   );
   return (ctx, angle, pointer) => {
-    ctx.fillStyle = "#12100e";
+    ctx.fillStyle = paper ?? "#12100e";
     ctx.fillRect(0, 0, width, height);
     for (const [ink, dots] of byInk.entries()) {
-      ctx.fillStyle = inkColors[ink];
+      ctx.fillStyle = inks[ink];
       ctx.beginPath();
       for (const dot of dots) {
         const push = pressure(dot.x - pointer.x, dot.y - pointer.y, pointer);
@@ -251,6 +275,7 @@ function drawHoverInk(
   pointer: PrintPointer,
   angle: number,
   amount: number,
+  inks: string[],
 ) {
   if (!pointer.strength || !amount) return;
   const count = amount * 9;
@@ -261,7 +286,7 @@ function drawHoverInk(
     const distance = pointer.radius * (0.12 + 0.37 * (i / count));
     const alpha = pointer.strength * (0.45 + 0.18 * Math.sin(angle + i));
     ctx.globalAlpha = Math.min(1, alpha * Math.min(1, count - i));
-    ctx.fillStyle = inkColors[i % inkColors.length];
+    ctx.fillStyle = inks[i % inks.length];
     ctx.fillText(
       "·+×:‡"[i % 5],
       pointer.x + distance * Math.cos(direction),
@@ -277,17 +302,35 @@ export function animateGardenPrint(
   signal: AbortSignal,
   readControls: () => GardenPrintControls,
   head: GardenPlayhead,
+  plate?: {
+    paper?: string;
+    poster?: boolean;
+    depthUrl: string;
+    spot?: PrintSpot;
+    stock?: readonly [x: number, y: number, width: number, height: number];
+  },
 ) {
   const width = Math.min(1080, host.clientWidth);
   if (!width || signal.aborted) return;
   const height = Math.round((width * print.naturalHeight) / print.naturalWidth);
   const effects = {
     registration: registration(print, width, height),
-    scatter: scatter(print, width, height),
-    halftone: halftone(print, width, height),
+    scatter: scatter(print, width, height, plate?.paper),
+    halftone: halftone(print, width, height, plate?.paper),
+  };
+  const riso = plate?.spot && {
+    lightPaper: !!plate.paper,
+    spot: plate.spot,
+    poster: plate.poster,
   };
   const layer = surface(width, height);
-  const readPointer = createPrintPointer(host, width, height, signal);
+  const readPointer = createPrintPointer(
+    host,
+    width,
+    height,
+    signal,
+    Boolean(plate),
+  );
   let requestedDepth = false;
   let depthWarp: ReturnType<typeof createGardenDepthWarp>;
   let depthMix = 0;
@@ -334,13 +377,18 @@ export function animateGardenPrint(
       paintedProgress = progress;
       paintedSettings = settings;
       paintedPointer = pointer.strength > 0;
+      const useRiso = Boolean(riso && depthWarp);
       const weights = gardenInkWeights(progress, settings);
+      if (useRiso) weights[settings.order.indexOf("registration")] = 0;
+      // The photographic detail carries the new ink separations.
+      const effectOpacity = useRiso ? 0.18 : plate ? 0.42 : 1;
       const ctx = p.drawingContext as CanvasRenderingContext2D;
       ctx.fillStyle = "#000";
       ctx.fillRect(0, 0, width, height);
       ctx.globalCompositeOperation = "lighter";
       // Reducing an ink reveals the typeset plate underneath it.
-      const plateWeight = 1 - weights.reduce((sum, weight) => sum + weight, 0);
+      const plateWeight =
+        1 - effectOpacity * weights.reduce((sum, weight) => sum + weight, 0);
       if (plateWeight > 0.00001) {
         ctx.globalAlpha = plateWeight;
         ctx.drawImage(print, 0, 0, width, height);
@@ -349,34 +397,66 @@ export function animateGardenPrint(
         if (!weights[i]) continue;
         layer.clearRect(0, 0, width, height);
         effects[effect](layer, angle, pointer);
-        ctx.globalAlpha = weights[i];
+        ctx.globalAlpha = weights[i] * effectOpacity;
         ctx.drawImage(layer.canvas, 0, 0);
       }
       ctx.globalAlpha = 1;
       ctx.globalCompositeOperation = "source-over";
-      if (settings.depth > 0 && pointer.strength > 0 && !requestedDepth) {
+      const movingDepth = settings.depth > 0 && pointer.strength > 0;
+      if ((riso || movingDepth) && !requestedDepth) {
         requestedDepth = true;
-        void loadDepthImage()
+        void loadDepthImage(plate?.depthUrl ?? depthUrl)
           .then((depth) => {
             if (!signal.aborted) {
-              depthWarp = createGardenDepthWarp(depth, width, height, signal);
+              depthWarp = createGardenDepthWarp(
+                depth,
+                width,
+                height,
+                signal,
+                riso,
+              );
+              paintedProgress = -1;
             }
           })
           .catch(() => {
             /* The ink interaction also works on a flat print. */
           });
       }
-      if (depthWarp && settings.depth > 0 && pointer.strength > 0) {
-        depthMix += (1 - depthMix) * (1 - Math.exp(-p.deltaTime / 180));
+      if (depthWarp && (riso || movingDepth)) {
+        if (movingDepth) {
+          depthMix += (1 - depthMix) * (1 - Math.exp(-p.deltaTime / 180));
+        }
         const gain = depthMix * pointer.strength * settings.depth;
         const shiftX =
           (1 - (2 * pointer.x) / width) * Math.min(14, width * 0.018) * gain;
         const shiftY =
           (1 - (2 * pointer.y) / height) * Math.min(9, height * 0.018) * gain;
-        const frame = depthWarp(ctx.canvas, shiftX, shiftY);
+        const frame = depthWarp(
+          ctx.canvas,
+          shiftX,
+          shiftY,
+          riso && {
+            ...pointer,
+            registration:
+              settings.registration * (0.82 + 0.18 * Math.cos(angle)),
+          },
+        );
         if (frame !== ctx.canvas) ctx.drawImage(frame, 0, 0);
       }
-      drawHoverInk(ctx, pointer, angle, settings.flecks);
+      drawHoverInk(
+        ctx,
+        pointer,
+        angle,
+        settings.flecks,
+        plate?.paper ? folioInks : inkColors,
+      );
+      // Keep the complete licensed-stock comps and their credits legible.
+      if (useRiso && plate?.stock) {
+        const [x, y, w, h] = plate.stock;
+        const sx = width / print.naturalWidth;
+        const sy = height / print.naturalHeight;
+        ctx.drawImage(print, x, y, w, h, x * sx, y * sy, w * sx, h * sy);
+      }
       drawMargins?.();
     };
     window.addEventListener(

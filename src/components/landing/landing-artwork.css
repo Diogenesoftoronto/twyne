@@ -541,3 +541,130 @@
   gap: 1rem;
   margin-top: 1rem;
 }
+
+/* The archival proofs use the same moving print as the original hero. */
+.landing-page .landing-hero--proof-paper {
+  --hero-ink: #382330;
+  --hero-ink-soft: #563c44;
+  --mark: #a33929;
+  --mark-dim: #896956;
+  background: var(--proof-paper);
+}
+
+.landing-page .landing-hero--proof-paper::before {
+  background:
+    linear-gradient(to bottom, transparent 93%, var(--color-paper)),
+    radial-gradient(
+      ellipse at 50% 47%,
+      color-mix(in srgb, var(--proof-paper) 56%, transparent) 0%,
+      transparent 66%
+    );
+}
+
+.landing-page .landing-hero--proof-paper .landing-hero__photo {
+  background-color: var(--proof-paper);
+}
+
+.landing-hero--proof-paper .landing-opener {
+  box-shadow: 0 15px 36px -23px #3c29386b;
+}
+
+.landing-hero--proof-paper .landing-scroll-cue {
+  bottom: 1rem;
+  color: var(--hero-ink);
+}
+
+.landing-hero--proof-paper .landing-scroll-cue span {
+  padding: 0.15rem 0.35rem;
+  background: var(--proof-paper);
+}
+
+@media (max-width: 600px) {
+  .landing-page .landing-hero--proof-paper::before {
+    background: radial-gradient(
+      ellipse at 50% 43%,
+      var(--proof-paper) 21%,
+      transparent 76%
+    );
+  }
+}
+
+@media (min-width: 601px) {
+  .landing-page .landing-hero--proof {
+    padding-block: 5.75rem 7rem;
+  }
+
+  .landing-page .landing-hero--proof .landing-hero__photo {
+    --engraving-fit: fill;
+  }
+
+  .landing-hero--proof .landing-title {
+    font-size: clamp(2.1rem, 4.35vw, 3.15rem);
+  }
+}
+
+.landing-page .landing-hero--proof .landing-hero__outgoing {
+  z-index: -2;
+  object-fit: fill;
+  object-position: center bottom;
+  pointer-events: none;
+  animation: artwork-crossfade var(--artwork-fade) ease-in-out forwards;
+}
+
+.landing-hero__paper-crossfade {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 62% 77% at 50% 45%,
+    var(--proof-paper, #211b25) 52%,
+    transparent 100%
+  );
+  animation: artwork-crossfade var(--artwork-fade) ease-in forwards;
+}
+
+@keyframes artwork-crossfade {
+  to {
+    opacity: 0;
+  }
+}
+
+.landing-hero__artwork-controls {
+  position: absolute;
+  z-index: 2;
+  inset-inline-end: max(1.25rem, env(safe-area-inset-right));
+  bottom: 1.2rem;
+  display: flex;
+  gap: 0.3rem;
+}
+
+.landing-hero__artwork-controls button {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid color-mix(in srgb, var(--hero-ink) 28%, transparent);
+  border-radius: 50%;
+  color: var(--hero-ink);
+  background: color-mix(in srgb, var(--proof-paper, #211b25) 92%, transparent);
+  font: 1rem/1 var(--font-sans);
+}
+
+.landing-hero__artwork-controls button:hover,
+.landing-hero__artwork-controls button:focus-visible {
+  border-color: currentColor;
+}
+
+@media (max-width: 600px) {
+  .landing-page .landing-hero--proof .landing-hero__outgoing {
+    object-fit: contain;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-page .landing-hero--proof .landing-hero__outgoing,
+  .landing-hero__paper-crossfade {
+    display: none;
+  }
+}

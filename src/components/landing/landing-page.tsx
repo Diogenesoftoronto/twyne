@@ -8,7 +8,7 @@ import {
 } from "@qwik.dev/core";
 import { Link, useLocation } from "@qwik.dev/router";
 import { useTranslate } from "gt-qwik";
-import { HeroArtwork } from "./hero-artwork";
+import { HERO_ARTWORKS, HeroArtwork, readHeroProof } from "./hero-artwork";
 import { WorkspaceTour } from "./workspace-tour";
 import { LaunchFilm } from "./launch-film";
 import { JourneyWalkthrough } from "./journey-walkthrough";
@@ -51,6 +51,9 @@ const DESKTOP_DOWNLOAD_URL = "/downloads/";
  * The brief's own hand-off (`utils/brief-opening`) takes over on send.
  */
 const DRAFT_KEY = "twyne.landing.draft";
+
+const ARTWORK_HOLD_MS = 12_000;
+const ARTWORK_FADE_MS = 800;
 
 /**
  * Split text into per-word, per-character spans for the CSS keystroke reveal
@@ -119,6 +122,81 @@ const LandingContent = component$<LandingPageProps>(
     const signedIn = !!auth.value.user;
     const root = useSignal<HTMLElement>();
     const location = useLocation();
+    const staticArtwork = readHeroProof(location.url);
+    const artworkIndex = useSignal(0);
+    const pauseArtwork = useSignal(false);
+    const artworkLoading = useSignal(false);
+    const leavingArtwork = useSignal<{ url: string; changesPaper: boolean }>();
+    const [artworkId, galleryArtwork] = HERO_ARTWORKS[artworkIndex.value];
+    const heroProof = staticArtwork ?? galleryArtwork;
+
+    const advanceArtwork = $(async (automatic: boolean) => {
+      const hero = root.value?.querySelector<HTMLElement>(".landing-hero");
+      if (
+        !hero ||
+        artworkLoading.value ||
+        leavingArtwork.value ||
+        readHeroProof(location.url)
+      )
+        return;
+
+      const quiet = () =>
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+        document.documentElement.dataset.motion === "still";
+      const canAutoplay = () => {
+        const rect = hero.getBoundingClientRect();
+        return (
+          !pauseArtwork.value &&
+          !quiet() &&
+          !document.hidden &&
+          rect.bottom > 0 &&
+          rect.top < window.innerHeight &&
+          !hero.matches(":focus-within")
+        );
+      };
+      if (automatic && !canAutoplay()) return;
+      artworkLoading.value = true;
+      try {
+        const nextIndex = (artworkIndex.value + 1) % HERO_ARTWORKS.length;
+        const next = HERO_ARTWORKS[nextIndex][1];
+        const image = new Image();
+        image.src = next.artworkUrl;
+        await image.decode();
+        if (
+          !hero.isConnected ||
+          readHeroProof(location.url) ||
+          (automatic && !canAutoplay())
+        )
+          return;
+        if (!quiet()) {
+          const current = HERO_ARTWORKS[artworkIndex.value][1];
+          const frame = hero.querySelector<HTMLCanvasElement>(
+            ".hero-engraving__type > canvas",
+          );
+          leavingArtwork.value = {
+            url: frame?.toDataURL("image/webp", 0.86) || current.artworkUrl,
+            changesPaper: Boolean(current.paper) !== Boolean(next.paper),
+          };
+          window.setTimeout(() => {
+            if (hero.isConnected) leavingArtwork.value = undefined;
+          }, ARTWORK_FADE_MS);
+        }
+        artworkIndex.value = nextIndex;
+      } catch {
+        // Keep displaying the current artwork if the next plate cannot load.
+      } finally {
+        artworkLoading.value = false;
+      }
+    });
+
+    // eslint-disable-next-line qwik/no-use-visible-task
+    useVisibleTask$(({ cleanup }) => {
+      const timer = window.setInterval(
+        () => void advanceArtwork(true),
+        ARTWORK_HOLD_MS,
+      );
+      cleanup(() => window.clearInterval(timer));
+    });
     const rotatingExample = useSignal(0);
     const linkedExample = useComputed$(() => {
       const target = location.url.searchParams.get("for");
@@ -389,13 +467,40 @@ const LandingContent = component$<LandingPageProps>(
           {/* ── Hero: the problem, set on the desk itself ── */}
           <section
             id="landing-hero"
-            class="landing-hero landing-hero--garden paper-foxed"
+            class={{
+              "landing-hero landing-hero--garden paper-foxed": true,
+              "landing-hero--proof": !!heroProof,
+              "landing-hero--proof-paper": !!heroProof?.paper,
+            }}
+            style={{
+              "--proof-paper": heroProof.paper,
+              "--artwork-fade": `${ARTWORK_FADE_MS}ms`,
+            }}
+            data-artwork={
+              staticArtwork ? location.url.searchParams.get("hero") : artworkId
+            }
             data-lamp
             data-scene="exit"
           >
             {/* A pool of lamplight under the pointer, over the desk. */}
             <div class="landing-hero__lamp" aria-hidden="true" />
-            <HeroArtwork />
+            <HeroArtwork key={heroProof.artworkUrl} proof={heroProof} />
+            {!staticArtwork && leavingArtwork.value && (
+              <>
+                <img
+                  class="landing-hero__photo landing-hero__outgoing"
+                  src={leavingArtwork.value.url}
+                  alt=""
+                  aria-hidden="true"
+                />
+                {leavingArtwork.value.changesPaper && (
+                  <div
+                    class="landing-hero__paper-crossfade"
+                    aria-hidden="true"
+                  />
+                )}
+              </>
+            )}
             <div class="landing-hero__inner mx-auto max-w-3xl text-center">
               <div class="landing-hero-audiences">
                 {HERO_AUDIENCES.map((kind) => (
@@ -641,6 +746,31 @@ const LandingContent = component$<LandingPageProps>(
                 </a>
               </p>
             </div>
+            {!staticArtwork && (
+              <div class="landing-hero__artwork-controls">
+                <button
+                  type="button"
+                  aria-label={t("hero.pauseArtwork")}
+                  title={t("hero.pauseArtwork")}
+                  aria-pressed={pauseArtwork.value}
+                  onClick$={() => {
+                    pauseArtwork.value = !pauseArtwork.value;
+                  }}
+                >
+                  <span aria-hidden="true">
+                    {pauseArtwork.value ? "▶" : "Ⅱ"}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  aria-label={t("hero.nextArtwork")}
+                  title={t("hero.nextArtwork")}
+                  onClick$={() => advanceArtwork(false)}
+                >
+                  <span aria-hidden="true">→</span>
+                </button>
+              </div>
+            )}
             <a
               class="landing-scroll-cue"
               href="#try"
@@ -1050,6 +1180,12 @@ const LandingContent = component$<LandingPageProps>(
               </a>
               <a href="/terms/" class="hover:text-[var(--color-ink)]">
                 {t("footer.terms")}
+              </a>
+              <a
+                href="/landing-artwork-credits.html"
+                class="hover:text-[var(--color-ink)]"
+              >
+                {t("footer.artworkCredits")}
               </a>
               <a href="/privacy/" class="hover:text-[var(--color-ink)]">
                 {t("footer.privacy")}

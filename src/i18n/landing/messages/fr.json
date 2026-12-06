@@ -8,6 +8,8 @@
     "startWriting": "Commencer à écrire"
   },
   "hero": {
+    "pauseArtwork": "Mettre le défilement des illustrations en pause",
+    "nextArtwork": "Illustration suivante",
     "h0": "Fini en mars. Toujours pas publié.",
     "d0": "Un bon texte reste bloqué entre le brouillon et l’endroit où il devrait paraître, ou sort avec la voix de quelqu’un d’autre.",
     "titleKicker": "Titre provisoire",
@@ -497,6 +499,7 @@
     "score": "Grille {score}"
   },
   "footer": {
+    "artworkCredits": "Crédits des illustrations",
     "motto": "Bien écrire est une conversation. Est. MMXXV.",
     "label": "Pied de page",
     "blog": "Notes de terrain",

@@ -8,6 +8,8 @@
     "startWriting": "Empezar a escribir"
   },
   "hero": {
+    "pauseArtwork": "Pausar la rotación de ilustraciones",
+    "nextArtwork": "Siguiente ilustración",
     "h0": "Terminado en marzo. Todavía sin publicar.",
     "d0": "La buena escritura se estanca entre el borrador y el lugar donde debería publicarse, o sale sonando como otra persona.",
     "titleKicker": "Título provisional",
@@ -497,6 +499,7 @@
     "score": "Rúbrica {score}"
   },
   "footer": {
+    "artworkCredits": "Créditos de las ilustraciones",
     "motto": "Escribir bien es una conversación. Est. MMXXV.",
     "label": "Pie de página",
     "blog": "Notas de campo",

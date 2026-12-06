@@ -13,6 +13,7 @@ export function createPrintPointer(
   width: number,
   height: number,
   signal: AbortSignal,
+  stretchWide = false,
 ): (deltaMs: number, settings: GardenPrintSettings) => PrintPointer {
   const pointer: PrintPointer = { x: 0, y: 0, radius: 1, strength: 0 };
   const hero = host.closest<HTMLElement>(".landing-hero");
@@ -103,8 +104,9 @@ export function createPrintPointer(
             top = 0;
           }
         }
-        const imageX = (x - left) / scale;
-        const imageY = (y - top) / scale;
+        const stretch = stretchWide && !compact.matches;
+        const imageX = stretch ? (x / box.width) * width : (x - left) / scale;
+        const imageY = stretch ? (y / box.height) * height : (y - top) / scale;
         overInk =
           imageX >= 0 && imageX <= width && imageY >= 0 && imageY <= height;
         if (overInk) {

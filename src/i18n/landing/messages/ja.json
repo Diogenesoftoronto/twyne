@@ -8,6 +8,8 @@
     "startWriting": "書き始める"
   },
   "hero": {
+    "pauseArtwork": "イラストの切り替えを一時停止",
+    "nextArtwork": "次のイラスト",
     "h0": "3月に書き上げた。まだ公開していない。",
     "d0": "良い文章は、下書きと本来公開されるべき場所の間で止まってしまうか、別人のような声で世に出ます。",
     "titleKicker": "仮のタイトル",
@@ -497,6 +499,7 @@
     "score": "評価 {score}"
   },
   "footer": {
+    "artworkCredits": "イラストの出典",
     "motto": "良い文章は対話です。Est. MMXXV.",
     "label": "フッター",
     "blog": "Field Notes",

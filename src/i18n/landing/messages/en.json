@@ -8,6 +8,8 @@
     "startWriting": "Start writing"
   },
   "hero": {
+    "pauseArtwork": "Pause artwork rotation",
+    "nextArtwork": "Next artwork",
     "h0": "Finished in March. Still not published.",
     "d0": "Good writing stalls between the draft and the place it should be published, or goes out sounding like somebody else.",
     "titleKicker": "Working title",
@@ -497,6 +499,7 @@
     "score": "Rubric {score}"
   },
   "footer": {
+    "artworkCredits": "Artwork credits",
     "motto": "Good writing is a conversation. Est. MMXXV.",
     "label": "Footer",
     "blog": "Field Notes",

@@ -8,6 +8,8 @@
     "startWriting": "开始写作"
   },
   "hero": {
+    "pauseArtwork": "暂停插图轮播",
+    "nextArtwork": "下一张插图",
     "h0": "三月就写完了，至今还没发表。",
     "d0": "好文章常常卡在草稿和它该发表的地方之间，或者发出去时读起来已经像别人写的。",
     "titleKicker": "暂定标题",
@@ -497,6 +499,7 @@
     "score": "评分 {score}"
   },
   "footer": {
+    "artworkCredits": "插图来源",
     "motto": "好的写作是一场对话。Est. MMXXV.",
     "label": "页脚",
     "blog": "田野笔记",
