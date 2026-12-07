@@ -4,6 +4,7 @@ import {
   completeNotOrganicSignIn,
   NOTORGANIC_SIGN_IN_ATTEMPT,
   readNotOrganicCallback,
+  SignInRefusedError,
 } from "./notorganic-connect";
 import { redeemProviderLink } from "../../convex/lib/providerLink";
 import { redeemNotOrganicSignIn } from "../../convex/lib/notorganicSignIn";
@@ -81,6 +82,25 @@ describe("Not Organic sign-in", () => {
         new URL(callback.href.replace("/auth/notorganic/", "/settings/")),
       ),
     ).toThrow();
+  });
+
+  test("surfaces email verification refusals with a typed SignInRefusedError", async () => {
+    const { attempt } = await beginNotOrganicSignIn("https://twyne.love");
+    let caught: unknown;
+    try {
+      readNotOrganicCallback(
+        attempt,
+        new URL(
+          `https://twyne.love/auth/notorganic/?error=email_not_verified&state=${attempt.state}&support_id=sup-123`,
+        ),
+      );
+    } catch (error) {
+      caught = error;
+    }
+    expect(caught).toBeInstanceOf(SignInRefusedError);
+    expect((caught as SignInRefusedError).upstreamCode).toBe("email_not_verified");
+    expect((caught as SignInRefusedError).referenceId).toBe("sup-123");
+    expect((caught as SignInRefusedError).message.toLowerCase()).toContain("email");
   });
 
   const token = (product = "twyne") =>

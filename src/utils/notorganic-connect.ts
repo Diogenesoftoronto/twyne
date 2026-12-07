@@ -98,9 +98,49 @@ export function readNotOrganicCallback(
     url.origin !== attempt.origin ||
     url.pathname !== NOTORGANIC_CALLBACK_PATH ||
     url.hash ||
-    url.searchParams.has("error") ||
     url.searchParams.getAll("state").length !== 1 ||
-    url.searchParams.get("state") !== attempt.state ||
+    url.searchParams.get("state") !== attempt.state
+  ) {
+    throw new Error(
+      "This sign-in attempt expired or belongs to another tab. Please sign in again.",
+    );
+  }
+  const error = url.searchParams.get("error");
+  if (error) {
+    const supportId = url.searchParams.get("support_id") ?? undefined;
+    if (error === "email_not_verified") {
+      throw new SignInRefusedError({
+        message:
+          "Confirm your email address in your Not Organic account before signing in to Twyne.",
+        stage: "callback",
+        upstreamStatus: 403,
+        upstreamCode: "email_not_verified",
+        referenceId: supportId,
+      });
+    }
+    if (error === "verification_unknown") {
+      throw new SignInRefusedError({
+        message:
+          "Not Organic couldn't check whether your email address is confirmed. Verify your email or try signing in again.",
+        stage: "callback",
+        upstreamStatus: 503,
+        upstreamCode: "verification_unknown",
+        referenceId: supportId,
+      });
+    }
+    if (error === "access_denied") {
+      throw new SignInRefusedError({
+        message: "Sign-in was cancelled before Twyne was connected.",
+        stage: "callback",
+        upstreamCode: "access_denied",
+        referenceId: supportId,
+      });
+    }
+    throw new Error(
+      "This sign-in attempt expired or belongs to another tab. Please sign in again.",
+    );
+  }
+  if (
     url.searchParams.getAll("code").length !== 1 ||
     !url.searchParams.get("code")
   ) {

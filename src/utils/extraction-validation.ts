@@ -65,16 +65,24 @@ function boundary(state: string, offset: number): boolean {
     /[\uDC00-\uDFFF]/.test(state[offset]!)
   );
 }
+function repeatedLiteral(source: string | undefined, value: unknown): boolean {
+  if (source === undefined || typeof value !== "string" || value.length === 0)
+    return false;
+  const first = source.indexOf(value);
+  return first !== -1 && source.indexOf(value, first + 1) !== -1;
+}
 /** Character offsets are underspecified upstream. Accept either convention only
  * when it reconstructs the exact supplied text, then expose UTF-16 everywhere.
- * Never search for a matching occurrence: that would discard source provenance.
+ * Clairic 27B returns `null` when a literal value appears multiple times in the
+ * source rather than guessing an occurrence; accept `null` only in that case.
  */
 function textSpan(
   source: string | undefined,
   raw: unknown,
   value: unknown,
   encoding: "detect" | "utf16",
-): [number, number] {
+): [number, number] | null {
+  if (raw === null) return repeatedLiteral(source, value) ? null : invalid();
   if (
     source === undefined ||
     typeof value !== "string" ||
@@ -130,7 +138,12 @@ function distribution(
     invalid();
   for (const key of ["value", "mean"])
     if (answer[key] !== undefined && !inRange(answer[key])) invalid();
-  if (answer.value !== undefined && answer.value !== answer.median) invalid();
+  if (
+    answer.value !== undefined &&
+    answer.value !== answer.median &&
+    (answer.mean === undefined || answer.value !== answer.mean)
+  )
+    invalid();
   if (answer.quantiles !== undefined) {
     if (
       !Array.isArray(answer.quantiles) ||
@@ -196,16 +209,26 @@ export function validateExtractionAnswers(
             )
           )
             invalid();
+          const meanArr =
+            Array.isArray(answer.mean) && answer.mean.length === field.horizon
+              ? (answer.mean as unknown[])
+              : undefined;
           steps = (answer.median as unknown[]).map((median, i) => ({
             median,
             p10: (answer.p10 as unknown[])[i],
             p90: (answer.p90 as unknown[])[i],
+            ...(meanArr ? { mean: meanArr[i] } : {}),
           }));
         }
         steps.forEach((step, i) => {
           if (!record(step)) invalid();
           distribution(step, field);
-          if ((answer.value as unknown[])[i] !== step.median) invalid();
+          const stepVal = (answer.value as unknown[])[i];
+          if (
+            stepVal !== step.median &&
+            (step.mean === undefined || stepVal !== step.mean)
+          )
+            invalid();
         });
         // Providers may include parallel arrays alongside per-step estimates.
         for (const key of ["median", "p10", "p90", "mean"] as const) {
@@ -251,7 +274,16 @@ export function validateExtractionAnswers(
                 ? span
                 : invalid(),
           );
-          if (spans.some((span, i) => i > 0 && span[0] < spans[i - 1]![1]))
+          if (
+            field.items !== "text" &&
+            spans.some(
+              (span, i) =>
+                i > 0 &&
+                span !== null &&
+                spans[i - 1] !== null &&
+                span[0] < spans[i - 1]![1],
+            )
+          )
             invalid();
           normalized.spans = spans;
         }
