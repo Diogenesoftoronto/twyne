@@ -12,6 +12,21 @@ import {
 const worker = globalThis as unknown as ServiceWorkerGlobalScope;
 const refreshedShells = new Set<string>();
 
+function isAuthenticationReferrer(
+  referrer: string,
+  appOrigin: string,
+): boolean {
+  if (!referrer) return false;
+  try {
+    const url = new URL(referrer);
+    const path = url.pathname.endsWith("/") ? url.pathname : url.pathname + "/";
+    return url.origin === appOrigin &&
+      (path === "/signin/" || path.startsWith("/auth/"));
+  } catch {
+    return false;
+  }
+}
+
 function anonymousRequest(path: string, accept: string): Request {
   return new Request(new URL(path, worker.location.origin), {
     cache: "reload",
@@ -26,7 +41,13 @@ async function fetchAndStore(
 ): Promise<Response> {
   const response = await fetch(request);
   if (canStorePublicResponse(response)) {
-    await cache.put(request, response.clone());
+    // Offline cache writes are optional. Never turn a good network response
+    // into a failed JavaScript import when storage is unavailable.
+    try {
+      await cache.put(request, response.clone());
+    } catch {
+      // Preserve the network response.
+    }
   }
   return response;
 }
@@ -72,14 +93,24 @@ async function networkFirstShell(
 }
 
 async function cacheFirstBuildAsset(request: Request): Promise<Response> {
-  const cache = await caches.open(OFFLINE_STATIC_CACHE);
-  const cached = await cache.match(request);
-  if (cached) return cached;
+  let cache: Cache;
+  try {
+    cache = await caches.open(OFFLINE_STATIC_CACHE);
+    const cached = await cache.match(request);
+    if (cached) return cached;
+  } catch {
+    return fetch(request);
+  }
   return fetchAndStore(cache, request);
 }
 
 async function revalidateStaticAsset(request: Request): Promise<Response> {
-  const cache = await caches.open(OFFLINE_STATIC_CACHE);
+  let cache: Cache;
+  try {
+    cache = await caches.open(OFFLINE_STATIC_CACHE);
+  } catch {
+    return fetch(request);
+  }
   return fetchAndStore(cache, request);
 }
 
@@ -87,29 +118,33 @@ async function cachedStaticAsset(
   request: Request,
   update: Promise<Response>,
 ): Promise<Response> {
-  const cache = await caches.open(OFFLINE_STATIC_CACHE);
-  return (await cache.match(request)) ?? update;
+  let cached: Response | undefined;
+  try {
+    cached = await (await caches.open(OFFLINE_STATIC_CACHE)).match(request);
+  } catch {
+    // Cache Storage must not block an online public asset.
+  }
+  return cached ?? update;
 }
 
 worker.addEventListener("install", (event) => {
   event.waitUntil(
     (async () => {
-      const shellCache = await caches.open(OFFLINE_SHELL_CACHE);
-      // The worker must not replace a known-good version unless its two core
-      // anonymous shells are available. This leaves the active worker intact
-      // when an update is installed over a flaky connection.
-      await Promise.all(
-        REQUIRED_OFFLINE_SHELLS.map((path) =>
-          fetchShellAndStore(shellCache, path),
+      // Activate the repair even if Cache Storage is unavailable. These
+      // best-effort writes retain the existing cache names and offline data.
+      await Promise.allSettled([
+        caches.open(OFFLINE_SHELL_CACHE).then((cache) =>
+          Promise.allSettled(REQUIRED_OFFLINE_SHELLS.map((path) =>
+            fetchShellAndStore(cache, path),
+          )),
         ),
-      );
-
-      const staticCache = await caches.open(OFFLINE_STATIC_CACHE);
-      await Promise.allSettled(
-        OPTIONAL_OFFLINE_STATIC_PATHS.map((path) =>
-          fetchAndStore(staticCache, anonymousRequest(path, "*/*")),
+        caches.open(OFFLINE_STATIC_CACHE).then((cache) =>
+          Promise.allSettled(OPTIONAL_OFFLINE_STATIC_PATHS.map((path) =>
+            fetchAndStore(cache, anonymousRequest(path, "*/*")),
+          )),
         ),
-      );
+        worker.skipWaiting(),
+      ]);
     })(),
   );
 });
@@ -117,18 +152,23 @@ worker.addEventListener("install", (event) => {
 worker.addEventListener("activate", (event) => {
   event.waitUntil(
     (async () => {
-      const names = await caches.keys();
-      await Promise.all(
-        names
-          .filter(
-            (name) =>
-              name.startsWith(OFFLINE_CACHE_PREFIX) &&
-              name !== OFFLINE_SHELL_CACHE &&
-              name !== OFFLINE_STATIC_CACHE,
-          )
-          .map((name) => caches.delete(name)),
-      );
-      await worker.clients.claim();
+      try {
+        const names = await caches.keys();
+        await Promise.allSettled(
+          names
+            .filter(
+              (name) =>
+                name.startsWith(OFFLINE_CACHE_PREFIX) &&
+                name !== OFFLINE_SHELL_CACHE &&
+                name !== OFFLINE_STATIC_CACHE,
+            )
+            .map((name) => caches.delete(name)),
+        );
+      } catch {
+        // Unavailable storage must not prevent the worker taking control.
+      } finally {
+        await worker.clients.claim();
+      }
     })(),
   );
 });
@@ -146,6 +186,10 @@ worker.addEventListener("fetch", (event) => {
     event.waitUntil(refreshAnonymousShell(shellPath));
     return;
   }
+
+  // Account flows are online-only. Do not let offline storage mediate their
+  // JavaScript, including the OAuth callback.
+  if (isAuthenticationReferrer(request.referrer, worker.location.origin)) return;
 
   if (shouldCacheStaticRequest(request, url, worker.location.origin)) {
     // Qwik build chunks are content-addressed. Public assets with stable names
