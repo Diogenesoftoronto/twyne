@@ -71,6 +71,7 @@ function compressHtmlResponses(req, res) {
     decided = true;
     const type = String(res.getHeader("Content-Type") ?? "");
     if (
+      res.headersSent ||
       !/^text\/html/i.test(type) ||
       res.getHeader("Content-Encoding") ||
       res.statusCode === 204 ||
@@ -237,7 +238,6 @@ async function main() {
     const server = createServer(async (req, res) => {
       if (await routeCustomDomain(req, res, customDomainOptions)) return;
       if (redirectCanonicalHost(req, res)) return;
-      compressHtmlResponses(req, res);
       serveRootStaticFile(req, res, (rootStaticError) => {
         if (rootStaticError) {
           console.error(rootStaticError);
@@ -249,6 +249,7 @@ async function main() {
         if (staticFile) {
           staticFile(req, res, () => {
             if (rejectMissingBuildAsset(req, res)) return;
+            compressHtmlResponses(req, res);
             router(req, res, () => {
               notFound(req, res, () => {
                 res.writeHead(404, { "Content-Type": "text/plain" });
@@ -258,6 +259,7 @@ async function main() {
           });
         } else {
           if (rejectMissingBuildAsset(req, res)) return;
+          compressHtmlResponses(req, res);
           router(req, res, () => {
             notFound(req, res, () => {
               res.writeHead(404, { "Content-Type": "text/plain" });
