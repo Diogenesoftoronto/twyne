@@ -35,6 +35,8 @@ export function startScrollScenes(root: HTMLElement): () => void {
   const tracks = Array.from(
     root.querySelectorAll<HTMLElement>("[data-scene-track]"),
   );
+  const castStrip = root.querySelector<HTMLElement>("[data-cast-strip]");
+  const castScene = castStrip?.closest("[data-scene]");
   let frame = 0;
   let vh = window.innerHeight;
   const emitted = new WeakMap<HTMLElement, string>();
@@ -95,6 +97,15 @@ export function startScrollScenes(root: HTMLElement): () => void {
       }
       const value = clamp(p).toFixed(4);
       el.style.setProperty("--p", value);
+      if (
+        el === castScene &&
+        castStrip &&
+        !castStrip.matches(":focus-within") &&
+        !castStrip.querySelector("button:hover")
+      ) {
+        castStrip.scrollLeft =
+          clamp(p) * (castStrip.scrollWidth - castStrip.clientWidth);
+      }
       if (el.hasAttribute("data-scene-emit")) {
         const pinned = !el.hasAttribute("data-scene-static");
         const key = `${value}:${pinned}`;

@@ -8,7 +8,7 @@ import {
 import { AuthPanel } from "../../components/auth/auth-panel";
 import { useAuth } from "../../utils/auth-context";
 import { loadProjectBrief } from "../../utils/anti-tabula-rasa";
-import ImgGriffinMark from "~/media/assets/griffin-mark.svg?jsx";
+import { GriffinMoment } from "../../components/brand/griffin-moment";
 
 interface SignedInNextStepStore {
   hasBrief: boolean;
@@ -39,7 +39,7 @@ export default component$(() => {
             class="flex items-center gap-3 focus-ring"
             aria-label="Twyne home"
           >
-            <ImgGriffinMark class="h-8 w-8" aria-hidden="true" />
+            <GriffinMoment motion="idle" class="h-8 w-8" />
             <span
               class="text-2xl text-[var(--color-ink)]"
               style={{

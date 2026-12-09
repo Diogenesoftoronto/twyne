@@ -18,7 +18,7 @@ Bluesky / ATProto sign-in.
 
 - [The Manual](https://twyne.love/docs/index.html.md): the full Twyne guide — the dossier interview, the room of editors, the rubric, folios, the apparatus.
 - [FAQ](https://twyne.love/faq/index.html.md): common questions about the room, AI, sync, and privacy.
-- [Pricing](https://twyne.love/pricing/index.html.md): Twyne's free and Pro tiers.
+- [Pricing](https://twyne.love/pricing/index.html.md): Free and Pro for writers, Studio and Press for publishing teams, and one-time AI credit packs.
 - [Terms of Service](https://twyne.love/terms/index.html.md): the legal terms for using Twyne.
 - [Privacy Policy](https://twyne.love/privacy/index.html.md): what Twyne stores, where it lives, and how to delete it.
 

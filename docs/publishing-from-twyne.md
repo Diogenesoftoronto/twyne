@@ -79,3 +79,28 @@ ATProto repository configured for Keating, point its `site` field at Keating's
 `site.standard.publication` record, and use a path such as `/blog/my-post`.
 See the Keating guide for the one-time publication setup and its environment
 configuration.
+
+## House style and editorial release
+
+Open **File → Publication desk & book packages** in the web editor. Signed-in writers can save required terms and banned phrases, one per line, and select a reading theme for their public writer page and articles. House checks include the title and manuscript and ignore capitalization.
+
+Under **House style feedback**, select a release term or an inherited charter standard, then choose **Check selected rule**. Extraction looks for a passage in the selected manuscript. System One assesses the rule’s wording and, when there is a supporting quote, how it applies there. On long manuscripts the desk labels feedback that covers a sample. To explore terminology, choose **Explore terminology**. You can add a suggested term to the form, edit it, and choose **Save house style** when you want it to apply to releases. The feedback uses your extraction and judgement settings.
+
+To release a reviewed piece, claim a writer handle in Settings. Select the folio in the publication desk, enter the handles of a separate editor and publisher, and submit. Each person opens their own publication desk to see the assignment. The editor reads the submitted revision and approves it or requests changes with a note. Resubmitting replaces the snapshot and clears approval. The publisher reads the approved revision and publishes it. The server checks the current House rules again before making the article public.
+
+### Preview bulk edits in the annotated galley
+
+From the publication desk, choose **Explore House style layouts** to open the [annotated galley](https://twyne.love/house/publication/?__variant=annotated-galley). The sample manuscript *River survey* has 48 corrections across ten rules and eight sections.
+
+1. Open a numbered footnote to inspect a correction. Choose **Review rules in bulk** in the proof queue to work across passages and rules.
+2. Choose a rule and edit its replacement. Use **Choose rules for this batch** to include other rules. Uncheck any passages that should keep the original wording.
+3. Switch between **Show edits** for the marked changes and **Clean copy** for the full paragraphs.
+4. Choose **Save wording only** to remember the replacement for this sample in this browser. Choose **Apply** or **Save & apply** to update the checked passages. **Undo batch** reopens the corrections from the most recent batch.
+
+The galley uses its own sample text and rules. To check a manuscript you intend to release, use the House style controls in the publication desk.
+
+## Book packages
+
+Choose a manuscript and enter the author and synopsis. The agent kit contains the Word manuscript, synopsis and your query letter. The KDP package contains a print PDF, EPUB, editable full-wrap cover guide and publication details. The paperback preset uses black ink on cream paper, 5.5 × 8.5 inch trim and a no-bleed interior. Finish the cover, upload the files and proof them in KDP. Both downloads work locally.
+
+Request VoxQ reader testing from the publication desk. Request a custom domain from the domain settings on your account.

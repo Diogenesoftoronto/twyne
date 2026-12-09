@@ -175,11 +175,14 @@ export function readEvidence(
   ) =>
     snapToSentences(
       text,
-      (answer?.spans ?? []).flatMap(([from, to]) =>
-        from >= start && to <= start + text.length && to > from
+      // A span is null when its literal text occurs more than once.
+      (answer?.spans ?? []).flatMap((span) => {
+        if (!span) return [];
+        const [from, to] = span;
+        return from >= start && to <= start + text.length && to > from
           ? [{ from: from - start, to: to - start }]
-          : [],
-      ),
+          : [];
+      }),
     );
   return {
     here: within(answers.first, FIRST.length, here),

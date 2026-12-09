@@ -243,7 +243,8 @@ type Phase =
         | "accountPreferences"
         | "aliasRequests"
         | "accountExports"
-        | "achievementState";
+        | "achievementState"
+        | "publicationData";
     };
 
 const PHASES: readonly Phase[] = [
@@ -265,6 +266,7 @@ const PHASES: readonly Phase[] = [
   { kind: "accountPreferences" },
   { kind: "accountExports" },
   { kind: "achievementState" },
+  { kind: "publicationData" },
 ];
 
 async function deleteRows(ctx: MutationCtx, rows: Row[]) {
@@ -277,6 +279,26 @@ async function deletePhase(
   phase: Phase,
   job: { ownerId: string; productSubject: string; email?: string },
 ): Promise<number> {
+  if (phase.kind === "publicationData") {
+    for (const table of [
+      "releaseDrafts",
+      "readerRequests",
+      "publicationStyles",
+    ] as const) {
+      const rows = await ctx.db
+        .query(table)
+        .withIndex("by_owner", (q) => q.eq("ownerId", job.ownerId))
+        .take(DELETE_BATCH_SIZE);
+      if (rows.length) return deleteRows(ctx, rows);
+    }
+    return deleteRows(
+      ctx,
+      await ctx.db
+        .query("releaseReviews")
+        .withIndex("by_owner_folio", (q) => q.eq("ownerId", job.ownerId))
+        .take(DELETE_BATCH_SIZE),
+    );
+  }
   if (phase.kind === "accountPreferences")
     return await deleteRows(
       ctx,

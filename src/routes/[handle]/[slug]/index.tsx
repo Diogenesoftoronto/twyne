@@ -40,6 +40,7 @@ import {
 import { reportApplicationDiagnostic } from "../../../utils/application-diagnostics";
 
 interface PublishedPiece {
+  theme?: string;
   slug: string;
   ownerHandle: string | null;
   kind: "post" | "blog";
@@ -129,7 +130,10 @@ export default component$(() => {
   });
 
   return (
-    <main class="min-h-screen bg-[var(--color-paper)] text-[var(--color-ink)]">
+    <main
+      data-publication-theme={piece.value?.theme}
+      class="min-h-screen bg-[var(--color-paper)] text-[var(--color-ink)]"
+    >
       <header class="border-b border-[var(--color-paper-3)]">
         <div class="mx-auto max-w-2xl px-6 pt-10 pb-6">
           <p class="text-center">

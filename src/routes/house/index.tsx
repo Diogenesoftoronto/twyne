@@ -982,6 +982,12 @@ export default component$(() => {
         </section>
 
         {charterSection("folio", id, inherited)}
+        <a
+          class="underline"
+          href={`/house/publication/?folio=${encodeURIComponent(id)}#style-feedback`}
+        >
+          Review House style against this manuscript
+        </a>
 
         <section class="house-section">
           <header class="house-section__head">

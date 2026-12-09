@@ -11778,3 +11778,101 @@ button.dossier-field:hover,
     grid-template-rows: minmax(0, 26%) minmax(0, 1fr);
   }
 }
+
+[data-publication-theme="midnight"] {
+  --color-paper: #171e25;
+  --color-paper-3: #48505b;
+  --color-ink: #fbf3e5;
+  --color-ink-muted: #c0b7ab;
+  --color-ink-light: #ddd2c2;
+  --color-vermilion: #ffac89;
+}
+[data-publication-theme="linen"] {
+  --color-paper: #f1ead8;
+  --color-paper-3: #d6cbaa;
+  --color-ink: #263e34;
+  --color-ink-light: #435c4c;
+  --color-ink-muted: #576452;
+  --color-vermilion: #704630;
+}
+.publication-desk h1 { font: 2.7rem var(--font-display); margin: .6em 0; }
+.publication-desk h2 { font: 1.8rem var(--font-display); margin-bottom: .5em; }
+.publication-desk section { border-top: 1px solid var(--color-paper-3); margin-top: 2rem; padding-block: 1.25rem; }
+.publication-desk label { display: grid; gap: .35rem; margin: .8rem 0; }
+.publication-desk :is(textarea,input,select) { border: 1px solid var(--color-ink-muted); color: var(--color-ink); background: var(--color-paper); padding: .45rem; }
+.publication-desk button { margin: .4rem .5rem .4rem 0; }
+
+.publication-desk #style-feedback {
+  border: 1px solid var(--color-paper-3);
+  border-top: 3px double var(--color-ink);
+  padding: clamp(1.2rem, 4vw, 2.5rem);
+  background: color-mix(in srgb, var(--color-paper) 89%, white);
+  color: var(--color-ink);
+}
+#style-feedback .style-label {
+  font: 600 .72rem/1.4 var(--font-mono, monospace);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.style-mast > span { color: var(--color-vermilion); }
+#style-feedback .style-mast h2 {
+  font: 400 clamp(2.1rem, 5vw, 3.5rem)/1.05 var(--font-display);
+  margin: .55rem 0 1.4rem;
+  overflow-wrap: anywhere;
+}
+.style-modes { display: flex; flex-wrap: wrap; gap: 1.3rem; border-bottom: 1px solid var(--color-paper-3); }
+#style-feedback .style-modes button {
+  margin: 0; padding: .55rem 0; border-bottom: 2px solid transparent; color: var(--color-ink-muted);
+}
+#style-feedback .style-modes [aria-pressed=true] { border-color: var(--color-vermilion); color: var(--color-ink); font-weight: 600; }
+.style-controls { display: flex; flex-wrap: wrap; gap: 1rem; align-items: end; padding: 1.3rem 0 .8rem; }
+#style-feedback .style-controls label, .style-controls > p { flex: 1 1 16rem; min-width: 0; margin: 0; }
+#style-feedback select { width: 100%; font: inherit; min-height: 2.7rem; }
+#style-feedback .style-run { background: var(--color-ink); color: var(--color-paper); padding: .65rem 1.1rem; min-height: 2.7rem; margin: 0; }
+#style-feedback .style-run:disabled { opacity: .55; }
+.style-method { font-size: .84rem; color: var(--color-ink-muted); }
+.style-method summary { cursor: pointer; width: fit-content; }
+.style-spread { display: grid; grid-template-columns: 3fr 2fr; gap: 1.6rem; border-top: 1px solid var(--color-paper-3); margin-top: 1.4rem; padding-top: 1.4rem; }
+.style-spread aside { border-inline-start: 1px solid var(--color-paper-3); padding-inline-start: 1.2rem; }
+.style-spread h3 { color: var(--color-ink-muted); margin-bottom: .6rem; }
+.style-spread blockquote { margin: 0; font: italic 1.7rem/1.25 var(--font-display); overflow-wrap: anywhere; }
+.style-verdict { font-weight: 600; margin-bottom: .45rem; }
+@media (max-width: 600px) {
+  .style-spread { grid-template-columns: 1fr; }
+  .style-spread aside { border-inline-start: 2px solid var(--color-vermilion); }
+}
+
+.publication-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem 1rem;
+  padding-block: .65rem;
+  border-bottom: 3px double var(--color-ink);
+}
+.publication-trail ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .35rem;
+  font: .875rem/1.5 var(--font-serif);
+  color: var(--color-ink-light);
+}
+.publication-trail li + li::before {
+  content: "/";
+  margin-inline-end: .35rem;
+  color: var(--color-ink-muted);
+}
+.publication-trail a, .publication-layout-link a {
+  text-decoration: underline;
+  text-decoration-color: var(--color-ink-muted);
+  text-underline-offset: .2em;
+}
+.publication-trail [aria-current] { color: var(--color-ink); font-weight: 700; }
+.publication-layout-link { margin-block: 1rem; border-top: 1px solid var(--color-rule); padding-top: .75rem; }
+.publication-layout-link a { color: var(--color-ink); font-family: var(--font-serif); font-weight: 600; }
+.publication-layout-link p { color: var(--color-ink-light); font: .875rem/1.5 var(--font-serif); }

@@ -33,11 +33,6 @@ export interface Journey {
   id: string;
   /** Key under `walk.` in the landing dictionary. */
   copy: "fieldnote" | "marsh" | "orchard";
-  /**
-   * Whether what the walkthrough shows can be used today. Every journey here
-   * is Twyne Publishing work from the publishing lab, so all are "coming".
-   */
-  availability: "today" | "coming";
   /** Marks the tab, and the audience card that links to it. */
   icon: TwyneIconName;
   views: Component<JourneyViewProps>[];
@@ -52,7 +47,6 @@ export const JOURNEYS: Journey[] = [
   {
     id: "fieldnote",
     copy: "fieldnote",
-    availability: "coming",
     icon: "feather",
     views: [
       FieldnoteArrival,
@@ -64,14 +58,12 @@ export const JOURNEYS: Journey[] = [
   {
     id: "marsh-lane",
     copy: "marsh",
-    availability: "coming",
     icon: "buildings",
     views: [MarshStyleBook, MarshReview, MarshPublications, MarshDomain],
   },
   {
     id: "orchard",
     copy: "orchard",
-    availability: "coming",
     icon: "book-open",
     views: [OrchardReadiness, OrchardReaders, OrchardReaderNotes, OrchardKdp],
   },

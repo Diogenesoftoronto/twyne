@@ -60,6 +60,7 @@ import type * as lib_notorganicSignIn from "../lib/notorganicSignIn.js";
 import type * as lib_personaResearch from "../lib/personaResearch.js";
 import type * as lib_providerCheckout from "../lib/providerCheckout.js";
 import type * as lib_providerLink from "../lib/providerLink.js";
+import type * as lib_publicationStyle from "../lib/publicationStyle.js";
 import type * as lib_rateLimit from "../lib/rateLimit.js";
 import type * as lib_upstreamFailure from "../lib/upstreamFailure.js";
 import type * as liveVoice from "../liveVoice.js";
@@ -148,6 +149,7 @@ declare const fullApi: ApiFromModules<{
   "lib/personaResearch": typeof lib_personaResearch;
   "lib/providerCheckout": typeof lib_providerCheckout;
   "lib/providerLink": typeof lib_providerLink;
+  "lib/publicationStyle": typeof lib_publicationStyle;
   "lib/rateLimit": typeof lib_rateLimit;
   "lib/upstreamFailure": typeof lib_upstreamFailure;
   liveVoice: typeof liveVoice;

@@ -22,6 +22,7 @@ import {
 interface CallbackStore {
   status: "checking" | "error" | "confirm-email";
   message: string;
+  upstreamCode?: string;
   /** Lines a writer can copy into a support message. */
   details: string[];
   /** The confirm sheet, when Not Organic wants the email confirmed. */
@@ -74,6 +75,7 @@ export default component$(() => {
   const store = useStore<CallbackStore>({
     status: "checking",
     message: "",
+    upstreamCode: undefined,
     details: [],
     sheet: {
       step: "portal",
@@ -160,6 +162,7 @@ export default component$(() => {
             ? error.message
             : "Not Organic could not verify this sign-in.";
         if (error instanceof SignInRefusedError) {
+          store.upstreamCode = error.upstreamCode;
           store.details = [
             error.stage && `Step: ${error.stage}`,
             error.upstreamStatus !== undefined &&
@@ -172,6 +175,10 @@ export default component$(() => {
     },
     { strategy: "document-ready" },
   );
+
+  const needsEmailVerification =
+    store.upstreamCode === "email_not_verified" ||
+    store.upstreamCode === "verification_unknown";
 
   return (
     <main
@@ -218,11 +225,40 @@ export default component$(() => {
                 class="mt-5 text-2xl text-[var(--color-ink)]"
                 style={{ fontFamily: "var(--font-display)", fontWeight: 700 }}
               >
-                Try signing in again.
+                {store.upstreamCode === "email_not_verified"
+                  ? "Confirm your email address first."
+                  : store.upstreamCode === "verification_unknown"
+                    ? "Email confirmation could not be checked."
+                    : "Try signing in again."}
               </h1>
-              <Link href="/signin/" class="btn-press mt-6 inline-flex">
-                Return to sign in
-              </Link>
+              {needsEmailVerification && (
+                <p class="mt-3 text-[0.95rem] leading-6 text-[var(--color-ink-light)]">
+                  Twyne requires a verified email address on your Not Organic
+                  account before sign-in completes. Check your inbox (and spam
+                  folder) for the confirmation email, or open Not Organic to
+                  resend it, then return here to sign in.
+                </p>
+              )}
+              <div class="mt-6 flex flex-wrap gap-3">
+                {needsEmailVerification && (
+                  <a
+                    href="https://id.notorganic.info/api/account/verification/start?from=home"
+                    class="btn-press inline-flex"
+                  >
+                    Verify email on Not Organic
+                  </a>
+                )}
+                <Link
+                  href="/signin/"
+                  class={
+                    needsEmailVerification
+                      ? "btn-paper inline-flex"
+                      : "btn-press inline-flex"
+                  }
+                >
+                  Return to sign in
+                </Link>
+              </div>
             </>
           )}
           {store.status !== "checking" && store.details.length > 0 && (

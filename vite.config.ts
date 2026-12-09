@@ -66,6 +66,11 @@ export default defineConfig((): UserConfig => {
         "gt-i18n/internal",
         "@popmelt.com/core/browser",
         "@myriaddreamin/typst.ts/options.init",
+        "@myriaddreamin/typst.ts/compiler",
+        "@myriaddreamin/typst.ts/fs/memory",
+        "@myriaddreamin/typst.ts/renderer",
+        "docx",
+        "fflate",
       ],
     },
 

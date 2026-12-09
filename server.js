@@ -30,6 +30,7 @@ const ROOT_FILE_TYPES = {
   ".js": "application/javascript; charset=utf-8",
   ".jpg": "image/jpeg",
   ".json": "application/json; charset=utf-8",
+  ".md": "text/markdown; charset=utf-8",
   ".pdf": "application/pdf",
   ".png": "image/png",
   ".mp4": "video/mp4",
@@ -134,9 +135,15 @@ async function serveRootStaticFile(req, res, next) {
   const buildAsset = /^(?:build\/q-[\w-]+\.js|assets\/[\w-]+-style\.css)$/.test(
     filename,
   );
+  // The public text editions linked from llms.txt live next to their routes.
+  const markdownEdition = /^[a-z][a-z-]*\/index\.html\.md$/.test(filename);
   if (
     !filename ||
-    (!launchMedia && !manualMedia && !buildAsset && filename.includes("/")) ||
+    (filename.includes("/") &&
+      !launchMedia &&
+      !manualMedia &&
+      !buildAsset &&
+      !markdownEdition) ||
     filename.includes("\\")
   ) {
     return next();

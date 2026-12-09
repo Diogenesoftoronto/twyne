@@ -76,10 +76,10 @@ export interface ExtractionAnswer {
   p_null?: number;
   confidence?: number;
   unit?: string;
-  /** `text` answers: [start, end) into the state. */
-  span?: [number, number];
-  /** `list` answers: one span per item, in input order. */
-  spans?: [number, number][];
+  /** `text` answers: [start, end) into the state, or null when a literal match occurs multiple times. */
+  span?: [number, number] | null;
+  /** `list` answers: one span per item, in input order (null when a literal item occurs multiple times). */
+  spans?: ([number, number] | null)[];
   mean?: unknown;
   median?: unknown;
   p10?: unknown;
@@ -185,7 +185,9 @@ export function spanTexts(
   state: string,
   answer: ExtractionAnswer | undefined,
 ): string[] {
-  return (answer?.spans ?? []).map(([s, e]) => state.slice(s, e));
+  return (answer?.spans ?? []).flatMap((span) =>
+    span ? [state.slice(span[0], span[1])] : [],
+  );
 }
 
 /**

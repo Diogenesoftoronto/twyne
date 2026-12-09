@@ -1,3 +1,4 @@
+import { GriffinMoment } from "../../components/brand/griffin-moment";
 import {
   component$,
   useComputed$,
@@ -304,7 +305,10 @@ export default component$(() => {
       <div class="manual-shell">
         <header class="manual-masthead">
           <div>
-            <p class="manual-eyebrow">Twyne · A writer’s reference</p>
+            <p class="manual-eyebrow flex items-center gap-2">
+              <GriffinMoment motion="turn" class="h-8 w-8 shrink-0" />
+              Twyne · A writer’s reference
+            </p>
             <h1>The Manual</h1>
             <p class="manual-deck">
               From the first idea to the final proof. A guide to your writing
@@ -1310,6 +1314,63 @@ export default component$(() => {
                 reports any source or asset problem before the export. You can
                 also download the .typ source. Private editorial annotations are
                 stripped from the exported copy; your saved source keeps them.
+              </p>
+              <h3 class="manual-h3" id="publication-desk">
+                Publication desk
+              </h3>
+              <p class="manual-p">
+                In File, open Publication desk &amp; book packages. Save
+                required terms and banned phrases for your releases, and choose
+                a reading theme for your public page. To send a manuscript
+                through review, select the folio and enter the handles of its
+                editor and publisher. The editor reads the submitted version and
+                approves it or asks for changes. Once approved, the publisher
+                releases that version. Submitting revised text starts a new
+                review.
+              </p>
+              <p class="manual-p">
+                For KDP, enter the author and synopsis to download the print
+                interior, cover template, EPUB and publication details. For an
+                agent, add your query letter to download it with the synopsis
+                and Word manuscript. You can request VoxQ reader testing from
+                the same desk. Custom domains are available by request in
+                account settings.
+              </p>
+              <p class="manual-p">
+                Free and Pro both include the publication desk. For help setting
+                up your team’s House style, approval workflow or next book
+                release, see the{" "}
+                <a href="/pricing/#publishing-plans" class="underline">
+                  Studio and Press plans
+                </a>
+                .
+              </p>
+              <h3 class="manual-h3" id="bulk-proof">
+                Preview house rules in the annotated galley
+              </h3>
+              <p class="manual-p">
+                In the publication desk, choose{" "}
+                <strong>Explore House style layouts</strong> to open the{" "}
+                <a
+                  href="/house/publication/?__variant=annotated-galley"
+                  class="underline"
+                >
+                  annotated galley
+                </a>
+                . Its sample manuscript, <em>River survey</em>, has 48
+                corrections across eight sections. Select a numbered footnote to
+                inspect one correction, or choose{" "}
+                <strong>Review rules in bulk</strong> in the proof queue.
+              </p>
+              <p class="manual-p">
+                Edit a replacement and use <strong>Show edits</strong> to
+                compare the original and proposed wording. Uncheck passages to
+                keep their wording. <strong>Clean copy</strong> shows the
+                surrounding paragraphs as they would read. Choose{" "}
+                <strong>Save wording only</strong> to remember a rule for this
+                sample in this browser, or apply the selected corrections.{" "}
+                <strong>Undo batch</strong> reopens those corrections. Your own
+                manuscripts and release rules are separate.
               </p>
               <h3 class="manual-h3">What a revision did</h3>
               <p class="manual-p">

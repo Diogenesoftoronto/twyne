@@ -285,6 +285,26 @@
 .landing-titleform .landing-opener__question {
   cursor: text;
 }
+.landing-titleform__griffin {
+  position: relative;
+  flex: 0 0 1.6rem;
+  height: 1.6rem;
+  pointer-events: none;
+}
+.landing-titleform__griffin img {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 7rem;
+  max-width: none;
+  height: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  .landing-titleform__griffin img {
+    width: 100%;
+    height: 100%;
+  }
+}
 .landing-titleform__row {
   display: flex;
   flex-wrap: wrap;

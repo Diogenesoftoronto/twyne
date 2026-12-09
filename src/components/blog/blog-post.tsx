@@ -2,6 +2,7 @@ import { component$ } from "@qwik.dev/core";
 import { Link } from "@qwik.dev/router";
 
 interface BlogPostData {
+  theme?: string;
   slug: string;
   title: string;
   authorName: string | null;
@@ -27,7 +28,10 @@ interface BlogPostProps {
 export const BlogPost = component$<BlogPostProps>(
   ({ post, isLoading, missing, errored }) => {
     return (
-      <main class="min-h-screen bg-[var(--color-paper)] text-[var(--color-ink)]">
+      <main
+        data-publication-theme={post?.theme}
+        class="min-h-screen bg-[var(--color-paper)] text-[var(--color-ink)]"
+      >
         <header class="border-b border-[var(--color-paper-3)]">
           <div class="mx-auto max-w-2xl px-6 pt-10 pb-6">
             <p class="text-center">

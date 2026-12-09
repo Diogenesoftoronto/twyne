@@ -1,35 +1,32 @@
 import {
   $,
   component$,
+  useComputed$,
   useSignal,
   useVisibleTask$,
   type PropFunction,
 } from "@qwik.dev/core";
-import { Link } from "@qwik.dev/router";
+import { Link, useLocation } from "@qwik.dev/router";
 import { useTranslate } from "gt-qwik";
+import { HERO_ARTWORKS, HeroArtwork, readHeroProof } from "./hero-artwork";
 import { WorkspaceTour } from "./workspace-tour";
 import { LaunchFilm } from "./launch-film";
 import { JourneyWalkthrough } from "./journey-walkthrough";
 import { LandingI18n } from "./landing-i18n";
 import { ChatComposer } from "../ui/chat-composer";
 import "./landing-artwork.css";
+import "./landing-headline.css";
 import "./landing-journey.css";
-import {
-  BriefPlatePreview,
-  DraftPlatePreview,
-  NotesPlatePreview,
-  SourcesPlatePreview,
-} from "./plate-previews";
 import { AccountMenu } from "../auth/account-menu";
 import { useAuth } from "../../utils/auth-context";
-import ImgGriffinMark from "~/media/assets/griffin-mark.svg?jsx";
+import { GriffinMoment } from "../brand/griffin-moment";
 import ImgApprovalStamp from "~/media/approval-stamp.svg?jsx";
 import type { LandingCtaLocation } from "../../utils/product-analytics";
 import { tidyTitle, TITLE_MAX_LENGTH } from "../../utils/brief-opening";
 import { followPointer } from "../../utils/pointer-follow";
 import { TryTheRoom } from "./try-the-room";
 import { LandingDock } from "./landing-dock";
-import { wordCount } from "./landing-critique";
+import { LANDING_PERSONAS, wordCount } from "./landing-critique";
 import { startScrollScenes } from "./scroll-scenes";
 import "./landing-scroll.css";
 
@@ -55,22 +52,8 @@ const DESKTOP_DOWNLOAD_URL = "/downloads/";
  */
 const DRAFT_KEY = "twyne.landing.draft";
 
-/** The editors' names never translate, so the marquee needs no copy. */
-const CAST = [
-  "Mlle. Sceptique",
-  "Sœur Encourageante",
-  "Professeur Athenæum",
-  "M. Le Stylo",
-  "Le Lecteur",
-];
-const CRITERIA = [
-  "try.thesis",
-  "try.structure",
-  "try.style",
-  "try.evidence",
-  "try.citations",
-  "try.marginalia",
-];
+const ARTWORK_HOLD_MS = 12_000;
+const ARTWORK_FADE_MS = 800;
 
 /**
  * Split text into per-word, per-character spans for the CSS keystroke reveal
@@ -98,76 +81,32 @@ const typedSpans = (text: string) => {
   });
 };
 
-/**
- * The four movements of a piece in the room as it exists today, each shown
- * as a live UI preview beside its text on the horizontal track. `tilt` is
- * how far a plate leans while it is out of focus; `side` and the drift set
- * the stacked layout the page falls back to without scroll motion. The
- * previews are the product's own components fed canned data.
- */
-const plates = [
-  {
-    numeral: "I",
-    copy: "p1",
-    preview: BriefPlatePreview,
-    orientation: "portrait" as const,
-    side: "left" as const,
-    tilt: "-2.6deg",
-    driftX: "-8px",
-    driftY: "-12px",
-  },
-  {
-    numeral: "II",
-    copy: "p2",
-    preview: DraftPlatePreview,
-    orientation: "landscape" as const,
-    side: "right" as const,
-    tilt: "1.9deg",
-    driftX: "7px",
-    driftY: "16px",
-  },
-  {
-    numeral: "III",
-    copy: "p3",
-    preview: NotesPlatePreview,
-    orientation: "portrait" as const,
-    side: "left" as const,
-    tilt: "-1.5deg",
-    driftX: "11px",
-    driftY: "-6px",
-  },
-  {
-    numeral: "IV",
-    copy: "p4",
-    preview: SourcesPlatePreview,
-    orientation: "landscape" as const,
-    side: "right" as const,
-    tilt: "2.8deg",
-    driftX: "-6px",
-    driftY: "10px",
-  },
-];
+const HERO_AUDIENCES = ["essay", "report", "book"] as const;
 
-/**
- * The whole journey, in the order a piece travels it. `today` marks what a
- * writer can use now; everything else is Twyne Publishing work described in
- * the publishing lab and labelled "In development" on the page.
- */
-const STAGES = [
-  { numeral: "I", copy: "s1", today: true },
-  { numeral: "II", copy: "s2", today: true },
-  { numeral: "III", copy: "s3", today: true },
-  { numeral: "IV", copy: "s4", today: false },
-  { numeral: "V", copy: "s5", today: false },
-  { numeral: "VI", copy: "s6", today: false },
-  { numeral: "VII", copy: "s7", today: false },
-];
+// Interleave audiences on autoplay. Manual navigation stays with the chosen audience.
+const HERO_EXAMPLES = [
+  { audience: "essay", copy: "essay", mark: "replace" },
+  { audience: "report", copy: "report", mark: "type" },
+  { audience: "book", copy: "book", mark: "margin" },
+  { audience: "essay", copy: "sources", mark: "footnote" },
+  { audience: "report", copy: "board", mark: "move" },
+  { audience: "book", copy: "scene", mark: "pencil" },
+  { audience: "essay", copy: "objection", mark: "insert" },
+  { audience: "report", copy: "grant", mark: "highlight" },
+  { audience: "book", copy: "dialogue", mark: "delete" },
+] as const;
+
+function exampleHref(url: URL, example: (typeof HERO_EXAMPLES)[number]) {
+  const params = new URLSearchParams(url.search);
+  params.set("for", example.copy);
+  return `${url.pathname}?${params}`;
+}
 
 /** One card per audience; each opens the walkthrough that follows it. */
 const AUDIENCES = [
-  { copy: "a1", walk: "fieldnote", today: true },
-  { copy: "a2", walk: "marsh-lane", today: false },
-  { copy: "a3", walk: "orchard", today: false },
+  { copy: "a1", walk: "fieldnote" },
+  { copy: "a2", walk: "marsh-lane" },
+  { copy: "a3", walk: "orchard" },
 ];
 
 export const LandingPage = component$<LandingPageProps>((props) => (
@@ -182,8 +121,130 @@ const LandingContent = component$<LandingPageProps>(
     const auth = useAuth();
     const signedIn = !!auth.value.user;
     const root = useSignal<HTMLElement>();
+    const location = useLocation();
+    const staticArtwork = readHeroProof(location.url);
+    const artworkIndex = useSignal(0);
+    const pauseArtwork = useSignal(false);
+    const artworkLoading = useSignal(false);
+    const leavingArtwork = useSignal<{
+      url: string;
+      changesPaper: boolean;
+      original: boolean;
+    }>();
+    const [artworkId, galleryArtwork] = HERO_ARTWORKS[artworkIndex.value];
+    const heroProof = staticArtwork ?? galleryArtwork;
+
+    const advanceArtwork = $(async (automatic: boolean) => {
+      const hero = root.value?.querySelector<HTMLElement>(".landing-hero");
+      if (
+        !hero ||
+        artworkLoading.value ||
+        leavingArtwork.value ||
+        readHeroProof(location.url)
+      )
+        return;
+
+      const quiet = () =>
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+        document.documentElement.dataset.motion === "still";
+      const canAutoplay = () => {
+        const rect = hero.getBoundingClientRect();
+        return (
+          !pauseArtwork.value &&
+          !quiet() &&
+          !document.hidden &&
+          rect.bottom > 0 &&
+          rect.top < window.innerHeight &&
+          !hero.matches(":focus-within")
+        );
+      };
+      if (automatic && !canAutoplay()) return;
+      artworkLoading.value = true;
+      try {
+        const nextIndex = (artworkIndex.value + 1) % HERO_ARTWORKS.length;
+        const next = HERO_ARTWORKS[nextIndex][1];
+        const image = new Image();
+        image.src = next.artworkUrl;
+        await image.decode();
+        if (
+          !hero.isConnected ||
+          readHeroProof(location.url) ||
+          (automatic && !canAutoplay())
+        )
+          return;
+        if (!quiet()) {
+          const current = HERO_ARTWORKS[artworkIndex.value][1];
+          const frame = hero.querySelector<HTMLCanvasElement>(
+            ".hero-engraving__type > canvas",
+          );
+          leavingArtwork.value = {
+            url: frame?.toDataURL("image/webp", 0.86) || current.artworkUrl,
+            changesPaper: Boolean(current.paper) !== Boolean(next.paper),
+            original: !!current.original,
+          };
+          window.setTimeout(() => {
+            if (hero.isConnected) leavingArtwork.value = undefined;
+          }, ARTWORK_FADE_MS);
+        }
+        artworkIndex.value = nextIndex;
+      } catch {
+        // Keep displaying the current artwork if the next plate cannot load.
+      } finally {
+        artworkLoading.value = false;
+      }
+    });
+
+    // eslint-disable-next-line qwik/no-use-visible-task
+    useVisibleTask$(({ cleanup }) => {
+      const timer = window.setInterval(
+        () => void advanceArtwork(true),
+        ARTWORK_HOLD_MS,
+      );
+      cleanup(() => window.clearInterval(timer));
+    });
+    const rotatingExample = useSignal(0);
+    const linkedExample = useComputed$(() => {
+      const target = location.url.searchParams.get("for");
+      return HERO_EXAMPLES.findIndex((example) => example.copy === target);
+    });
+    const heroExample = useComputed$(() =>
+      linkedExample.value >= 0 ? linkedExample.value : rotatingExample.value,
+    );
+    const currentExample = HERO_EXAMPLES[heroExample.value];
+    const audienceExamples = HERO_EXAMPLES.filter(
+      (example) => example.audience === currentExample.audience,
+    );
+    const nextExample =
+      audienceExamples[
+        (audienceExamples.indexOf(currentExample) + 1) % audienceExamples.length
+      ];
+    // Let visitors keep the audience they choose. Reduced motion starts static.
+    // eslint-disable-next-line qwik/no-use-visible-task
+    useVisibleTask$(({ cleanup }) => {
+      const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+      const timer = window.setInterval(() => {
+        if (
+          motion.matches ||
+          document.documentElement.dataset.motion === "still" ||
+          document.hidden ||
+          linkedExample.value >= 0
+        )
+          return;
+        const hero = root.value?.querySelector(".landing-hero");
+        if (
+          hero &&
+          hero.getBoundingClientRect().bottom > 0 &&
+          !hero.matches(":focus-within")
+        ) {
+          rotatingExample.value =
+            (rotatingExample.value + 1) % HERO_EXAMPLES.length;
+        }
+      }, 9375);
+      cleanup(() => window.clearInterval(timer));
+    });
     // The hero starts the visitor's own piece: a title, set on the page as
     // they type it, then the interview's first question about that title.
+    const castQuote = useSignal("");
     const title = useSignal("");
     const titled = useSignal(false);
     const opening = useSignal("");
@@ -380,8 +441,11 @@ const LandingContent = component$<LandingPageProps>(
                 {t("nav.pricing")}
               </Link>
             </nav>
-            <div class="flex items-center gap-3">
-              <ImgGriffinMark class="h-8 w-8" aria-hidden="true" />
+            <div class="landing-brand flex items-center gap-3">
+              <GriffinMoment
+                motion="shake"
+                class="landing-brand__seal h-8 w-8"
+              />
               <span class="landing-masthead ink-bleed">TWYNE</span>
             </div>
             <div class="flex flex-wrap items-center justify-end gap-x-5 gap-y-3 whitespace-nowrap max-sm:justify-center sm:flex-nowrap">
@@ -408,31 +472,156 @@ const LandingContent = component$<LandingPageProps>(
           {/* ── Hero: the problem, set on the desk itself ── */}
           <section
             id="landing-hero"
-            class="landing-hero landing-hero--garden paper-foxed"
+            class={{
+              "landing-hero landing-hero--garden paper-foxed": true,
+              "landing-hero--proof": !heroProof.original,
+              "landing-hero--proof-paper": !!heroProof.paper,
+            }}
+            style={{
+              "--proof-paper": heroProof.paper,
+              "--artwork-fade": `${ARTWORK_FADE_MS}ms`,
+            }}
+            data-artwork={
+              staticArtwork ? location.url.searchParams.get("hero") : artworkId
+            }
             data-lamp
             data-scene="exit"
           >
             {/* A pool of lamplight under the pointer, over the desk. */}
             <div class="landing-hero__lamp" aria-hidden="true" />
-            <img
-              class="landing-hero__photo"
-              src="/assets/landing/options-2026-09/option-03-1536.avif"
-              srcset="/assets/landing/options-2026-09/option-03-768.avif 768w, /assets/landing/options-2026-09/option-03-1536.avif 1536w"
-              sizes="100vw"
-              width={1536}
-              height={1024}
-              alt=""
-              aria-hidden="true"
-              fetchPriority="high"
-              decoding="async"
-            />
+            <HeroArtwork key={heroProof.artworkUrl} proof={heroProof} />
+            {!staticArtwork && leavingArtwork.value && (
+              <>
+                <img
+                  class={{
+                    "landing-hero__photo landing-hero__outgoing": true,
+                    "landing-hero__outgoing--original":
+                      leavingArtwork.value.original,
+                  }}
+                  src={leavingArtwork.value.url}
+                  alt=""
+                  aria-hidden="true"
+                />
+                {leavingArtwork.value.changesPaper && (
+                  <div
+                    class="landing-hero__paper-crossfade"
+                    aria-hidden="true"
+                  />
+                )}
+              </>
+            )}
             <div class="landing-hero__inner mx-auto max-w-3xl text-center">
+              <div class="landing-hero-audiences">
+                {HERO_AUDIENCES.map((kind) => (
+                  <Link
+                    key={kind}
+                    href={exampleHref(
+                      location.url,
+                      HERO_EXAMPLES.find(
+                        (example) => example.audience === kind,
+                      )!,
+                    )}
+                    scroll={false}
+                    class={{ "is-current": currentExample.audience === kind }}
+                  >
+                    {t(`hero.${kind}Audience`)}
+                  </Link>
+                ))}
+                <Link
+                  href={exampleHref(location.url, nextExample)}
+                  scroll={false}
+                  title={t("hero.nextReason")}
+                  aria-label={t("hero.nextReason")}
+                >
+                  →
+                </Link>
+                <a
+                  href={exampleHref(location.url, currentExample)}
+                  title={t("hero.permalink")}
+                  aria-label={t("hero.permalink")}
+                >
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.6"
+                    stroke-linecap="round"
+                    aria-hidden="true"
+                  >
+                    <path d="m9 15 6-6m-5-2 2-2a4.25 4.25 0 0 1 6 6l-3 3m-1 3-2 2a4.25 4.25 0 0 1-6-6l3-3" />
+                  </svg>
+                </a>
+              </div>
               <h1 class="landing-title ink-bleed landing-hero__title">
-                {t("hero.h0")}
+                <span class="landing-headlines landing-headlines--lead">
+                  {HERO_EXAMPLES.map((example, index) => (
+                    <span
+                      key={example.copy}
+                      data-active={heroExample.value === index ? "" : undefined}
+                    >
+                      {t(`hero.${example.copy}Lead`)}
+                    </span>
+                  ))}
+                </span>{" "}
+                <span class="landing-headlines">
+                  {HERO_EXAMPLES.map((example, index) => {
+                    const line = t(`hero.${example.copy}`);
+                    const insertion =
+                      example.mark === "insert"
+                        ? t("hero.objectionInsert")
+                        : "";
+                    const at = insertion ? line.indexOf(insertion) : -1;
+                    return (
+                      <span
+                        key={example.copy}
+                        data-mark={example.mark}
+                        data-active={
+                          heroExample.value === index ? "" : undefined
+                        }
+                      >
+                        {example.mark === "replace" && (
+                          <em class="hero-draft" aria-hidden="true">
+                            <del>{t("hero.essayDraft")}</del>
+                          </em>
+                        )}
+                        {example.mark === "delete" && (
+                          <em class="hero-draft" aria-hidden="true">
+                            <del>{t("hero.dialogueFiller")}</del> {line}
+                          </em>
+                        )}
+                        <em class="hero-reading">
+                          {at >= 0 ? (
+                            <>
+                              {line.slice(0, at)}
+                              <span class="hero-insertion">{insertion}</span>
+                              {line.slice(at + insertion.length)}
+                            </>
+                          ) : (
+                            line
+                          )}
+                          {example.mark === "footnote" && (
+                            <sup aria-hidden="true" class="hero-footnote">
+                              [1]
+                            </sup>
+                          )}
+                        </em>
+                      </span>
+                    );
+                  })}
+                </span>
               </h1>
-              <p class="landing-deck mx-auto mt-6 max-w-2xl text-base sm:text-lg">
-                {t("hero.d0")}
-              </p>
+              <div class="landing-hero-benefits landing-deck mx-auto mt-6 max-w-2xl text-base sm:text-lg">
+                {HERO_EXAMPLES.map((example, index) => (
+                  <p
+                    key={example.copy}
+                    data-active={heroExample.value === index ? "" : undefined}
+                  >
+                    {t(`hero.${example.copy}Benefit`)}
+                  </p>
+                ))}
+              </div>
               {/* The brief begins here, with the visitor's own piece. Its
                   title is set on a page as they type it; then the interview's
                   first question is asked about that title. Both go with the
@@ -461,9 +650,9 @@ const LandingContent = component$<LandingPageProps>(
                 {titled.value ? (
                   <div class="landing-opener__ask">
                     <p class="landing-opener__question">
-                      <ImgGriffinMark
-                        class="landing-opener__mark"
-                        aria-hidden="true"
+                      <GriffinMoment
+                        motion="proof"
+                        class="landing-opener__mark landing-opener__proof"
                       />
                       <span>
                         {t("hero.askQuestionTitled", { title: title.value })}
@@ -514,10 +703,21 @@ const LandingContent = component$<LandingPageProps>(
                       class="landing-opener__question"
                       for="landing-working-title"
                     >
-                      <ImgGriffinMark
-                        class="landing-opener__mark"
+                      <picture
+                        class="landing-titleform__griffin"
                         aria-hidden="true"
-                      />
+                      >
+                        <source
+                          media="(prefers-reduced-motion: reduce)"
+                          srcset="/assets/griffin-mark.svg"
+                        />
+                        <img
+                          src="/assets/landing/griffin-arrival.svg"
+                          width={336}
+                          height={198}
+                          alt=""
+                        />
+                      </picture>
                       <span>{t("hero.titleQuestion")}</span>
                     </label>
                     <div class="landing-titleform__row">
@@ -555,6 +755,31 @@ const LandingContent = component$<LandingPageProps>(
                 </a>
               </p>
             </div>
+            {!staticArtwork && (
+              <div class="landing-hero__artwork-controls">
+                <button
+                  type="button"
+                  aria-label={t("hero.pauseArtwork")}
+                  title={t("hero.pauseArtwork")}
+                  aria-pressed={pauseArtwork.value}
+                  onClick$={() => {
+                    pauseArtwork.value = !pauseArtwork.value;
+                  }}
+                >
+                  <span aria-hidden="true">
+                    {pauseArtwork.value ? "▶" : "Ⅱ"}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  aria-label={t("hero.nextArtwork")}
+                  title={t("hero.nextArtwork")}
+                  onClick$={() => advanceArtwork(false)}
+                >
+                  <span aria-hidden="true">→</span>
+                </button>
+              </div>
+            )}
             <a
               class="landing-scroll-cue"
               href="#try"
@@ -615,77 +840,84 @@ const LandingContent = component$<LandingPageProps>(
             ❦
           </div>
 
-          {/* ── The turn: one desk for the whole journey ── */}
-          <section
-            id="journey"
-            class="landing-turn mx-auto max-w-6xl scroll-mt-8"
-            aria-labelledby="journey-title"
-          >
-            <div class="landing-section-head" data-reveal>
-              <h2
-                id="journey-title"
-                class="landing-title ink-bleed landing-typed-reveal landing-h2"
-                aria-label={t("turn.title")}
-              >
-                {typedSpans(t("turn.title"))}
-              </h2>
-              <p class="landing-deck landing-lede">{t("turn.lede")}</p>
-            </div>
-            <div class="landing-turn__grid">
-              <ol class="landing-ledger" aria-label={t("turn.ledgerLabel")}>
-                {STAGES.map((stage) => (
-                  <li
-                    key={stage.numeral}
-                    class={[
-                      "landing-ledger__row",
-                      stage.today ? "is-today" : "is-coming",
-                    ]}
-                  >
-                    <span class="landing-step-num" aria-hidden="true">
-                      {stage.numeral}
-                    </span>
-                    <span class="landing-ledger__text">
-                      <span class="landing-ledger__title">
-                        {t(`turn.${stage.copy}Title`)}
-                      </span>
-                      <span class="landing-ledger__body">
-                        {t(`turn.${stage.copy}Body`)}
-                      </span>
-                    </span>
-                    <span
-                      class={[
-                        "landing-status",
-                        stage.today ? "is-today" : "is-coming",
-                      ]}
+          <div id="editors" class="landing-marquee" data-scene="pass">
+            <div class="landing-cast__viewport" data-cast-strip>
+              <div class="landing-marquee__row landing-cast__row">
+                {LANDING_PERSONAS.map((persona) => (
+                  <span class="landing-cast__entry" key={persona.id}>
+                    <button
+                      type="button"
+                      class="landing-cast__face"
+                      aria-label={persona.name}
+                      aria-describedby={
+                        castQuote.value === persona.id
+                          ? "cast-quote"
+                          : undefined
+                      }
+                      onPointerEnter$={(event) => {
+                        if (event.pointerType === "mouse")
+                          castQuote.value = persona.id;
+                      }}
+                      onPointerLeave$={(event, button) => {
+                        if (
+                          event.pointerType === "mouse" &&
+                          !button.matches(":focus-visible")
+                        )
+                          castQuote.value = "";
+                      }}
+                      onFocus$={(_, button) => {
+                        if (button.matches(":focus-visible"))
+                          castQuote.value = persona.id;
+                      }}
+                      onBlur$={() => {
+                        castQuote.value = "";
+                      }}
+                      onClick$={() => {
+                        castQuote.value = persona.id;
+                      }}
+                      onKeyDown$={(event) => {
+                        if (event.key === "Escape") castQuote.value = "";
+                      }}
                     >
-                      {stage.today ? t("turn.today") : t("turn.coming")}
-                    </span>
-                  </li>
+                      <img
+                        src={`/assets/manual/editors/${persona.id}.webp`}
+                        alt=""
+                        width={56}
+                        height={56}
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    </button>
+                    {persona.name}
+                  </span>
                 ))}
-              </ol>
+              </div>
             </div>
-          </section>
-
-          {/* ── The cast and the rubric, sliding past at scroll speed ── */}
-          <div
-            class="landing-marquee mt-20 md:mt-28"
-            data-scene="pass"
-            aria-hidden="true"
-          >
-            <p class="landing-marquee__row">
-              {[...CAST, ...CAST].map((name, i) => [
-                <span key={`n${i}`}>{name}</span>,
-                <span key={`o${i}`} class="landing-marquee__orn">
-                  ❦
-                </span>,
-              ])}
-            </p>
-            <p class="landing-marquee__row landing-marquee__row--back">
-              {[...CRITERIA, ...CRITERIA, ...CRITERIA].map((key, i) => [
-                <span key={`c${i}`}>{t(key)}</span>,
-                <span key={`d${i}`}>·</span>,
-              ])}
-            </p>
+            <div class="landing-cast__caption">
+              <p
+                aria-hidden="true"
+                class="landing-marquee__row landing-marquee__row--back"
+                style={{ visibility: castQuote.value ? "hidden" : "visible" }}
+              >
+                {[0, 1, 2].map((repeat) =>
+                  [
+                    "thesis",
+                    "structure",
+                    "style",
+                    "evidence",
+                    "citations",
+                    "marginalia",
+                  ].map((term) => (
+                    <span key={`${repeat}-${term}`}>{t(`try.${term}`)} ·</span>
+                  )),
+                )}
+              </p>
+              {castQuote.value && (
+                <p id="cast-quote" class="landing-cast__quote">
+                  “{t(`try.note.${castQuote.value}Waiting`)}”
+                </p>
+              )}
+            </div>
           </div>
 
           {/* ── Your turn: the editors read the visitor's own sentence ── */}
@@ -721,12 +953,7 @@ const LandingContent = component$<LandingPageProps>(
                   <p class="landing-audience__body">
                     {t(`audiences.${audience.copy}Body`)}
                   </p>
-                  <p
-                    class={[
-                      "landing-status",
-                      audience.today ? "is-today" : "is-coming",
-                    ]}
-                  >
+                  <p class="landing-status is-today">
                     {t(`audiences.${audience.copy}Status`)}
                   </p>
                   <a
@@ -787,93 +1014,20 @@ const LandingContent = component$<LandingPageProps>(
             </div>
           </section>
 
-          {/* ── How it works today: four plates on a horizontal track ──
-              Stacked spreads without scroll motion; with it, the stage pins
-              and the page scroll slides the plates sideways, the one in
-              focus straightening as it arrives. */}
-          <section
+          <nav
             id="how-it-works"
-            class="landing-track scroll-mt-8"
-            data-scene="pin"
-            style={`--count: ${plates.length}`}
+            class="landing-manual-links mx-auto max-w-6xl"
+            aria-label={t("footer.docs")}
           >
-            <div class="landing-track__stage" data-scene-stage>
-              <div class="landing-track__head">
-                <h2
-                  class="landing-title ink-bleed landing-typed-reveal text-3xl leading-tight sm:text-4xl"
-                  data-reveal
-                  aria-label={t("room.platesTitle")}
-                >
-                  {typedSpans(t("room.platesTitle"))}
-                </h2>
-                <span class="landing-track__counter" aria-hidden="true">
-                  <span class="contents">
-                    {plates.map((plate, i) => (
-                      <b key={plate.numeral} style={`--k: ${i}`}>
-                        {plate.numeral}
-                      </b>
-                    ))}
-                  </span>
-                  <em>/ {plates[plates.length - 1].numeral}</em>
-                </span>
-              </div>
-              <div class="landing-track__viewport">
-                <ol class="landing-track__rail" data-scene-track>
-                  {plates.map((plate, i) => {
-                    const portrait = plate.orientation === "portrait";
-                    const Preview = plate.preview;
-                    return (
-                      <li
-                        key={plate.numeral}
-                        class={[
-                          "landing-plate landing-track__plate",
-                          portrait ? "landing-plate--portrait" : "",
-                          plate.side === "right" ? "landing-plate--right" : "",
-                        ]}
-                        style={`--k: ${i}`}
-                      >
-                        <figure
-                          class="landing-plate__figure landing-track__figure"
-                          data-reveal
-                          style={`--tilt: ${plate.tilt}; --drift-x: ${plate.driftX}; --drift-y: ${plate.driftY}`}
-                        >
-                          <div class="landing-plate__frame">
-                            <Preview />
-                          </div>
-                        </figure>
-                        <div
-                          class="landing-track__copy"
-                          data-reveal
-                          style="--reveal-delay: 120ms;"
-                        >
-                          <div class="flex items-baseline gap-3">
-                            <span class="landing-step-num">
-                              {plate.numeral}
-                            </span>
-                            <h3
-                              class="text-xl text-[var(--color-ink)] sm:text-2xl"
-                              style="font-family: var(--font-display); font-weight: 600;"
-                            >
-                              {t(`room.${plate.copy}Title`)}
-                            </h3>
-                          </div>
-                          <p
-                            class="mt-4 max-w-prose text-[1.0625rem] leading-relaxed text-[var(--color-ink-light)]"
-                            style="font-family: var(--font-serif);"
-                          >
-                            {t(`room.${plate.copy}Body`)}
-                          </p>
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ol>
-              </div>
-              <span class="landing-track__progress" aria-hidden="true">
-                <i />
-              </span>
-            </div>
-          </section>
+            <strong>{t("footer.docs")}</strong>
+            {["dossier", "the-piece", "marginalia", "apparatus"].map(
+              (chapter, index) => (
+                <a key={chapter} href={`/docs/#${chapter}`}>
+                  {t(`room.p${index + 1}Title`)} ↗
+                </a>
+              ),
+            )}
+          </nav>
 
           {/* ── Closing scene: the visitor's piece, approved for the desk ── */}
           <section
@@ -902,7 +1056,7 @@ const LandingContent = component$<LandingPageProps>(
                 />
               </div>
               <div class="relative z-10" data-reveal>
-                <ImgGriffinMark class="mx-auto h-7 w-7" aria-hidden="true" />
+                <GriffinMoment motion="hop" class="mx-auto h-11 w-11" />
                 <h2
                   key={ownWords > 0 ? "own" : "open"}
                   class="landing-title ink-bleed landing-typed-reveal mt-5 text-3xl leading-tight sm:text-4xl"
@@ -982,9 +1136,33 @@ const LandingContent = component$<LandingPageProps>(
             </div>
           </section>
 
+          <details id="journey" class="landing-roadmap mx-auto mt-16 max-w-3xl">
+            <summary>
+              {t("turn.desk")}{" "}
+              <span class="landing-status is-today">{t("turn.ready")}</span>
+            </summary>
+            <ul>
+              {["s4", "s5", "s6", "s7"].map((stage) => (
+                <li key={stage}>
+                  <strong>{t(`turn.${stage}Title`)}</strong>
+                  <p>{t(`turn.${stage}Body`)}</p>
+                </li>
+              ))}
+            </ul>
+            <a href="/house/publication/" class="underline">
+              {t("turn.desk")} →
+            </a>
+            {" · "}
+            <a href="/docs/#publication-desk" class="underline">
+              {t("turn.guide")}
+            </a>
+          </details>
+
           {/* ── Colophon ── */}
           <footer class="mt-20 text-center md:mt-28">
-            <ImgGriffinMark class="mx-auto h-8 w-8" aria-hidden="true" />
+            <div data-reveal>
+              <GriffinMoment motion="bow" class="mx-auto h-9 w-9" />
+            </div>
             <p class="landing-masthead-grand ink-bleed mt-4">TWYNE</p>
             <p
               class="mt-4 text-[0.95rem] text-[var(--color-ink-light)]"
@@ -1011,6 +1189,12 @@ const LandingContent = component$<LandingPageProps>(
               </a>
               <a href="/terms/" class="hover:text-[var(--color-ink)]">
                 {t("footer.terms")}
+              </a>
+              <a
+                href="/landing-artwork-credits.html"
+                class="hover:text-[var(--color-ink)]"
+              >
+                {t("footer.artworkCredits")}
               </a>
               <a href="/privacy/" class="hover:text-[var(--color-ink)]">
                 {t("footer.privacy")}

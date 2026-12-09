@@ -38,12 +38,16 @@ describe("landing walkthroughs", () => {
     }
   });
 
-  test("Twyne Publishing journeys are labelled as in development", () => {
-    // Every journey here comes from the publishing lab. If one ships, flip
-    // its availability and drop the "In development" framing deliberately.
-    expect(JOURNEYS.every((journey) => journey.availability === "coming")).toBe(
-      true,
+  test("publishing is ready and both request-only services are identified", () => {
+    expect(english.turn.ready).toBe("Ready");
+    expect(english.turn.s6Body).toContain(
+      "Custom domains are available by request",
     );
+    expect(english.turn.s7Body).toContain(
+      "VoxQ reader testing is available by request",
+    );
+    expect(english.walk.note).toContain("sample manuscripts");
+    expect(english.walk.note).not.toMatch(/in development/i);
   });
 });
 

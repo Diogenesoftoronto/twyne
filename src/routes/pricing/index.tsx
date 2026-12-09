@@ -46,19 +46,47 @@ import {
 } from "../../utils/purchase-waitlist";
 
 const FREE_FEATURES = [
-  "The full editorial room: personas, rubric, citations",
-  "Project interview that shapes each dossier",
-  "Local-first drafts, with AI and voice on your own keys",
+  "Project briefs, editorial personas, rubrics and citations",
+  "Local drafts, with AI and voice on your own keys",
+  "KDP print and ebook files, plus agent submission kits",
+  "With an account, check House rules, route a draft for approval and choose a publication theme",
 ];
 
 const PRO_FEATURES = [
   "Everything in Free",
-  "$10 in Not Organic AI credit each month",
+  `$${TWYNE_PRO_PLAN.monthlyCreditUsd} in Not Organic AI credit each month`,
   "Hosted editorial AI, metered by the model you choose",
   "Live voice conversations with your editors, using wallet credit",
   "Unused included credit rolls over for one billing cycle",
   "Optional wallet top-ups when you need more",
 ];
+
+const PUBLISHING_PLANS = [
+  {
+    name: "Studio",
+    monthlyUsd: 49,
+    audience: "For an editorial team sharing one house style.",
+    scope: [
+      "Help turning your style guide into checks for required terms and banned phrases",
+      "Guidance on using extraction and System One to review rules against manuscript passages",
+      "Help managing the handoff from author to editor to publisher",
+    ],
+    inquiry:
+      "We would like help setting up our house style and review workflow.",
+  },
+  {
+    name: "Press",
+    monthlyUsd: 99,
+    audience: "For a press taking titles from approved copy to print and web.",
+    scope: [
+      "Everything in Studio",
+      "Help preparing themed publication pages, KDP files and agent submission kits for upcoming titles",
+      "Custom domain setup and VoxQ reader testing by separate request",
+    ],
+    inquiry:
+      "We would like to discuss our publication, upcoming titles and launch requirements.",
+  },
+] as const;
 
 const WALLET_URL = "https://id.notorganic.info/?product=twyne";
 
@@ -236,12 +264,11 @@ export default component$(() => {
           class="text-3xl font-bold leading-tight text-[var(--color-ink)] sm:text-4xl"
           style="font-family: var(--font-serif);"
         >
-          Keep the room open
+          Plans and pricing
         </h1>
         <p class="mt-3 text-base leading-relaxed text-[var(--color-ink-light)] sm:text-lg">
-          Write free with your own AI keys or a supported local model. For
-          hosted editorial AI, subscribe to Pro for a monthly budget or add
-          credit only when you need it.
+          Write and publish with Free, or choose Pro for a monthly AI budget.
+          Studio and Press add hands-on publishing support.
         </p>
       </header>
 
@@ -450,6 +477,71 @@ export default component$(() => {
       </section>
 
       <section
+        id="publishing-plans"
+        aria-labelledby="publishing-plans-title"
+        class="mt-12 border-t border-[var(--color-rule)] pt-8"
+      >
+        <h2
+          id="publishing-plans-title"
+          class="text-2xl font-bold"
+          style="font-family: var(--font-serif);"
+        >
+          Publishing teams
+        </h2>
+        <p class="mt-2 max-w-2xl leading-relaxed text-[var(--color-ink-light)]">
+          The{" "}
+          <Link href="/docs/#publication-desk" class="underline">
+            publication desk
+          </Link>{" "}
+          is included with Free and Pro. Team plans add help with your own
+          publication. Prices are per seat. Email us with your seat count to
+          arrange access. Hosted AI usage is billed separately through each
+          writer’s wallet.
+        </p>
+        <div class="mt-5 grid overflow-hidden rounded-md border border-[var(--color-rule)] md:grid-cols-2">
+          {PUBLISHING_PLANS.map((plan) => (
+            <article
+              key={plan.name}
+              aria-labelledby={`plan-${plan.name.toLowerCase()}-title`}
+              class="flex flex-col bg-[var(--color-paper)] p-6 sm:p-8 even:border-t even:border-[var(--color-rule)] md:even:border-l md:even:border-t-0"
+            >
+              <h3
+                id={`plan-${plan.name.toLowerCase()}-title`}
+                class="text-xl font-bold"
+                style="font-family: var(--font-serif);"
+              >
+                {plan.name}
+              </h3>
+              <p class="mt-2 text-sm text-[var(--color-ink-light)]">
+                {plan.audience}
+              </p>
+              <p class="mt-4 flex flex-wrap items-baseline gap-x-2 text-[var(--color-ink)]">
+                <span class="text-4xl font-bold tabular-nums">
+                  ${plan.monthlyUsd}
+                </span>
+                <span class="text-sm text-[var(--color-ink-light)]">
+                  USD per seat / month, before tax
+                </span>
+              </p>
+              <ul class="my-6 list-disc space-y-3 pl-4 text-[0.95rem] leading-snug marker:text-[var(--color-vermilion)]">
+                {plan.scope.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+              <div class="mt-auto">
+                <a
+                  href={`mailto:support@twyne.love?subject=${encodeURIComponent("Twyne " + plan.name + " access")}&body=${encodeURIComponent(plan.inquiry + "\n\nNumber of seats: ")}`}
+                  class="btn-paper inline-flex min-h-11 w-full items-center justify-center px-5 text-sm sm:w-auto"
+                >
+                  Request {plan.name} access
+                </a>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section
         aria-labelledby="credits-title"
         class="mt-12 grid gap-6 border-t border-[var(--color-rule)] pt-10 md:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] md:gap-10"
       >
@@ -569,7 +661,7 @@ export const head: DocumentHead = {
     {
       name: "description",
       content:
-        "Twyne pricing — write free, buy hosted AI credits without a subscription, or choose Pro.",
+        "Compare Free, Pro, Studio and Press for writers and publishing teams. See monthly prices for hosted AI and publishing support, plus one-time credit packs.",
     },
   ],
 };
