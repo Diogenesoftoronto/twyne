@@ -828,17 +828,6 @@ export default component$(() => {
             detail: { folioId },
           }),
         );
-        // A hidden tab cannot type, and its saves are guarded anyway: reload
-        // once when it is looked at, not on every save made elsewhere.
-        if (document.visibilityState === "hidden") {
-          otherTabReloadPending = folioId;
-          return;
-        }
-        reloadFromOtherTab(folioId);
-      };
-      let otherTabReloadPending: string | null = null;
-      const reloadFromOtherTab = (folioId: string) => {
-        otherTabReloadPending = null;
         window.dispatchEvent(
           new CustomEvent("twyne:remote-sync", {
             detail: {
@@ -850,20 +839,10 @@ export default component$(() => {
           }),
         );
       };
-      const onVisibleAgain = () => {
-        if (
-          document.visibilityState === "visible" &&
-          otherTabReloadPending &&
-          otherTabReloadPending === store.activeFolioId
-        )
-          reloadFromOtherTab(otherTabReloadPending);
-      };
       window.addEventListener(FOLIO_CONTENT_EXTERNAL, otherTabSaved);
-      document.addEventListener("visibilitychange", onVisibleAgain);
-      cleanup(() => {
-        window.removeEventListener(FOLIO_CONTENT_EXTERNAL, otherTabSaved);
-        document.removeEventListener("visibilitychange", onVisibleAgain);
-      });
+      cleanup(() =>
+        window.removeEventListener(FOLIO_CONTENT_EXTERNAL, otherTabSaved),
+      );
       cleanup(() => {
         window.removeEventListener(
           "twyne:typst-applying",

@@ -166,15 +166,7 @@ interface PendingReview {
 
 const PENDING_TTL_MS = 30_000;
 const pending = new Map<string, PendingReview>();
-const liveEditors = new Map<
-  string,
-  {
-    editor: Editor;
-    consume: () => void;
-    /** The review on screen, if any. */
-    active: () => PendingReview | null;
-  }
->();
+const liveEditors = new Map<string, { editor: Editor; consume: () => void }>();
 
 /**
  * The page's manuscript for `folioId` is about to be replaced. Remember what
@@ -186,45 +178,16 @@ export function markIncomingChange(
   label: string,
   beforeHtml?: string,
 ): void {
-  const entry = liveEditors.get(folioId);
-  const live = entry?.editor;
-  // A review is already on screen: keep its starting point, so the marks
-  // grow to cover everything that changed since the writer last looked
-  // instead of restarting on each newer copy.
-  const showing = entry && !live?.isDestroyed ? entry.active() : null;
-  const queued = pending.get(folioId);
-  const html =
-    showing?.beforeHtml ??
-    (queued && Date.now() - queued.queuedAt <= PENDING_TTL_MS
-      ? queued.beforeHtml
-      : undefined) ??
-    beforeHtml ??
-    (live && !live.isDestroyed ? live.getHTML() : null);
+  const live = liveEditors.get(folioId)?.editor;
+  const html = beforeHtml ?? (live && !live.isDestroyed ? live.getHTML() : null);
   if (html === null || html === undefined) return;
-  pending.set(folioId, {
-    beforeHtml: html,
-    label: showing && showing.label !== label ? "Updated from several places" : label,
-    queuedAt: Date.now(),
-  });
+  pending.set(folioId, { beforeHtml: html, label, queuedAt: Date.now() });
 }
 
 /* ── The bar ─────────────────────────────────────────────────────── */
 
 let bar: HTMLElement | null = null;
 let teardownBar: (() => void) | null = null;
-/** Removes a bar left up across an editor remount if no editor claims it. */
-let orphanTimer: ReturnType<typeof setTimeout> | null = null;
-
-/** Keep the bar up (inert) while a replacement editor mounts. */
-function orphanBar() {
-  if (!bar) return;
-  bar.inert = true;
-  if (orphanTimer) clearTimeout(orphanTimer);
-  orphanTimer = setTimeout(() => {
-    orphanTimer = null;
-    teardownBar?.();
-  }, 1000);
-}
 
 function ensureStyles() {
   if (document.getElementById("change-review-styles")) return;
@@ -245,19 +208,11 @@ function showBar(options: {
   onDone: () => void;
   onNext: () => void;
 }) {
-  // Replacing a bar that is already up (the review grew): swap in place
-  // rather than sliding one out and another in.
-  if (orphanTimer) clearTimeout(orphanTimer);
-  orphanTimer = null;
-  const replacing = bar;
-  if (replacing) {
-    teardownBar?.();
-    replacing.remove();
-  } else teardownBar?.();
+  teardownBar?.();
   ensureStyles();
   const summary = summarizeDiff(options.parts);
   const el = document.createElement("aside");
-  el.className = replacing ? "change-review-bar is-steady" : "change-review-bar";
+  el.className = "change-review-bar";
   el.setAttribute("role", "status");
   el.setAttribute("aria-live", "polite");
   const text = document.createElement("p");
@@ -412,8 +367,7 @@ export function attachChangeReview(
     });
   };
 
-  if (folioId)
-    liveEditors.set(folioId, { editor, consume, active: () => current });
+  if (folioId) liveEditors.set(folioId, { editor, consume });
 
   return {
     consume,
@@ -424,10 +378,7 @@ export function attachChangeReview(
       // that one pick the review up rather than dropping it.
       if (reviewing && current && !pending.has(folioId))
         pending.set(folioId, { ...current, queuedAt: Date.now() });
-      if (reviewing) {
-        if (pending.has(folioId)) orphanBar();
-        else teardownBar?.();
-      }
+      if (reviewing) teardownBar?.();
       const live = liveEditors.get(folioId);
       if (live?.editor === editor) liveEditors.delete(folioId);
       // The replacement may have mounted first; hand it the review now.
