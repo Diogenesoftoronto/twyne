@@ -25,6 +25,38 @@ import { mutation, query } from "./_generated/server";
 import { ConvexError, v } from "convex/values";
 import { readCollection, writeCollection } from "./lib/collections";
 import { scheduleAchievementCheck } from "./achievements";
+import {
+  folioConflictError,
+  removeFolioContentRow,
+  rowHash,
+  writeFolioContent,
+  type FolioWrite,
+} from "./lib/folioHistory";
+import type { MutationCtx } from "./_generated/server";
+import type { Doc } from "./_generated/dataModel";
+
+const kitValidator = v.union(
+  v.literal("essay"),
+  v.literal("technical"),
+  v.literal("paper"),
+  v.literal("play"),
+);
+
+/** Advance the account's sync head so every open tab and device catches up. */
+async function bumpSyncHead(
+  ctx: MutationCtx,
+  userId: string,
+  now: number,
+): Promise<number> {
+  const head = await ctx.db
+    .query("syncHeads")
+    .withIndex("by_userId", (q) => q.eq("userId", userId))
+    .unique();
+  const revision = (head?.revision ?? 0) + 1;
+  if (head) await ctx.db.patch(head._id, { revision, updatedAt: now });
+  else await ctx.db.insert("syncHeads", { userId, revision, updatedAt: now });
+  return revision;
+}
 
 /* ── Identity helpers ───────────────────────────────────────────── */
 
@@ -138,17 +170,12 @@ export const putFolioContent = mutation({
     html: v.string(),
     format: v.optional(v.union(v.literal("html"), v.literal("typst"))),
     typstSource: v.optional(v.string()),
-    kit: v.optional(
-      v.union(
-        v.literal("essay"),
-        v.literal("technical"),
-        v.literal("paper"),
-        v.literal("play"),
-      ),
-    ),
+    kit: v.optional(kitValidator),
+    baseRevision: v.optional(v.union(v.number(), v.null())),
+    clientUpdatedAt: v.optional(v.number()),
   },
   returns: v.id("folioContent"),
-  handler: async (ctx, { folioId, html, format, typstSource, kit }) => {
+  handler: async (ctx, { folioId, ...write }) => {
     const userId = await requireIdentity(ctx);
     await scheduleAchievementCheck(ctx);
     const existing = await ctx.db
@@ -158,29 +185,20 @@ export const putFolioContent = mutation({
       )
       .first();
     const now = Date.now();
-    if (existing) {
-      if (existing.typstSource !== undefined && typstSource === undefined)
-        throw new Error(
-          "This document uses Typst. Update your client before editing it.",
-        );
-      await ctx.db.patch(existing._id, {
-        html,
-        format,
-        typstSource,
-        kit,
-        updatedAt: now,
-      });
-      return existing._id;
-    }
-    return await ctx.db.insert("folioContent", {
+    const result = await writeFolioContent(
+      ctx,
       userId,
       folioId,
-      html,
-      format,
-      typstSource,
-      kit,
-      updatedAt: now,
-    });
+      existing,
+      write,
+      now,
+    );
+    if (result.status === "conflict")
+      throw folioConflictError([
+        { folioId, currentRevision: result.currentRevision },
+      ]);
+    if (result.status === "written") await bumpSyncHead(ctx, userId, now);
+    return result.id;
   },
 });
 
@@ -195,7 +213,9 @@ export const removeFolioContent = mutation({
       )
       .first();
     if (existing) {
-      await ctx.db.delete(existing._id);
+      const now = Date.now();
+      await removeFolioContentRow(ctx, existing, now);
+      await bumpSyncHead(ctx, userId, now);
     }
   },
 });
@@ -640,14 +660,10 @@ export const pushAll = mutation({
           html: v.string(),
           format: v.optional(v.union(v.literal("html"), v.literal("typst"))),
           typstSource: v.optional(v.string()),
-          kit: v.optional(
-            v.union(
-              v.literal("essay"),
-              v.literal("technical"),
-              v.literal("paper"),
-              v.literal("play"),
-            ),
-          ),
+          kit: v.optional(kitValidator),
+          // The folio revision this text was based on; see `FolioWrite`.
+          baseRevision: v.optional(v.union(v.number(), v.null())),
+          clientUpdatedAt: v.optional(v.number()),
         }),
       ),
     ),
@@ -698,6 +714,10 @@ export const pushAll = mutation({
     ok: v.literal(true),
     syncedAt: v.number(),
     revision: v.number(),
+    /** The server revision each pushed folio now has, written or not. */
+    folioRevisions: v.optional(
+      v.array(v.object({ folioId: v.string(), revision: v.number() })),
+    ),
   }),
   handler: async (ctx, args) => {
     const userId = await requireIdentity(ctx);
@@ -720,6 +740,43 @@ export const pushAll = mutation({
       });
     }
 
+    // Check every manuscript before writing anything: a stale base on any one
+    // folio rejects the whole push, so nothing half-lands.
+    const folioRows = new Map<string, Doc<"folioContent"> | null>();
+    if (args.folioContent) {
+      const conflicts: Array<{ folioId: string; currentRevision: number }> =
+        [];
+      for (const fc of args.folioContent) {
+        const existing = await ctx.db
+          .query("folioContent")
+          .withIndex("by_userId_folioId", (q) =>
+            q.eq("userId", userId).eq("folioId", fc.folioId),
+          )
+          .first();
+        folioRows.set(fc.folioId, existing);
+        const { folioId, ...write } = fc;
+        const decision = await writeFolioContent(
+          ctx,
+          userId,
+          folioId,
+          existing,
+          write as FolioWrite,
+          now,
+          { dryRun: true },
+        );
+        if (decision.status === "conflict")
+          conflicts.push({
+            folioId,
+            currentRevision: decision.currentRevision,
+          });
+      }
+      if (conflicts.length)
+        throw folioConflictError(conflicts, {
+          expectedRevision: args.expectedRevision,
+          currentRevision,
+        });
+    }
+
     if (args.briefs) {
       for (const dossier of args.briefs) {
         const existing = await ctx.db
@@ -729,6 +786,9 @@ export const pushAll = mutation({
           )
           .first();
         if (existing) {
+          // Re-sent but unchanged: keep the original timestamp.
+          if (JSON.stringify(existing.brief) === JSON.stringify(dossier.brief))
+            continue;
           await ctx.db.patch(existing._id, {
             brief: dossier.brief,
             updatedAt: now,
@@ -767,40 +827,29 @@ export const pushAll = mutation({
       await writeCollection(ctx, "folioEntries", userId, args.folios);
     }
 
+    const folioRevisions: Array<{ folioId: string; revision: number }> = [];
     if (args.folioContent) {
       for (const fc of args.folioContent) {
-        const existing = await ctx.db
-          .query("folioContent")
-          .withIndex("by_userId_folioId", (q) =>
-            q.eq("userId", userId).eq("folioId", fc.folioId),
-          )
-          .first();
-        if (existing) {
-          if (
-            existing.typstSource !== undefined &&
-            fc.typstSource === undefined
-          )
-            throw new Error(
-              "This document uses Typst. Update your client before editing it.",
-            );
-          await ctx.db.patch(existing._id, {
-            html: fc.html,
-            format: fc.format,
-            typstSource: fc.typstSource,
-            kit: fc.kit,
-            updatedAt: now,
-          });
-        } else {
-          await ctx.db.insert("folioContent", {
-            userId,
-            folioId: fc.folioId,
-            html: fc.html,
-            format: fc.format,
-            typstSource: fc.typstSource,
-            kit: fc.kit,
-            updatedAt: now,
-          });
-        }
+        const { folioId, ...write } = fc;
+        // Unchanged text is a no-op: no revision bump, no new timestamp.
+        const result = await writeFolioContent(
+          ctx,
+          userId,
+          folioId,
+          folioRows.get(folioId) ?? null,
+          write as FolioWrite,
+          now,
+        );
+        if (result.status === "conflict")
+          throw folioConflictError([
+            { folioId, currentRevision: result.currentRevision },
+          ]);
+        folioRevisions.push({ folioId, revision: result.revision });
+        // The same folio twice in one payload: later entries see the write.
+        folioRows.set(
+          folioId,
+          await ctx.db.get(result.id),
+        );
       }
     }
 
@@ -812,7 +861,7 @@ export const pushAll = mutation({
             q.eq("userId", userId).eq("folioId", folioId),
           )
           .first();
-        if (existing) await ctx.db.delete(existing._id);
+        if (existing) await removeFolioContentRow(ctx, existing, now);
       }
     }
 
@@ -978,7 +1027,7 @@ export const pushAll = mutation({
     } else {
       await ctx.db.insert("syncHeads", { userId, revision, updatedAt: now });
     }
-    return { ok: true as const, syncedAt: now, revision };
+    return { ok: true as const, syncedAt: now, revision, folioRevisions };
   },
 });
 
@@ -1073,6 +1122,8 @@ export const pullAll = query({
         typstSource: fc.typstSource,
         kit: fc.kit,
         updatedAt: fc.updatedAt,
+        revision: fc.revision ?? 0,
+        contentHash: rowHash(fc),
       })),
       // Null still means "this user has no persona record at all", which is
       // what the browser's merge distinguishes from an empty board.
@@ -1111,6 +1162,155 @@ export const pullAll = query({
       })),
       bibliography: bibliography.items,
       bibliographyUpdatedAt: bibliography.updatedAt,
+    };
+  },
+});
+
+/* ── Server manuscript history ───────────────────────────────────── */
+
+const historyEntry = v.object({
+  _id: v.id("folioRevisions"),
+  folioId: v.string(),
+  revision: v.number(),
+  contentHash: v.string(),
+  savedAt: v.number(),
+  supersededAt: v.number(),
+  reason: v.union(
+    v.literal("overwrite"),
+    v.literal("restore"),
+    v.literal("delete"),
+  ),
+  wordCount: v.number(),
+  clientUpdatedAt: v.optional(v.number()),
+});
+
+/** The caller's history for one folio, newest first, without manuscripts. */
+export const listFolioHistory = query({
+  args: { folioId: v.string(), limit: v.optional(v.number()) },
+  returns: v.array(historyEntry),
+  handler: async (ctx, { folioId, limit }) => {
+    const userId = await requireIdentity(ctx);
+    const rows = await ctx.db
+      .query("folioRevisions")
+      .withIndex("by_userId_and_folioId_and_supersededAt", (q) =>
+        q.eq("userId", userId).eq("folioId", folioId),
+      )
+      .order("desc")
+      .take(Math.max(1, Math.min(limit ?? 200, 200)));
+    return rows.map((row) => ({
+      _id: row._id,
+      folioId: row.folioId,
+      revision: row.revision,
+      contentHash: row.contentHash,
+      savedAt: row.savedAt,
+      supersededAt: row.supersededAt,
+      reason: row.reason,
+      wordCount: row.wordCount,
+      ...(row.clientUpdatedAt !== undefined
+        ? { clientUpdatedAt: row.clientUpdatedAt }
+        : {}),
+    }));
+  },
+});
+
+/** One historical manuscript, for preview. Owner only. */
+export const getFolioHistoryRevision = query({
+  args: { revisionId: v.id("folioRevisions") },
+  returns: v.union(
+    v.null(),
+    v.object({
+      folioId: v.string(),
+      revision: v.number(),
+      supersededAt: v.number(),
+      html: v.string(),
+      typstSource: v.optional(v.string()),
+      kit: v.optional(kitValidator),
+    }),
+  ),
+  handler: async (ctx, { revisionId }) => {
+    const userId = await requireIdentity(ctx);
+    const row = await ctx.db.get(revisionId);
+    if (!row || row.userId !== userId) return null;
+    const content = await ctx.db.get(row.contentId);
+    if (!content || content.userId !== userId) return null;
+    return {
+      folioId: row.folioId,
+      revision: row.revision,
+      supersededAt: row.supersededAt,
+      html: content.html,
+      ...(content.typstSource !== undefined
+        ? { typstSource: content.typstSource }
+        : {}),
+      ...(content.kit !== undefined ? { kit: content.kit } : {}),
+    };
+  },
+});
+
+/**
+ * Make a historical manuscript current again. Owner only. The text being
+ * replaced is filed in history first, so a restore is itself undoable.
+ */
+export const restoreFolioRevision = mutation({
+  args: { revisionId: v.id("folioRevisions") },
+  returns: v.object({
+    folioId: v.string(),
+    revision: v.number(),
+    html: v.string(),
+    typstSource: v.optional(v.string()),
+    kit: v.optional(kitValidator),
+  }),
+  handler: async (ctx, { revisionId }) => {
+    const userId = await requireIdentity(ctx);
+    const row = await ctx.db.get(revisionId);
+    // Same error whether the row is missing or someone else's: never confirm
+    // that another account's revision exists.
+    if (!row || row.userId !== userId)
+      throw new ConvexError({
+        code: "NOT_FOUND",
+        message: "That version is not available.",
+      });
+    const content = await ctx.db.get(row.contentId);
+    if (!content || content.userId !== userId)
+      throw new ConvexError({
+        code: "NOT_FOUND",
+        message: "That version is not available.",
+      });
+    const existing = await ctx.db
+      .query("folioContent")
+      .withIndex("by_userId_folioId", (q) =>
+        q.eq("userId", userId).eq("folioId", row.folioId),
+      )
+      .first();
+    const now = Date.now();
+    const result = await writeFolioContent(
+      ctx,
+      userId,
+      row.folioId,
+      existing,
+      {
+        html: content.html,
+        format: content.format,
+        typstSource: content.typstSource,
+        kit: content.kit,
+        // A restore is a deliberate choice against whatever is current.
+        baseRevision: existing ? (existing.revision ?? 0) : null,
+      },
+      now,
+      { reason: "restore" },
+    );
+    if (result.status === "conflict")
+      throw folioConflictError([
+        { folioId: row.folioId, currentRevision: result.currentRevision },
+      ]);
+    if (result.status === "written") await bumpSyncHead(ctx, userId, now);
+    return {
+      folioId: row.folioId,
+      revision: result.revision,
+      html: content.html,
+      ...(content.typstSource !== undefined
+        ? { typstSource: content.typstSource }
+        : {}),
+      ...(content.kit !== undefined ? { kit: content.kit } : {}),
     };
   },
 });

@@ -206,10 +206,73 @@ export default defineSchema({
         v.literal("play"),
       ),
     ),
+    /**
+     * Server time of the last write that actually changed the manuscript. A
+     * push that re-sends identical text leaves it alone.
+     */
     updatedAt: v.number(),
+    /**
+     * Per-folio optimistic-concurrency revision, bumped only on a content
+     * change. Clients send the revision their text was based on; a stale base
+     * is rejected as a conflict instead of overwriting. Rows written before
+     * revisions existed read as revision 0.
+     */
+    revision: v.optional(v.number()),
+    /** `manuscriptHash` of html + typstSource + kit, for no-op detection. */
+    contentHash: v.optional(v.string()),
+    /** The writing device's own edit time. Informational only — never compared
+     * across devices, because their clocks disagree. */
+    clientUpdatedAt: v.optional(v.number()),
   })
     .index("by_userId", ["userId"])
     .index("by_userId_folioId", ["userId", "folioId"]),
+
+  // Server-side manuscript history. Every write that changes a folio's text
+  // first files the text it replaces here, so an overwrite — by a stale tab,
+  // a skewed clock or a mistaken restore — is always recoverable. The listing
+  // row stays small so pruning never reads manuscripts; the words live in
+  // `folioRevisionContents`.
+  folioRevisions: defineTable({
+    userId: v.string(),
+    folioId: v.string(),
+    /** The folio revision this content had while it was current. */
+    revision: v.number(),
+    contentHash: v.string(),
+    contentId: v.id("folioRevisionContents"),
+    /** When this content was written (server time). */
+    savedAt: v.number(),
+    /** When it was replaced or removed (server time). */
+    supersededAt: v.number(),
+    reason: v.union(
+      v.literal("overwrite"),
+      v.literal("restore"),
+      v.literal("delete"),
+    ),
+    wordCount: v.number(),
+    clientUpdatedAt: v.optional(v.number()),
+  })
+    .index("by_userId", ["userId"])
+    .index("by_userId_and_folioId_and_supersededAt", [
+      "userId",
+      "folioId",
+      "supersededAt",
+    ]),
+
+  folioRevisionContents: defineTable({
+    userId: v.string(),
+    folioId: v.string(),
+    html: v.string(),
+    format: v.optional(v.union(v.literal("html"), v.literal("typst"))),
+    typstSource: v.optional(v.string()),
+    kit: v.optional(
+      v.union(
+        v.literal("essay"),
+        v.literal("technical"),
+        v.literal("paper"),
+        v.literal("play"),
+      ),
+    ),
+  }).index("by_userId", ["userId"]),
 
   // Personal tokens for the CLI and local MCP server. Only a SHA-256 digest
   // is persisted; the clear-text token is returned once when it is created.

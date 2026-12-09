@@ -1,6 +1,7 @@
 /** Authenticated data boundary for Twyne's CLI and local MCP server. */
 import { v } from "convex/values";
 import { readCollection, writeCollection } from "./lib/collections";
+import { writeFolioContent } from "./lib/folioHistory";
 import {
   internalMutation,
   internalQuery,
@@ -304,25 +305,23 @@ export const putFolio = internalMutation({
         throw new Error(
           "This document uses Typst. Edit its source in Twyne to preserve native content.",
         );
-      if (row)
-        await ctx.db.patch(row._id, {
+      // Through the shared writer so the text it replaces lands in server
+      // history and the folio revision moves; open editors then see a
+      // conflict instead of silently pushing their older copy back over it.
+      await writeFolioContent(
+        ctx,
+        args.userId,
+        id,
+        row,
+        {
           html: args.html,
           ...(args.typstSource !== undefined
             ? { format: "typst" as const, typstSource: args.typstSource }
-            : {}),
-          updatedAt: now,
-        });
-      else {
-        await ctx.db.insert("folioContent", {
-          userId: args.userId,
-          folioId: id,
-          html: args.html,
-          ...(args.typstSource !== undefined
-            ? { format: "typst" as const, typstSource: args.typstSource }
-            : {}),
-          updatedAt: now,
-        });
-      }
+            : { format: row?.format, typstSource: row?.typstSource }),
+          kit: row?.kit,
+        },
+        now,
+      );
     }
     if (args.brief !== undefined) {
       const row = await ctx.db

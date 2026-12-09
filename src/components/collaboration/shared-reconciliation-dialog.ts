@@ -128,7 +128,43 @@ export interface SharedReviewRequest {
   recoveryOnly?: boolean;
   /** Keep the manuscript inert until the reviewed snapshot has been committed. */
   settled?: Promise<void>;
+  /**
+   * "shared": a shared manuscript and this device differ (default).
+   * "sync": this account's own copy on another device differs from this one.
+   */
+  context?: "shared" | "sync";
 }
+
+const COPY = {
+  shared: {
+    waiting: "Sharing paused. Your choices are waiting.",
+    title: "Review shared changes",
+    intro:
+      "This device and the shared copy differ. Choose which passages to keep before sharing resumes. Both originals are saved on this device.",
+    keepOther: "Keep shared passage",
+    useOther: "Use shared throughout",
+    downloadOther: "Download shared copy",
+    downloadOtherSource: "Download shared native source",
+    keepOtherSource: "Keep shared source",
+    apply: "Apply choices and resume sharing",
+    preview:
+      "This is the manuscript that will open. Passages kept from this device will be sent to collaborators when sharing resumes.",
+  },
+  sync: {
+    waiting: "Sync paused for this piece. Your choices are waiting.",
+    title: "Two versions of this piece",
+    intro:
+      "This device and your other device both changed this piece since they last agreed. Nothing has been replaced: both versions are saved in Version History. Choose which passages to keep.",
+    keepOther: "Keep other device’s passage",
+    useOther: "Use other device’s version throughout",
+    downloadOther: "Download other device’s copy",
+    downloadOtherSource: "Download other device’s native source",
+    keepOtherSource: "Keep other device’s source",
+    apply: "Apply choices and resume sync",
+    preview:
+      "This is the manuscript that will open and sync to your other devices.",
+  },
+} as const;
 
 /** A native modal keeps the manuscript stable while its choices are reviewed.
  * Review later leaves the request pending and the editor usable, with sync off.
@@ -137,6 +173,7 @@ export function requestSharedReview(
   options: SharedReviewRequest,
 ): Promise<SharedDraftCopy | "retry" | null> {
   if (!options.isCurrent()) return Promise.resolve(null);
+  const copy = COPY[options.context ?? "shared"];
   if (!document.getElementById("shared-review-styles")) {
     const style = element("style", styles);
     style.id = "shared-review-styles";
@@ -149,7 +186,7 @@ export function requestSharedReview(
       element(
         "span",
         options.shared
-          ? "Sharing paused. Your choices are waiting."
+          ? copy.waiting
           : "Sharing paused. This device’s edits are saved locally.",
       ),
     );
@@ -160,7 +197,7 @@ export function requestSharedReview(
     body.append(
       element(
         "h2",
-        options.recoveryOnly ? "Recovery copies" : "Review shared changes",
+        options.recoveryOnly ? "Recovery copies" : copy.title,
       ),
     );
     body.firstElementChild!.id = titleId;
@@ -169,7 +206,7 @@ export function requestSharedReview(
         "p",
         options.recoveryOnly
           ? "These are the two copies saved before your latest review. Download either copy to keep it."
-          : "This device and the shared copy differ. Choose which passages to keep before sharing resumes. Both originals are saved on this device.",
+          : copy.intro,
         "shared-review-intro",
       ),
     );
@@ -197,13 +234,13 @@ export function requestSharedReview(
       download(options.local, "device"),
     );
     if (options.shared)
-      button("Download shared copy", () => download(options.shared!, "shared"));
+      button(copy.downloadOther, () => download(options.shared!, "shared"));
     if (options.local.typstSource !== undefined)
       button("Download this device’s native source", () =>
         download(options.local, "device", true),
       );
     if (options.shared?.typstSource !== undefined)
-      button("Download shared native source", () =>
+      button(copy.downloadOtherSource, () =>
         download(options.shared!, "shared", true),
       );
     const downloads = element("details", undefined, "shared-review-downloads");
@@ -286,7 +323,7 @@ export function requestSharedReview(
       previewHeading,
       element(
         "p",
-        "This is the manuscript that will open. Passages kept from this device will be sent to collaborators when sharing resumes.",
+        copy.preview,
       ),
       previewContent,
       previewSource,
@@ -317,7 +354,7 @@ export function requestSharedReview(
     if (canWrite) {
       const all = element("div", undefined, "shared-review-actions");
       button("Keep this device throughout", () => chooseAll("local"), all);
-      button("Use shared throughout", () => chooseAll("shared"), all);
+      button(copy.useOther, () => chooseAll("shared"), all);
       body.append(all);
     }
     let changeIndex = 0;
@@ -337,9 +374,7 @@ export function requestSharedReview(
         radio.checked = choices[index] === side;
         radio.setAttribute(
           "aria-label",
-          side === "local"
-            ? "Keep this device’s passage"
-            : "Keep shared passage",
+          side === "local" ? "Keep this device’s passage" : copy.keepOther,
         );
         radio.disabled = !canWrite;
         radio.addEventListener("change", () => {
@@ -349,9 +384,7 @@ export function requestSharedReview(
         pair.push(radio);
         const heading = element(
           "span",
-          side === "local"
-            ? "Keep this device’s passage"
-            : "Keep shared passage",
+          side === "local" ? "Keep this device’s passage" : copy.keepOther,
         );
         label.append(radio, heading, manuscript(part[side]));
         columns.append(label);
@@ -387,9 +420,7 @@ export function requestSharedReview(
           input,
           element(
             "span",
-            side === "local"
-              ? "Keep this device’s source"
-              : "Keep shared source",
+            side === "local" ? "Keep this device’s source" : copy.keepOtherSource,
           ),
         );
         const details = element("details");
@@ -416,7 +447,7 @@ export function requestSharedReview(
     );
     if (!options.recoveryOnly)
       button(
-        canWrite ? "Apply choices and resume sharing" : "Open shared copy",
+        canWrite ? copy.apply : "Open shared copy",
         () => {
           const chosen = canWrite ? result() : shared;
           if (!options.settled) {

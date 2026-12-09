@@ -36,6 +36,12 @@ const expireReference = makeFunctionReference<
 export const EXPORT_TABLES = {
   folios: { index: "by_userId", field: "userId", key: "owner" },
   folioContent: { index: "by_userId", field: "userId", key: "owner" },
+  folioRevisions: { index: "by_userId", field: "userId", key: "owner" },
+  folioRevisionContents: {
+    index: "by_userId",
+    field: "userId",
+    key: "owner",
+  },
   folioEntries: { index: "by_userId", field: "userId", key: "owner" },
   lixBlobs: { index: "by_userId", field: "userId", key: "owner" },
   briefs: { index: "by_userId", field: "userId", key: "owner" },

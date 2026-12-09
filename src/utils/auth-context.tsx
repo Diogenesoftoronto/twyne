@@ -16,7 +16,12 @@ import { authClient } from "./auth-client";
 import { createConvexTokenFetcher } from "./convex-token";
 import { analyticsIdFromConvexJwt } from "./auth-analytics";
 import { reportApplicationError } from "./application-diagnostics";
-import { setConvexSyncContext, clearConvexSyncContext } from "./convex-sync";
+import {
+  setConvexSyncContext,
+  clearConvexSyncContext,
+  pauseConvexSyncContext,
+} from "./convex-sync";
+import { isAbortError } from "./abort-error";
 import { useConvexClient } from "./convex-context";
 import { api } from "../../convex/_generated/api";
 import { withAccountProfile, type AccountProfile } from "./account-display";
@@ -145,6 +150,13 @@ export const AuthProvider = component$(() => {
         betterAuthPending = val?.isPending ?? false;
         const sessionData = val?.data;
         if (val?.isPending && !sessionData?.user) return;
+        // A failed session refresh is not a sign-out. Treating it as one used
+        // to clear sync state, and the same writer's return then re-ran
+        // first-sign-in hydration and re-pushed the whole workspace.
+        if (!sessionData?.user && val?.error && currentUserId) {
+          pauseConvexSyncContext();
+          return;
+        }
         if (sessionData?.user) {
           const user: AuthUser = {
             id: sessionData.user.id,
@@ -191,6 +203,9 @@ export const AuthProvider = component$(() => {
                 user.analyticsId = analyticsIdFromConvexJwt(token);
               return token;
             } catch (error) {
+              // An aborted fetch (navigation, a superseded refresh) is not a
+              // failure, and must not read as "network unavailable".
+              if (isAbortError(error)) return null;
               if (isCurrent())
                 reportApplicationError(
                   "twyne:auth:install-convex-token",
@@ -237,7 +252,12 @@ export const AuthProvider = component$(() => {
                   () => undefined,
                 );
               }
-            } else clearConvexSyncContext();
+            } else {
+              // Lost credentials for the same account: pause, keep every
+              // acknowledgement. Only a real sign-out or a different user
+              // (handled above) clears sync state.
+              pauseConvexSyncContext();
+            }
           });
         } else {
           unsubscribeProfile?.();

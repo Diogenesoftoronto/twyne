@@ -1,4 +1,12 @@
-import { afterAll, afterEach, describe, expect, mock, test } from "bun:test";
+import {
+  afterAll,
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  mock,
+  test,
+} from "bun:test";
 import { getFunctionName } from "convex/server";
 import { api } from "../../convex/_generated/api";
 import {
@@ -13,6 +21,29 @@ import {
 } from "../types";
 import type { BibEntry } from "./bibliography";
 import { lockBrowserGlobalsForTestFile } from "./test-browser-globals-lock";
+import { folioContentHash } from "./folio-sync-state";
+
+/**
+ * A minimal event bus standing in for `window`. Another suite may swap the
+ * global `CustomEvent` for a jsdom one, which a native EventTarget rejects;
+ * this accepts any event-shaped object, so the suite is order-independent.
+ */
+function createEventBus() {
+  const listeners = new Map<string, Set<(event: Event) => void>>();
+  return {
+    addEventListener: (type: string, fn: (event: Event) => void) => {
+      if (!listeners.has(type)) listeners.set(type, new Set());
+      listeners.get(type)!.add(fn);
+    },
+    removeEventListener: (type: string, fn: (event: Event) => void) => {
+      listeners.get(type)?.delete(fn);
+    },
+    dispatchEvent: (event: Event) => {
+      for (const fn of [...(listeners.get(event.type) ?? [])]) fn(event);
+      return true;
+    },
+  };
+}
 
 /**
  * These tests exercise the folio sync path — "gracefully sending information
@@ -24,7 +55,7 @@ import { lockBrowserGlobalsForTestFile } from "./test-browser-globals-lock";
 const originalWindow = globalThis.window;
 const originalLocalStorage = globalThis.localStorage;
 const syncRefreshes: Array<{ html: string; detail?: unknown }> = [];
-const windowEvents = new EventTarget();
+const windowEvents = createEventBus();
 const releaseBrowserGlobalsLock = await lockBrowserGlobalsForTestFile();
 const localStorageShim = (() => {
   const store: Record<string, string> = {};
@@ -47,8 +78,8 @@ Object.defineProperty(globalThis, "window", {
   configurable: true,
   value: {
     localStorage: localStorageShim,
-    addEventListener: windowEvents.addEventListener.bind(windowEvents),
-    removeEventListener: windowEvents.removeEventListener.bind(windowEvents),
+    addEventListener: windowEvents.addEventListener,
+    removeEventListener: windowEvents.removeEventListener,
     dispatchEvent: (event: Event) => {
       if (event.type === "twyne:remote-sync")
         syncRefreshes.push({
@@ -81,6 +112,23 @@ const otherContent = new Map<string, string>();
 /** The draft as it currently stands locally. Tests move it to model typing. */
 let folioHtml = SAMPLE_HTML;
 let folioTypstSource: string | undefined;
+/** This device's edit clock for the local record. */
+let folioUpdatedAt = 2;
+/** Per-folio server base each local record carries (revision + hash). */
+const folioBase = new Map<
+  string,
+  { baseRevision?: number | null; baseHash?: string }
+>();
+function localHash(id: string): string {
+  return folioContentHash({
+    html: id === "f1" ? folioHtml : (otherContent.get(id) ?? ""),
+    typstSource: id === "f1" ? folioTypstSource : undefined,
+  });
+}
+/** Model a device whose local copy matches server revision `revision`. */
+function markClean(id: string, revision: number): void {
+  folioBase.set(id, { baseRevision: revision, baseHash: localHash(id) });
+}
 const SAMPLE_BIBLIOGRAPHY: BibEntry[] = [
   {
     id: "bib-1",
@@ -191,11 +239,25 @@ mock.module("./idb", () => ({
   loadFolioContentSnapshotFromIdb: async (id = "f1") => ({
     folioId: id,
     html: id === "f1" ? folioHtml : (otherContent.get(id) ?? ""),
-    ...(folioTypstSource !== undefined
+    ...(folioTypstSource !== undefined && id === "f1"
       ? { format: "typst", typstSource: folioTypstSource }
       : {}),
-    updatedAt: 2,
+    updatedAt: folioUpdatedAt,
+    ...(folioBase.get(id) ?? {}),
   }),
+  acknowledgeFolioContentInIdb: async (
+    id: string,
+    revision: number,
+    hash: string,
+  ) => {
+    const base = folioBase.get(id);
+    if (typeof base?.baseRevision === "number" && base.baseRevision > revision)
+      return;
+    folioBase.set(id, { baseRevision: revision, baseHash: hash });
+  },
+  clearFolioBaseInIdb: async (id: string) => {
+    folioBase.set(id, { baseRevision: null });
+  },
   loadPersonasFromIdb: async () => [],
   loadDraftHtmlFromIdb: async () => "",
   loadLixBlobFromIdb: async () => lixBlobFromIdb,
@@ -211,12 +273,18 @@ mock.module("./idb", () => ({
   saveFolioContentSnapshotToIdb: async (snapshot: {
     folioId?: string;
     html: string;
+    baseRevision?: number | null;
   }) => {
     contentWrites++;
     const id = snapshot.folioId ?? "f1";
     contentWrittenIds.push(id);
     if (id === "f1") folioHtml = snapshot.html;
     else otherContent.set(id, snapshot.html);
+    if ("baseRevision" in snapshot)
+      folioBase.set(id, {
+        baseRevision: snapshot.baseRevision,
+        baseHash: localHash(id),
+      });
   },
   deleteFolioContentFromIdb: async () => {
     folioHtml = "";
@@ -279,6 +347,8 @@ const {
   syncToConvex,
   loadFromConvex,
   mergeBibliographyEntries,
+  pauseConvexSyncContext,
+  getPendingSyncConflicts,
 } = await import("./convex-sync");
 
 interface RecordingClient {
@@ -321,7 +391,12 @@ interface SyncedSnapshot {
   legacyBriefUpdatedAt: number;
   folios: typeof SAMPLE_FOLIOS;
   foliosUpdatedAt: number;
-  folioContent: Array<{ folioId: string; html: string; updatedAt: number }>;
+  folioContent: Array<{
+    folioId: string;
+    html: string;
+    updatedAt: number;
+    revision?: number;
+  }>;
   customPersonas: unknown[] | null;
   customPersonasUpdatedAt: number;
   personaNotes: unknown[];
@@ -367,12 +442,35 @@ function makeClient(
         mutationCalls.push(args);
       }
       if (opts.fail) throw new Error("network down");
-      return null;
+      return { folioRevisions: acknowledged(args) };
     },
   };
 }
 
 const tick = () => new Promise((r) => setTimeout(r, 0));
+
+/** What `pushAll` acknowledges for each pushed manuscript. */
+function acknowledged(args: Record<string, unknown>) {
+  const rows = (args.folioContent ?? []) as Array<{
+    folioId: string;
+    baseRevision?: number | null;
+  }>;
+  return rows.map((row) => ({
+    folioId: row.folioId,
+    revision: (row.baseRevision ?? 0) + 1,
+  }));
+}
+
+/** Pushed manuscripts without the sync metadata (base revision, edit time). */
+function manuscripts(rows: unknown): unknown {
+  if (!Array.isArray(rows)) return rows;
+  return rows.map((row: Record<string, unknown>) => {
+    const { baseRevision, clientUpdatedAt, ...rest } = row;
+    void baseRevision;
+    void clientUpdatedAt;
+    return rest;
+  });
+}
 
 afterEach(() => {
   clearConvexSyncContext();
@@ -388,6 +486,8 @@ afterEach(() => {
   activeFolioIdForTest = "f1";
   contentWrittenIds.length = 0;
   otherContent.clear();
+  folioBase.clear();
+  folioUpdatedAt = 2;
 });
 
 afterAll(() => {
@@ -429,13 +529,17 @@ describe("folio sync (convex-sync)", () => {
   });
   test("initial cloud hydration refreshes the mounted workspace after storage is updated", async () => {
     const remoteHtml = "<p>draft from another device</p>";
+    // This device last agreed with revision 1 and has not edited since.
+    markClean("f1", 1);
     const client = makeClient({
       queryResult: {
         ...emptyRemoteSnapshot(),
         syncRevision: 7,
         folios: SAMPLE_FOLIOS,
         foliosUpdatedAt: 3,
-        folioContent: [{ folioId: "f1", html: remoteHtml, updatedAt: 3 }],
+        folioContent: [
+          { folioId: "f1", html: remoteHtml, updatedAt: 3, revision: 2 },
+        ],
       },
     });
     setConvexSyncContext(client as never, "returning-writer");
@@ -450,7 +554,7 @@ describe("folio sync (convex-sync)", () => {
     const client = makeClient();
     setConvexSyncContext(client as never, "typst-writer");
     await tick();
-    expect(client.mutationCalls[0].folioContent).toEqual([
+    expect(manuscripts(client.mutationCalls[0].folioContent)).toEqual([
       {
         folioId: "f1",
         html: SAMPLE_HTML,
@@ -468,7 +572,7 @@ describe("folio sync (convex-sync)", () => {
     expect(client.mutationCalls.length).toBe(1);
     const payload = client.mutationCalls[0];
     expect(payload.folios).toEqual(SAMPLE_FOLIOS);
-    expect(payload.folioContent).toEqual([
+    expect(manuscripts(payload.folioContent)).toEqual([
       { folioId: "f1", html: SAMPLE_HTML },
     ]);
   });
@@ -497,7 +601,7 @@ describe("folio sync (convex-sync)", () => {
 
     expect(client.mutationCalls.length).toBe(2);
     const payload = client.mutationCalls[1];
-    expect(payload.folioContent).toEqual([
+    expect(manuscripts(payload.folioContent)).toEqual([
       { folioId: "f1", html: "<p>hello from the folio, revised</p>" },
     ]);
     // Untouched sections are absent rather than empty: `pushAll` leaves a
@@ -532,7 +636,7 @@ describe("folio sync (convex-sync)", () => {
 
     expect(calls.length).toBe(2);
     expect(calls[1].folios).toEqual(SAMPLE_FOLIOS);
-    expect(calls[1].folioContent).toEqual([
+    expect(manuscripts(calls[1].folioContent)).toEqual([
       { folioId: "f1", html: "<p>written while the network was down</p>" },
     ]);
   });
@@ -586,7 +690,7 @@ describe("folio sync (convex-sync)", () => {
 
     expect(mutationCalls[1].expectedRevision).toBe(2);
     expect(mutationCalls[2].expectedRevision).toBe(3);
-    expect(mutationCalls[2].folioContent).toEqual([
+    expect(manuscripts(mutationCalls[2].folioContent)).toEqual([
       {
         folioId: "f1",
         html: "<p>the local revision survives reconciliation</p>",
@@ -714,7 +818,10 @@ describe("folio sync (convex-sync)", () => {
           ...live.remote,
           syncRevision: live.remote.syncRevision + 1,
         };
-        return { revision: live.remote.syncRevision };
+        return {
+        revision: live.remote.syncRevision,
+        folioRevisions: acknowledged(args),
+      };
       },
       onUpdate: (
         ref: Parameters<typeof getFunctionName>[0],
@@ -777,7 +884,7 @@ describe("folio sync (convex-sync)", () => {
     expect(live.pulls).toBe(pullsBefore);
     expect(folioHtml).toBe("<p>my unsent edit</p>");
     await flushNow();
-    expect(live.mutationCalls.at(-1)?.folioContent).toEqual([
+    expect(manuscripts(live.mutationCalls.at(-1)?.folioContent)).toEqual([
       { folioId: "f1", html: "<p>my unsent edit</p>" },
     ]);
   });
@@ -815,7 +922,7 @@ describe("folio sync (convex-sync)", () => {
     let finishPush!: (result: { revision: number }) => void;
     client.mutation = async () =>
       new Promise((resolve) => {
-        finishPush = resolve;
+        finishPush = (result) => resolve({ folioRevisions: [], ...result });
       });
     folioHtml = "<p>my saved edit</p>";
     markDirty(["folioContent"], "f1");
@@ -1205,7 +1312,7 @@ describe("folio sync (convex-sync)", () => {
     await tick();
 
     const payload = client.mutationCalls[0];
-    expect(payload.folioContent).toEqual([
+    expect(manuscripts(payload.folioContent)).toEqual([
       { folioId: "f1", html: SAMPLE_HTML },
     ]);
     expect(payload.personaNotes).toEqual([
@@ -1225,7 +1332,7 @@ describe("folio sync (convex-sync)", () => {
     await tick();
     // First push establishes the acknowledged baseline: folio f1 with content.
     expect(client.mutationCalls[0].folios).toEqual(SAMPLE_FOLIOS);
-    expect(client.mutationCalls[0].folioContent).toEqual([
+    expect(manuscripts(client.mutationCalls[0].folioContent)).toEqual([
       { folioId: "f1", html: SAMPLE_HTML },
     ]);
 
@@ -1242,5 +1349,204 @@ describe("folio sync (convex-sync)", () => {
     expect(client.mutationCalls[1].folios).toEqual([]);
     expect(client.mutationCalls[1].folioContent).toBeUndefined();
     expect(client.mutationCalls[1].removedFolioContentIds).toEqual(["f1"]);
+  });
+});
+
+describe("sync never silently overwrites newer local text", () => {
+  // Another suite may load revision-history before this file's idb mock, so
+  // point its storage at this file's meta store explicitly.
+  beforeEach(async () => {
+    const { __setRevisionStorageForTests } = await import("./revision-history");
+    __setRevisionStorageForTests({
+      load: async <T,>(key: string) =>
+        (metaStore.get(key) as T | undefined) ?? null,
+      save: async (key: string, value: unknown) => {
+        metaStore.set(key, value);
+      },
+    } as never);
+  });
+  afterAll(async () => {
+    (await import("./revision-history")).__setRevisionStorageForTests(null);
+  });
+  const REVISION_HISTORY = "revision-history:f1";
+  const history = () =>
+    ((metaStore.get(REVISION_HISTORY) as Array<{
+      html: string;
+      label: string;
+    }>) ?? []);
+
+  test("a device clock running behind cannot let an older server copy win", async () => {
+    // This device edited revision 1. Its clock is decades slow, so its edit
+    // time is tiny; the server's push time is huge. Newest-timestamp-wins used
+    // to replace the edit with the server's older text.
+    folioHtml = "<p>original</p>";
+    markClean("f1", 1);
+    folioHtml = "<p>original, then an hour of new writing</p>";
+    folioUpdatedAt = 1;
+    const client = makeClient({
+      queryResult: {
+        ...emptyRemoteSnapshot(),
+        syncRevision: 5,
+        folios: SAMPLE_FOLIOS,
+        folioContent: [
+          {
+            folioId: "f1",
+            html: "<p>original</p>",
+            updatedAt: Date.UTC(2999, 0, 1),
+            revision: 1,
+          },
+        ],
+      },
+    });
+    setConvexSyncContext(client as never, "user-slow-clock");
+    await tick();
+    await tick();
+    expect(folioHtml).toBe("<p>original, then an hour of new writing</p>");
+    const pushed = client.mutationCalls.at(-1)?.folioContent as Array<{
+      html: string;
+      baseRevision: number | null;
+    }>;
+    expect(pushed).toEqual([
+      expect.objectContaining({
+        html: "<p>original, then an hour of new writing</p>",
+        baseRevision: 1,
+      }),
+    ]);
+  });
+
+  test("a device clock running ahead cannot keep a stale copy over a newer server one", async () => {
+    // Clean local copy of revision 1, stamped far in the future by a fast
+    // clock. The server has revision 2. Revision order installs it.
+    folioHtml = "<p>revision one</p>";
+    markClean("f1", 1);
+    folioUpdatedAt = Date.UTC(3000, 0, 1);
+    const client = makeClient({
+      queryResult: {
+        ...emptyRemoteSnapshot(),
+        syncRevision: 5,
+        folios: SAMPLE_FOLIOS,
+        folioContent: [
+          {
+            folioId: "f1",
+            html: "<p>revision two, from the other device</p>",
+            updatedAt: 1000,
+            revision: 2,
+          },
+        ],
+      },
+    });
+    setConvexSyncContext(client as never, "user-fast-clock");
+    await tick();
+    await tick();
+    expect(folioHtml).toBe("<p>revision two, from the other device</p>");
+    // The replaced copy was snapshotted first.
+    expect(history().map((entry) => entry.html)).toContain(
+      "<p>revision one</p>",
+    );
+  });
+
+  test("both sides changed: local is kept, both are snapshotted, and it is held for review", async () => {
+    folioHtml = "<p>shared ancestor</p>";
+    markClean("f1", 1);
+    folioHtml = "<p>this device's newer manuscript</p>";
+    const client = makeClient({
+      queryResult: {
+        ...emptyRemoteSnapshot(),
+        syncRevision: 9,
+        folios: SAMPLE_FOLIOS,
+        folioContent: [
+          {
+            folioId: "f1",
+            html: "<p>an older copy pushed by another device</p>",
+            updatedAt: Date.now(),
+            revision: 2,
+          },
+        ],
+      },
+    });
+    setConvexSyncContext(client as never, "user-conflict");
+    await tick();
+    await tick();
+    expect(folioHtml).toBe("<p>this device's newer manuscript</p>");
+    const saved = history().map((entry) => entry.html);
+    expect(saved).toContain("<p>this device's newer manuscript</p>");
+    expect(saved).toContain("<p>an older copy pushed by another device</p>");
+    expect(getPendingSyncConflicts().map((c) => c.folioId)).toEqual(["f1"]);
+    expect(metaStore.get("sync-conflicts")).toEqual([
+      expect.objectContaining({ folioId: "f1" }),
+    ]);
+    // Held: the conflicted manuscript is not pushed until the writer chooses.
+    for (const call of client.mutationCalls)
+      expect(call.folioContent).toBeUndefined();
+  });
+
+  test("a never-synced local draft is not replaced by a differing cloud copy", async () => {
+    // No base at all: nothing proves the server has these words.
+    folioHtml = "<p>written offline before ever signing in</p>";
+    const client = makeClient({
+      queryResult: {
+        ...emptyRemoteSnapshot(),
+        syncRevision: 3,
+        folios: SAMPLE_FOLIOS,
+        folioContent: [
+          { folioId: "f1", html: "<p>cloud</p>", updatedAt: 9e12, revision: 4 },
+        ],
+      },
+    });
+    setConvexSyncContext(client as never, "user-offline-draft");
+    await tick();
+    await tick();
+    expect(folioHtml).toBe("<p>written offline before ever signing in</p>");
+    expect(history().map((entry) => entry.html)).toContain(
+      "<p>written offline before ever signing in</p>",
+    );
+  });
+
+  test("an auth blip for the same user does not re-hydrate or re-push", async () => {
+    const remote = {
+      ...emptyRemoteSnapshot(),
+      syncRevision: 1,
+      folios: SAMPLE_FOLIOS,
+      folioContent: [{ folioId: "f1", html: SAMPLE_HTML, updatedAt: 2 }],
+    };
+    markClean("f1", 0);
+    const first = makeClient({ queryResult: remote });
+    setConvexSyncContext(first as never, "user-blip");
+    await tick();
+    await tick();
+    const pullsBefore = first.queryCalls.length;
+    const pushesBefore = first.mutationCalls.length;
+
+    // Token fetch failed, then recovered: same account throughout.
+    pauseConvexSyncContext();
+    const second = makeClient({ queryResult: remote });
+    setConvexSyncContext(second as never, "user-blip");
+    await tick();
+    await tick();
+
+    expect(second.queryCalls.length).toBe(0); // no full pull
+    expect(second.mutationCalls.length).toBe(0); // nothing changed, nothing sent
+    expect(first.queryCalls.length).toBe(pullsBefore);
+    expect(first.mutationCalls.length).toBe(pushesBefore);
+
+    // A real edit after the blip goes up alone, against the kept revision.
+    folioHtml = "<p>typed after the blip</p>";
+    await flushNow();
+    expect(second.mutationCalls).toHaveLength(1);
+    expect(second.mutationCalls[0].folios).toBeUndefined();
+    expect(manuscripts(second.mutationCalls[0].folioContent)).toEqual([
+      { folioId: "f1", html: "<p>typed after the blip</p>" },
+    ]);
+  });
+
+  test("a genuinely different user still triggers hydration", async () => {
+    const first = makeClient();
+    setConvexSyncContext(first as never, "user-a");
+    await tick();
+    pauseConvexSyncContext();
+    const second = makeClient();
+    setConvexSyncContext(second as never, "user-b");
+    await tick();
+    expect(second.queryCalls.length).toBe(1);
   });
 });

@@ -35,11 +35,21 @@ import {
   saveActiveFolioIdToIdb,
   clearActiveFolioIdFromIdb,
   clearIdbStore,
+  acknowledgeFolioContentInIdb,
+  clearFolioBaseInIdb,
+  loadMetaFromIdb,
+  saveMetaToIdb,
+  saveFolioTypstToIdb,
 } from "./idb";
+import {
+  folioContentHash,
+  hasUnacknowledgedEdits,
+  isBlankManuscript,
+} from "./folio-sync-state";
 import { persistToIdb, readFileAsJson, writeFileAsJson } from "./lix";
 import { normalizeApplicationError } from "./application-errors";
 import { reportApplicationDiagnostic } from "./application-diagnostics";
-import { createRevisionTask } from "./revision-history";
+import { createRevisionSnapshot, createRevisionTask } from "./revision-history";
 
 /**
  * Browser ↔ Convex sync for the per-user data. The local IndexedDB
@@ -53,7 +63,8 @@ import { createRevisionTask } from "./revision-history";
  *   userId  X  →  null (sign-out)  : keep local state, clear server ctx
  *   userId  X  →  Y  (account swap): if Y has remote data, pull it; else
  *                                    push X's local data to Y
- *   userId  same (re-auth)         : no-op (data already synced)
+ *   userId  same (re-auth)         : keep every acknowledgement and resume;
+ *                                    an auth blip is not a new user
  *
  * Continuous sync is debounced — every time the local state changes,
  * `markDirty()` is called and a single `pushAll` fires at most every
@@ -74,7 +85,7 @@ interface SyncedSnapshot {
   legacyBriefUpdatedAt: number;
   folios: Folio[];
   foliosUpdatedAt: number;
-  folioContent: FolioContentSnapshot[];
+  folioContent: RemoteFolioContent[];
   customPersonas: Persona[] | null;
   customPersonasUpdatedAt: number;
   personaNotes: Array<{
@@ -111,9 +122,43 @@ interface SyncedSnapshot {
   bibliographyUpdatedAt: number;
 }
 
+/** A manuscript as the server holds it. `updatedAt` is server time. */
+interface RemoteFolioContent {
+  folioId: string;
+  html: string;
+  format?: "html" | "typst";
+  typstSource?: string;
+  kit?: FolioContentSnapshot["kit"];
+  updatedAt: number;
+  /** Per-folio server revision; absent on servers that predate it. */
+  revision?: number;
+  contentHash?: string;
+}
+
+/**
+ * A folio whose local text and the server's both changed since they last
+ * agreed. Its manuscript is held back from pushes until the writer chooses.
+ */
+export interface FolioSyncConflict {
+  folioId: string;
+  detectedAt: number;
+  remote: {
+    html: string;
+    typstSource?: string;
+    kit?: FolioContentSnapshot["kit"];
+    revision: number;
+  };
+}
+
 interface SyncState {
   client: ConvexSyncClient | null;
   userId: string | null;
+  /**
+   * The user whose acknowledgements survive a paused connection. An auth
+   * token blip pauses sync; when the same user comes back, nothing is reset
+   * and nothing is re-hydrated.
+   */
+  pausedUserId: string | null;
   /**
    * The payload the server is known to hold, as last acknowledged.
    *
@@ -210,6 +255,7 @@ type PushChanges = {
 const state: SyncState = {
   client: null,
   userId: null,
+  pausedUserId: null,
   lastPushed: null,
   remoteRevision: null,
   hydratedFromRemote: false,
@@ -227,6 +273,13 @@ let pushAgainWhenDone = false;
 let remoteUnsubscribe: (() => void) | null = null;
 let remoteApplyChain: Promise<void> = Promise.resolve();
 const PUSH_DEBOUNCE_MS = 4_000;
+/** Folios held back from pushes until the writer reviews them. */
+const pendingConflicts = new Map<string, FolioSyncConflict>();
+let conflictsLoaded = false;
+const CONFLICTS_META_KEY = "sync-conflicts";
+/** Conflicts in a row without a successful push; past this, stop retrying. */
+let consecutiveConflicts = 0;
+const MAX_CONSECUTIVE_CONFLICTS = 4;
 const SIGN_UP_PUSH_FLAG = "twyne:signed-up-once";
 const BIBLIOGRAPHY_PATH = "/bibliography.json";
 
@@ -310,9 +363,32 @@ export function subscribeSyncStatus(
 export function setConvexSyncContext(client: ConvexSyncClient, userId: string) {
   remoteUnsubscribe?.();
   remoteUnsubscribe = null;
+  const previousUserId = state.userId ?? state.pausedUserId;
   state.client = client;
-  const previousUserId = state.userId;
   state.userId = userId;
+  state.pausedUserId = null;
+  if (previousUserId === userId) {
+    // The same writer, back from a token refresh or a dropped connection.
+    // What the server acknowledged is still acknowledged: keep `lastPushed`
+    // and `remoteRevision`, re-read local state, and push only real changes.
+    for (const section of ALL_PUSH_SECTIONS) state.dirtySections.add(section);
+    startRemoteSubscription(client, userId);
+    if (state.hydratedFromRemote) {
+      if (!pushTimer) void pushLocalSnapshot();
+      return;
+    }
+    // Hydration never finished for this user; finish it now.
+    void handleUserChanged(previousUserId, userId)
+      .then(() => {
+        if (state.client === client && state.userId === userId)
+          startRemoteSubscription(client, userId);
+      })
+      .catch((err) => {
+        setSyncFailure(err, "hydrate");
+        notifyStatusChange();
+      });
+    return;
+  }
   state.hydratedFromRemote = false;
   state.lastSyncedAt = null;
   state.lastErrorAt = null;
@@ -325,21 +401,43 @@ export function setConvexSyncContext(client: ConvexSyncClient, userId: string) {
   state.remoteRevision = null;
   for (const section of ALL_PUSH_SECTIONS) state.dirtySections.add(section);
 
+  pendingConflicts.clear();
+  conflictsLoaded = false;
+  consecutiveConflicts = 0;
+
   // Fire and forget — we don't want the auth path to await the hydration.
-  if (previousUserId !== userId) {
-    void handleUserChanged(previousUserId, userId)
-      .then(() => {
-        if (state.client === client && state.userId === userId) {
-          startRemoteSubscription(client, userId);
-        }
-      })
-      .catch((err) => {
-        setSyncFailure(err, "hydrate");
-        notifyStatusChange();
-      });
-  } else {
-    startRemoteSubscription(client, userId);
+  void handleUserChanged(previousUserId, userId)
+    .then(() => {
+      if (state.client === client && state.userId === userId) {
+        startRemoteSubscription(client, userId);
+      }
+    })
+    .catch((err) => {
+      setSyncFailure(err, "hydrate");
+      notifyStatusChange();
+    });
+}
+
+/**
+ * The connection lost its credentials but the account did not change: an
+ * expired token, an aborted refresh, a network drop. Stop talking to the
+ * server and keep every acknowledgement, so the same user resumes without a
+ * full pull and re-push of the workspace.
+ */
+export function pauseConvexSyncContext(): void {
+  if (!state.userId && !state.pausedUserId) return;
+  remoteUnsubscribe?.();
+  remoteUnsubscribe = null;
+  if (state.userId) state.pausedUserId = state.userId;
+  state.client = null;
+  state.userId = null;
+  if (pushTimer) {
+    clearTimeout(pushTimer);
+    pushTimer = null;
   }
+  // Whatever was waiting is re-read on resume.
+  for (const section of ALL_PUSH_SECTIONS) state.dirtySections.add(section);
+  notifyStatusChange();
 }
 
 export function clearConvexSyncContext() {
@@ -347,6 +445,10 @@ export function clearConvexSyncContext() {
   remoteUnsubscribe = null;
   state.client = null;
   state.userId = null;
+  state.pausedUserId = null;
+  pendingConflicts.clear();
+  conflictsLoaded = false;
+  consecutiveConflicts = 0;
   state.lastPushed = null;
   state.remoteRevision = null;
   state.hydratedFromRemote = false;
@@ -495,6 +597,12 @@ async function loadSnapshotSection(
           typstSource: content?.typstSource,
           ...(content?.kit ? { kit: content.kit } : {}),
           updatedAt: content?.updatedAt ?? 0,
+          ...(content && "baseRevision" in content
+            ? { baseRevision: content.baseRevision }
+            : {}),
+          ...(content?.baseHash !== undefined
+            ? { baseHash: content.baseHash }
+            : {}),
         });
       }
       return rows;
@@ -845,6 +953,61 @@ function diffPushPayload(
   };
 }
 
+/**
+ * Swap the manuscripts of held (conflicted) folios for what the server was
+ * last told, so the diff neither sends nor deletes them.
+ */
+function holdConflictedFolios(
+  payload: PushPayload,
+  previous: PushPayload | null,
+): PushPayload {
+  if (pendingConflicts.size === 0) return payload;
+  const before = new Map(
+    (previous?.folioContent ?? []).map((row) => [row.folioId, row]),
+  );
+  return {
+    ...payload,
+    folioContent: payload.folioContent.flatMap((row) => {
+      if (!pendingConflicts.has(row.folioId)) return [row];
+      const sent = before.get(row.folioId);
+      return sent ? [sent] : [];
+    }),
+  };
+}
+
+async function loadPendingConflicts(): Promise<void> {
+  if (conflictsLoaded) return;
+  conflictsLoaded = true;
+  try {
+    const stored =
+      await loadMetaFromIdb<FolioSyncConflict[]>(CONFLICTS_META_KEY);
+    if (Array.isArray(stored))
+      for (const conflict of stored)
+        if (conflict?.folioId && !pendingConflicts.has(conflict.folioId))
+          pendingConflicts.set(conflict.folioId, conflict);
+    // A conflict left unresolved before a reload asks again.
+    for (const folioId of pendingConflicts.keys())
+      void presentConflictReview(folioId);
+  } catch {
+    /* an unreadable record holds nothing back; the server still guards */
+  }
+}
+
+async function persistPendingConflicts(): Promise<void> {
+  try {
+    await saveMetaToIdb(CONFLICTS_META_KEY, [...pendingConflicts.values()]);
+  } catch (err) {
+    reportApplicationDiagnostic("twyne:sync:persist-conflicts", err, {
+      operation: "persist-conflicts",
+    });
+  }
+}
+
+/** Conflicts waiting for the writer, for the editor's review surface. */
+export function getPendingSyncConflicts(): FolioSyncConflict[] {
+  return [...pendingConflicts.values()];
+}
+
 async function pushLocalSnapshot(): Promise<void> {
   if (!state.client || !state.userId) return;
   if (typeof window === "undefined") return;
@@ -866,12 +1029,33 @@ async function pushLocalSnapshot(): Promise<void> {
     // Rebuild only the sections that moved since the last push. The diff
     // against `lastPushed` is still against the full payload, so a clean
     // section reports "unchanged" and gets skipped on the wire.
+    await loadPendingConflicts();
     const snapshot = await buildLocalSnapshot(dirty);
-    const payload = buildPushPayload(snapshot);
+    const payload = holdConflictedFolios(
+      buildPushPayload(snapshot),
+      state.lastPushed,
+    );
     const changes = diffPushPayload(payload, state.lastPushed);
     if (changes) {
+      // Each manuscript carries the server revision its text was based on.
+      // The server refuses a stale base instead of overwriting newer text.
+      const bySnapshot = new Map(
+        snapshot.folioContent.map((row) => [row.folioId, row]),
+      );
+      const sentHashes = new Map<string, string>();
+      const folioContent = changes.folioContent?.map((row) => {
+        const local = bySnapshot.get(row.folioId);
+        sentHashes.set(row.folioId, folioContentHash(row));
+        return {
+          ...row,
+          baseRevision:
+            typeof local?.baseRevision === "number" ? local.baseRevision : null,
+          ...(local?.updatedAt ? { clientUpdatedAt: local.updatedAt } : {}),
+        };
+      });
       const result = await state.client.mutation(api.sync.pushAll, {
         ...changes,
+        ...(folioContent ? { folioContent } : {}),
         expectedRevision: state.remoteRevision ?? undefined,
       });
       // Only now is the server known to hold this. A push that threw leaves
@@ -880,16 +1064,41 @@ async function pushLocalSnapshot(): Promise<void> {
       if (result && typeof result.revision === "number") {
         state.remoteRevision = result.revision;
       }
+      for (const ack of result?.folioRevisions ?? []) {
+        const hash = sentHashes.get(ack.folioId);
+        if (!hash) continue;
+        await acknowledgeFolioContentInIdb(ack.folioId, ack.revision, hash);
+        const row = bySnapshot.get(ack.folioId);
+        if (row) {
+          row.baseRevision = ack.revision;
+          row.baseHash = hash;
+        }
+      }
     }
     state.lastSnapshot = snapshot;
+    consecutiveConflicts = 0;
     // Success: clear the error and stamp the synced time.
     state.lastSyncedAt = Date.now();
     state.lastErrorAt = null;
     state.lastErrorMessage = null;
   } catch (err) {
     if (isSyncConflict(err)) {
-      await reconcileSyncConflict();
-      pushAgainWhenDone = true;
+      consecutiveConflicts += 1;
+      for (const section of dirty) state.dirtySections.add(section);
+      if (consecutiveConflicts > MAX_CONSECUTIVE_CONFLICTS) {
+        // Something keeps disagreeing. Stop the loop; local work is intact.
+        setSyncFailure(
+          new Error("Sync kept conflicting with another device."),
+          "conflict-loop",
+        );
+        return;
+      }
+      try {
+        await reconcileSyncConflict();
+        pushAgainWhenDone = true;
+      } catch (reconcileError) {
+        setSyncFailure(reconcileError, "reconcile");
+      }
       return;
     }
     // The snapshots may not have reached the server — keep those sections
@@ -960,8 +1169,8 @@ async function handleUserChanged(
   }
   state.remoteRevision = remote.syncRevision;
 
-  // Merge: for each top-level slice, take whichever side is newer by
-  // `updatedAt`. Newer-wins is the simplest sane policy without a CRDT.
+  // Merge. Manuscripts reconcile by server revision and content hash (see
+  // `reconcileFolioContent`); the other slices keep their older policies.
   const hasRemoteData =
     remote.briefs.length > 0 ||
     remote.legacyBrief !== null ||
@@ -1098,9 +1307,10 @@ function startRemoteSubscription(
 async function handleRemoteSnapshot(remote: SyncedSnapshot): Promise<void> {
   if (remote.syncRevision <= (state.remoteRevision ?? -1)) return;
 
-  // Unsent local work remains authoritative. Keeping the older revision here
-  // deliberately makes the pending push conflict, which enters the tested
-  // pull, merge, and retry path instead of silently accepting remote changes.
+  // Unsent local work is not replaced here. Keeping the older revision makes
+  // the pending push conflict, and that path reconciles folio by folio
+  // (`reconcileFolioContent`): edited local text is never overwritten, and a
+  // true two-sided change is snapshotted and put to the writer.
   if (state.pushing || state.dirtySections.size > 0) return;
 
   const local = await buildLocalSnapshot();
@@ -1110,7 +1320,20 @@ async function handleRemoteSnapshot(remote: SyncedSnapshot): Promise<void> {
   const replaced = await buildLocalSnapshot(changes.sections);
   state.remoteRevision = remote.syncRevision;
   state.lastSnapshot = replaced;
-  state.lastPushed = buildPushPayload(replaced);
+  // For a folio whose local edits were kept, the server holds the remote
+  // copy, not this device's: record that, so the next push still sends them.
+  const replacedPayload = buildPushPayload(replaced);
+  const serverRows = new Map(
+    remote.folioContent.map((row) => [row.folioId, row]),
+  );
+  state.lastPushed = {
+    ...replacedPayload,
+    folioContent: replacedPayload.folioContent.flatMap((row) => {
+      if (!changes.keptLocal.has(row.folioId)) return [row];
+      const server = serverRows.get(row.folioId);
+      return server ? [serverContentAsPushed(server)] : [];
+    }),
+  };
   state.lastSyncedAt = Date.now();
   state.lastErrorAt = null;
   state.lastErrorMessage = null;
@@ -1136,6 +1359,8 @@ interface RemoteChanges {
   folioContent: Set<string>;
   /** Folios whose brief was rewritten or removed. */
   briefs: Set<string>;
+  /** Folios whose local text was kept over the remote copy. */
+  keptLocal: Set<string>;
 }
 
 /** Replace a clean local cache with the authoritative remote snapshot. Unlike
@@ -1150,6 +1375,7 @@ async function replaceFromRemote(
     sections: new Set(),
     folioContent: new Set(),
     briefs: new Set(),
+    keptLocal: new Set(),
   };
   let lixChanged = false;
 
@@ -1179,16 +1405,6 @@ async function replaceFromRemote(
   }
   if (changes.briefs.size) changes.sections.add("briefs");
 
-  const manuscript = (entry: Partial<FolioContentSnapshot> | undefined) =>
-    entry && {
-      html: entry.html ?? "",
-      format: entry.format,
-      typstSource: entry.typstSource,
-      kit: entry.kit,
-    };
-  const localContent = new Map(
-    local.folioContent.map((entry) => [entry.folioId, entry]),
-  );
   const remoteContentIds = new Set(
     remote.folioContent.map((entry) => entry.folioId),
   );
@@ -1198,20 +1414,15 @@ async function replaceFromRemote(
       !remoteContentIds.has(entry.folioId) &&
       (entry.html || entry.typstSource)
     ) {
-      await deleteFolioContentFromIdb(entry.folioId);
-      changes.folioContent.add(entry.folioId);
+      if (await removeLocalFolioIfClean(entry.folioId))
+        changes.folioContent.add(entry.folioId);
+      else changes.keptLocal.add(entry.folioId);
     }
   }
   for (const entry of remote.folioContent) {
-    if (
-      sameJson(
-        manuscript(localContent.get(entry.folioId)),
-        manuscript(entry as FolioContentSnapshot),
-      )
-    )
-      continue;
-    await saveFolioContentSnapshotToIdb(entry);
-    changes.folioContent.add(entry.folioId);
+    const decision = await reconcileFolioContent(entry);
+    if (decision === "installed") changes.folioContent.add(entry.folioId);
+    else if (decision !== "same") changes.keptLocal.add(entry.folioId);
   }
   if (changes.folioContent.size) changes.sections.add("folioContent");
 
@@ -1331,6 +1542,347 @@ async function replaceFromRemote(
   return changes;
 }
 
+/** A server row in the shape `pushAll` accepts, for `lastPushed`. */
+function serverContentAsPushed(
+  row: RemoteFolioContent,
+): PushPayload["folioContent"][number] {
+  return {
+    folioId: row.folioId,
+    html: row.html,
+    ...(row.format !== undefined ? { format: row.format } : {}),
+    ...(row.typstSource !== undefined ? { typstSource: row.typstSource } : {}),
+    ...(row.kit !== undefined ? { kit: row.kit } : {}),
+  };
+}
+
+function sameManuscript(
+  local: Pick<FolioContentSnapshot, "html" | "typstSource" | "kit">,
+  remote: Pick<RemoteFolioContent, "html" | "typstSource" | "kit">,
+): boolean {
+  return (
+    local.html === remote.html &&
+    // A legacy server row without native source matches on its HTML.
+    (remote.typstSource === undefined ||
+      remote.typstSource === local.typstSource) &&
+    (local.kit ?? undefined) === (remote.kit ?? undefined)
+  );
+}
+
+type FolioDecision = "same" | "installed" | "kept-local" | "conflict";
+
+/**
+ * Bring one folio's local manuscript in line with the server copy without
+ * ever losing either side.
+ *
+ *   same        — the texts already agree; only the base is recorded.
+ *   installed   — local had nothing the server lacked; it was snapshotted
+ *                 into revision history, then replaced.
+ *   kept-local  — local edits sit on top of exactly this server revision;
+ *                 they stay and the next push carries them.
+ *   conflict    — both sides changed. Local stays in the editor, both copies
+ *                 go into revision history, and the writer is asked.
+ */
+async function reconcileFolioContent(
+  remote: RemoteFolioContent,
+): Promise<FolioDecision> {
+  const revision = remote.revision ?? 0;
+  // Re-read: the section cache may predate another tab's write.
+  const local = await loadFolioContentSnapshotFromIdb(remote.folioId);
+  if (local && sameManuscript(local, remote)) {
+    if (local.baseRevision !== revision || local.baseHash === undefined)
+      await acknowledgeFolioContentInIdb(
+        remote.folioId,
+        revision,
+        folioContentHash(local),
+      );
+    if (pendingConflicts.delete(remote.folioId))
+      await persistPendingConflicts();
+    return "same";
+  }
+  const edited =
+    !!local && !isBlankManuscript(local) && hasUnacknowledgedEdits(local);
+  if (!edited) {
+    if (local && !isBlankManuscript(local))
+      await snapshotLocalText(
+        remote.folioId,
+        local,
+        "Before a synced copy replaced it",
+      );
+    await saveFolioContentSnapshotToIdb({
+      folioId: remote.folioId,
+      html: remote.html,
+      ...(remote.format !== undefined ? { format: remote.format } : {}),
+      ...(remote.typstSource !== undefined
+        ? { typstSource: remote.typstSource }
+        : {}),
+      ...(remote.kit !== undefined ? { kit: remote.kit } : {}),
+      // Keep this device's edit clock; the server's is not comparable.
+      updatedAt: local?.updatedAt ?? 0,
+      baseRevision: revision,
+    });
+    return "installed";
+  }
+  if (typeof local.baseRevision === "number" && local.baseRevision === revision)
+    return "kept-local";
+  await recordFolioConflict(local, remote, revision);
+  return "conflict";
+}
+
+async function snapshotLocalText(
+  folioId: string,
+  content: Pick<FolioContentSnapshot, "html" | "typstSource">,
+  label: string,
+): Promise<void> {
+  try {
+    await createRevisionSnapshot({
+      folioId,
+      html: content.html,
+      typstSource: content.typstSource,
+      label,
+      source: "sync",
+      force: true,
+    });
+  } catch (err) {
+    // A snapshot that cannot be written must stop the replacement: losing the
+    // safety copy is exactly what this path exists to prevent.
+    reportApplicationDiagnostic("twyne:sync:snapshot-before-replace", err, {
+      operation: "snapshot-before-replace",
+    });
+    throw err;
+  }
+}
+
+async function recordFolioConflict(
+  local: FolioContentSnapshot,
+  remote: RemoteFolioContent,
+  revision: number,
+): Promise<void> {
+  const existing = pendingConflicts.get(remote.folioId);
+  if (existing?.remote.revision === revision) return;
+  await snapshotLocalText(
+    remote.folioId,
+    local,
+    "This device’s copy, kept during a sync conflict",
+  );
+  await snapshotLocalText(
+    remote.folioId,
+    { html: remote.html, typstSource: remote.typstSource },
+    "Copy from another device, saved during a sync conflict",
+  );
+  const conflict: FolioSyncConflict = {
+    folioId: remote.folioId,
+    detectedAt: Date.now(),
+    remote: {
+      html: remote.html,
+      ...(remote.typstSource !== undefined
+        ? { typstSource: remote.typstSource }
+        : {}),
+      ...(remote.kit !== undefined ? { kit: remote.kit } : {}),
+      revision,
+    },
+  };
+  pendingConflicts.set(remote.folioId, conflict);
+  await persistPendingConflicts();
+  if (typeof window !== "undefined")
+    window.dispatchEvent(
+      new CustomEvent("twyne:sync-conflict", { detail: conflict }),
+    );
+  void presentConflictReview(remote.folioId);
+}
+
+/** The server removed this folio's manuscript. Follow only if nothing local
+ * would be lost; edited text stays and goes back up as a new row. */
+async function removeLocalFolioIfClean(folioId: string): Promise<boolean> {
+  const local = await loadFolioContentSnapshotFromIdb(folioId);
+  if (local && !isBlankManuscript(local) && hasUnacknowledgedEdits(local)) {
+    await acknowledgeLocalAsNew(folioId);
+    return false;
+  }
+  if (local && !isBlankManuscript(local))
+    await snapshotLocalText(folioId, local, "Before a synced removal");
+  await deleteFolioContentFromIdb(folioId);
+  return true;
+}
+
+/** Mark local text as never seen by the server, so it is inserted fresh. */
+async function acknowledgeLocalAsNew(folioId: string): Promise<void> {
+  await clearFolioBaseInIdb(folioId);
+  const row = state.lastSnapshot?.folioContent.find(
+    (entry) => entry.folioId === folioId,
+  );
+  if (row) {
+    row.baseRevision = null;
+    delete row.baseHash;
+  }
+}
+
+let reviewing: string | null = null;
+
+/** Ask the writer how to settle a conflict, reusing the shared-review sheet. */
+async function presentConflictReview(folioId: string): Promise<void> {
+  if (typeof document === "undefined" || reviewing === folioId) return;
+  const conflict = pendingConflicts.get(folioId);
+  if (!conflict) return;
+  reviewing = folioId;
+  try {
+    const local = await loadFolioContentSnapshotFromIdb(folioId);
+    if (!local) return;
+    const { requestSharedReview } = await import(
+      "../components/collaboration/shared-reconciliation-dialog"
+    );
+    const choice = await requestSharedReview({
+      local: { html: local.html, typstSource: local.typstSource },
+      shared: {
+        html: conflict.remote.html,
+        typstSource: conflict.remote.typstSource,
+      },
+      role: "owner",
+      context: "sync",
+      isCurrent: () =>
+        pendingConflicts.get(folioId)?.remote.revision ===
+        conflict.remote.revision,
+    });
+    if (choice && choice !== "retry")
+      await resolveFolioConflict(folioId, choice);
+  } catch (err) {
+    reportApplicationDiagnostic("twyne:sync:conflict-review", err, {
+      operation: "conflict-review",
+    });
+  } finally {
+    if (reviewing === folioId) reviewing = null;
+  }
+}
+
+/**
+ * Settle a conflict with the writer's chosen text. The choice is saved as a
+ * local edit on top of the server revision it was compared with, so the next
+ * push lands it — or conflicts again if the server moved meanwhile.
+ */
+export async function resolveFolioConflict(
+  folioId: string,
+  chosen: { html: string; typstSource?: string },
+): Promise<void> {
+  const conflict = pendingConflicts.get(folioId);
+  if (!conflict) return;
+  const current = await loadFolioContentSnapshotFromIdb(folioId);
+  if (current)
+    await snapshotLocalText(folioId, current, "Before settling a sync conflict");
+  const source =
+    chosen.typstSource ??
+    (await import("./typst/document")).htmlToTypst(chosen.html);
+  await saveFolioTypstToIdb(folioId, source, chosen.html);
+  // Base the choice on the server copy that was reviewed.
+  await acknowledgeFolioContentInIdb(
+    folioId,
+    conflict.remote.revision,
+    folioContentHash({
+      html: conflict.remote.html,
+      typstSource: conflict.remote.typstSource ?? source,
+      kit: conflict.remote.kit,
+    }),
+  );
+  pendingConflicts.delete(folioId);
+  await persistPendingConflicts();
+  markDirty(["folioContent"], folioId);
+  if (typeof window !== "undefined")
+    window.dispatchEvent(
+      new CustomEvent("twyne:remote-sync", {
+        detail: {
+          revision: state.remoteRevision,
+          reason: "conflict-resolved",
+          sections: ["folioContent"],
+          folioContent: [folioId],
+          briefs: [],
+        },
+      }),
+    );
+}
+
+/* ── Server history ───────────────────────────────────────────────── */
+
+export interface ServerHistoryEntry {
+  _id: string;
+  folioId: string;
+  revision: number;
+  savedAt: number;
+  supersededAt: number;
+  reason: "overwrite" | "restore" | "delete";
+  wordCount: number;
+}
+
+/** The server's saved copies of a folio, newest first. Empty when offline. */
+export async function listServerHistory(
+  folioId: string,
+): Promise<ServerHistoryEntry[] | null> {
+  if (!state.client || !state.userId) return null;
+  return (await state.client.query(api.sync.listFolioHistory, {
+    folioId,
+  })) as ServerHistoryEntry[];
+}
+
+export async function loadServerHistoryRevision(
+  revisionId: string,
+): Promise<{ html: string; typstSource?: string } | null> {
+  if (!state.client || !state.userId) return null;
+  return (await state.client.query(api.sync.getFolioHistoryRevision, {
+    revisionId: revisionId as never,
+  })) as { html: string; typstSource?: string } | null;
+}
+
+/**
+ * Restore a server copy. The server files the current text in history first;
+ * this device snapshots its own copy too, then installs the restored text at
+ * the revision the server assigned.
+ */
+export async function restoreServerHistoryRevision(
+  revisionId: string,
+): Promise<{ folioId: string; html: string } | null> {
+  if (!state.client || !state.userId) return null;
+  const restored = (await state.client.mutation(
+    api.sync.restoreFolioRevision,
+    { revisionId: revisionId as never },
+  )) as {
+    folioId: string;
+    revision: number;
+    html: string;
+    typstSource?: string;
+    kit?: FolioContentSnapshot["kit"];
+  };
+  const local = await loadFolioContentSnapshotFromIdb(restored.folioId);
+  if (local && !isBlankManuscript(local))
+    await snapshotLocalText(
+      restored.folioId,
+      local,
+      "Before restoring a server copy",
+    );
+  await saveFolioContentSnapshotToIdb({
+    folioId: restored.folioId,
+    html: restored.html,
+    ...(restored.typstSource !== undefined
+      ? { typstSource: restored.typstSource }
+      : {}),
+    ...(restored.kit !== undefined ? { kit: restored.kit } : {}),
+    updatedAt: Date.now(),
+    baseRevision: restored.revision,
+  });
+  if (pendingConflicts.delete(restored.folioId))
+    await persistPendingConflicts();
+  markDirty(["folioContent"], restored.folioId);
+  if (typeof window !== "undefined")
+    window.dispatchEvent(
+      new CustomEvent("twyne:remote-sync", {
+        detail: {
+          revision: state.remoteRevision,
+          reason: "server-restore",
+          sections: ["folioContent"],
+          folioContent: [restored.folioId],
+          briefs: [],
+        },
+      }),
+    );
+  return { folioId: restored.folioId, html: restored.html };
+}
+
 function isSyncConflict(error: unknown): boolean {
   if (!error || typeof error !== "object") return false;
   const candidate = error as {
@@ -1431,12 +1983,19 @@ async function mergeFromRemote(
   }
   await saveFoliosToIdb([...folios.values()]);
 
-  // Folio content — per-folio, newer-wins.
+  // Folio content — by revision and content, never by timestamp. The server's
+  // `updatedAt` is its own clock; comparing it with this device's edit time
+  // is how a stale copy used to win.
+  const remoteIds = new Set(remote.folioContent.map((fc) => fc.folioId));
   for (const fc of remote.folioContent) {
-    const localEntry = local.folioContent.find((l) => l.folioId === fc.folioId);
-    if (!localEntry || fc.updatedAt > localEntry.updatedAt) {
-      await saveFolioContentSnapshotToIdb(fc);
-    }
+    await reconcileFolioContent(fc);
+  }
+  // Text the server has no row for stays, and goes up as a new row rather
+  // than being refused as an edit of a deleted one.
+  for (const entry of local.folioContent) {
+    if (remoteIds.has(entry.folioId)) continue;
+    if (typeof entry.baseRevision === "number")
+      await acknowledgeLocalAsNew(entry.folioId);
   }
 
   // Custom personas — newer-wins.

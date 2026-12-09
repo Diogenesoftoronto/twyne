@@ -63,6 +63,7 @@ import {
 import { clearCrashMirror, readCrashMirror } from "./crash-mirror";
 import type { KitId } from "./typst/kits";
 import { withResidentHallmarks } from "./personas";
+import { folioContentHash } from "./folio-sync-state";
 
 const DB_NAME = "twyne";
 /**
@@ -90,8 +91,23 @@ export interface FolioContentSnapshot {
   typstSource?: string;
   /** Piece type; undefined means "essay". */
   kit?: KitId;
+  /** This device's edit time. Never compared with another device's clock. */
   updatedAt: number;
+  /**
+   * The server folio revision this text derives from: set when a remote copy
+   * is installed or a push is acknowledged. `null` means "never saw a server
+   * copy"; `undefined` is a record written before revisions existed.
+   */
+  baseRevision?: number | null;
+  /** `manuscriptHash` of the local text as of `baseRevision`. Local text whose
+   * hash differs has edits the server has not acknowledged. */
+  baseHash?: string;
+  /** Bumped on every write to this record, by any tab. Editors compare it
+   * before saving so a stale tab cannot write over a newer copy. */
+  localRevision?: number;
 }
+
+export { folioContentHash, hasUnacknowledgedEdits } from "./folio-sync-state";
 
 interface BriefRecord {
   folioId: string;
@@ -600,16 +616,156 @@ export async function loadFolioContentFromIdb(
   return (await readFolioContentForEditing(folioId).catch(() => null)) ?? "";
 }
 
-/** Read the saved visual manuscript without converting older records to Typst. */
-export async function readFolioContentForEditing(
+async function readFolioContentRecord(
   folioId: string,
-): Promise<string> {
-  const record = await tx("folio-content", "readonly", (t) =>
+): Promise<FolioContentSnapshot | undefined> {
+  return tx("folio-content", "readonly", (t) =>
     reqAsPromise<FolioContentSnapshot | undefined>(
       t.objectStore("folio-content").get(folioId),
     ),
   );
+}
+
+/**
+ * Read the manuscript an editor is about to show, and remember which local
+ * revision it is. Only editor seeding should use this: the remembered
+ * revision is what a later guarded save is checked against.
+ */
+export async function readFolioContentForEditing(
+  folioId: string,
+): Promise<string> {
+  const record = await readFolioContentRecord(folioId);
+  editorRevisions.set(folioId, record?.localRevision ?? 0);
   return record?.html ?? "";
+}
+
+/**
+ * An editor seeded from somewhere other than {@link readFolioContentForEditing}
+ * (a boot cache, say) registers what it is showing. If the stored copy has
+ * already moved on, the editor is recorded as one revision behind, so its first
+ * save is refused and it reloads instead of writing stale text back.
+ */
+export async function rememberEditorFolioRevision(
+  folioId: string,
+  html: string,
+): Promise<void> {
+  if (!isBrowser()) return;
+  const record = await readFolioContentRecord(folioId).catch(() => undefined);
+  const revision = record?.localRevision ?? 0;
+  editorRevisions.set(
+    folioId,
+    !record || record.html === html ? revision : revision - 1,
+  );
+}
+
+/* ── Cross-tab coordination ─────────────────────────────────────── */
+
+/**
+ * Fired on `window` in *other* tabs after a tab writes a folio's manuscript.
+ * Detail: {@link FolioContentExternalDetail}.
+ */
+export const FOLIO_CONTENT_EXTERNAL = "twyne:folio-content-external";
+export interface FolioContentExternalDetail {
+  folioId: string;
+  localRevision: number;
+  origin: "local" | "remote";
+}
+
+/** Raised by a guarded save when another tab or sync wrote a newer copy. */
+export class StaleFolioWriteError extends Error {
+  readonly folioId: string;
+  readonly storedRevision: number;
+  constructor(folioId: string, storedRevision: number) {
+    super(
+      "This manuscript changed in another tab or device. Reload it before saving.",
+    );
+    this.name = "StaleFolioWriteError";
+    this.folioId = folioId;
+    this.storedRevision = storedRevision;
+  }
+}
+
+/** The local revision each folio's editor in this tab is showing. */
+const editorRevisions = new Map<string, number>();
+const TAB_ID =
+  typeof crypto !== "undefined" && "randomUUID" in crypto
+    ? crypto.randomUUID()
+    : `tab-${Math.random().toString(36).slice(2)}`;
+const FOLIO_CHANNEL = "twyne:folio-content";
+const FOLIO_STORAGE_KEY = "twyne:folio-content-broadcast";
+let folioChannel: BroadcastChannel | null | undefined;
+
+function receiveFolioBroadcast(message: unknown): void {
+  if (!message || typeof message !== "object") return;
+  const data = message as Partial<FolioContentExternalDetail> & {
+    tab?: string;
+  };
+  if (data.tab === TAB_ID || typeof data.folioId !== "string") return;
+  window.dispatchEvent(
+    new CustomEvent<FolioContentExternalDetail>(FOLIO_CONTENT_EXTERNAL, {
+      detail: {
+        folioId: data.folioId,
+        localRevision: Number(data.localRevision ?? 0),
+        origin: data.origin === "remote" ? "remote" : "local",
+      },
+    }),
+  );
+}
+
+function ensureFolioChannel(): BroadcastChannel | null {
+  if (folioChannel !== undefined) return folioChannel;
+  folioChannel = null;
+  if (!isBrowser()) return null;
+  try {
+    if (typeof BroadcastChannel === "function") {
+      folioChannel = new BroadcastChannel(FOLIO_CHANNEL);
+      folioChannel.onmessage = (event) => receiveFolioBroadcast(event.data);
+      return folioChannel;
+    }
+  } catch {
+    folioChannel = null;
+  }
+  // Fallback: a `storage` event fires in every other tab of this origin.
+  try {
+    window.addEventListener("storage", (event) => {
+      if (event.key !== FOLIO_STORAGE_KEY || !event.newValue) return;
+      try {
+        receiveFolioBroadcast(JSON.parse(event.newValue));
+      } catch {
+        /* ignore malformed */
+      }
+    });
+  } catch {
+    /* no storage events either */
+  }
+  return null;
+}
+
+/** Start listening for other tabs' writes. Idempotent. */
+export function startFolioContentChannel(): void {
+  ensureFolioChannel();
+}
+
+function broadcastFolioWrite(detail: FolioContentExternalDetail): void {
+  if (!isBrowser()) return;
+  const message = { ...detail, tab: TAB_ID };
+  const channel = ensureFolioChannel();
+  if (channel) {
+    try {
+      channel.postMessage(message);
+      return;
+    } catch {
+      /* fall through to storage */
+    }
+  }
+  try {
+    window.localStorage?.setItem(
+      FOLIO_STORAGE_KEY,
+      JSON.stringify({ ...message, nonce: Math.random() }),
+    );
+  } catch {
+    /* storage unavailable: the guarded save still protects the text */
+  }
 }
 
 /** Read both the manuscript and its local revision stamp for sync conflicts. */
@@ -645,16 +801,47 @@ async function updateFolioContent(
   folioId: string,
   update: (previous: FolioContentSnapshot | undefined) => FolioContentSnapshot,
   origin: FolioContentSavedDetail["origin"] = "local",
+  options: { guard?: boolean } = {},
 ): Promise<FolioContentSnapshot | undefined> {
   if (!isBrowser()) return;
+  const known = editorRevisions.get(folioId);
   const rec = await tx("folio-content", "readwrite", async (t) => {
     const store = t.objectStore("folio-content");
     const previous = await reqAsPromise<FolioContentSnapshot | undefined>(
       store.get(folioId),
     );
-    const next = update(previous);
+    const storedRevision = previous?.localRevision ?? 0;
+    // An editor may only save over the copy it was showing. Anything newer
+    // was written by another tab or by sync, and must be reloaded first.
+    if (options.guard && known !== undefined && storedRevision > known)
+      throw new StaleFolioWriteError(folioId, storedRevision);
+    const updated = update(previous);
+    // Local edits keep the server base they were made against; only a
+    // remote install or an acknowledgement moves it.
+    const next: FolioContentSnapshot = {
+      ...updated,
+      ...("baseRevision" in updated
+        ? {}
+        : previous && "baseRevision" in previous
+          ? { baseRevision: previous.baseRevision }
+          : {}),
+      ...("baseHash" in updated
+        ? {}
+        : previous?.baseHash !== undefined
+          ? { baseHash: previous.baseHash }
+          : {}),
+      localRevision: storedRevision + 1,
+    };
     await reqAsPromise(store.put(next));
     return next;
+  });
+  // This tab's own local writes are what its editor shows; remote installs
+  // are not until the editor reloads them.
+  if (origin === "local") editorRevisions.set(folioId, rec.localRevision ?? 0);
+  broadcastFolioWrite({
+    folioId,
+    localRevision: rec.localRevision ?? 0,
+    origin,
   });
   // A remote restoration may carry a historical timestamp. Invalidate its
   // obsolete emergency copy explicitly instead of relying on wall clocks.
@@ -670,23 +857,74 @@ async function updateFolioContent(
 export async function saveFolioContentToIdb(
   folioId: string,
   html: string,
+  options: { guard?: boolean } = {},
 ): Promise<void> {
   // Stamp when the snapshot is queued, not when an asynchronous read finishes.
   // An older in-flight save must not look newer than a departure mirror.
   const updatedAt = Date.now();
-  await updateFolioContent(folioId, (previous) => ({
+  await updateFolioContent(
     folioId,
-    html,
-    format: "typst",
-    ...(previous?.kit ? { kit: previous.kit } : {}),
-    typstSource:
-      previous?.typstSource !== undefined
-        ? previous.html === html
-          ? previous.typstSource
-          : reconcileTypstSource(previous.typstSource, html)
-        : htmlToTypst(html),
-    updatedAt: previous?.html === html ? previous.updatedAt : updatedAt,
-  }));
+    (previous) => ({
+      folioId,
+      html,
+      format: "typst",
+      ...(previous?.kit ? { kit: previous.kit } : {}),
+      typstSource:
+        previous?.typstSource !== undefined
+          ? previous.html === html
+            ? previous.typstSource
+            : reconcileTypstSource(previous.typstSource, html)
+          : htmlToTypst(html),
+      updatedAt: previous?.html === html ? previous.updatedAt : updatedAt,
+    }),
+    "local",
+    options,
+  );
+}
+
+/**
+ * Forget which server revision a folio's text was based on: the server no
+ * longer has the row, so the next push inserts this text as a new one.
+ */
+export async function clearFolioBaseInIdb(folioId: string): Promise<void> {
+  if (!isBrowser()) return;
+  await tx("folio-content", "readwrite", async (t) => {
+    const store = t.objectStore("folio-content");
+    const previous = await reqAsPromise<FolioContentSnapshot | undefined>(
+      store.get(folioId),
+    );
+    if (!previous) return;
+    const { baseHash, ...rest } = previous;
+    void baseHash;
+    await reqAsPromise(store.put({ ...rest, baseRevision: null }));
+  }).catch(() => undefined);
+}
+
+/**
+ * Record that the server acknowledged `pushedHash` as folio `revision`.
+ *
+ * Does not touch the text and does not count as a write: other tabs need not
+ * reload. A record whose base has already moved past `revision` (a newer
+ * remote copy installed meanwhile) is left alone.
+ */
+export async function acknowledgeFolioContentInIdb(
+  folioId: string,
+  revision: number,
+  pushedHash: string,
+): Promise<void> {
+  if (!isBrowser()) return;
+  await tx("folio-content", "readwrite", async (t) => {
+    const store = t.objectStore("folio-content");
+    const previous = await reqAsPromise<FolioContentSnapshot | undefined>(
+      store.get(folioId),
+    );
+    if (!previous) return;
+    if (typeof previous.baseRevision === "number" && previous.baseRevision > revision)
+      return;
+    await reqAsPromise(
+      store.put({ ...previous, baseRevision: revision, baseHash: pushedHash }),
+    );
+  }).catch(() => undefined);
 }
 
 /** Recover under the same transaction that checks the canonical revision. */
@@ -713,12 +951,25 @@ export async function recoverFolioContentFromCrashMirror(
           ? reconcileTypstSource(previous.typstSource, html)
           : htmlToTypst(html),
       updatedAt: Date.now(),
+      ...(previous && "baseRevision" in previous
+        ? { baseRevision: previous.baseRevision }
+        : {}),
+      ...(previous?.baseHash !== undefined
+        ? { baseHash: previous.baseHash }
+        : {}),
+      localRevision: (previous?.localRevision ?? 0) + 1,
     };
     await reqAsPromise(store.put(snapshot));
     return { html, recovered: true, snapshot };
   });
   if (!result) return false;
   clearCrashMirror(folioId, result.html);
+  if (result.recovered)
+    broadcastFolioWrite({
+      folioId,
+      localRevision: result.snapshot.localRevision ?? 0,
+      origin: "local",
+    });
   if (result.recovered)
     window.dispatchEvent(
       new CustomEvent<FolioContentSavedDetail>(FOLIO_CONTENT_SAVED, {
@@ -768,15 +1019,23 @@ export async function saveFolioContentSnapshotToIdb(
 ): Promise<void> {
   const saved = await updateFolioContent(
     snapshot.folioId,
-    (previous) => ({
-      ...snapshot,
-      format: "typst",
-      typstSource:
-        snapshot.typstSource ??
-        (previous?.typstSource !== undefined
-          ? reconcileTypstSource(previous.typstSource, snapshot.html)
-          : htmlToTypst(snapshot.html)),
-    }),
+    (previous) => {
+      const record: FolioContentSnapshot = {
+        ...snapshot,
+        format: "typst",
+        typstSource:
+          snapshot.typstSource ??
+          (previous?.typstSource !== undefined
+            ? reconcileTypstSource(previous.typstSource, snapshot.html)
+            : htmlToTypst(snapshot.html)),
+      };
+      // The installed text is, by definition, what the server holds at this
+      // revision: hash it as installed (a derived Typst source included) so
+      // it does not read back as an unacknowledged edit.
+      return "baseRevision" in snapshot
+        ? { ...record, baseHash: folioContentHash(record) }
+        : record;
+    },
     "remote",
   );
   if (saved)
