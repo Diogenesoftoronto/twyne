@@ -40,13 +40,21 @@ function captureApplicationDiagnostic(
   });
 }
 
+/**
+ * Log a failure and return the normalized error to show. Callers must show
+ * *this* error rather than normalizing again: when the thrown value carries
+ * no reference id, each normalization mints a new one, and the reference a
+ * writer quotes to support would not match the one that was logged.
+ */
 export function reportApplicationDiagnostic(
   scope: string,
   thrown: unknown,
   metadata?: Record<string, unknown>,
-): void {
-  const error = normalizeApplicationError(thrown, { metadata });
+  options: Omit<AppErrorOptions, "metadata"> = {},
+): AppError {
+  const error = normalizeApplicationError(thrown, { ...options, metadata });
   captureApplicationDiagnostic(scope, thrown, error);
+  return error;
 }
 
 export function reportApplicationError(

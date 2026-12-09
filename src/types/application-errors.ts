@@ -9,6 +9,7 @@ export const APP_ERROR_CODES = [
   "AUTHENTICATION_REQUIRED",
   "AUTHENTICATION_FAILED",
   "PERMISSION_DENIED",
+  "EMAIL_NOT_VERIFIED",
   "NOT_FOUND",
   "CONFLICT",
   "RATE_LIMITED",
@@ -34,6 +35,8 @@ export type AppErrorSource =
 export type AppErrorRecoveryAction =
   | "fix-input"
   | "sign-in"
+  | "confirm-email"
+  | "upgrade"
   | "retry"
   | "retry-later"
   | "check-connection"
@@ -57,6 +60,21 @@ export type SafeErrorMetadataValue =
   | SafeErrorMetadataValue[]
   | { [key: string]: SafeErrorMetadataValue };
 
+/**
+ * What the confirm-email sheet may show for `EMAIL_NOT_VERIFIED`. Every field
+ * is optional: the provider contract is feature-detected, and the sheet falls
+ * back to the hosted confirmation page or a fresh sign-in when a field is
+ * absent. Never carries the verification ticket.
+ */
+export interface EmailVerificationHint {
+  /** Hosted confirmation page (https). */
+  url?: string;
+  /** Masked by Not Organic, e.g. `m•••@example.com`. */
+  emailHint?: string;
+  /** Epoch milliseconds. */
+  resendAvailableAt?: number;
+}
+
 export interface AppError {
   code: AppErrorCode;
   message: string;
@@ -65,6 +83,7 @@ export interface AppError {
   recovery: AppErrorRecovery;
   status?: number;
   metadata?: Record<string, SafeErrorMetadataValue>;
+  verification?: EmailVerificationHint;
 }
 
 export type ApplicationResult<T> =
@@ -78,4 +97,5 @@ export interface AppErrorOptions {
   recovery?: Partial<AppErrorRecovery>;
   metadata?: Record<string, unknown>;
   validationKey?: string;
+  verification?: unknown;
 }

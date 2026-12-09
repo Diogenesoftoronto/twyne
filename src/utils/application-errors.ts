@@ -1,6 +1,7 @@
 import {
   APP_ERROR_CODES,
   type AppError,
+  type EmailVerificationHint,
   type AppErrorCode,
   type AppErrorOptions,
   type AppErrorRecovery,
@@ -23,6 +24,8 @@ const APP_ERROR_SOURCE_SET = new Set<AppErrorSource>([
 const RECOVERY_ACTION_SET = new Set<AppErrorRecovery["action"]>([
   "fix-input",
   "sign-in",
+  "confirm-email",
+  "upgrade",
   "retry",
   "retry-later",
   "check-connection",
@@ -42,6 +45,8 @@ const DEFAULT_MESSAGES: Record<AppErrorCode, string> = {
   AUTHENTICATION_REQUIRED: "Sign in to continue.",
   AUTHENTICATION_FAILED: "We could not verify your sign-in. Please try again.",
   PERMISSION_DENIED: "You do not have permission to do that.",
+  EMAIL_NOT_VERIFIED:
+    "Confirm your email to get started. Your work has been kept.",
   NOT_FOUND: "The requested item could not be found.",
   CONFLICT: "This changed elsewhere. Refresh and try again.",
   RATE_LIMITED: "Too many requests. Please wait and try again.",
@@ -80,6 +85,17 @@ const VALIDATION_MESSAGES: Record<string, string> = {
   unsupported_file_type: "Choose a supported file type and try again.",
 };
 
+/**
+ * Reviewed messages for a server-supplied `kind` that refines a code. As with
+ * validation, only these fixed strings reach writers, never server prose.
+ */
+const KIND_MESSAGES: Partial<Record<AppErrorCode, Record<string, string>>> = {
+  PERMISSION_DENIED: {
+    pro_required:
+      "This comes with Twyne Pro. Nothing changed, and your work stays on this device.",
+  },
+};
+
 const CODE_ALIASES: Record<string, AppErrorCode> = {
   VALIDATION: "VALIDATION_FAILED",
   VALIDATION_ERROR: "VALIDATION_FAILED",
@@ -94,6 +110,9 @@ const CODE_ALIASES: Record<string, AppErrorCode> = {
   INVALID_CREDENTIALS: "AUTHENTICATION_FAILED",
   INVALID_PASSWORD: "AUTHENTICATION_FAILED",
   FORBIDDEN: "PERMISSION_DENIED",
+  EMAIL_NOT_VERIFIED: "EMAIL_NOT_VERIFIED",
+  EMAIL_UNVERIFIED: "EMAIL_NOT_VERIFIED",
+  CONFIRM_EMAIL: "EMAIL_NOT_VERIFIED",
   ACCESS_DENIED: "PERMISSION_DENIED",
   NOT_FOUND: "NOT_FOUND",
   CONFLICT: "CONFLICT",
@@ -128,7 +147,7 @@ const SENSITIVE_KEY_PATTERN =
   /(?:^|[_-])(?:api[_-]?key|access[_-]?token|refresh[_-]?token|id[_-]?token|auth(?:orization)?|bearer|credential|secret|password|passcode|cookie|session|jwt|private[_-]?key|client[_-]?secret|prompt|system[_-]?prompt|transcript|conversation|draft|manuscript|document|content|messages?|completion|input|output|request[_-]?(?:body|payload)|response[_-]?(?:body|payload)|provider[_-]?(?:body|response)|body|stack|stacktrace|cause|url|uri|endpoint|base[_-]?url|host|origin|webhook)(?:$|[_-])/i;
 
 const SAFE_METADATA_KEY_PATTERN =
-  /^(?:field|fields|feature|operation|method|provider|providerId|providerType|model|attempt|statusText|kind|type|resource|limit|retryAfterMs)$/i;
+  /^(?:field|fields|feature|operation|method|provider|providerId|providerType|model|attempt|statusText|kind|type|resource|limit|retryAfterMs|stage|upstreamStatus|upstreamCode)$/i;
 
 const SECRET_VALUE_PATTERNS: RegExp[] = [
   /\b(?:bearer|basic)\s+[^\s,;]+/gi,
@@ -210,6 +229,10 @@ function defaultRecovery(code: AppErrorCode): AppErrorRecovery {
     case "AUTHENTICATION_REQUIRED":
     case "AUTHENTICATION_FAILED":
       return { action: "sign-in", canRetry: true };
+    case "EMAIL_NOT_VERIFIED":
+      // Retrying cannot help until the address is confirmed; the confirm
+      // sheet resumes the interrupted action itself.
+      return { action: "confirm-email", canRetry: false };
     case "RATE_LIMITED":
       return { action: "retry-later", canRetry: true };
     case "TIMEOUT":
@@ -319,7 +342,22 @@ function codeFromTag(value: unknown): AppErrorCode | undefined {
   return CODE_ALIASES[tag];
 }
 
-function statusToCode(status: number, source: AppErrorSource): AppErrorCode {
+/**
+ * Map an HTTP status (plus the upstream machine code, when one is known) to
+ * an application code. A 403 is only "permission denied" when the provider
+ * did not say *why*: `email_not_verified` has a fix the writer can make.
+ */
+export function statusToCode(
+  status: number,
+  source: AppErrorSource,
+  upstreamCode?: unknown,
+): AppErrorCode {
+  if (
+    (status === 401 || status === 403) &&
+    codeFromTag(upstreamCode) === "EMAIL_NOT_VERIFIED"
+  ) {
+    return "EMAIL_NOT_VERIFIED";
+  }
   if (status === 400 || status === 413 || status === 415 || status === 422) {
     return "VALIDATION_FAILED";
   }
@@ -458,18 +496,73 @@ export function createAppError(
     ...(retryAfterMs === undefined ? {} : { retryAfterMs }),
   };
   const metadata = sanitizeErrorMetadata(options.metadata);
+  const verification =
+    code === "EMAIL_NOT_VERIFIED"
+      ? sanitizeVerificationHint(options.verification)
+      : undefined;
   return {
     code,
     message:
       code === "VALIDATION_FAILED"
         ? validationMessage(options.validationKey)
-        : DEFAULT_MESSAGES[code],
+        : (kindMessage(code, metadata?.kind) ?? DEFAULT_MESSAGES[code]),
     referenceId: safeReferenceId(options.referenceId),
     source: options.source ?? "application",
     recovery,
     ...(status === undefined ? {} : { status }),
     ...(metadata ? { metadata } : {}),
+    ...(verification ? { verification } : {}),
   };
+}
+
+function kindMessage(code: AppErrorCode, kind: unknown): string | undefined {
+  return typeof kind === "string" ? KIND_MESSAGES[code]?.[kind] : undefined;
+}
+
+/**
+ * Keep only what the confirm sheet can safely show: an https portal link, a
+ * short masked email hint and a resend time. Anything else is dropped.
+ */
+export function sanitizeVerificationHint(
+  value: unknown,
+): EmailVerificationHint | undefined {
+  const record = toRecord(value);
+  if (!record) return undefined;
+  const hint: EmailVerificationHint = {};
+  const url = record.url;
+  if (typeof url === "string" && url.length <= 2048) {
+    try {
+      const parsed = new URL(url);
+      if (
+        parsed.protocol === "https:" &&
+        !parsed.username &&
+        !parsed.password
+      ) {
+        hint.url = parsed.href;
+      }
+    } catch {
+      // Not a URL: no portal link.
+    }
+  }
+  const emailHint = record.emailHint ?? record.email_hint;
+  if (
+    typeof emailHint === "string" &&
+    emailHint.trim() &&
+    emailHint.length <= 254 &&
+    !/[\r\n<>]/.test(emailHint)
+  ) {
+    hint.emailHint = emailHint.trim();
+  }
+  const resendAvailableAt =
+    record.resendAvailableAt ?? record.resend_available_at;
+  if (
+    typeof resendAvailableAt === "number" &&
+    Number.isFinite(resendAvailableAt) &&
+    resendAvailableAt > 0
+  ) {
+    hint.resendAvailableAt = resendAvailableAt;
+  }
+  return Object.keys(hint).length ? hint : undefined;
 }
 
 export function successResult<T>(value: T): ApplicationResult<T> {
@@ -506,6 +599,7 @@ function rebuildAppError(error: AppError, options: AppErrorOptions): AppError {
     recovery: { ...error.recovery, ...options.recovery },
     metadata: { ...error.metadata, ...options.metadata },
     validationKey: options.validationKey,
+    verification: options.verification ?? error.verification,
   });
 }
 
@@ -595,7 +689,7 @@ function normalizeConvex(
     codeFromTag(data?.kind) ??
     codeFromTag(data?.type) ??
     authenticationCodeFromMessage(rawMessage) ??
-    (status ? statusToCode(status, "convex") : undefined) ??
+    (status ? statusToCode(status, "convex", data?.upstreamCode) : undefined) ??
     inferCodeFromMessage(rawMessage, "convex");
   const retryAfterMs = normalizeRetryAfterMs(
     numberProperty(data, "retryAfterMs", "retry_after_ms") ??
@@ -624,6 +718,7 @@ function normalizeConvex(
       ...pickSafeMetadata(data),
       ...options.metadata,
     },
+    verification: options.verification ?? data?.verification,
   });
 }
 
@@ -643,7 +738,9 @@ function normalizeAuth(
     codeFromTag(body?.code) ??
     codeFromTag(record.code) ??
     authenticationCodeFromMessage(rawMessage) ??
-    (status ? statusToCode(status, "auth") : undefined) ??
+    (status
+      ? statusToCode(status, "auth", body?.upstreamCode ?? record.upstreamCode)
+      : undefined) ??
     inferCodeFromMessage(rawMessage, "auth");
   return createAppError(code, {
     ...options,
@@ -657,6 +754,8 @@ function normalizeAuth(
       ...pickSafeMetadata(body),
       ...options.metadata,
     },
+    verification:
+      options.verification ?? body?.verification ?? record.verification,
   });
 }
 
@@ -681,11 +780,12 @@ function normalizeProvider(
     (status ? statusToCode(status, "provider") : undefined) ??
     inferCodeFromMessage(rawMessage, "provider");
   if (
-    status === 400 ||
-    status === 401 ||
-    status === 403 ||
-    status === 404 ||
-    status === 422
+    code !== "EMAIL_NOT_VERIFIED" &&
+    (status === 400 ||
+      status === 401 ||
+      status === 403 ||
+      status === 404 ||
+      status === 422)
   ) {
     code = "CONFIGURATION_ERROR";
   }
@@ -722,6 +822,10 @@ function recoveryActionFrom(
       return "retry-later";
     case "SIGN_IN":
       return "sign-in";
+    case "CONFIRM_EMAIL":
+      return "confirm-email";
+    case "UPGRADE":
+      return "upgrade";
     case "OPEN_SETTINGS":
       return "check-configuration";
     case "USE_FORM":
@@ -823,7 +927,9 @@ function normalizeError(error: Error, options: AppErrorOptions): AppError {
   return createAppError(
     codeFromTag(record.code) ??
       authenticationCodeFromMessage(error.message) ??
-      (status ? statusToCode(status, source) : undefined) ??
+      (status
+        ? statusToCode(status, source, record.upstreamCode)
+        : undefined) ??
       inferCodeFromMessage(error.message, source),
     {
       ...options,
@@ -878,7 +984,9 @@ export function normalizeApplicationError(
           codeFromTag(record.type) ??
           codeFromTag(record.kind) ??
           authenticationCodeFromMessage(rawMessage) ??
-          (status ? statusToCode(status, source) : undefined) ??
+          (status
+            ? statusToCode(status, source, record.upstreamCode)
+            : undefined) ??
           inferCodeFromMessage(rawMessage, source),
         {
           ...options,

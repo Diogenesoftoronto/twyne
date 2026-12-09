@@ -3,7 +3,9 @@ import {
   beginNotOrganicSignIn,
   completeNotOrganicSignIn,
   NOTORGANIC_SIGN_IN_ATTEMPT,
+  readEmailConfirmationReturn,
   readNotOrganicCallback,
+  SignInRefusedError,
 } from "./notorganic-connect";
 import { redeemProviderLink } from "../../convex/lib/providerLink";
 import { redeemNotOrganicSignIn } from "../../convex/lib/notorganicSignIn";
@@ -22,7 +24,8 @@ describe("Not Organic sign-in", () => {
         "/library/?view=drafts",
       );
       const authorize = new URL(url);
-      expect(authorize.searchParams.get("prompt")).toBe("select_account");
+      // The account chooser appears only when the writer asks to switch.
+      expect(authorize.searchParams.has("prompt")).toBe(false);
       expect(authorize.searchParams.get("client_id")).toBe(origin);
       expect(authorize.searchParams.get("redirect_uri")).toBe(
         `${origin}/auth/notorganic/`,
@@ -60,9 +63,11 @@ describe("Not Organic sign-in", () => {
     const callback = new URL(
       `https://twyne.love/auth/notorganic/?code=one-time&state=${attempt.state}`,
     );
-    expect(readNotOrganicCallback(attempt, callback).verifier).toBe(
-      attempt.verifier,
-    );
+    expect(readNotOrganicCallback(attempt, callback)).toEqual({
+      kind: "code",
+      code: "one-time",
+      verifier: attempt.verifier,
+    });
     expect(() =>
       readNotOrganicCallback({ ...attempt, expiresAt: 0 }, callback),
     ).toThrow();
@@ -322,5 +327,106 @@ describe("Not Organic sign-in", () => {
       ).rejects.toThrow();
       expect(fetched).toBe(false);
     }
+  });
+});
+
+describe("email confirmation on the sign-in callback", () => {
+  const callback = (query: string) =>
+    new URL(`https://twyne.love/auth/notorganic/${query}`);
+
+  test("asks for the account chooser only when switching accounts", async () => {
+    const plain = new URL(
+      (await beginNotOrganicSignIn("https://twyne.love", "/")).url,
+    );
+    expect(plain.searchParams.has("prompt")).toBe(false);
+    const switching = new URL(
+      (
+        await beginNotOrganicSignIn("https://twyne.love", "/", {
+          switchAccount: true,
+        })
+      ).url,
+    );
+    expect(switching.searchParams.get("prompt")).toBe("select_account");
+  });
+
+  test("confirmed=1 continues without needing the saved attempt", () => {
+    expect(readNotOrganicCallback(null, callback("?confirmed=1"))).toEqual({
+      kind: "confirmed",
+    });
+    expect(readEmailConfirmationReturn(callback("?confirmed=1"))).toEqual({
+      kind: "confirmed",
+    });
+  });
+
+  test("confirmation_error keeps the code and support id, sanitized", () => {
+    expect(
+      readNotOrganicCallback(
+        null,
+        callback("?confirmation_error=link_expired&support_id=sup_123"),
+      ),
+    ).toEqual({
+      kind: "confirmation_error",
+      errorCode: "link_expired",
+      supportId: "sup_123",
+    });
+    expect(
+      readEmailConfirmationReturn(
+        callback("?confirmation_error=%3Cscript%3E&support_id=a%20b"),
+      ),
+    ).toEqual({ kind: "confirmation_error", errorCode: null, supportId: null });
+  });
+
+  test("an authorization code wins over confirmed=1", async () => {
+    const { attempt } = await beginNotOrganicSignIn("https://twyne.love", "/");
+    expect(
+      readNotOrganicCallback(
+        attempt,
+        callback(`?confirmed=1&code=one-time&state=${attempt.state}`),
+      ),
+    ).toMatchObject({ kind: "code", code: "one-time" });
+  });
+
+  test("?error= is no longer 'expired': each has its own refusal", async () => {
+    const { attempt } = await beginNotOrganicSignIn("https://twyne.love", "/");
+    const refusal = (error: string) => {
+      try {
+        readNotOrganicCallback(
+          attempt,
+          callback(`?error=${error}&state=${attempt.state}`),
+        );
+      } catch (caught) {
+        return caught as SignInRefusedError;
+      }
+      throw new Error("expected a refusal");
+    };
+    const unverified = refusal("email_not_verified");
+    expect(unverified).toBeInstanceOf(SignInRefusedError);
+    expect(unverified.needsEmailConfirmation).toBe(true);
+    expect(refusal("access_denied").message).toContain("cancelled");
+    expect(refusal("server_error").message).toContain("couldn't finish");
+    expect(refusal("server_error").needsEmailConfirmation).toBe(false);
+  });
+
+  test("a refused redemption carries the confirm-sheet hints", () => {
+    const error = new SignInRefusedError({
+      message: "Confirm your email.",
+      code: "email_not_verified",
+      recovery: "confirm_email",
+      upstreamStatus: 403,
+      upstreamCode: "email_not_verified",
+      referenceId: "ref-1",
+      verification: {
+        url: "https://id.notorganic.info/confirm",
+        emailHint: "w•••@example.test",
+        resendAvailableAt: 1_900_000_000_000,
+        ticket: "never-here",
+      },
+    });
+    expect(error.needsEmailConfirmation).toBe(true);
+    expect(error.verification).toEqual({
+      url: "https://id.notorganic.info/confirm",
+      emailHint: "w•••@example.test",
+      resendAvailableAt: 1_900_000_000_000,
+    });
   });
 });

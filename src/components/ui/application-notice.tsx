@@ -57,6 +57,7 @@ const TITLES: Record<AppError["code"], string> = {
   AUTHENTICATION_REQUIRED: "Sign in required",
   AUTHENTICATION_FAILED: "Sign-in could not be verified",
   PERMISSION_DENIED: "Access not available",
+  EMAIL_NOT_VERIFIED: "Confirm your email",
   NOT_FOUND: "No longer available",
   CONFLICT: "Something changed",
   RATE_LIMITED: "The room needs a moment",

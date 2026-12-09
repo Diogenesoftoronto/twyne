@@ -113,6 +113,7 @@ function integrationPublicError(error: unknown): string {
 const APPLICATION_ERROR_STATUS: Record<string, number> = {
   authentication_required: 401,
   permission_denied: 403,
+  email_not_verified: 403,
   validation_failed: 400,
   not_found: 404,
   conflict: 409,

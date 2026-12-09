@@ -74,3 +74,28 @@ export const Compact: Story = {
     compact: true,
   },
 };
+
+export const ConfirmEmail: Story = {
+  args: {
+    error: createAppError("EMAIL_NOT_VERIFIED", {
+      referenceId: "err_confirm_51c0",
+      source: "convex",
+      verification: { emailHint: "m•••@example.com" },
+    }),
+    variant: "warning",
+    recoveryLabel: "Confirm email",
+  },
+};
+
+export const ProRequired: Story = {
+  args: {
+    error: createAppError("PERMISSION_DENIED", {
+      referenceId: "err_share_7a21",
+      source: "convex",
+      metadata: { kind: "pro_required" },
+    }),
+    title: "Sharing is a Pro feature",
+    recoveryLabel: "See Pro",
+    recoveryHref: "/pricing/",
+  },
+};

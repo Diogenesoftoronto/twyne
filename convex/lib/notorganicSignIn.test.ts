@@ -241,3 +241,50 @@ describe("Not Organic HTTP sign-in and session transport", () => {
     ).toThrow();
   });
 });
+
+describe("signInRefusal for an unconfirmed email", () => {
+  test("says confirm_email and carries the hints, never the ticket", async () => {
+    const { signInRefusal } = await import("./notorganicSignIn");
+    const { ProviderLinkError } = await import("./providerLink");
+    const { upstreamFailureOf } = await import("./upstreamFailure");
+    const failure = await upstreamFailureOf(
+      Response.json(
+        {
+          error: {
+            code: "email_not_verified",
+            verification: {
+              url: "https://id.notorganic.info/confirm",
+              email_hint: "w•••@example.test",
+              ticket: "vt_synthetic-ticket-value_0123456789",
+            },
+          },
+        },
+        { status: 403 },
+      ),
+    );
+    const original = console.error;
+    console.error = () => {};
+    let refusal;
+    try {
+      refusal = signInRefusal(
+        new ProviderLinkError("refused", "account", failure),
+        "https://twyne.love",
+      );
+    } finally {
+      console.error = original;
+    }
+    expect(refusal.status).toBe("FORBIDDEN");
+    expect(refusal.body).toMatchObject({
+      code: "email_not_verified",
+      recovery: "confirm_email",
+      stage: "sign-in:account",
+      upstreamStatus: 403,
+      upstreamCode: "email_not_verified",
+      verification: {
+        url: "https://id.notorganic.info/confirm",
+        emailHint: "w•••@example.test",
+      },
+    });
+    expect(JSON.stringify(refusal.body)).not.toContain("vt_synthetic");
+  });
+});

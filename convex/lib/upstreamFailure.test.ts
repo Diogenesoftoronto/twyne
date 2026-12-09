@@ -56,3 +56,35 @@ describe("describeUpstreamFailure", () => {
     expect(describeUpstreamFailure("Search", { status: 502 }).retryable).toBe(true);
   });
 });
+
+describe("email_not_verified", () => {
+  test("is a confirm-email refusal with the public hints, never the ticket", async () => {
+    const failure = await upstreamFailureOf(
+      Response.json(
+        {
+          error: {
+            code: "email_not_verified",
+            verification: {
+              url: "https://id.notorganic.info/confirm",
+              email_hint: "w•••@example.test",
+              ticket: "vt_synthetic-ticket-value_0123456789",
+            },
+          },
+        },
+        { status: 403 },
+      ),
+    );
+    expect(failure).toEqual({
+      status: 403,
+      code: "email_not_verified",
+      verification: {
+        url: "https://id.notorganic.info/confirm",
+        emailHint: "w•••@example.test",
+      },
+    });
+    const described = describeUpstreamFailure("Not Organic", failure);
+    expect(described.code).toBe("email_not_verified");
+    expect(described.recovery).toBe("confirm_email");
+    expect(described.title).toBe("Confirm your email");
+  });
+});

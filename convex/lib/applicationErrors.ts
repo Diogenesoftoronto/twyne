@@ -8,6 +8,7 @@ export type ApplicationErrorCode =
   | "not_found"
   | "conflict"
   | "rate_limited"
+  | "email_not_verified"
   | "offline"
   | "timeout"
   | "configuration_required"
@@ -29,9 +30,22 @@ export interface ApplicationErrorData {
   /** The upstream HTTP status and machine code, never its message body. */
   upstreamStatus?: number;
   upstreamCode?: string;
+  /** A finer, machine-readable reason, e.g. "pro_required". */
+  kind?: string;
+  /**
+   * For `email_not_verified`: what the browser may show. Never the
+   * verification ticket, which stays on the server.
+   */
+  verification?: {
+    url?: string;
+    emailHint?: string;
+    resendAvailableAt?: number;
+  };
   recovery?:
     | "retry"
     | "sign_in"
+    | "confirm_email"
+    | "upgrade"
     | "add_credit"
     | "open_settings"
     | "use_form"
@@ -75,6 +89,12 @@ const EXPECTED: Record<
     message: "Too many requests arrived at once. Wait briefly, then try again.",
     retryable: true,
     recovery: "retry",
+  },
+  email_not_verified: {
+    title: "Confirm your email",
+    message: "Confirm your email to get started. Your work has been kept.",
+    retryable: false,
+    recovery: "confirm_email",
   },
   offline: {
     title: "Connection interrupted",

@@ -5,6 +5,7 @@ import {
   connectApplicationErrorToastHost,
   type ApplicationErrorToastDetail,
 } from "../../utils/application-toast";
+import { requestEmailConfirmation } from "../../utils/confirm-email";
 import { ApplicationNotice } from "./application-notice";
 import { GlobalConnectivityBanner } from "./global-connectivity-banner";
 
@@ -27,6 +28,8 @@ function recoveryLink(
   switch (error.recovery.action) {
     case "sign-in":
       return { label: "Open sign-in", href: "/editor?auth=1" };
+    case "upgrade":
+      return { label: "See Pro", href: "/pricing/" };
     case "check-configuration":
     case "choose-provider":
       return { label: "Open settings", href: "/settings/" };
@@ -93,15 +96,30 @@ export const GlobalApplicationToasts = component$(() => {
       <GlobalConnectivityBanner />
       {store.items.map((item) => {
         const recovery = recoveryLink(item.error);
+        const confirmEmail = item.error.recovery.action === "confirm-email";
         return (
           <div class="application-toast" key={item.id}>
             <ApplicationNotice
               error={item.error}
               title={item.title}
-              variant={item.variant}
+              variant={confirmEmail ? "warning" : item.variant}
               compact
-              recoveryLabel={recovery?.label}
+              recoveryLabel={confirmEmail ? "Confirm email" : recovery?.label}
               recoveryHref={recovery?.href}
+              onRecovery$={
+                confirmEmail
+                  ? () => {
+                      // The sheet host lives inside the Convex provider; the
+                      // toast only asks it to open.
+                      requestEmailConfirmation({
+                        verification: item.error.verification,
+                      });
+                      store.items = store.items.filter(
+                        (candidate) => candidate.id !== item.id,
+                      );
+                    }
+                  : undefined
+              }
               onDismiss$={() => {
                 store.items = store.items.filter(
                   (candidate) => candidate.id !== item.id,

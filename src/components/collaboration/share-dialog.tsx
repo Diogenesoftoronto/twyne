@@ -22,6 +22,10 @@ import {
 import type { AppError } from "../../types/application-errors";
 import { normalizeApplicationError } from "../../utils/application-errors";
 import { reportApplicationDiagnostic } from "../../utils/application-diagnostics";
+import {
+  needsEmailConfirmation,
+  requestEmailConfirmation,
+} from "../../utils/confirm-email";
 import { ApplicationNotice } from "../ui/application-notice";
 import { DestinationTag } from "../ui/destination-tag";
 import { HoldToConfirm } from "../ui/hold-to-confirm";
@@ -202,16 +206,38 @@ export const ShareDialog = component$(
         store.lixId = lixId;
         store.shared = true;
       } catch (error) {
-        reportApplicationDiagnostic("twyne:collaboration:share", error, {
-          operation: "share-folio",
-        });
-        store.error = normalizeApplicationError(error, {
-          source: "convex",
-          metadata: { operation: "share-folio" },
-        });
+        // One normalization: the reference shown is the one that was logged.
+        store.error = reportApplicationDiagnostic(
+          "twyne:collaboration:share",
+          error,
+          { operation: "share-folio" },
+          { source: "convex" },
+        );
       } finally {
         store.sharing = false;
       }
+    });
+
+    // Not Organic refused because the writer's email is unconfirmed: open the
+    // confirm sheet straight away, and share again once it is confirmed.
+    // eslint-disable-next-line qwik/no-use-visible-task
+    useVisibleTask$(({ track }) => {
+      const error = track(() => store.error);
+      if (
+        !error ||
+        !needsEmailConfirmation(error) ||
+        error.metadata?.operation !== "share-folio"
+      )
+        return;
+      requestEmailConfirmation({
+        verification: error.verification,
+        resumeLabel: "Back to sharing",
+        onConfirmed: async () => {
+          store.error = null;
+          store.open = true;
+          await handleShare();
+        },
+      });
     });
 
     const handleInvite = $(async () => {
@@ -253,13 +279,12 @@ export const ShareDialog = component$(
         });
         store.collaborators = collabs as any;
       } catch (error) {
-        reportApplicationDiagnostic("twyne:collaboration:invite", error, {
-          operation: "invite-collaborator",
-        });
-        store.inviteError = normalizeApplicationError(error, {
-          source: "convex",
-          metadata: { operation: "invite-collaborator" },
-        });
+        store.inviteError = reportApplicationDiagnostic(
+          "twyne:collaboration:invite",
+          error,
+          { operation: "invite-collaborator" },
+          { source: "convex" },
+        );
       } finally {
         store.inviting = false;
       }
@@ -283,15 +308,12 @@ export const ShareDialog = component$(
         );
         shareTrigger.value?.focus();
       } catch (error) {
-        reportApplicationDiagnostic(
+        store.error = reportApplicationDiagnostic(
           "twyne:collaboration:remove-collaborator",
           error,
           { operation: "remove-collaborator" },
+          { source: "convex" },
         );
-        store.error = normalizeApplicationError(error, {
-          source: "convex",
-          metadata: { operation: "remove-collaborator" },
-        });
       }
     });
 
@@ -318,13 +340,12 @@ export const ShareDialog = component$(
         presenceSig.value = [];
         await props.onUnshared$?.(folioId);
       } catch (error) {
-        reportApplicationDiagnostic("twyne:collaboration:unshare", error, {
-          operation: "unshare-folio",
-        });
-        store.error = normalizeApplicationError(error, {
-          source: "convex",
-          metadata: { operation: "unshare-folio" },
-        });
+        store.error = reportApplicationDiagnostic(
+          "twyne:collaboration:unshare",
+          error,
+          { operation: "unshare-folio" },
+          { source: "convex" },
+        );
       }
     });
 
@@ -437,15 +458,44 @@ export const ShareDialog = component$(
                 </button>
               </div>
 
-              {store.error && (
+              {store.error && needsEmailConfirmation(store.error) ? (
                 <ApplicationNotice
                   error={store.error}
+                  variant="warning"
                   compact
+                  recoveryLabel="Confirm email"
+                  onRecovery$={() => {
+                    const error = store.error;
+                    requestEmailConfirmation({
+                      verification: error?.verification,
+                      resumeLabel: "Back to sharing",
+                      onConfirmed: async () => {
+                        store.error = null;
+                        store.open = true;
+                        await handleShare();
+                      },
+                    });
+                  }}
                   onDismiss$={() => {
                     store.error = null;
                   }}
                 />
-              )}
+              ) : store.error ? (
+                <ApplicationNotice
+                  error={store.error}
+                  compact
+                  {...(store.error.metadata?.kind === "pro_required"
+                    ? {
+                        title: "Sharing is a Pro feature",
+                        recoveryLabel: "See Pro",
+                        recoveryHref: "/pricing/",
+                      }
+                    : {})}
+                  onDismiss$={() => {
+                    store.error = null;
+                  }}
+                />
+              ) : null}
 
               {!store.shared ? (
                 <div class="space-y-2">
