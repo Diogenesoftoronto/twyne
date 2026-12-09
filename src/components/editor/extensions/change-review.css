@@ -1,0 +1,137 @@
+/* Change review — what a newer copy changed, marked in the manuscript. */
+
+.change-review__added {
+  background: color-mix(in srgb, var(--color-sage) 17%, transparent);
+  box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--color-sage) 60%, transparent);
+  border-radius: 1px;
+  animation: change-review-arrive 1.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition:
+    background 0.8s ease,
+    box-shadow 0.8s ease;
+}
+
+.change-review__removed {
+  color: var(--color-vermilion);
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+  text-decoration-color: color-mix(in srgb, var(--color-vermilion) 70%, transparent);
+  opacity: 0.72;
+  background: color-mix(in srgb, var(--color-vermilion) 7%, transparent);
+  padding: 0 0.1em;
+  margin: 0 0.05em;
+  border-radius: 1px;
+  user-select: none;
+  cursor: default;
+  animation: change-review-strike 0.9s ease both;
+  transition: opacity 0.8s ease;
+}
+
+.change-review--fading .change-review__added {
+  background: transparent;
+  box-shadow: none;
+}
+.change-review--fading .change-review__removed {
+  opacity: 0;
+}
+
+@keyframes change-review-arrive {
+  from {
+    background: color-mix(in srgb, var(--color-sage) 60%, transparent);
+  }
+}
+@keyframes change-review-strike {
+  from {
+    opacity: 0;
+    text-decoration-color: transparent;
+  }
+}
+
+.change-review-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 1.25rem;
+  z-index: var(--z-modal, 60);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  max-width: calc(100vw - 2rem);
+  padding: 0.6rem 0.6rem 0.6rem 1rem;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  border: 1px solid var(--color-paper-3);
+  border-left: 3px solid var(--color-ink);
+  box-shadow: 0 10px 30px -18px rgb(20 16 10 / 55%);
+  font: 0.8125rem/1.4 var(--font-sans);
+  animation: change-review-bar-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.change-review-bar.is-leaving {
+  animation: change-review-bar-out 0.2s ease both;
+}
+.change-review-bar p {
+  margin: 0;
+  display: flex;
+  gap: 0.6rem;
+  align-items: baseline;
+}
+.change-review-bar strong {
+  font-weight: 600;
+}
+.change-review-bar span {
+  color: var(--color-ink-light);
+  font-variant-numeric: tabular-nums;
+}
+.change-review-bar div {
+  display: flex;
+  gap: 0.4rem;
+}
+.change-review-bar button {
+  font: 600 0.75rem/1 var(--font-sans);
+  padding: 0.5rem 0.75rem;
+  min-height: 2.25rem;
+  background: var(--color-paper-soft);
+  color: var(--color-ink);
+  border: 1px solid var(--color-paper-3);
+  border-radius: 2px;
+  cursor: pointer;
+}
+.change-review-bar button:hover,
+.change-review-bar button:focus-visible {
+  border-color: var(--color-vermilion);
+  color: var(--color-vermilion);
+  outline: none;
+}
+.change-review-bar .change-review-bar__primary {
+  background: var(--color-ink);
+  color: var(--color-paper);
+  border-color: var(--color-ink);
+}
+.change-review-bar .change-review-bar__primary:hover,
+.change-review-bar .change-review-bar__primary:focus-visible {
+  background: var(--color-vermilion);
+  border-color: var(--color-vermilion);
+  color: var(--color-paper);
+}
+
+@keyframes change-review-bar-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 0.5rem);
+  }
+}
+@keyframes change-review-bar-out {
+  to {
+    opacity: 0;
+    transform: translate(-50%, 0.5rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .change-review__added,
+  .change-review__removed,
+  .change-review-bar,
+  .change-review-bar.is-leaving {
+    animation: none;
+  }
+}

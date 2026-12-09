@@ -22,6 +22,7 @@ import {
   type RevisionTask,
 } from "../../utils/revision-history";
 import { saveFolioTypstToIdb } from "../../utils/idb";
+import { markIncomingChange } from "../editor/extensions/change-review";
 import {
   markDirty,
   listServerHistory,
@@ -50,8 +51,6 @@ interface VersionHistoryStore {
   message: string | null;
   /** Copies the server kept; null when signed out or unreachable. */
   serverHistory: ServerHistoryEntry[] | null;
-  serverPreviewId: string | null;
-  serverPreviewText: string;
   serverConfirmId: string | null;
   serverBusy: boolean;
 }
@@ -66,16 +65,6 @@ function serverEntryLabel(entry: ServerHistoryEntry): string {
   return `${new Date(entry.supersededAt).toLocaleString()} · ${entry.wordCount.toLocaleString()} words`;
 }
 
-function previewText(html: string): string {
-  const text = html
-    .replace(/<\/(?:p|h[1-6]|li|blockquote|div)>/gi, "\n")
-    .replace(/<[^>]*>/g, " ")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/[ \t]+/g, " ")
-    .trim();
-  return text.length > 1200 ? `${text.slice(0, 1199)}…` : text;
-}
 
 function checkpointLabel(revision: RevisionSnapshot): string {
   const name = revision.intent || revision.label;
@@ -96,8 +85,6 @@ export const VersionHistoryPanel = component$<VersionHistoryPanelProps>(
       confirmRestore: false,
       message: null,
       serverHistory: null,
-      serverPreviewId: null,
-      serverPreviewText: "",
       serverConfirmId: null,
       serverBusy: false,
     });
@@ -223,6 +210,11 @@ export const VersionHistoryPanel = component$<VersionHistoryPanelProps>(
         }),
       );
       markDirty(["folioContent"], activeFolioId);
+      markIncomingChange(
+        activeFolioId,
+        `Restored “${selected.intent || selected.label}”`,
+        currentHtml,
+      );
       window.dispatchEvent(
         new CustomEvent("twyne:load-folio", { detail: selected.html }),
       );
@@ -234,17 +226,30 @@ export const VersionHistoryPanel = component$<VersionHistoryPanelProps>(
     });
 
     const previewServerEntry = $(async (id: string) => {
-      if (store.serverPreviewId === id) {
-        store.serverPreviewId = null;
-        return;
-      }
+      const entry = store.serverHistory?.find((row) => row._id === id);
       store.serverBusy = true;
       try {
-        const revision = await loadServerHistoryRevision(id);
-        store.serverPreviewId = id;
-        store.serverPreviewText = revision
-          ? previewText(revision.html)
-          : "This copy is no longer available.";
+        const [{ showDiffPreview }, revision, currentHtml] = await Promise.all([
+          import("./diff-preview"),
+          loadServerHistoryRevision(id),
+          readActiveFolioHtml(activeFolioId),
+        ]);
+        if (!revision) {
+          store.message = "This server copy is no longer available.";
+          return;
+        }
+        store.serverBusy = false;
+        await showDiffPreview({
+          title: entry
+            ? `Server copy · ${serverEntryLabel(entry)}`
+            : "Server copy",
+          currentHtml,
+          candidateHtml: revision.html,
+          restoreLabel: "Keep current and restore",
+          onRestore: async () => {
+            await restoreServerEntry(id);
+          },
+        });
       } catch {
         store.message = "Could not open that server copy. Try again online.";
       } finally {
@@ -260,9 +265,7 @@ export const VersionHistoryPanel = component$<VersionHistoryPanelProps>(
           store.message = "Sign in to restore a server copy.";
           return;
         }
-        window.dispatchEvent(
-          new CustomEvent("twyne:load-folio", { detail: restored.html }),
-        );
+        // The editor reloads through the sync event and marks what changed.
         store.serverConfirmId = null;
         store.message =
           "Restored the server copy. The manuscript it replaced is saved in both histories.";
@@ -275,6 +278,26 @@ export const VersionHistoryPanel = component$<VersionHistoryPanelProps>(
       } finally {
         store.serverBusy = false;
       }
+    });
+
+    const previewSelected = $(async () => {
+      const selected = store.revisions.find(
+        (revision) => revision.id === store.selectedId,
+      );
+      if (!selected) return;
+      const [{ showDiffPreview }, currentHtml] = await Promise.all([
+        import("./diff-preview"),
+        readActiveFolioHtml(activeFolioId),
+      ]);
+      await showDiffPreview({
+        title: checkpointLabel(selected),
+        currentHtml,
+        candidateHtml: selected.html,
+        restoreLabel: "Save current and restore",
+        onRestore: async () => {
+          await restoreSelected();
+        },
+      });
     });
 
     const toggleTask = $(async (taskId: string, done: boolean) => {
@@ -439,15 +462,24 @@ export const VersionHistoryPanel = component$<VersionHistoryPanelProps>(
                   )}
                 </div>
                 {selected && (
-                  <button
-                    type="button"
-                    class="btn-paper"
-                    onClick$={() => {
-                      store.confirmRestore = true;
-                    }}
-                  >
-                    Restore checkpoint
-                  </button>
+                  <div class="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      class="btn-paper"
+                      onClick$={previewSelected}
+                    >
+                      Preview changes
+                    </button>
+                    <button
+                      type="button"
+                      class="btn-paper"
+                      onClick$={() => {
+                        store.confirmRestore = true;
+                      }}
+                    >
+                      Restore checkpoint
+                    </button>
+                  </div>
                 )}
               </div>
 
@@ -641,9 +673,7 @@ export const VersionHistoryPanel = component$<VersionHistoryPanelProps>(
                           disabled={store.serverBusy}
                           onClick$={() => previewServerEntry(entry._id)}
                         >
-                          {store.serverPreviewId === entry._id
-                            ? "Hide"
-                            : "Preview"}
+                          Preview changes
                         </button>
                         <button
                           type="button"
@@ -657,11 +687,6 @@ export const VersionHistoryPanel = component$<VersionHistoryPanelProps>(
                         </button>
                       </div>
                     </div>
-                    {store.serverPreviewId === entry._id && (
-                      <p class="mt-2 max-h-60 overflow-y-auto whitespace-pre-wrap font-serif text-sm leading-6">
-                        {store.serverPreviewText}
-                      </p>
-                    )}
                     {store.serverConfirmId === entry._id && (
                       <div class="mt-3 border border-[var(--color-vermilion)] p-3">
                         <p class="text-sm leading-6">
