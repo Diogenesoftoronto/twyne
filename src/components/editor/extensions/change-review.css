@@ -66,6 +66,9 @@
   font: 0.8125rem/1.4 var(--font-sans);
   animation: change-review-bar-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
+.change-review-bar.is-steady {
+  animation: none;
+}
 .change-review-bar.is-leaving {
   animation: change-review-bar-out 0.2s ease both;
 }
