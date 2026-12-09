@@ -137,8 +137,13 @@ export function readEmailConfirmationReturn(
  * Words for an `?error=` the portal put on the callback. The portal's
  * `error_description` is never shown: it is untrusted text in a URL.
  */
-function authorizationRefusal(error: string | null): SignInRefusedError {
+function authorizationRefusal(
+  error: string | null,
+  supportId: string | null,
+): SignInRefusedError {
   const code = callbackToken(error);
+  const reference = callbackToken(supportId);
+  const referenceId = reference ? { referenceId: reference } : {};
   if (code === "email_not_verified")
     return new SignInRefusedError({
       message:
@@ -146,7 +151,18 @@ function authorizationRefusal(error: string | null): SignInRefusedError {
       code: "email_not_verified",
       recovery: "confirm_email",
       stage: "sign-in:authorize",
+      upstreamStatus: 403,
       upstreamCode: code,
+      ...referenceId,
+    });
+  if (code === "verification_unknown")
+    return new SignInRefusedError({
+      message:
+        "Not Organic couldn't check whether your email address is confirmed. Verify your email or try signing in again.",
+      stage: "sign-in:authorize",
+      upstreamStatus: 503,
+      upstreamCode: code,
+      ...referenceId,
     });
   if (code === "access_denied")
     return new SignInRefusedError({
@@ -154,12 +170,14 @@ function authorizationRefusal(error: string | null): SignInRefusedError {
       code: "access_denied",
       stage: "sign-in:authorize",
       upstreamCode: code,
+      ...referenceId,
     });
   return new SignInRefusedError({
     message:
       "Not Organic couldn't finish signing you in. Please sign in again.",
     stage: "sign-in:authorize",
     ...(code ? { upstreamCode: code } : {}),
+    ...referenceId,
   });
 }
 
@@ -174,7 +192,10 @@ export function readNotOrganicCallback(
     url.searchParams.has("error") &&
     (!attempt || url.searchParams.get("state") === attempt.state)
   )
-    throw authorizationRefusal(url.searchParams.get("error"));
+    throw authorizationRefusal(
+      url.searchParams.get("error"),
+      url.searchParams.get("support_id"),
+    );
   if (
     !attempt ||
     typeof attempt.state !== "string" ||
@@ -189,41 +210,6 @@ export function readNotOrganicCallback(
     url.searchParams.getAll("state").length !== 1 ||
     url.searchParams.get("state") !== attempt.state
   ) {
-    throw new Error(
-      "This sign-in attempt expired or belongs to another tab. Please sign in again.",
-    );
-  }
-  const error = url.searchParams.get("error");
-  if (error) {
-    const supportId = url.searchParams.get("support_id") ?? undefined;
-    if (error === "email_not_verified") {
-      throw new SignInRefusedError({
-        message:
-          "Confirm your email address in your Not Organic account before signing in to Twyne.",
-        stage: "callback",
-        upstreamStatus: 403,
-        upstreamCode: "email_not_verified",
-        referenceId: supportId,
-      });
-    }
-    if (error === "verification_unknown") {
-      throw new SignInRefusedError({
-        message:
-          "Not Organic couldn't check whether your email address is confirmed. Verify your email or try signing in again.",
-        stage: "callback",
-        upstreamStatus: 503,
-        upstreamCode: "verification_unknown",
-        referenceId: supportId,
-      });
-    }
-    if (error === "access_denied") {
-      throw new SignInRefusedError({
-        message: "Sign-in was cancelled before Twyne was connected.",
-        stage: "callback",
-        upstreamCode: "access_denied",
-        referenceId: supportId,
-      });
-    }
     throw new Error(
       "This sign-in attempt expired or belongs to another tab. Please sign in again.",
     );

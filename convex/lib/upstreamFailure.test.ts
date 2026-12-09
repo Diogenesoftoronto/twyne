@@ -53,10 +53,10 @@ describe("describeUpstreamFailure", () => {
 
   test("an unverified email asks the writer to confirm their email first", () => {
     const d = describeUpstreamFailure("Not Organic", { status: 403, code: "email_not_verified" });
-    expect(d.code).toBe("authentication_required");
-    expect(d.recovery).toBe("sign_in");
+    expect(d.code).toBe("email_not_verified");
+    expect(d.recovery).toBe("confirm_email");
     expect(d.title.toLowerCase()).toContain("email");
-    expect(d.message.toLowerCase()).toContain("verify");
+    expect(d.message.toLowerCase()).toContain("confirm");
   });
 
   test("an unknown email verification state asks to confirm or retry", () => {

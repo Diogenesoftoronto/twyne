@@ -129,14 +129,6 @@ export function describeUpstreamFailure(
       retryable: false,
       recovery: "contact_support",
     };
-  if (code === "email_not_verified")
-    return {
-      code: "authentication_required",
-      title: "Confirm your email address first",
-      message: `Verify the email address on your Not Organic account, then sign in to Twyne again${answered}.`,
-      retryable: false,
-      recovery: "sign_in",
-    };
   if (code === "verification_unknown")
     return {
       code: "provider_unavailable",
