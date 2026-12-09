@@ -40,6 +40,8 @@ import {
   loadMetaFromIdb,
   saveMetaToIdb,
   saveFolioTypstToIdb,
+  FOLIO_CONTENT_SAVED,
+  type FolioContentSavedDetail,
 } from "./idb";
 import {
   folioContentHash,
@@ -360,7 +362,26 @@ export function subscribeSyncStatus(
 
 /* ── Public surface ─────────────────────────────────────────────── */
 
+let localFolioSavesBound = false;
+/**
+ * The editor marks a folio dirty when the words change, but stores them a
+ * moment later. A push that starts in that gap reads the old stored copy,
+ * takes the dirty flag with it, and the tail of the writing sat unpushed
+ * (while the status read "synced") until the next keystroke. Re-mark the
+ * folio when its local write actually commits.
+ */
+function bindLocalFolioSaves(): void {
+  if (localFolioSavesBound || typeof window === "undefined") return;
+  localFolioSavesBound = true;
+  window.addEventListener(FOLIO_CONTENT_SAVED, (event) => {
+    const detail = (event as CustomEvent<FolioContentSavedDetail>).detail;
+    if (detail?.origin !== "local") return;
+    scheduleDirty(["folioContent"]);
+  });
+}
+
 export function setConvexSyncContext(client: ConvexSyncClient, userId: string) {
+  bindLocalFolioSaves();
   remoteUnsubscribe?.();
   remoteUnsubscribe = null;
   const previousUserId = state.userId ?? state.pausedUserId;
@@ -480,6 +501,11 @@ export function markDirty(
 ): void {
   if (!state.userId || !state.client) return;
   recordWritingActivity(writingFolioId);
+  scheduleDirty(sections);
+}
+
+function scheduleDirty(sections?: Iterable<PushSection>): void {
+  if (!state.userId || !state.client) return;
   if (sections) {
     for (const section of sections) state.dirtySections.add(section);
   } else {
