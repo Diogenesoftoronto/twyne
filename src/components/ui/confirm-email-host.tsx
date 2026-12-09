@@ -38,8 +38,13 @@ interface HostState {
 
 const DEFAULT_COOLDOWN_MS = 60_000;
 
-/** Browser-only: the element that opened the sheet, refocused on close. */
-let returnFocus: HTMLElement | null = null;
+/**
+ * Browser-only: the element that opened the sheet, refocused on close. A
+ * mutable holder, not a reassigned `let`: Qwik's optimizer moves each task
+ * into its own module, where a reassigned module binding becomes a read-only
+ * import and the production build fails.
+ */
+const returnFocus: { target: HTMLElement | null } = { target: null };
 
 /**
  * Mounted once inside the Convex and auth providers. Anything that meets
@@ -146,7 +151,7 @@ export const ConfirmEmailHost = component$(() => {
         if (!detail) return;
         if (state.open && state.requestId !== detail.id)
           discardConfirmedCallback(state.requestId);
-        returnFocus =
+        returnFocus.target =
           document.activeElement instanceof HTMLElement
             ? document.activeElement
             : null;
@@ -177,9 +182,9 @@ export const ConfirmEmailHost = component$(() => {
   // eslint-disable-next-line qwik/no-use-visible-task
   useVisibleTask$(({ track }) => {
     const open = track(() => state.open);
-    if (open || !returnFocus) return;
-    const target = returnFocus;
-    returnFocus = null;
+    if (open || !returnFocus.target) return;
+    const target = returnFocus.target;
+    returnFocus.target = null;
     if (target.isConnected) target.focus();
   });
 
