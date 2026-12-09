@@ -11,7 +11,7 @@ export interface RevisionSnapshot {
   typstSource?: string;
   createdAt: number;
   label: string;
-  source: "automatic" | "manual" | "feedback" | "rubric";
+  source: "automatic" | "manual" | "feedback" | "rubric" | "sync";
   wordCount: number;
   /** What the writer was trying to do in this revision, in their words. */
   intent?: string;

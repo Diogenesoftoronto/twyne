@@ -20,7 +20,7 @@ describe("My Desk coordinator integration", () => {
   });
 
   test("records writing activity only after folio persistence succeeds", () => {
-    const saveIndex = editor.indexOf("saveFolioContentToIdb(folioId, html)");
+    const saveIndex = editor.indexOf("saveFolioContentToIdb(folioId, html, { guard: true })");
     const activityIndex = editor.indexOf(
       ".recordWritingActivity({ folioId })",
       saveIndex,

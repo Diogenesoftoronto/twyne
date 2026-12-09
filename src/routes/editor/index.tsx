@@ -54,7 +54,12 @@ import {
   loadFolioContentFromIdb,
   readFolioContentForEditing,
   recoverFolioContentFromCrashMirror,
+  rememberEditorFolioRevision,
+  startFolioContentChannel,
+  StaleFolioWriteError,
+  FOLIO_CONTENT_EXTERNAL,
   FOLIO_CONTENT_SAVED,
+  type FolioContentExternalDetail,
   type FolioContentSavedDetail,
   saveFoliosToIdb,
   createFolioWithContent,
@@ -535,6 +540,10 @@ export default component$(() => {
             : !recovered && boot?.folioId === folioId
               ? boot.html
               : await readFolioContentForEditing(folioId);
+          // A boot-cache seed must still be checked against storage, so a
+          // stale cache cannot be saved back over a newer stored copy.
+          if (folioId && !recovered && boot?.folioId === folioId)
+            void rememberEditorFolioRevision(folioId, boot.html);
           if (disposed) return;
           if (requestedFolio && requestedFolio !== activeFolioId)
             await saveActiveFolioIdToIdb(requestedFolio);
@@ -660,7 +669,9 @@ export default component$(() => {
           pendingDraftFolioId = null;
           // On the way out the IndexedDB write may not get to commit, so leave a
           // synchronous copy behind first. During normal typing this is skipped.
-          void saveFolioContentToIdb(folioId, html)
+          // Guarded: refused if another tab or sync stored a newer copy than
+          // the one this editor is showing.
+          void saveFolioContentToIdb(folioId, html, { guard: true })
             .then(() => {
               if (unacknowledgedDrafts.get(folioId) === html) {
                 unacknowledgedDrafts.delete(folioId);
@@ -679,16 +690,53 @@ export default component$(() => {
                 new CustomEvent("twyne:draft-saved", { detail: { folioId } }),
               );
             })
-            .catch((error) =>
+            .catch((error) => {
+              if (error instanceof StaleFolioWriteError) {
+                // Keep this tab's words, then reload the newer stored copy
+                // instead of writing an old manuscript over it.
+                void keepAndReloadStaleDraft(folioId, html);
+                return;
+              }
               reportApplicationDiagnostic("twyne:editor:save-draft", error, {
                 operation: "save-draft",
-              }),
-            );
+              });
+            });
         }
         if (folioArrayDirty) {
           folioArrayDirty = false;
           void saveFoliosToIdb(store.folios);
         }
+      };
+
+      /** Snapshot text this tab is about to drop, then reload from storage. */
+      const keepAndReloadStaleDraft = async (folioId: string, html: string) => {
+        unacknowledgedDrafts.delete(folioId);
+        clearCrashMirror(folioId, html);
+        try {
+          await createRevisionSnapshot({
+            folioId,
+            html,
+            label: "Unsaved edits from a tab that fell behind",
+            source: "sync",
+            force: true,
+          });
+        } catch (error) {
+          // Without the snapshot, the words survive only in the crash mirror.
+          writeCrashMirror(folioId, html);
+          reportApplicationDiagnostic("twyne:editor:stale-draft", error, {
+            operation: "stale-draft",
+          });
+        }
+        window.dispatchEvent(
+          new CustomEvent("twyne:remote-sync", {
+            detail: {
+              reason: "other-tab",
+              sections: ["folioContent"],
+              folioContent: [folioId],
+              briefs: [],
+            },
+          }),
+        );
       };
 
       const scheduleLocalPersist = () => {
@@ -728,15 +776,62 @@ export default component$(() => {
       };
       window.addEventListener("twyne:typst-applying", cancelStaleVisualSave);
       window.addEventListener("twyne:typst-source-committed", sourceCommitted);
+      /** Copy a pending (not yet stored) draft into revision history. */
+      const snapshotPendingDraft = (folioId: string, label: string) => {
+        if (pendingDraftFolioId !== folioId || pendingDraftHtml === null)
+          return;
+        void createRevisionSnapshot({
+          folioId,
+          html: pendingDraftHtml,
+          label,
+          source: "sync",
+          force: true,
+        }).catch((error) =>
+          reportApplicationDiagnostic("twyne:editor:snapshot-pending", error, {
+            operation: "snapshot-pending",
+          }),
+        );
+      };
       const remoteSaved = (event: Event) => {
-        if (
-          (event as CustomEvent<FolioContentSavedDetail>).detail.origin ===
-          "remote"
-        ) {
+        const detail = (event as CustomEvent<FolioContentSavedDetail>).detail;
+        if (detail.origin === "remote") {
+          snapshotPendingDraft(
+            detail.folioId,
+            "Unsaved edits replaced by a synced copy",
+          );
           cancelStaleVisualSave(event);
         }
       };
       window.addEventListener(FOLIO_CONTENT_SAVED, remoteSaved);
+      // Another tab wrote a manuscript. If it is the one open here, keep any
+      // pending words from this tab and reload, rather than letting this
+      // tab's next keystroke save its older copy over the newer one.
+      startFolioContentChannel();
+      const otherTabSaved = (event: Event) => {
+        const { folioId } = (event as CustomEvent<FolioContentExternalDetail>)
+          .detail;
+        if (folioId !== store.activeFolioId) return;
+        snapshotPendingDraft(folioId, "Unsaved edits from this tab");
+        cancelStaleVisualSave(
+          new CustomEvent("twyne:folio-content-external", {
+            detail: { folioId },
+          }),
+        );
+        window.dispatchEvent(
+          new CustomEvent("twyne:remote-sync", {
+            detail: {
+              reason: "other-tab",
+              sections: ["folioContent"],
+              folioContent: [folioId],
+              briefs: [],
+            },
+          }),
+        );
+      };
+      window.addEventListener(FOLIO_CONTENT_EXTERNAL, otherTabSaved);
+      cleanup(() =>
+        window.removeEventListener(FOLIO_CONTENT_EXTERNAL, otherTabSaved),
+      );
       cleanup(() => {
         window.removeEventListener(
           "twyne:typst-applying",
@@ -1065,8 +1160,9 @@ export default component$(() => {
           store.activity = panelActivity();
           return;
         }
+        // Seed through the editor reader so the revision it shows is known.
         const content = activeFolioId
-          ? await loadFolioContentFromIdb(activeFolioId)
+          ? await readFolioContentForEditing(activeFolioId)
           : "";
         if (!isCurrent()) return;
         store.folios = folios;

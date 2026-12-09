@@ -70,6 +70,16 @@ const userQueries = {
       .query("folioContent")
       .withIndex("by_userId", (q) => q.eq("userId", id))
       .take(DELETE_BATCH_SIZE),
+  folioRevisions: (ctx, id) =>
+    ctx.db
+      .query("folioRevisions")
+      .withIndex("by_userId", (q) => q.eq("userId", id))
+      .take(DELETE_BATCH_SIZE),
+  folioRevisionContents: (ctx, id) =>
+    ctx.db
+      .query("folioRevisionContents")
+      .withIndex("by_userId", (q) => q.eq("userId", id))
+      .take(DELETE_BATCH_SIZE),
   integrationTokens: (ctx, id) =>
     ctx.db
       .query("integrationTokens")

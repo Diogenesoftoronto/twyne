@@ -22,7 +22,13 @@ import {
   type RevisionTask,
 } from "../../utils/revision-history";
 import { saveFolioTypstToIdb } from "../../utils/idb";
-import { markDirty } from "../../utils/convex-sync";
+import {
+  markDirty,
+  listServerHistory,
+  loadServerHistoryRevision,
+  restoreServerHistoryRevision,
+  type ServerHistoryEntry,
+} from "../../utils/convex-sync";
 
 interface VersionHistoryPanelProps {
   activeFolioId: string;
@@ -42,6 +48,33 @@ interface VersionHistoryStore {
   compareId: "current" | string;
   confirmRestore: boolean;
   message: string | null;
+  /** Copies the server kept; null when signed out or unreachable. */
+  serverHistory: ServerHistoryEntry[] | null;
+  serverPreviewId: string | null;
+  serverPreviewText: string;
+  serverConfirmId: string | null;
+  serverBusy: boolean;
+}
+
+const SERVER_REASON: Record<ServerHistoryEntry["reason"], string> = {
+  overwrite: "Replaced by a later save",
+  restore: "Replaced by a restore",
+  delete: "Removed",
+};
+
+function serverEntryLabel(entry: ServerHistoryEntry): string {
+  return `${new Date(entry.supersededAt).toLocaleString()} · ${entry.wordCount.toLocaleString()} words`;
+}
+
+function previewText(html: string): string {
+  const text = html
+    .replace(/<\/(?:p|h[1-6]|li|blockquote|div)>/gi, "\n")
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/[ \t]+/g, " ")
+    .trim();
+  return text.length > 1200 ? `${text.slice(0, 1199)}…` : text;
 }
 
 function checkpointLabel(revision: RevisionSnapshot): string {
@@ -62,6 +95,11 @@ export const VersionHistoryPanel = component$<VersionHistoryPanelProps>(
       compareId: "current",
       confirmRestore: false,
       message: null,
+      serverHistory: null,
+      serverPreviewId: null,
+      serverPreviewText: "",
+      serverConfirmId: null,
+      serverBusy: false,
     });
 
     const refresh = $(async () => {
@@ -72,6 +110,9 @@ export const VersionHistoryPanel = component$<VersionHistoryPanelProps>(
         loadRevisionTasks(activeFolioId),
         loadPersonaNotesLocally(activeFolioId),
       ]);
+      store.serverHistory = await listServerHistory(activeFolioId).catch(
+        () => null,
+      );
       store.currentHtml = currentHtml;
       store.revisions = revisions;
       store.tasks = tasks;
@@ -190,6 +231,50 @@ export const VersionHistoryPanel = component$<VersionHistoryPanelProps>(
       store.compareId = "current";
       store.confirmRestore = false;
       store.message = `Restored “${selected.label}”. Your previous draft was saved as a checkpoint.`;
+    });
+
+    const previewServerEntry = $(async (id: string) => {
+      if (store.serverPreviewId === id) {
+        store.serverPreviewId = null;
+        return;
+      }
+      store.serverBusy = true;
+      try {
+        const revision = await loadServerHistoryRevision(id);
+        store.serverPreviewId = id;
+        store.serverPreviewText = revision
+          ? previewText(revision.html)
+          : "This copy is no longer available.";
+      } catch {
+        store.message = "Could not open that server copy. Try again online.";
+      } finally {
+        store.serverBusy = false;
+      }
+    });
+
+    const restoreServerEntry = $(async (id: string) => {
+      store.serverBusy = true;
+      try {
+        const restored = await restoreServerHistoryRevision(id);
+        if (!restored) {
+          store.message = "Sign in to restore a server copy.";
+          return;
+        }
+        window.dispatchEvent(
+          new CustomEvent("twyne:load-folio", { detail: restored.html }),
+        );
+        store.serverConfirmId = null;
+        store.message =
+          "Restored the server copy. The manuscript it replaced is saved in both histories.";
+        await refresh();
+      } catch (error) {
+        store.message =
+          error instanceof Error
+            ? error.message
+            : "Could not restore that server copy.";
+      } finally {
+        store.serverBusy = false;
+      }
     });
 
     const toggleTask = $(async (taskId: string, done: boolean) => {
@@ -513,6 +598,102 @@ export const VersionHistoryPanel = component$<VersionHistoryPanelProps>(
               </details>
             )}
           </>
+        )}
+
+        {store.serverHistory !== null && (
+          <section
+            class="mt-6 border-t border-[var(--color-paper-3)] pt-4"
+            aria-labelledby="server-history-heading"
+          >
+            <h3
+              id="server-history-heading"
+              class="font-display text-base font-semibold"
+            >
+              Server history
+            </h3>
+            <p class="mt-1 max-w-prose text-xs leading-5 text-[var(--color-ink-light)]">
+              Every time a synced save replaced this manuscript, the server kept
+              the copy it replaced: the last 100, plus one an hour for a day and
+              one a day for 30 days.
+            </p>
+            {store.serverHistory.length === 0 ? (
+              <p class="mt-3 text-sm text-[var(--color-ink-light)]">
+                No earlier server copies yet.
+              </p>
+            ) : (
+              <ol class="mt-3 space-y-2">
+                {store.serverHistory.map((entry) => (
+                  <li
+                    key={entry._id}
+                    class="bg-[var(--color-paper-soft)] p-3 text-sm"
+                  >
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <div class="min-w-0">
+                        <p class="font-semibold">{serverEntryLabel(entry)}</p>
+                        <p class="text-xs text-[var(--color-ink-light)]">
+                          {SERVER_REASON[entry.reason]}
+                        </p>
+                      </div>
+                      <div class="flex shrink-0 gap-2">
+                        <button
+                          type="button"
+                          class="btn-paper"
+                          disabled={store.serverBusy}
+                          onClick$={() => previewServerEntry(entry._id)}
+                        >
+                          {store.serverPreviewId === entry._id
+                            ? "Hide"
+                            : "Preview"}
+                        </button>
+                        <button
+                          type="button"
+                          class="btn-paper"
+                          disabled={store.serverBusy}
+                          onClick$={() => {
+                            store.serverConfirmId = entry._id;
+                          }}
+                        >
+                          Restore
+                        </button>
+                      </div>
+                    </div>
+                    {store.serverPreviewId === entry._id && (
+                      <p class="mt-2 max-h-60 overflow-y-auto whitespace-pre-wrap font-serif text-sm leading-6">
+                        {store.serverPreviewText}
+                      </p>
+                    )}
+                    {store.serverConfirmId === entry._id && (
+                      <div class="mt-3 border border-[var(--color-vermilion)] p-3">
+                        <p class="text-sm leading-6">
+                          The current manuscript is kept in both histories
+                          first, then this copy opens on every device.
+                        </p>
+                        <div class="mt-2 flex flex-wrap gap-2">
+                          <button
+                            type="button"
+                            class="btn-press"
+                            disabled={store.serverBusy}
+                            onClick$={() => restoreServerEntry(entry._id)}
+                          >
+                            Keep current and restore
+                          </button>
+                          <button
+                            type="button"
+                            class="btn-paper"
+                            onClick$={() => {
+                              store.serverConfirmId = null;
+                            }}
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </li>
+                ))}
+              </ol>
+            )}
+          </section>
         )}
       </section>
     );
