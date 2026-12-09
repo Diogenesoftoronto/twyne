@@ -1011,9 +1011,14 @@ async function loadPendingConflicts(): Promise<void> {
       for (const conflict of stored)
         if (conflict?.folioId && !pendingConflicts.has(conflict.folioId))
           pendingConflicts.set(conflict.folioId, conflict);
-    // A conflict left unresolved before a reload asks again.
-    for (const folioId of pendingConflicts.keys())
-      void presentConflictReview(folioId);
+    // Conflicts are no longer held for a blocking review sheet: both copies
+    // were snapshotted into Version History when they were recorded. Drop any
+    // hold left by an earlier build; the next push or pull settles the folio
+    // to the server copy (see `reconcileFolioContent`).
+    if (pendingConflicts.size > 0) {
+      pendingConflicts.clear();
+      await persistPendingConflicts();
+    }
   } catch {
     /* an unreadable record holds nothing back; the server still guards */
   }
@@ -1605,8 +1610,10 @@ type FolioDecision = "same" | "installed" | "kept-local" | "conflict";
  *                 into revision history, then replaced.
  *   kept-local  — local edits sit on top of exactly this server revision;
  *                 they stay and the next push carries them.
- *   conflict    — both sides changed. Local stays in the editor, both copies
- *                 go into revision history, and the writer is asked.
+ *   installed   — also used when both sides changed (a conflict): both
+ *                 copies go into revision history first, then the server
+ *                 copy is installed. Nothing is held and nothing prompts;
+ *                 this device's copy is restorable from Version History.
  */
 async function reconcileFolioContent(
   remote: RemoteFolioContent,
@@ -1627,13 +1634,25 @@ async function reconcileFolioContent(
   }
   const edited =
     !!local && !isBlankManuscript(local) && hasUnacknowledgedEdits(local);
-  if (!edited) {
+  if (
+    edited &&
+    typeof local.baseRevision === "number" &&
+    local.baseRevision === revision
+  )
+    return "kept-local";
+  if (edited) {
+    // Both sides changed. Snapshot both copies, then fall through and install
+    // the server copy so the folio is never held back from sync.
+    await recordFolioConflict(local, remote, revision);
+  } else {
     if (local && !isBlankManuscript(local))
       await snapshotLocalText(
         remote.folioId,
         local,
         "Before a synced copy replaced it",
       );
+  }
+  {
     await saveFolioContentSnapshotToIdb({
       folioId: remote.folioId,
       html: remote.html,
@@ -1646,12 +1665,10 @@ async function reconcileFolioContent(
       updatedAt: local?.updatedAt ?? 0,
       baseRevision: revision,
     });
+    if (pendingConflicts.delete(remote.folioId))
+      await persistPendingConflicts();
     return "installed";
   }
-  if (typeof local.baseRevision === "number" && local.baseRevision === revision)
-    return "kept-local";
-  await recordFolioConflict(local, remote, revision);
-  return "conflict";
 }
 
 async function snapshotLocalText(
@@ -1683,8 +1700,6 @@ async function recordFolioConflict(
   remote: RemoteFolioContent,
   revision: number,
 ): Promise<void> {
-  const existing = pendingConflicts.get(remote.folioId);
-  if (existing?.remote.revision === revision) return;
   await snapshotLocalText(
     remote.folioId,
     local,
@@ -1707,13 +1722,11 @@ async function recordFolioConflict(
       revision,
     },
   };
-  pendingConflicts.set(remote.folioId, conflict);
-  await persistPendingConflicts();
+  // Announce it for any non-blocking surface; never open a dialog here.
   if (typeof window !== "undefined")
     window.dispatchEvent(
       new CustomEvent("twyne:sync-conflict", { detail: conflict }),
     );
-  void presentConflictReview(remote.folioId);
 }
 
 /** The server removed this folio's manuscript. Follow only if nothing local
@@ -1739,43 +1752,6 @@ async function acknowledgeLocalAsNew(folioId: string): Promise<void> {
   if (row) {
     row.baseRevision = null;
     delete row.baseHash;
-  }
-}
-
-let reviewing: string | null = null;
-
-/** Ask the writer how to settle a conflict, reusing the shared-review sheet. */
-async function presentConflictReview(folioId: string): Promise<void> {
-  if (typeof document === "undefined" || reviewing === folioId) return;
-  const conflict = pendingConflicts.get(folioId);
-  if (!conflict) return;
-  reviewing = folioId;
-  try {
-    const local = await loadFolioContentSnapshotFromIdb(folioId);
-    if (!local) return;
-    const { requestSharedReview } = await import(
-      "../components/collaboration/shared-reconciliation-dialog"
-    );
-    const choice = await requestSharedReview({
-      local: { html: local.html, typstSource: local.typstSource },
-      shared: {
-        html: conflict.remote.html,
-        typstSource: conflict.remote.typstSource,
-      },
-      role: "owner",
-      context: "sync",
-      isCurrent: () =>
-        pendingConflicts.get(folioId)?.remote.revision ===
-        conflict.remote.revision,
-    });
-    if (choice && choice !== "retry")
-      await resolveFolioConflict(folioId, choice);
-  } catch (err) {
-    reportApplicationDiagnostic("twyne:sync:conflict-review", err, {
-      operation: "conflict-review",
-    });
-  } finally {
-    if (reviewing === folioId) reviewing = null;
   }
 }
 

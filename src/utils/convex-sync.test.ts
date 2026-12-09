@@ -1445,7 +1445,7 @@ describe("sync never silently overwrites newer local text", () => {
     );
   });
 
-  test("both sides changed: local is kept, both are snapshotted, and it is held for review", async () => {
+  test("both sides changed: both are snapshotted, the server copy is installed, and nothing is held or prompted", async () => {
     folioHtml = "<p>shared ancestor</p>";
     markClean("f1", 1);
     folioHtml = "<p>this device's newer manuscript</p>";
@@ -1467,20 +1467,25 @@ describe("sync never silently overwrites newer local text", () => {
     setConvexSyncContext(client as never, "user-conflict");
     await tick();
     await tick();
-    expect(folioHtml).toBe("<p>this device's newer manuscript</p>");
+    // No blocking review sheet: the server copy is installed and this
+    // device's copy is restorable from Version History.
+    expect(folioHtml).toBe("<p>an older copy pushed by another device</p>");
     const saved = history().map((entry) => entry.html);
     expect(saved).toContain("<p>this device's newer manuscript</p>");
     expect(saved).toContain("<p>an older copy pushed by another device</p>");
-    expect(getPendingSyncConflicts().map((c) => c.folioId)).toEqual(["f1"]);
-    expect(metaStore.get("sync-conflicts")).toEqual([
-      expect.objectContaining({ folioId: "f1" }),
-    ]);
-    // Held: the conflicted manuscript is not pushed until the writer chooses.
+    expect(getPendingSyncConflicts()).toEqual([]);
+    expect(
+      typeof document === "undefined"
+        ? null
+        : document.querySelector("dialog[open]"),
+    ).toBeNull();
+    // Never pushes the conflicted local text over the server copy.
     for (const call of client.mutationCalls)
-      expect(call.folioContent).toBeUndefined();
+      for (const row of (call.folioContent ?? []) as { html?: string }[])
+        expect(row.html).not.toBe("<p>this device's newer manuscript</p>");
   });
 
-  test("a never-synced local draft is not replaced by a differing cloud copy", async () => {
+  test("a never-synced local draft is snapshotted before a differing cloud copy is installed", async () => {
     // No base at all: nothing proves the server has these words.
     folioHtml = "<p>written offline before ever signing in</p>";
     const client = makeClient({
@@ -1496,7 +1501,7 @@ describe("sync never silently overwrites newer local text", () => {
     setConvexSyncContext(client as never, "user-offline-draft");
     await tick();
     await tick();
-    expect(folioHtml).toBe("<p>written offline before ever signing in</p>");
+    expect(folioHtml).toBe("<p>cloud</p>");
     expect(history().map((entry) => entry.html)).toContain(
       "<p>written offline before ever signing in</p>",
     );
