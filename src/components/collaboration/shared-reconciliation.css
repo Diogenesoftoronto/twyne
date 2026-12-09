@@ -94,33 +94,6 @@
 .shared-review-empty {
   font-style: italic;
 }
-.shared-review-diff {
-  margin-top: 1rem;
-  padding-top: 0.75rem;
-  border-top: 1px dashed var(--color-rule);
-}
-.shared-review-diff summary {
-  font-size: 0.75rem;
-  color: var(--color-ink-light);
-}
-.shared-review-diff-text {
-  font: 1rem/1.7 var(--font-serif);
-  max-width: 70ch;
-}
-.shared-review-diff-text p {
-  margin: 0.5rem 0;
-}
-.shared-review-diff-text ins {
-  text-decoration: none;
-  background: color-mix(in srgb, var(--color-sage) 17%, transparent);
-  box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--color-sage) 60%, transparent);
-}
-.shared-review-diff-text del {
-  color: var(--color-vermilion);
-  text-decoration-thickness: 1px;
-  background: color-mix(in srgb, var(--color-vermilion) 7%, transparent);
-  opacity: 0.85;
-}
 .shared-review-preview {
   border-top: 1px solid var(--color-rule);
   margin-top: 1.5rem;

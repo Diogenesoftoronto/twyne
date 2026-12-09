@@ -1,4 +1,3 @@
-import { attachChangeReview } from "./extensions/change-review";
 import { setZenMode } from "../../utils/zen-transition";
 import {
   accountDisplayName,
@@ -2322,13 +2321,6 @@ export const TwyneEditor = component$(
             el.classList.add("row-resize-cursor");
           });
 
-          // ── Show what a newer copy changed, in place ──
-          const changeReview = attachChangeReview(
-            editor,
-            store.activeFolioId ?? "",
-          );
-          changeReview.consume();
-
           // ── Listen for folio switches ──
           const onLoadFolio = (e: Event) => {
             invalidateVoiceWorkspace();
@@ -2336,7 +2328,6 @@ export const TwyneEditor = component$(
             const content = (e as CustomEvent).detail as string;
             editor.commands.setContent(content, { emitUpdate: false });
             applyDocumentMeta(store.meta, editor.getText());
-            changeReview.consume();
           };
           window.addEventListener("twyne:load-folio", onLoadFolio);
 
@@ -2781,7 +2772,6 @@ export const TwyneEditor = component$(
             if (stampTimer) clearTimeout(stampTimer);
             window.removeEventListener("twyne:stamp", onStamp);
             window.removeEventListener("twyne:load-folio", onLoadFolio);
-            changeReview.destroy();
             window.removeEventListener("twyne:request-draft", onRequestDraft);
             window.removeEventListener(
               "twyne:request-draft-html",

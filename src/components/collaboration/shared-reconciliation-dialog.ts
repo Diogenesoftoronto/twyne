@@ -6,11 +6,6 @@ import {
   type SharedRecovery,
 } from "../../utils/shared-reconciliation";
 import { loadSharedRecoveryFromIdb } from "../../utils/idb";
-import {
-  diffParagraphs,
-  diffToHtml,
-  htmlParagraphs,
-} from "../../utils/text-diff";
 
 function element<K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -396,28 +391,6 @@ export function requestSharedReview(
       }
       radios.push(pair);
       group.append(columns);
-      // Word by word, what taking the other side would change on the page.
-      const words = diffParagraphs(
-        htmlParagraphs(part.local),
-        htmlParagraphs(part.shared),
-      );
-      if (words.some((w) => w.op !== "equal")) {
-        const changes = element("details", undefined, "shared-review-diff");
-        changes.open = true;
-        changes.append(
-          element(
-            "summary",
-            options.context === "sync"
-              ? "What changes if you keep the other device’s passage"
-              : "What changes if you keep the shared passage",
-          ),
-        );
-        const text = element("div", undefined, "shared-review-diff-text");
-        // diffToHtml escapes all manuscript text.
-        text.innerHTML = diffToHtml(words);
-        changes.append(text);
-        group.append(changes);
-      }
       body.append(group);
     });
     if (options.local.typstSource !== shared.typstSource) {

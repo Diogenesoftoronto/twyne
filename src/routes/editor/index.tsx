@@ -1,4 +1,3 @@
-import { markIncomingChange } from "../../components/editor/extensions/change-review";
 import { FolioBinder } from "../../components/house/folio-binder";
 import { loadModelBriefForFolio } from "../../utils/model-context";
 import { HOUSE_CHANGED_EVENT } from "../../utils/house-store";
@@ -329,16 +328,6 @@ const DESK_HEADER_CSS = `
   }
 }
 `;
-
-/** How the change-review bar names where newer text came from. */
-const CHANGE_LABELS: Record<string, string> = {
-  subscription: "Updated from your other device",
-  hydration: "Updated from your other device",
-  conflict: "Updated from your other device",
-  "other-tab": "Updated from another tab",
-  "conflict-resolved": "Your choices are in",
-  "server-restore": "Restored from server history",
-};
 
 export default component$(() => {
   useStyles$(DESK_HEADER_CSS);
@@ -1139,7 +1128,7 @@ export default component$(() => {
 
       const onRemoteSync = async (event: Event) => {
         const detail = (event as CustomEvent).detail as
-          | { folioContent?: string[]; reason?: string }
+          | { folioContent?: string[] }
           | undefined;
         const previousFolioId = store.activeFolioId;
         const folioKey = store.folioKey;
@@ -1176,13 +1165,6 @@ export default component$(() => {
           ? await readFolioContentForEditing(activeFolioId)
           : "";
         if (!isCurrent()) return;
-        // Same piece, newer text: mark what changed once it is on the page.
-        if (activeFolioId && activeFolioId === store.activeFolioId)
-          markIncomingChange(
-            activeFolioId,
-            CHANGE_LABELS[detail?.reason ?? ""] ??
-              "Updated from your other device",
-          );
         store.folios = folios;
         store.activeFolioId = activeFolioId;
         store.editorSeed = content;
