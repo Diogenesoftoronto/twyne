@@ -53,3 +53,33 @@ describe("application diagnostics", () => {
     expect(serialized).not.toContain("private conversation");
   });
 });
+
+describe("reference ids", () => {
+  test("the reference returned is the reference logged", async () => {
+    captured.length = 0;
+    const shown = reportApplicationDiagnostic(
+      "twyne:collaboration:share",
+      new Error("plain failure with no server reference"),
+      { operation: "share-folio" },
+      { source: "convex" },
+    );
+    await Promise.resolve();
+    expect(captured).toHaveLength(1);
+    expect(captured[0]!.properties.twyne_error_reference_id).toBe(
+      shown.referenceId,
+    );
+    expect(shown.source).toBe("convex");
+    expect(shown.metadata?.operation).toBe("share-folio");
+  });
+
+  test("share dialog shows the reported error instead of normalizing twice", async () => {
+    const source = await Bun.file(
+      "src/components/collaboration/share-dialog.tsx",
+    ).text();
+    // Every handler that reports must assign the reported error.
+    const reports = source.match(/reportApplicationDiagnostic\(/g) ?? [];
+    const assigned = source.match(/=\s*reportApplicationDiagnostic\(/g) ?? [];
+    expect(reports.length).toBeGreaterThan(0);
+    expect(assigned.length).toBe(reports.length);
+  });
+});

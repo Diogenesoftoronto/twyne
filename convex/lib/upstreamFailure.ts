@@ -5,6 +5,11 @@ import {
   type ApplicationErrorData,
 } from "./applicationErrors";
 import { reportError } from "./errors";
+import {
+  EMAIL_NOT_VERIFIED,
+  parseNotOrganicError,
+  type PublicEmailVerification,
+} from "./notorganicErrors";
 
 /**
  * What a failed upstream call can safely tell us: its HTTP status and the
@@ -15,6 +20,8 @@ import { reportError } from "./errors";
 export interface UpstreamFailure {
   status: number;
   code?: string;
+  /** Only for `email_not_verified`: hints the browser may show (no ticket). */
+  verification?: PublicEmailVerification;
 }
 
 const MACHINE_CODE = /^[a-z][a-z0-9_.:-]{0,63}$/;
@@ -30,8 +37,10 @@ export async function upstreamFailureOf(
   res: Response,
 ): Promise<UpstreamFailure> {
   let code: string | undefined;
+  let verification: PublicEmailVerification | undefined;
   try {
-    const body = (await res.json()) as Record<string, unknown> | null;
+    const text = await res.text();
+    const body = JSON.parse(text) as Record<string, unknown> | null;
     const error = body?.error;
     code =
       machineCode(body?.code) ??
@@ -39,10 +48,16 @@ export async function upstreamFailureOf(
         ? (machineCode((error as Record<string, unknown>).code) ??
           machineCode((error as Record<string, unknown>).type))
         : machineCode(error));
+    if (code === EMAIL_NOT_VERIFIED)
+      verification = parseNotOrganicError("", res.status, text).verification;
   } catch {
     await res.body?.cancel().catch(() => {});
   }
-  return { status: res.status, code };
+  return {
+    status: res.status,
+    code,
+    ...(verification ? { verification } : {}),
+  };
 }
 
 /** A thrown fetch (DNS, reset, abort) as an upstream failure. */
@@ -97,6 +112,14 @@ export function describeUpstreamFailure(
       message: `Your Not Organic wallet can't cover another search. Add credit and research resumes on its own${answered}.`,
       retryable: false,
       recovery: "add_credit",
+    };
+  if (code === EMAIL_NOT_VERIFIED)
+    return {
+      code: "email_not_verified",
+      title: "Confirm your email",
+      message: `Not Organic needs you to confirm your email address before Twyne can continue. Nothing was lost${answered}.`,
+      retryable: false,
+      recovery: "confirm_email",
     };
   if (code === "integration_not_approved")
     return {

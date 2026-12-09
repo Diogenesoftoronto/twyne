@@ -9,6 +9,7 @@ import { PostHogProvider } from "./utils/posthog-context";
 import { installLixAuthInterceptor } from "./utils/lix-auth";
 import { CHUNK_RECOVERY_SCRIPT } from "./utils/chunk-recovery";
 import { GlobalApplicationToasts } from "./components/ui/global-application-toasts";
+import { ConfirmEmailHost } from "./components/ui/confirm-email-host";
 import { GlobalSpeechPlayer } from "./components/ui/global-speech-player";
 import { LiveVoiceDesk } from "./components/ui/live-voice-desk";
 import { UsageSyncController } from "./components/desk/usage-sync-controller";
@@ -149,6 +150,8 @@ export default component$<{
             <AuthProvider>
               <PostHogProvider>
                 <RouterOutlet />
+                {/* Opens on `email_not_verified` from anywhere in the app. */}
+                <ConfirmEmailHost />
                 {isDev && <PopmeltDev />}
                 {/* Background sync and on-demand voice panels mount once the
                     page has opened, so they never compete with it. */}

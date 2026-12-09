@@ -28,7 +28,11 @@ import {
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
-import { userIsPro } from "./lib/entitlement";
+import {
+  checkProEntitlement,
+  entitlementApplicationError,
+} from "./lib/entitlement";
+import { applicationError } from "./lib/applicationErrors";
 import { tokenIdentifierFromIssuerAndSubject } from "./lib/authIdentity";
 import { Resend } from "resend";
 
@@ -158,16 +162,25 @@ export const shareFolio = action({
     args,
   ): Promise<{ lixId: string; alreadyShared: boolean }> => {
     const identity = await ctx.auth.getUserIdentity();
-    if (!identity) throw new Error("Not signed in");
+    if (!identity)
+      throw applicationError("authentication_required", {
+        operation: "share-folio",
+      });
     const userId = identity.tokenIdentifier;
 
-    // Pro gate — only subscribers can promote a local doc to shared.
-    const isPro = await userIsPro(
+    // Pro gate — only subscribers can promote a local doc to shared. A plain
+    // Error here is redacted by Convex, so the writer could not tell "not
+    // Pro" from "confirm your email" from "the wallet did not answer".
+    const entitlement = await checkProEntitlement(
       ctx,
       identity.subject || identity.tokenIdentifier,
     );
-    if (!isPro) {
-      throw new Error("Sharing documents is a Pro feature.");
+    if (entitlement.status !== "pro") {
+      throw entitlementApplicationError("share-folio", entitlement, {
+        proTitle: "Sharing is a Pro feature",
+        proMessage:
+          "Shared folios and live collaborators come with Twyne Pro. Your folio stays private on this device.",
+      });
     }
 
     // Store the blob in Convex file storage (action-only API), then create

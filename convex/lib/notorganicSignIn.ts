@@ -247,16 +247,23 @@ export function signInRefusal(error: unknown, origin: string): APIError {
     : error instanceof Error
       ? error.message
       : "Not Organic could not verify this sign-in.";
-  return new APIError("UNAUTHORIZED", {
-    message,
-    code: described?.code ?? "authentication_failed",
-    stage,
-    referenceId,
-    ...(link?.failure
-      ? {
-          upstreamStatus: link.failure.status,
-          ...(link.failure.code ? { upstreamCode: link.failure.code } : {}),
-        }
-      : {}),
-  });
+  const verification = link?.failure?.verification;
+  return new APIError(
+    described?.code === "email_not_verified" ? "FORBIDDEN" : "UNAUTHORIZED",
+    {
+      message,
+      code: described?.code ?? "authentication_failed",
+      stage,
+      referenceId,
+      ...(described?.recovery ? { recovery: described.recovery } : {}),
+      ...(link?.failure
+        ? {
+            upstreamStatus: link.failure.status,
+            ...(link.failure.code ? { upstreamCode: link.failure.code } : {}),
+          }
+        : {}),
+      // Hints for the confirm sheet. The ticket never leaves the server.
+      ...(verification ? { verification: { ...verification } } : {}),
+    },
+  );
 }

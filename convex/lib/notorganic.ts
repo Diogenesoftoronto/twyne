@@ -1,3 +1,5 @@
+import { notOrganicErrorOf } from "./notorganicErrors";
+
 export const NOTORGANIC_DEFAULT_ISSUER = "https://api.notorganic.info";
 export const NOTORGANIC_PRODUCT = "twyne";
 export const NOTORGANIC_ASSERTION_TTL_SECONDS = 60;
@@ -384,10 +386,9 @@ export async function exchangeProductAssertion(
     },
   );
   if (!response.ok) {
-    const detail = await response.text().catch(() => "");
-    throw new Error(
-      `Not Organic token exchange failed (${response.status}): ${detail.slice(0, 300)}`,
-    );
+    // Typed so callers can tell `email_not_verified` from an outage. The body
+    // prose is dropped; the verification ticket stays in a private field.
+    throw await notOrganicErrorOf("Not Organic token exchange", response);
   }
   const body = (await response.json()) as {
     access_token?: unknown;
@@ -476,10 +477,7 @@ export async function providerJsonRequest<T>(
     },
   );
   if (!response.ok) {
-    const detail = await response.text().catch(() => "");
-    throw new Error(
-      `Not Organic API failed (${response.status}): ${detail.slice(0, 300)}`,
-    );
+    throw await notOrganicErrorOf("Not Organic API", response);
   }
   return (await response.json()) as T;
 }

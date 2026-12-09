@@ -1,0 +1,167 @@
+/*
+ * Confirm-email sheet — a letter from the post room.
+ *
+ * On a phone it rises from the bottom edge like a slip fed through the
+ * platen; from `sm` up it sits centred as a folio. Every colour comes from
+ * the palette tokens, so foolscap, broadsheet and nightpress all follow.
+ */
+.confirm-email-scrim {
+  background: color-mix(in srgb, var(--shade, #14100a) 58%, transparent);
+}
+
+.confirm-email-sheet {
+  border-radius: 2px 2px 0 0;
+  max-height: 100dvh;
+  overflow-y: auto;
+  padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
+}
+@media (min-width: 640px) {
+  .confirm-email-sheet {
+    border-radius: 2px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="still"]) .confirm-email-sheet {
+    animation: confirm-email-feed 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+@keyframes confirm-email-feed {
+  from {
+    transform: translateY(12px);
+    opacity: 0;
+  }
+}
+
+.confirm-email-address {
+  font-family: var(--font-typewriter);
+  color: var(--color-ink);
+  letter-spacing: 0.02em;
+  overflow-wrap: anywhere;
+}
+
+/* Six type-slugs in a row. */
+.confirm-email-code,
+.confirm-email-loading {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: clamp(0.3rem, 2vw, 0.6rem);
+}
+.confirm-email-code > input:nth-child(3) {
+  margin-right: clamp(0.15rem, 1.5vw, 0.5rem);
+}
+.confirm-email-digit {
+  width: 100%;
+  min-width: 0;
+  aspect-ratio: 4 / 5;
+  max-height: 4rem;
+  text-align: center;
+  font-family: var(--font-typewriter);
+  font-size: clamp(1.35rem, 6vw, 1.75rem);
+  line-height: 1;
+  color: var(--color-ink);
+  background: var(--color-paper-soft);
+  border: 1px solid var(--color-paper-3);
+  border-bottom: 2px solid var(--color-ink-muted);
+  border-radius: 2px;
+  caret-color: var(--color-vermilion);
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease;
+}
+.confirm-email-digit:focus {
+  outline: none;
+  border-color: var(--color-vermilion);
+  background: color-mix(
+    in srgb,
+    var(--color-vermilion) 4%,
+    var(--color-paper-soft)
+  );
+}
+.confirm-email-digit:focus-visible {
+  outline: 2px solid var(--color-vermilion);
+  outline-offset: 2px;
+}
+.confirm-email-digit[aria-invalid="true"] {
+  border-color: var(--color-vermilion);
+}
+.confirm-email-digit:disabled {
+  opacity: 0.55;
+}
+.confirm-email-digit.is-placeholder {
+  display: block;
+  opacity: 0.5;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .confirm-email-digit.is-placeholder {
+    animation: confirm-email-breathe 1.4s ease-in-out infinite alternate;
+  }
+}
+@keyframes confirm-email-breathe {
+  to {
+    opacity: 0.2;
+  }
+}
+
+.confirm-email-link {
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-decoration-color: color-mix(
+    in srgb,
+    var(--color-vermilion) 60%,
+    transparent
+  );
+  text-underline-offset: 3px;
+  min-height: 1.75rem;
+}
+.confirm-email-link:hover {
+  color: var(--color-vermilion-2);
+}
+.confirm-email-link:focus-visible {
+  outline: 2px solid var(--color-vermilion);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+.confirm-email-link:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.confirm-email-note {
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--color-mustard);
+  background: color-mix(in srgb, var(--color-mustard) 10%, var(--color-paper));
+  border-radius: 2px;
+  color: var(--color-ink);
+  font-family: var(--font-serif);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+/* A rubber stamp, inked once. */
+.confirm-email-stamp {
+  display: inline-block;
+  padding: 0.3rem 0.8rem 0.25rem;
+  border: 2px solid var(--color-vermilion);
+  border-radius: 2px;
+  color: var(--color-vermilion);
+  font-family: var(--font-typewriter);
+  font-size: 0.85rem;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  transform: rotate(-4deg);
+  mix-blend-mode: multiply;
+}
+[data-theme="nightpress"] .confirm-email-stamp {
+  mix-blend-mode: normal;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="still"]) .confirm-email-stamp {
+    animation: confirm-email-stamp 360ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+  }
+}
+@keyframes confirm-email-stamp {
+  from {
+    transform: rotate(-4deg) scale(1.6);
+    opacity: 0;
+  }
+}
