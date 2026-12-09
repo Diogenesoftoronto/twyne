@@ -21,12 +21,28 @@ export interface FakeSyncServer {
   revision(): number;
   /** Connect a page that has already loaded the editor. */
   attach(page: Page, userId?: string): Promise<void>;
+  /** Put rows on the server as if another device had pushed them. */
+  seedRemote(rows: {
+    folios?: Array<Record<string, unknown>>;
+    folioContent?: Array<{
+      folioId: string;
+      html: string;
+      updatedAt: number;
+      revision?: number;
+    }>;
+  }): void;
 }
 
 interface Snapshot {
   syncRevision: number;
   folios: Array<Record<string, unknown>>;
-  folioContent: Array<{ folioId: string; html: string; updatedAt: number }>;
+  folioContent: Array<{
+    folioId: string;
+    html: string;
+    updatedAt: number;
+    revision?: number;
+    typstSource?: string;
+  }>;
   [key: string]: unknown;
 }
 
@@ -55,6 +71,22 @@ export async function startFakeSyncServer(
     snapshotFetches: [],
     pushes: 0,
     revision: () => snapshot.syncRevision,
+    seedRemote(rows) {
+      if (rows.folios) {
+        snapshot.folios = rows.folios;
+        snapshot.foliosUpdatedAt = Date.now();
+      }
+      for (const row of rows.folioContent ?? []) {
+        const index = snapshot.folioContent.findIndex(
+          (existing) => existing.folioId === row.folioId,
+        );
+        if (index >= 0) snapshot.folioContent[index] = row;
+        else snapshot.folioContent.push(row);
+      }
+      snapshot.syncRevision++;
+      // Live tabs hear about it like any other device's push.
+      setTimeout(() => broadcast(), 25);
+    },
     async liveBytes() {
       const counts = await Promise.all(
         pages.map((page) =>
@@ -174,13 +206,30 @@ export async function startFakeSyncServer(
         folioContent?: Array<{ folioId: string; html: string }>;
       };
       server.pushes++;
+      // Like the real server: each changed manuscript gets the next
+      // revision, acknowledged back to the pushing tab.
+      const folioRevisions: Array<{ folioId: string; revision: number }> = [];
       for (const row of args.folioContent ?? []) {
-        const next = { ...row, updatedAt: Date.now() };
         const index = snapshot.folioContent.findIndex(
           (existing) => existing.folioId === row.folioId,
         );
+        const previous = index >= 0 ? snapshot.folioContent[index] : undefined;
+        const revision =
+          previous && previous.html === row.html
+            ? (previous.revision ?? 0)
+            : (previous?.revision ?? 0) + 1;
+        const next = {
+          folioId: row.folioId,
+          html: row.html,
+          ...("typstSource" in row
+            ? { typstSource: (row as { typstSource?: string }).typstSource }
+            : {}),
+          updatedAt: Date.now(),
+          revision,
+        };
         if (index >= 0) snapshot.folioContent[index] = next;
         else snapshot.folioContent.push(next);
+        folioRevisions.push({ folioId: row.folioId, revision });
       }
       if (args.folios) {
         snapshot.folios = args.folios;
@@ -188,7 +237,11 @@ export async function startFakeSyncServer(
       }
       snapshot.syncRevision++;
       setTimeout(broadcast, 25);
-      return JSON.stringify({ ok: true, revision: snapshot.syncRevision });
+      return JSON.stringify({
+        ok: true,
+        revision: snapshot.syncRevision,
+        folioRevisions,
+      });
     },
   );
   return server;

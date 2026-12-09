@@ -1,3 +1,4 @@
+import { attachChangeGutter } from "./extensions/change-gutter";
 import { setZenMode } from "../../utils/zen-transition";
 import {
   accountDisplayName,
@@ -2321,6 +2322,13 @@ export const TwyneEditor = component$(
             el.classList.add("row-resize-cursor");
           });
 
+          // ── Mark what a newer copy changed, in the gutter ──
+          const changeGutter = attachChangeGutter(
+            editor,
+            store.activeFolioId ?? "",
+          );
+          changeGutter.consume(store.activeFolioId ?? "");
+
           // ── Listen for folio switches ──
           const onLoadFolio = (e: Event) => {
             invalidateVoiceWorkspace();
@@ -2328,6 +2336,7 @@ export const TwyneEditor = component$(
             const content = (e as CustomEvent).detail as string;
             editor.commands.setContent(content, { emitUpdate: false });
             applyDocumentMeta(store.meta, editor.getText());
+            changeGutter.consume(store.activeFolioId ?? "");
           };
           window.addEventListener("twyne:load-folio", onLoadFolio);
 
@@ -2772,6 +2781,7 @@ export const TwyneEditor = component$(
             if (stampTimer) clearTimeout(stampTimer);
             window.removeEventListener("twyne:stamp", onStamp);
             window.removeEventListener("twyne:load-folio", onLoadFolio);
+            changeGutter.destroy();
             window.removeEventListener("twyne:request-draft", onRequestDraft);
             window.removeEventListener(
               "twyne:request-draft-html",

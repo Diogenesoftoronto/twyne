@@ -21,6 +21,7 @@ import {
   type RevisionSnapshot,
   type RevisionTask,
 } from "../../utils/revision-history";
+import { diffWords } from "../../utils/text-diff";
 import { saveFolioTypstToIdb } from "../../utils/idb";
 import {
   markDirty,
@@ -65,6 +66,9 @@ const SERVER_REASON: Record<ServerHistoryEntry["reason"], string> = {
 function serverEntryLabel(entry: ServerHistoryEntry): string {
   return `${new Date(entry.supersededAt).toLocaleString()} · ${entry.wordCount.toLocaleString()} words`;
 }
+
+/** Rewritten passages up to this size show one word-level diff in place. */
+const WORD_DIFF_LIMIT = 6000;
 
 function previewText(html: string): string {
   const text = html
@@ -471,31 +475,71 @@ export const VersionHistoryPanel = component$<VersionHistoryPanelProps>(
                               ? "Cut"
                               : "New passage"}
                         </p>
-                        {change.before && (
-                          <div class="bg-[color-mix(in_srgb,var(--color-vermilion)_7%,var(--color-paper))] p-3">
-                            <p class="text-[10px] font-semibold uppercase tracking-[0.1em] text-[var(--color-vermilion)]">
-                              Before
+                        {change.before &&
+                          change.after &&
+                          change.before.length + change.after.length <=
+                            WORD_DIFF_LIMIT && (
+                            <p
+                              class="vh-word-diff whitespace-pre-wrap bg-[var(--color-paper)] p-3 font-serif text-sm leading-6"
+                              data-testid="version-word-diff"
+                            >
+                              {diffWords(change.before, change.after).map(
+                                (part, partIndex) =>
+                                  part.op === "equal" ? (
+                                    <span key={partIndex}>{part.text}</span>
+                                  ) : part.op === "insert" ? (
+                                    <ins
+                                      key={partIndex}
+                                      class="bg-[color-mix(in_srgb,var(--color-sage)_22%,transparent)] no-underline"
+                                    >
+                                      {part.text}
+                                    </ins>
+                                  ) : (
+                                    <del
+                                      key={partIndex}
+                                      class="bg-[color-mix(in_srgb,var(--color-vermilion)_10%,transparent)] text-[var(--color-vermilion)]"
+                                    >
+                                      {part.text}
+                                    </del>
+                                  ),
+                              )}
                             </p>
-                            <p class="mt-1 whitespace-pre-wrap font-serif text-sm leading-6">
-                              {change.before}
-                            </p>
-                          </div>
-                        )}
-                        {change.after && (
-                          <div
-                            class={[
-                              "bg-[color-mix(in_srgb,var(--color-sage)_9%,var(--color-paper))] p-3",
-                              { "mt-2": Boolean(change.before) },
-                            ]}
-                          >
-                            <p class="text-[10px] font-semibold uppercase tracking-[0.1em] text-[var(--color-sage)]">
-                              After
-                            </p>
-                            <p class="mt-1 whitespace-pre-wrap font-serif text-sm leading-6">
-                              {change.after}
-                            </p>
-                          </div>
-                        )}
+                          )}
+                        {change.before &&
+                          !(
+                            change.after &&
+                            change.before.length + change.after.length <=
+                              WORD_DIFF_LIMIT
+                          ) && (
+                            <div class="bg-[color-mix(in_srgb,var(--color-vermilion)_7%,var(--color-paper))] p-3">
+                              <p class="text-[10px] font-semibold uppercase tracking-[0.1em] text-[var(--color-vermilion)]">
+                                Before
+                              </p>
+                              <p class="mt-1 whitespace-pre-wrap font-serif text-sm leading-6">
+                                {change.before}
+                              </p>
+                            </div>
+                          )}
+                        {change.after &&
+                          !(
+                            change.before &&
+                            change.before.length + change.after.length <=
+                              WORD_DIFF_LIMIT
+                          ) && (
+                            <div
+                              class={[
+                                "bg-[color-mix(in_srgb,var(--color-sage)_9%,var(--color-paper))] p-3",
+                                { "mt-2": Boolean(change.before) },
+                              ]}
+                            >
+                              <p class="text-[10px] font-semibold uppercase tracking-[0.1em] text-[var(--color-sage)]">
+                                After
+                              </p>
+                              <p class="mt-1 whitespace-pre-wrap font-serif text-sm leading-6">
+                                {change.after}
+                              </p>
+                            </div>
+                          )}
                         {touched.length > 0 && (
                           <div class="mt-2 border-l-2 border-[var(--color-paper-3)] pl-3 text-xs leading-5 text-[var(--color-ink-light)]">
                             <p class="font-semibold">

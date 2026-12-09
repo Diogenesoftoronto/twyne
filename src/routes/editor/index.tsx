@@ -1,3 +1,4 @@
+import { markIncomingChange } from "../../components/editor/extensions/change-gutter";
 import { FolioBinder } from "../../components/house/folio-binder";
 import { loadModelBriefForFolio } from "../../utils/model-context";
 import { HOUSE_CHANGED_EVENT } from "../../utils/house-store";
@@ -1165,6 +1166,10 @@ export default component$(() => {
           ? await readFolioContentForEditing(activeFolioId)
           : "";
         if (!isCurrent()) return;
+        // Same piece, newer text: let the editor mark what changed in its
+        // gutter once the new copy is on the page. Never opens anything.
+        if (activeFolioId && activeFolioId === previousFolioId)
+          markIncomingChange(activeFolioId);
         store.folios = folios;
         store.activeFolioId = activeFolioId;
         store.editorSeed = content;
