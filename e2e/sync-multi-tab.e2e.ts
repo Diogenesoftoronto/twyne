@@ -52,11 +52,11 @@ async function seedAccount(page: Page) {
   );
 }
 
-async function openEditor(page: Page) {
+async function openEditor(page: Page, path = "/editor/") {
   await page.route(/\/api\/auth\//, (route) =>
     route.fulfill({ contentType: "application/json", body: "null" }),
   );
-  await page.goto("/editor/");
+  await page.goto(path);
   await expect(page.locator(".ProseMirror")).toHaveAttribute(
     "contenteditable",
     "true",
@@ -124,12 +124,10 @@ test("typing with three tabs open stays light on every tab", async ({
     await context.newPage(),
     await context.newPage(),
   ];
-  for (const tab of tabs) await openEditor(tab);
-  await tabs[2].evaluate(async () => {
-    const path = "/src/utils/idb.ts";
-    const idb = await import(/* @vite-ignore */ path);
-    await idb.saveActiveFolioIdToIdb("piece-7");
-  });
+  await openEditor(tabs[0]);
+  await openEditor(tabs[1]);
+  await openEditor(tabs[2], "/editor/?folio=piece-7");
+  await expect(tabs[2].getByRole("heading", { name: "Piece 7" })).toBeVisible();
   for (const tab of tabs) await server.attach(tab);
   // Initial hydration pushes and pulls; budgets start after it settles.
   await expect
@@ -206,6 +204,14 @@ test("typing with three tabs open stays light on every tab", async ({
   // tab on another piece is not remounted by edits to piece-0.
   expect.soft(after[0]!.remounts - baseline[0]!.remounts).toBe(0);
   expect.soft(after[2]!.remounts - baseline[2]!.remounts).toBe(0);
+  // The second window on piece-0 reloads the newer stored copy (so its next
+  // keystroke cannot save an older manuscript over it), at most once per save.
+  expect
+    .soft(after[1]!.remounts - baseline[1]!.remounts)
+    .toBeLessThanOrEqual(Math.max(pushes * 4, 12));
+  await expect
+    .soft(tabs[1].locator(".ProseMirror"))
+    .toContainText("cartographer wrote another line", { timeout: 15_000 });
   // No tab spends more than a fifth of the typing time blocked.
   for (const [i, tab] of after.entries())
     expect
