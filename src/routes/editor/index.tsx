@@ -1172,7 +1172,7 @@ export default component$(() => {
         // Same piece, newer text: let the editor mark what changed in the
         // text once the new copy is on the page. Never opens anything.
         const samePiece = !!activeFolioId && activeFolioId === previousFolioId;
-        if (samePiece) markIncomingChange(activeFolioId);
+        if (samePiece) markIncomingChange(activeFolioId, store.editorSeed);
         // The live editor installs the newer copy in place (the
         // "twyne:load-folio" event below). Remounting it as well used to
         // replace it about a second later from this seed, dropping anything

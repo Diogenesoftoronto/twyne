@@ -347,3 +347,24 @@ test("a newer copy installed before the route announces it is still diffed again
     },
   );
 });
+
+test("a newer copy that lands before the editor mounts is still marked once it does", async () => {
+  const { withEditor } = await import("../test-harness");
+  const track = await import("./track-changes");
+  track.__resetTrackChanges();
+  // The page is still booting: no editor yet, only the text it was showing.
+  track.markIncomingChange("piece-3", "<p>Alpha.</p><p>Beta.</p>");
+  await withEditor(
+    { content: "<p>Alpha.</p><p>Beta, revised.</p>" },
+    async ({ editor }) => {
+      const handle = track.attachTrackChanges(editor, "piece-3");
+      handle.consume("piece-3");
+      for (let i = 0; i < 20 && !track.getChanges(editor.state).length; i++)
+        await new Promise((r) => setTimeout(r, 10));
+      expect(track.getChanges(editor.state).map((c) => c.kind)).toEqual([
+        "modified",
+      ]);
+      handle.destroy();
+    },
+  );
+});

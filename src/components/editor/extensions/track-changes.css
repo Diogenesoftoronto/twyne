@@ -34,10 +34,6 @@
 .ProseMirror .tw-chg-was--then-new {
   margin-right: 0.28em;
 }
-/* In a previewed version the widget is the past text, shown green. */
-.ProseMirror ins.tw-chg-ins.tw-chg-was {
-  text-decoration: underline;
-}
 
 /* Whole paragraphs. */
 .ProseMirror > .tw-chg-block--ins {

@@ -27,7 +27,11 @@
  * differs from the current text, with the colours read the other way round.
  */
 import type { Editor } from "@tiptap/core";
-import { Fragment, type Node as PMNode } from "@tiptap/pm/model";
+import {
+  DOMParser as PMDOMParser,
+  Fragment,
+  type Node as PMNode,
+} from "@tiptap/pm/model";
 import { Mapping, type Mappable } from "@tiptap/pm/transform";
 import {
   Plugin,
@@ -239,6 +243,20 @@ function mapHunks(hunks: LiveHunk[], tr: { mapping: Mappable }): LiveHunk[] {
   return out;
 }
 
+function sameHunks(a: LiveHunk[], b: LiveHunk[]): boolean {
+  return (
+    a.length === b.length &&
+    a.every(
+      (h, i) =>
+        h.kind === b[i]!.kind &&
+        h.from === b[i]!.from &&
+        h.to === b[i]!.to &&
+        h.words.length === b[i]!.words.length &&
+        h.dels.length === b[i]!.dels.length,
+    )
+  );
+}
+
 function sameBlocks(a: PMNode, b: PMNode): boolean {
   if (a.childCount !== b.childCount || a.content.size !== b.content.size)
     return false;
@@ -326,16 +344,26 @@ function buildDecorations(doc: PMNode, hunks: LiveHunk[], mode: TrackMode) {
         Decoration.widget(
           del.pos,
           () => {
+            // The words are marked; the spaces around them stay plain.
+            const wrap = document.createElement("span");
+            wrap.className = `tw-chg-was${
+              insStarts.has(del.pos) ? " tw-chg-was--then-new" : ""
+            }`;
+            wrap.contentEditable = "false";
+            wrap.dataset.chg = String(hunk.id);
+            const words = del.text.trim();
+            const lead = del.text.slice(0, del.text.indexOf(words));
+            const trail = del.text.slice(lead.length + words.length);
             const el = document.createElement(
               look.previous === "tw-chg-del" ? "del" : "ins",
             );
-            el.className = `${look.previous} tw-chg-was${
-              insStarts.has(del.pos) ? " tw-chg-was--then-new" : ""
-            }`;
-            el.contentEditable = "false";
+            el.className = look.previous;
             el.dataset.chg = String(hunk.id);
-            el.textContent = del.text;
-            return el;
+            el.textContent = words;
+            if (lead) wrap.append(lead);
+            wrap.append(el);
+            if (trail) wrap.append(trail);
+            return wrap;
           },
           {
             side: -1,
@@ -374,8 +402,12 @@ export function trackChangesPlugin(): Plugin<TrackState> {
           if (stash.length && !keep) stash = mapHunks(stash, tr);
         }
         if (meta?.type === "set") {
-          if (mode === "history") stash = meta.hunks;
-          else hunks = meta.hunks;
+          // The same changes found again (a repeated sync of the same copy)
+          // keep their identity, so a chip or note in use stays put.
+          const target = mode === "history" ? stash : hunks;
+          const next = sameHunks(target, meta.hunks) ? target : meta.hunks;
+          if (mode === "history") stash = next;
+          else hunks = next;
         } else if (meta?.type === "drop") {
           const ids = new Set(meta.ids);
           hunks = hunks.filter((h) => !ids.has(h.id));
@@ -793,7 +825,7 @@ class TrackChrome {
     const track = trackChangesKey.getState(view.state);
     const hunks = track?.hunks ?? [];
     const mode = track?.mode ?? "incoming";
-    this.updateStrip(hunks, mode, track?.version ?? null);
+    this.updateStrip(hunks, mode);
     if (!hunks.length) {
       this.teardownLayer();
       this.active = null;
@@ -822,24 +854,17 @@ class TrackChrome {
     this.schedule();
   }
 
-  private updateStrip(
-    hunks: LiveHunk[],
-    mode: TrackMode,
-    version: string | null,
-  ) {
+  private updateStrip(hunks: LiveHunk[], mode: TrackMode) {
     const n = hunks.length;
-    const show = n > 0 || mode === "history";
+    // A previewed version has its own bar (the history slider).
+    const show = n > 0 && mode === "incoming";
     if (!show) {
       this.strip?.remove();
       this.strip = null;
       return;
     }
     if (!this.strip) this.strip = this.buildStrip();
-    this.strip.dataset.mode = mode;
-    this.count!.textContent =
-      mode === "history"
-        ? `${n} ${n === 1 ? "difference" : "differences"} from ${version ?? "that version"}`
-        : `${n} ${n === 1 ? "change" : "changes"} since this device last synced`;
+    this.count!.textContent = `${n} ${n === 1 ? "change" : "changes"} since this device last synced`;
   }
 
   private buildStrip() {
@@ -1286,8 +1311,32 @@ function nextId(): number {
 
 interface Pending {
   folioId: string;
-  doc: PMNode;
+  /** The previous text, or (before any editor is up) its stored HTML. */
+  doc: PMNode | null;
+  html?: string;
+  /** When an editor-less base was taken; it goes stale after a minute. */
+  at?: number;
   origin?: ChangeOrigin;
+}
+
+const UNMOUNTED_BASE_MS = 60_000;
+function stale(base: Pending | null): boolean {
+  return (
+    !!base &&
+    base.doc === null &&
+    Date.now() - (base.at ?? 0) > UNMOUNTED_BASE_MS
+  );
+}
+
+/** The pending base as a document of `editor`'s schema. */
+function baseDoc(editor: Editor, base: Pending): PMNode {
+  if (base.doc) return base.doc;
+  const inert = new window.DOMParser().parseFromString(
+    base.html ?? "",
+    "text/html",
+  );
+  base.doc = PMDOMParser.fromSchema(editor.schema).parse(inert.body);
+  return base.doc;
 }
 
 let live: {
@@ -1318,10 +1367,27 @@ let pending: Pending | null = null;
  * in), so the editor that shows the newer copy can mark what changed.
  * Synchronous and cheap: it keeps a reference to an immutable document.
  */
-export function markIncomingChange(folioId: string): void {
-  if (!live || live.folioId !== folioId || live.editor.isDestroyed) return;
+export function markIncomingChange(
+  folioId: string,
+  previousHtml?: string,
+): void {
+  if (stale(pending)) pending = null;
   if (pending?.folioId === folioId) return; // keep the oldest unseen base
   const origin = incomingOrigin(folioId);
+  if (!live || live.folioId !== folioId || live.editor.isDestroyed) {
+    // No editor is showing this piece yet (the page is still booting, or
+    // the editor is between mounts): the one that mounts marks the changes
+    // against the text the page was about to show.
+    if (previousHtml !== undefined)
+      pending = {
+        folioId,
+        doc: null,
+        html: previousHtml,
+        at: Date.now(),
+        origin,
+      };
+    return;
+  }
   const recent = recentReplace;
   recentReplace = null;
   if (
@@ -1358,7 +1424,7 @@ export interface TrackChangesHandle {
 }
 
 /** How long a base waits for the newer copy to reach a fresh editor. */
-const WHOLESALE_WAIT_MS = 8000;
+const WHOLESALE_WAIT_MS = 20_000;
 
 function awaitWholesaleReplace(
   editor: Editor,
@@ -1380,7 +1446,7 @@ function awaitWholesaleReplace(
     const doc = editor.state.doc;
     if (doc === seen) return;
     seen = doc;
-    if (sameBlocks(base.doc, doc)) return;
+    if (sameBlocks(baseDoc(editor, base), doc)) return;
     done();
     retry();
   }, 300);
@@ -1417,6 +1483,7 @@ export function attachTrackChanges(
     consume(nextFolioId) {
       live = { editor, folioId: nextFolioId, handle };
       editorFolio.set(editor, nextFolioId);
+      if (stale(pending)) pending = null;
       const base = pending;
       const gen = ++generation;
       const view = editor.view;
@@ -1429,7 +1496,7 @@ export function attachTrackChanges(
       // Left pending until marks land: an editor replaced mid-diff (remount)
       // hands the same base to its successor.
       const afterDoc = editor.state.doc;
-      const before = readBlocks(base.doc);
+      const before = readBlocks(baseDoc(editor, base));
       const after = readBlocks(afterDoc);
       // Edits made while the diff runs (typing, layout passes) are followed
       // by mapping, so the marks land where their text now is.
