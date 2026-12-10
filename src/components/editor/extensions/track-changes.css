@@ -1,0 +1,227 @@
+/* Track changes for synced copies. Marks live in the text; the chip and the
+   margin notes sit beside it. Colours come from the theme tokens, so every
+   preset (and Nightpress) reads correctly. */
+.ProseMirror {
+  --chg-ins: var(--color-accent-green);
+  --chg-del: var(--color-vermilion);
+}
+
+/* New words: a soft green wash with an underline. */
+.ProseMirror .tw-chg-ins {
+  background: color-mix(in srgb, var(--chg-ins) 15%, transparent);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--chg-ins) 75%, transparent);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.18em;
+  border-radius: 2px;
+  transition: background-color 120ms ease;
+}
+/* Removed words: struck through in red, where they stood. A widget, so it is
+   never part of the document; it cannot be selected, copied or counted. */
+.ProseMirror .tw-chg-del {
+  color: var(--chg-del);
+  text-decoration: line-through;
+  text-decoration-thickness: 1.5px;
+  text-decoration-color: color-mix(in srgb, var(--chg-del) 85%, transparent);
+  border-radius: 2px;
+  transition: background-color 120ms ease;
+}
+.ProseMirror .tw-chg-was {
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
+}
+.ProseMirror .tw-chg-was--then-new {
+  margin-right: 0.28em;
+}
+
+/* Whole paragraphs. */
+.ProseMirror > .tw-chg-block--ins {
+  background: color-mix(in srgb, var(--chg-ins) 11%, transparent);
+  box-shadow: 0 0 0 0.3rem color-mix(in srgb, var(--chg-ins) 11%, transparent);
+  border-radius: 2px;
+}
+.ProseMirror > .tw-chg-block--del {
+  color: var(--chg-del);
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in srgb, var(--chg-del) 85%, transparent);
+}
+.ProseMirror .tw-chg-removed {
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
+}
+.ProseMirror .tw-chg-removed > p {
+  margin: 0 0 var(--paragraph-spacing, 1em);
+}
+.ProseMirror .tw-chg-removed del {
+  color: var(--chg-del);
+  text-decoration: line-through;
+  text-decoration-thickness: 1.5px;
+  text-decoration-color: color-mix(in srgb, var(--chg-del) 85%, transparent);
+}
+.ProseMirror .tw-chg-removed ins {
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--chg-ins) 75%, transparent);
+  text-underline-offset: 0.18em;
+  background: color-mix(in srgb, var(--chg-ins) 11%, transparent);
+}
+
+/* The change under the pointer is lit by a small generated stylesheet
+   (see paintHot), never by a class on ProseMirror's nodes. */
+
+/* The layer beside the text: hover chip and margin notes. */
+.tw-chg-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+.tw-chg-layer > * {
+  pointer-events: auto;
+}
+.tw-chg-has-notes > .ProseMirror {
+  padding-right: calc(240px + 2rem);
+}
+
+.tw-chg-chip {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.18rem 0.25rem 0.18rem 0.55rem;
+  border: 1px solid var(--color-paper-3);
+  border-radius: 999px;
+  background: var(--color-paper-soft);
+  box-shadow: 0 6px 18px -10px rgb(0 0 0 / 0.4);
+  color: var(--color-ink-muted);
+  font: 0.72rem/1.4 var(--font-sans);
+  white-space: nowrap;
+  animation: tw-chg-chip-in 120ms ease-out;
+}
+.tw-chg-chip[hidden] {
+  display: none;
+}
+.tw-chg-chip[data-wide="true"] {
+  padding-right: 0.55rem;
+}
+.tw-chg-chip__meta {
+  margin-right: 0.2rem;
+}
+@keyframes tw-chg-chip-in {
+  from {
+    opacity: 0;
+    transform: translateY(2px);
+  }
+}
+
+.tw-chg-notes {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+.tw-chg-notes[hidden] {
+  display: none;
+}
+/* A note wears the house margin slip (.flow-card); only its parts are new. */
+.tw-chg-note.flow-card {
+  font-size: 0.8rem;
+}
+.tw-chg-note .flow-card__head {
+  align-items: baseline;
+}
+.tw-chg-note__when {
+  color: var(--color-ink-muted);
+  font: 0.62rem/1.3 var(--font-sans);
+  white-space: nowrap;
+}
+.tw-chg-note__text {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-style: italic;
+}
+.tw-chg-note__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.tw-chg-btn {
+  font: 0.74rem/1.4 var(--font-sans);
+  padding: 0.12rem 0.5rem;
+  border: 1px solid var(--color-paper-3);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-ink-light);
+  cursor: pointer;
+}
+.tw-chg-btn:hover {
+  background: var(--color-paper-2);
+}
+.tw-chg-btn--primary {
+  border-color: color-mix(in srgb, var(--color-ink-light) 55%, transparent);
+  color: var(--color-ink);
+}
+.tw-chg-btn--keep {
+  color: var(--color-accent-green);
+}
+.tw-chg-btn--undo {
+  color: var(--color-vermilion);
+}
+.tw-chg-btn:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 1px;
+}
+
+/* Status strip: quiet, under the page, sticky to the bottom of the view. */
+.tw-chg-status {
+  position: sticky;
+  bottom: 10px;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0.75rem 0 0 auto;
+  padding: 0.2rem 0.35rem 0.2rem 0.75rem;
+  border: 1px solid var(--color-paper-3);
+  border-radius: 999px;
+  background: var(--color-paper-soft);
+  font: 0.75rem/1.4 var(--font-sans);
+  color: var(--color-ink-muted);
+}
+.tw-chg-status__actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.1rem;
+}
+.tw-chg-status .tw-chg-btn {
+  border-color: transparent;
+  padding: 0.1rem 0.45rem;
+}
+.tw-chg-status .tw-chg-btn:hover {
+  border-color: var(--color-paper-3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tw-chg-chip {
+    animation: none;
+  }
+  .ProseMirror .tw-chg-ins,
+  .ProseMirror .tw-chg-del {
+    transition: none;
+  }
+}
+@media print {
+  .tw-chg-status,
+  .tw-chg-layer,
+  .ProseMirror .tw-chg-was,
+  .ProseMirror .tw-chg-removed {
+    display: none !important;
+  }
+  .tw-chg-has-notes > .ProseMirror {
+    padding-right: 0;
+  }
+}

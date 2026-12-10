@@ -224,6 +224,9 @@ export default defineSchema({
     /** The writing device's own edit time. Informational only — never compared
      * across devices, because their clocks disagree. */
     clientUpdatedAt: v.optional(v.number()),
+    /** A human label for the device that wrote this copy ("iPad",
+     * "Mac · Firefox"), from its user agent. Display only; never an id. */
+    deviceLabel: v.optional(v.string()),
   })
     .index("by_userId", ["userId"])
     .index("by_userId_folioId", ["userId", "folioId"]),
@@ -251,6 +254,9 @@ export default defineSchema({
     ),
     wordCount: v.number(),
     clientUpdatedAt: v.optional(v.number()),
+    /** A human label for the device that wrote this text ("iPad",
+     * "Mac · Firefox"), from its user agent. Display only; never an id. */
+    deviceLabel: v.optional(v.string()),
   })
     .index("by_userId", ["userId"])
     .index("by_userId_and_folioId_and_supersededAt", [

@@ -1,0 +1,87 @@
+/* History slider: a quiet bar under the page, beside the status strip. */
+.tw-hist {
+  position: sticky;
+  bottom: 10px;
+  z-index: 3;
+  display: grid;
+  gap: 0.3rem;
+  margin: 0.6rem 0 0;
+  padding: 0.5rem 0.85rem 0.45rem;
+  border: 1px solid var(--color-paper-3);
+  border-top: 3px solid var(--color-cobalt);
+  border-radius: 2px;
+  background: var(--color-paper-soft);
+  box-shadow: 0 10px 26px -18px rgb(0 0 0 / 0.45);
+  font: 0.75rem/1.4 var(--font-sans);
+  color: var(--color-ink-muted);
+}
+.tw-hist__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.3rem 0.75rem;
+}
+.tw-hist__title {
+  font: 0.6rem/1.35 var(--font-typewriter);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-ink-light);
+}
+.tw-hist__status {
+  flex: 1 1 12rem;
+  color: var(--color-ink-light);
+}
+.tw-hist__actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+.tw-hist__track {
+  position: relative;
+  padding: 0 0.4rem;
+}
+.tw-hist__range {
+  width: 100%;
+  margin: 0.2rem 0;
+  accent-color: var(--color-cobalt);
+  cursor: pointer;
+}
+.tw-hist__range:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--color-cobalt) 60%, transparent);
+  outline-offset: 2px;
+  border-radius: 999px;
+}
+.tw-hist__ticks {
+  position: relative;
+  height: 6px;
+  margin: 0 0.45rem;
+}
+.tw-hist__tick {
+  position: absolute;
+  top: 0;
+  width: 1px;
+  height: 6px;
+  background: var(--color-ink-muted);
+  transform: translateX(-50%);
+}
+.tw-hist__tick--server {
+  background: var(--color-cobalt);
+}
+.tw-hist__tick--now {
+  width: 2px;
+  background: var(--color-ink);
+}
+.tw-hist__ends {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.68rem;
+}
+.tw-chg-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+@media print {
+  .tw-hist {
+    display: none !important;
+  }
+}

@@ -454,7 +454,15 @@ export async function createTypstSession(
         window.dispatchEvent(
           new CustomEvent("twyne:typst-applying", { detail: { folioId } }),
         );
-        editor.commands.setContent(rec.html, { emitUpdate: false });
+        // A stored (often synced) copy, not the writer's edit: keep it out
+        // of undo, so Ctrl+Z never takes back a whole newer copy.
+        if (typeof editor.chain === "function")
+          editor
+            .chain()
+            .setMeta("addToHistory", false)
+            .setContent(rec.html, { emitUpdate: false })
+            .run();
+        else editor.commands.setContent(rec.html, { emitUpdate: false });
       }
       baselineHtml = editor.getHTML();
     } finally {

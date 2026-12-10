@@ -1,3 +1,5 @@
+import { attachTrackChanges } from "./extensions/track-changes";
+import { attachHistorySlider } from "./extensions/history-slider";
 import { setZenMode } from "../../utils/zen-transition";
 import {
   accountDisplayName,
@@ -2321,13 +2323,44 @@ export const TwyneEditor = component$(
             el.classList.add("row-resize-cursor");
           });
 
+          // ── Show what a newer copy changed, in the text ──
+          const trackChanges = attachTrackChanges(
+            editor,
+            store.activeFolioId ?? "",
+          );
+          trackChanges.consume(store.activeFolioId ?? "");
+          // Scrub through saved versions: only when the writer asks.
+          const detachHistorySlider = attachHistorySlider(
+            editor,
+            () => store.activeFolioId ?? "",
+          );
+
           // ── Listen for folio switches ──
           const onLoadFolio = (e: Event) => {
             invalidateVoiceWorkspace();
             cancelDerive();
             const content = (e as CustomEvent).detail as string;
-            editor.commands.setContent(content, { emitUpdate: false });
+            // A synced copy of the same piece lands under the writer's caret:
+            // keep the caret where it was (clamped) rather than at the end.
+            const hadFocus = editor.isFocused;
+            const { from, to } = editor.state.selection;
+            // Not undoable: Ctrl+Z must never take back a whole synced copy.
+            // (Undo stays useful for the writer's own edits, and Undo on a
+            // single tracked change is its own ordinary edit.)
+            editor
+              .chain()
+              .setMeta("addToHistory", false)
+              .setContent(content, { emitUpdate: false })
+              .run();
+            if (hadFocus) {
+              const max = Math.max(1, editor.state.doc.content.size - 1);
+              editor.commands.setTextSelection({
+                from: Math.min(from, max),
+                to: Math.min(to, max),
+              });
+            }
             applyDocumentMeta(store.meta, editor.getText());
+            trackChanges.consume(store.activeFolioId ?? "");
           };
           window.addEventListener("twyne:load-folio", onLoadFolio);
 
@@ -2772,6 +2805,8 @@ export const TwyneEditor = component$(
             if (stampTimer) clearTimeout(stampTimer);
             window.removeEventListener("twyne:stamp", onStamp);
             window.removeEventListener("twyne:load-folio", onLoadFolio);
+            trackChanges.destroy();
+            detachHistorySlider();
             window.removeEventListener("twyne:request-draft", onRequestDraft);
             window.removeEventListener(
               "twyne:request-draft-html",

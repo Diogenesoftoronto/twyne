@@ -11876,3 +11876,24 @@ button.dossier-field:hover,
 .publication-layout-link { margin-block: 1rem; border-top: 1px solid var(--color-rule); padding-top: .75rem; }
 .publication-layout-link a { color: var(--color-ink); font-family: var(--font-serif); font-weight: 600; }
 .publication-layout-link p { color: var(--color-ink-light); font: .875rem/1.5 var(--font-serif); }
+
+/* Track-changes colours outside the editor (Version History's word diff):
+   the same marks the manuscript uses for incoming changes. */
+.tw-track-ins {
+  background: color-mix(in srgb, var(--color-accent-green) 15%, transparent);
+  text-decoration: underline;
+  text-decoration-color: color-mix(
+    in srgb,
+    var(--color-accent-green) 75%,
+    transparent
+  );
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.18em;
+  border-radius: 2px;
+}
+.tw-track-del {
+  color: var(--color-vermilion);
+  text-decoration: line-through;
+  text-decoration-thickness: 1.5px;
+  text-decoration-color: color-mix(in srgb, var(--color-vermilion) 85%, transparent);
+}

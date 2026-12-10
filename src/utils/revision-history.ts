@@ -151,7 +151,31 @@ export async function loadRevisionHistory(
     .slice(0, MAX_REVISIONS);
 }
 
-export async function createRevisionSnapshot(args: {
+/**
+ * Snapshots of one folio are written one at a time. Each is a read-modify-
+ * write of the folio's history list, so two overlapping writes (a writing
+ * checkpoint and a "before restoring" snapshot) would otherwise drop one.
+ */
+const snapshotQueues = new Map<string, Promise<unknown>>();
+
+export function createRevisionSnapshot(
+  args: Parameters<typeof writeRevisionSnapshot>[0],
+): Promise<RevisionSnapshot | null> {
+  const key = args.folioId;
+  const previous = snapshotQueues.get(key) ?? Promise.resolve();
+  const next = previous.then(
+    () => writeRevisionSnapshot(args),
+    () => writeRevisionSnapshot(args),
+  );
+  const settled = next.catch(() => undefined);
+  snapshotQueues.set(key, settled);
+  void settled.then(() => {
+    if (snapshotQueues.get(key) === settled) snapshotQueues.delete(key);
+  });
+  return next;
+}
+
+async function writeRevisionSnapshot(args: {
   folioId: string;
   html: string;
   typstSource?: string;
