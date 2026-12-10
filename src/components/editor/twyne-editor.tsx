@@ -1,4 +1,4 @@
-import { attachChangeGutter } from "./extensions/change-gutter";
+import { attachTrackChanges } from "./extensions/track-changes";
 import { setZenMode } from "../../utils/zen-transition";
 import {
   accountDisplayName,
@@ -2322,21 +2322,39 @@ export const TwyneEditor = component$(
             el.classList.add("row-resize-cursor");
           });
 
-          // ── Mark what a newer copy changed, in the gutter ──
-          const changeGutter = attachChangeGutter(
+          // ── Show what a newer copy changed, in the text ──
+          const trackChanges = attachTrackChanges(
             editor,
             store.activeFolioId ?? "",
           );
-          changeGutter.consume(store.activeFolioId ?? "");
+          trackChanges.consume(store.activeFolioId ?? "");
 
           // ── Listen for folio switches ──
           const onLoadFolio = (e: Event) => {
             invalidateVoiceWorkspace();
             cancelDerive();
             const content = (e as CustomEvent).detail as string;
-            editor.commands.setContent(content, { emitUpdate: false });
+            // A synced copy of the same piece lands under the writer's caret:
+            // keep the caret where it was (clamped) rather than at the end.
+            const hadFocus = editor.isFocused;
+            const { from, to } = editor.state.selection;
+            // Not undoable: Ctrl+Z must never take back a whole synced copy.
+            // (Undo stays useful for the writer's own edits, and Undo on a
+            // single tracked change is its own ordinary edit.)
+            editor
+              .chain()
+              .setMeta("addToHistory", false)
+              .setContent(content, { emitUpdate: false })
+              .run();
+            if (hadFocus) {
+              const max = Math.max(1, editor.state.doc.content.size - 1);
+              editor.commands.setTextSelection({
+                from: Math.min(from, max),
+                to: Math.min(to, max),
+              });
+            }
             applyDocumentMeta(store.meta, editor.getText());
-            changeGutter.consume(store.activeFolioId ?? "");
+            trackChanges.consume(store.activeFolioId ?? "");
           };
           window.addEventListener("twyne:load-folio", onLoadFolio);
 
@@ -2781,7 +2799,7 @@ export const TwyneEditor = component$(
             if (stampTimer) clearTimeout(stampTimer);
             window.removeEventListener("twyne:stamp", onStamp);
             window.removeEventListener("twyne:load-folio", onLoadFolio);
-            changeGutter.destroy();
+            trackChanges.destroy();
             window.removeEventListener("twyne:request-draft", onRequestDraft);
             window.removeEventListener(
               "twyne:request-draft-html",

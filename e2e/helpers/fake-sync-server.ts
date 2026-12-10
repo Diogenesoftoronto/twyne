@@ -29,8 +29,35 @@ export interface FakeSyncServer {
       html: string;
       updatedAt: number;
       revision?: number;
+      /** The writing device's label, as the real server stores it. */
+      deviceLabel?: string;
     }>;
   }): void;
+  /** Put copies in the server's manuscript history (folioRevisions). */
+  seedHistory(
+    rows: Array<{
+      folioId: string;
+      html: string;
+      savedAt: number;
+      revision?: number;
+      deviceLabel?: string;
+    }>,
+  ): void;
+  /** Server history rows, newest first, as `listFolioHistory` returns. */
+  history(folioId: string): HistoryRow[];
+}
+
+export interface HistoryRow {
+  _id: string;
+  folioId: string;
+  revision: number;
+  contentHash: string;
+  savedAt: number;
+  supersededAt: number;
+  reason: "overwrite" | "restore" | "delete";
+  wordCount: number;
+  deviceLabel?: string;
+  html: string;
 }
 
 interface Snapshot {
@@ -42,6 +69,7 @@ interface Snapshot {
     updatedAt: number;
     revision?: number;
     typstSource?: string;
+    deviceLabel?: string;
   }>;
   [key: string]: unknown;
 }
@@ -66,7 +94,46 @@ export async function startFakeSyncServer(
     bibliographyUpdatedAt: 0,
   };
   const pages: Page[] = [];
+  const historyRows: HistoryRow[] = [];
+  let historyId = 0;
+  const words = (html: string) =>
+    html
+      .replace(/<[^>]*>/g, " ")
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean).length;
+  const fileHistory = (
+    row: {
+      folioId: string;
+      html: string;
+      revision?: number;
+      deviceLabel?: string;
+      updatedAt?: number;
+    },
+    savedAt: number,
+    supersededAt: number,
+  ) => {
+    historyRows.push({
+      _id: `hist-${++historyId}`,
+      folioId: row.folioId,
+      revision: row.revision ?? 0,
+      contentHash: `fake-${historyId}`,
+      savedAt,
+      supersededAt,
+      reason: "overwrite",
+      wordCount: words(row.html),
+      ...(row.deviceLabel ? { deviceLabel: row.deviceLabel } : {}),
+      html: row.html,
+    });
+  };
   const server: FakeSyncServer = {
+    seedHistory(rows) {
+      for (const row of rows) fileHistory(row, row.savedAt, row.savedAt + 1);
+    },
+    history: (folioId) =>
+      historyRows
+        .filter((row) => row.folioId === folioId)
+        .sort((a, b) => b.supersededAt - a.supersededAt),
     fetchedBytes: 0,
     snapshotFetches: [],
     pushes: 0,
@@ -140,8 +207,14 @@ export async function startFakeSyncServer(
         target.__syncStatus = () => sync.getSyncStatus();
         sync.setConvexSyncContext(
           {
-            query: async (ref: unknown) =>
-              JSON.parse(await target.__syncCall("query", name(ref), "{}")),
+            query: async (ref: unknown, args?: unknown) =>
+              JSON.parse(
+                await target.__syncCall(
+                  "query",
+                  name(ref),
+                  JSON.stringify(args ?? {}),
+                ),
+              ),
             mutation: async (ref: unknown, args: unknown) =>
               JSON.parse(
                 await target.__syncCall(
@@ -191,12 +264,32 @@ export async function startFakeSyncServer(
           const index = pages.indexOf(source.page);
           if (index >= 0) server.snapshotFetches[index]!++;
         }
+        const args = JSON.parse(argsJson || "{}") as {
+          folioId?: string;
+          revisionId?: string;
+        };
         const wire =
           fn === "sync:syncRevision"
             ? String(snapshot.syncRevision)
             : fn === "sync:pullAll"
               ? JSON.stringify(snapshot)
-              : "null";
+              : fn === "sync:listFolioHistory"
+                ? JSON.stringify(
+                    server
+                      .history(args.folioId ?? "")
+                      .map(({ html: _html, ...entry }) => entry),
+                  )
+                : fn === "sync:getFolioHistoryRevision"
+                  ? JSON.stringify(
+                      historyRows.find((row) => row._id === args.revisionId)
+                        ? {
+                            html: historyRows.find(
+                              (row) => row._id === args.revisionId,
+                            )!.html,
+                          }
+                        : null,
+                    )
+                  : "null";
         server.fetchedBytes += wire.length;
         return wire;
       }
@@ -218,9 +311,14 @@ export async function startFakeSyncServer(
           previous && previous.html === row.html
             ? (previous.revision ?? 0)
             : (previous?.revision ?? 0) + 1;
+        if (previous && previous.html !== row.html)
+          fileHistory(previous, previous.updatedAt, Date.now());
         const next = {
           folioId: row.folioId,
           html: row.html,
+          ...((row as { deviceLabel?: string }).deviceLabel
+            ? { deviceLabel: (row as { deviceLabel?: string }).deviceLabel }
+            : {}),
           ...("typstSource" in row
             ? { typstSource: (row as { typstSource?: string }).typstSource }
             : {}),

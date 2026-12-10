@@ -6,12 +6,12 @@ import { JSDOM } from "jsdom";
 import { diffBlocks } from "../../../utils/block-diff";
 import {
   applyRestores,
-  changeGutterKey,
-  changeGutterPlugin,
+  trackChangesKey,
+  trackChangesPlugin,
   getChanges,
   readBlocks,
   toLiveHunks,
-} from "./change-gutter";
+} from "./track-changes";
 
 const schema = new Schema({
   nodes: {
@@ -47,10 +47,10 @@ function withChanges(before: PMNode, after: PMNode) {
   const live = toLiveHunks(b, a, hunks, after.content.size);
   const state = EditorState.create({
     doc: after,
-    plugins: [changeGutterPlugin()],
+    plugins: [trackChangesPlugin()],
   });
   return state.apply(
-    state.tr.setMeta(changeGutterKey, { type: "set", hunks: live }),
+    state.tr.setMeta(trackChangesKey, { type: "set", hunks: live }),
   );
 }
 
@@ -65,7 +65,7 @@ function html(node: PMNode) {
   return div.innerHTML;
 }
 
-describe("change gutter", () => {
+describe("track changes", () => {
   const before = doc(
     "Opening line.",
     "The quiet harbour slept.",
@@ -104,13 +104,39 @@ describe("change gutter", () => {
     expect(
       modified!.words.map(([a, b]) => state.doc.textBetween(a, b)),
     ).toEqual(["loud"]);
+    // The word it replaced stands, struck through, right before it.
+    expect(modified!.dels.map((d) => d.text)).toEqual(["quiet"]);
+    expect(modified!.dels[0]!.pos).toBe(modified!.words[0]![0]);
+  });
+
+  test("removed words are widgets: never in the document, its text or its HTML", () => {
+    const state = withChanges(before, after);
+    const deco = trackChangesKey.getState(state)!.deco;
+    const widgets = deco
+      .find()
+      .filter(
+        (d) => (d as unknown as { type: { toDOM?: unknown } }).type.toDOM,
+      );
+    expect(widgets.length).toBe(2); // "quiet" and the removed paragraph
+    expect(state.doc.textContent).not.toContain("quiet");
+    expect(state.doc.textContent).not.toContain("Gone tomorrow.");
+    expect(html(state.doc)).not.toContain("quiet");
+  });
+
+  test("removed words follow the text as the writer types before them", () => {
+    let state = withChanges(before, after);
+    state = state.apply(state.tr.insertText("Very ", 1));
+    const modified = getChanges(state).find((c) => c.kind === "modified")!;
+    expect(
+      state.doc.textBetween(modified.dels[0]!.pos, modified.dels[0]!.pos + 4),
+    ).toBe("loud");
   });
 
   test("marks are decorations only: the saved text is untouched", () => {
     const state = withChanges(before, after);
     expect(state.doc.eq(after)).toBe(true);
     expect(html(state.doc)).not.toContain("tw-chg");
-    const deco = changeGutterKey.getState(state)!.deco;
+    const deco = trackChangesKey.getState(state)!.deco;
     expect(deco.find().length).toBeGreaterThan(0);
   });
 
@@ -123,7 +149,7 @@ describe("change gutter", () => {
   test("restoring one change leaves the others marked and in place", () => {
     let state = withChanges(before, after);
     const removed = getChanges(state).find((c) => c.kind === "removed")!;
-    const tr = applyRestores(state.tr, [removed]).setMeta(changeGutterKey, {
+    const tr = applyRestores(state.tr, [removed]).setMeta(trackChangesKey, {
       type: "drop",
       ids: [removed.id],
     });
@@ -155,40 +181,50 @@ describe("change gutter", () => {
 
   test("keep all clears every marker without touching the text", () => {
     let state = withChanges(before, after);
-    state = state.apply(state.tr.setMeta(changeGutterKey, { type: "clear" }));
+    state = state.apply(state.tr.setMeta(trackChangesKey, { type: "clear" }));
     expect(getChanges(state)).toEqual([]);
     expect(state.doc.eq(after)).toBe(true);
   });
 });
 
-describe("change gutter in a live editor", () => {
-  test("a newer copy is marked in the gutter, peeks inline, restores as an edit, and never opens a dialog", async () => {
+describe("track changes in a live editor", () => {
+  test("a newer copy is marked in the text, the chip keeps or undoes, and nothing opens a dialog", async () => {
     const { withEditor } = await import("../test-harness");
-    const gutter = await import("./change-gutter");
+    const track = await import("./track-changes");
+    const origin = await import("../../../utils/device-label");
     await withEditor(
       {
         content:
           "<p>First passage.</p><p>The quiet harbour slept.</p><p>Last passage.</p>",
       },
       async ({ editor, host }) => {
-        gutter.__resetChangeGutter();
-        const handle = gutter.attachChangeGutter(editor, "piece-1");
-        gutter.markIncomingChange("piece-1");
+        track.__resetTrackChanges();
+        const handle = track.attachTrackChanges(editor, "piece-1");
+        origin.rememberIncomingOrigin("piece-1", {
+          device: "iPad",
+          at: Date.now(),
+        });
+        track.markIncomingChange("piece-1");
         editor.commands.setContent(
           "<p>First passage.</p><p>The loud harbour slept.</p><p>Last passage.</p><p>A new ending.</p>",
           { emitUpdate: false },
         );
         handle.consume("piece-1");
         // Worker-less test env: the diff runs at the next idle slot.
-        for (let i = 0; i < 20 && !gutter.getChanges(editor.state).length; i++)
+        for (let i = 0; i < 20 && !track.getChanges(editor.state).length; i++)
           await new Promise((r) => setTimeout(r, 10));
 
-        expect(gutter.getChanges(editor.state).map((c) => c.kind)).toEqual([
-          "modified",
-          "added",
-        ]);
-        expect(host.querySelectorAll(".tw-chg").length).toBe(2);
-        expect(host.querySelector(".tw-chg-word")?.textContent).toBe("loud");
+        const changes = track.getChanges(editor.state);
+        expect(changes.map((c) => c.kind)).toEqual(["modified", "added"]);
+        expect(changes[0]!.origin?.device).toBe("iPad");
+        expect(host.querySelector(".tw-chg-ins")?.textContent).toBe("loud");
+        expect(host.querySelector(".tw-chg-del")?.textContent).toBe("quiet");
+        expect(host.querySelector(".tw-chg-block--ins")?.textContent).toBe(
+          "A new ending.",
+        );
+        // The struck word is on the page but not in the document.
+        expect(editor.getHTML()).not.toContain("quiet");
+        expect(editor.getText()).not.toContain("quiet");
         expect(editor.getHTML()).not.toContain("tw-chg");
         const status = host.parentElement!.querySelector(".tw-chg-status");
         expect(status?.textContent).toContain(
@@ -196,36 +232,74 @@ describe("change gutter in a live editor", () => {
         );
         // Nothing opened by itself.
         expect(
-          document.querySelector("dialog, [aria-modal='true'], .tw-chg-peek"),
+          document.querySelector("dialog, [aria-modal='true']"),
         ).toBeNull();
 
-        // Open the first change: the peek is inside the manuscript's flow.
-        const first = gutter.getChanges(editor.state)[0]!;
-        gutter.openChange(editor.view, first.id);
-        const peek = host.querySelector(".tw-chg-peek");
-        expect(peek).not.toBeNull();
-        expect(editor.view.dom.contains(peek)).toBe(true);
-        expect(peek!.querySelector("del")?.textContent).toBe("quiet");
-        expect(peek!.querySelector("ins")?.textContent).toBe("loud");
+        // Hovering the change shows the chip with its origin.
+        host
+          .querySelector(".tw-chg-ins")!
+          .dispatchEvent(new window.MouseEvent("mouseover", { bubbles: true }));
+        await new Promise((r) => setTimeout(r, 40));
+        const chip =
+          host.parentElement!.querySelector<HTMLElement>(".tw-chg-chip");
+        expect(chip?.hidden).toBe(false);
+        expect(chip?.textContent).toContain("From iPad");
 
-        // Restore previous: an ordinary, undoable edit that would save.
+        // Undo: an ordinary, undoable edit that would save.
         let updates = 0;
         editor.on("update", () => updates++);
         (
-          [...peek!.querySelectorAll("button")].find(
-            (b) => b.textContent === "Restore previous",
+          [...chip!.querySelectorAll("button")].find((b) =>
+            b.textContent?.includes("Undo"),
           ) as HTMLButtonElement
         ).click();
         expect(updates).toBe(1);
         expect(editor.getText()).toContain("The quiet harbour slept.");
-        expect(gutter.getChanges(editor.state).map((c) => c.kind)).toEqual([
+        expect(track.getChanges(editor.state).map((c) => c.kind)).toEqual([
           "added",
         ]);
-        expect(host.querySelector(".tw-chg-peek")).toBeNull();
 
-        gutter.keepAllChanges(editor.view);
-        expect(host.querySelector(".tw-chg, .tw-chg-status")).toBeNull();
+        track.keepAllChanges(editor.view);
+        expect(
+          host.querySelector(".tw-chg, .tw-chg-status, .tw-chg-del"),
+        ).toBeNull();
         expect(editor.getText()).toContain("A new ending.");
+        handle.destroy();
+      },
+    );
+  });
+
+  test("a previewed past version is read-only and brings back one passage at a time", async () => {
+    const { withEditor } = await import("../test-harness");
+    const track = await import("./track-changes");
+    await withEditor(
+      { content: "<p>One.</p><p>Two, revised.</p><p>Three.</p><p>Four.</p>" },
+      async ({ editor }) => {
+        track.__resetTrackChanges();
+        const handle = track.attachTrackChanges(editor, "piece-h");
+        const past = editor.schema.nodeFromJSON({
+          type: "doc",
+          content: ["One.", "Two.", "Three.", "Gone."].map((text) => ({
+            type: "paragraph",
+            content: [{ type: "text", text }],
+          })),
+        });
+        expect(
+          await track.previewVersion(editor.view, past, "Dec 1, 10:00"),
+        ).toBe(true);
+        expect(track.trackMode(editor.state)).toBe("history");
+        expect(editor.view.editable).toBe(false);
+        const diffs = track.getChanges(editor.state);
+        expect(diffs.map((c) => c.kind)).toEqual(["modified", "modified"]);
+        track.restoreChange(editor.view, diffs[0]!.id);
+        expect(editor.getText()).toContain("Two.");
+        expect(editor.getText()).not.toContain("revised");
+        // Only that passage came back; the other difference is still shown.
+        expect(editor.getText()).toContain("Four.");
+        expect(track.getChanges(editor.state)).toHaveLength(1);
+        track.exitVersionPreview(editor.view);
+        expect(editor.view.editable).toBe(true);
+        expect(track.getChanges(editor.state)).toEqual([]);
         handle.destroy();
       },
     );
@@ -251,22 +325,22 @@ test("a wholesale replace with identical text keeps the marks", () => {
 
 test("a newer copy installed before the route announces it is still diffed against the earlier text", async () => {
   const { withEditor } = await import("../test-harness");
-  const gutter = await import("./change-gutter");
+  const track = await import("./track-changes");
   await withEditor(
     { content: "<p>Alpha.</p><p>Beta.</p>" },
     async ({ editor }) => {
-      gutter.__resetChangeGutter();
-      const handle = gutter.attachChangeGutter(editor, "piece-2");
+      track.__resetTrackChanges();
+      const handle = track.attachTrackChanges(editor, "piece-2");
       // Another code path (the Typst session) swaps the text in first...
       editor.commands.setContent("<p>Alpha.</p><p>Beta, revised.</p>", {
         emitUpdate: false,
       });
       // ...and only then does the route announce the synced copy.
-      gutter.markIncomingChange("piece-2");
+      track.markIncomingChange("piece-2");
       handle.consume("piece-2");
-      for (let i = 0; i < 20 && !gutter.getChanges(editor.state).length; i++)
+      for (let i = 0; i < 20 && !track.getChanges(editor.state).length; i++)
         await new Promise((r) => setTimeout(r, 10));
-      expect(gutter.getChanges(editor.state).map((c) => c.kind)).toEqual([
+      expect(track.getChanges(editor.state).map((c) => c.kind)).toEqual([
         "modified",
       ]);
       handle.destroy();

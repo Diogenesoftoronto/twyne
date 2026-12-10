@@ -22,6 +22,7 @@ import {
   type RevisionTask,
 } from "../../utils/revision-history";
 import { diffWords } from "../../utils/text-diff";
+import { deviceName } from "../../utils/device-label";
 import { saveFolioTypstToIdb } from "../../utils/idb";
 import {
   markDirty,
@@ -64,7 +65,7 @@ const SERVER_REASON: Record<ServerHistoryEntry["reason"], string> = {
 };
 
 function serverEntryLabel(entry: ServerHistoryEntry): string {
-  return `${new Date(entry.supersededAt).toLocaleString()} · ${entry.wordCount.toLocaleString()} words`;
+  return `${new Date(entry.supersededAt).toLocaleString()} · ${deviceName(entry.deviceLabel)} · ${entry.wordCount.toLocaleString()} words`;
 }
 
 /** Rewritten passages up to this size show one word-level diff in place. */
@@ -488,17 +489,11 @@ export const VersionHistoryPanel = component$<VersionHistoryPanelProps>(
                                   part.op === "equal" ? (
                                     <span key={partIndex}>{part.text}</span>
                                   ) : part.op === "insert" ? (
-                                    <ins
-                                      key={partIndex}
-                                      class="bg-[color-mix(in_srgb,var(--color-sage)_22%,transparent)] no-underline"
-                                    >
+                                    <ins key={partIndex} class="tw-track-ins">
                                       {part.text}
                                     </ins>
                                   ) : (
-                                    <del
-                                      key={partIndex}
-                                      class="bg-[color-mix(in_srgb,var(--color-vermilion)_10%,transparent)] text-[var(--color-vermilion)]"
-                                    >
+                                    <del key={partIndex} class="tw-track-del">
                                       {part.text}
                                     </del>
                                   ),
@@ -528,11 +523,11 @@ export const VersionHistoryPanel = component$<VersionHistoryPanelProps>(
                           ) && (
                             <div
                               class={[
-                                "bg-[color-mix(in_srgb,var(--color-sage)_9%,var(--color-paper))] p-3",
+                                "bg-[color-mix(in_srgb,var(--color-accent-green)_9%,var(--color-paper))] p-3",
                                 { "mt-2": Boolean(change.before) },
                               ]}
                             >
-                              <p class="text-[10px] font-semibold uppercase tracking-[0.1em] text-[var(--color-sage)]">
+                              <p class="text-[10px] font-semibold uppercase tracking-[0.1em] text-[var(--color-accent-green)]">
                                 After
                               </p>
                               <p class="mt-1 whitespace-pre-wrap font-serif text-sm leading-6">

@@ -1,4 +1,5 @@
-import { markIncomingChange } from "../../components/editor/extensions/change-gutter";
+import { markIncomingChange } from "../../components/editor/extensions/track-changes";
+import { rememberIncomingOrigin } from "../../utils/device-label";
 import { FolioBinder } from "../../components/house/folio-binder";
 import { loadModelBriefForFolio } from "../../utils/model-context";
 import { HOUSE_CHANGED_EVENT } from "../../utils/house-store";
@@ -728,6 +729,7 @@ export default component$(() => {
             operation: "stale-draft",
           });
         }
+        rememberIncomingOrigin(folioId, { device: "another tab", at: Date.now() });
         window.dispatchEvent(
           new CustomEvent("twyne:remote-sync", {
             detail: {
@@ -818,6 +820,7 @@ export default component$(() => {
             detail: { folioId },
           }),
         );
+        rememberIncomingOrigin(folioId, { device: "another tab", at: Date.now() });
         window.dispatchEvent(
           new CustomEvent("twyne:remote-sync", {
             detail: {
@@ -1166,14 +1169,21 @@ export default component$(() => {
           ? await readFolioContentForEditing(activeFolioId)
           : "";
         if (!isCurrent()) return;
-        // Same piece, newer text: let the editor mark what changed in its
-        // gutter once the new copy is on the page. Never opens anything.
-        if (activeFolioId && activeFolioId === previousFolioId)
-          markIncomingChange(activeFolioId);
+        // Same piece, newer text: let the editor mark what changed in the
+        // text once the new copy is on the page. Never opens anything.
+        const samePiece = !!activeFolioId && activeFolioId === previousFolioId;
+        if (samePiece) markIncomingChange(activeFolioId);
+        // The live editor installs the newer copy in place (the
+        // "twyne:load-folio" event below). Remounting it as well used to
+        // replace it about a second later from this seed, dropping anything
+        // typed in between, so only a different piece (or no live editor)
+        // gets a fresh one.
+        const editorLive =
+          !!manuscriptEditor.value && !manuscriptEditor.value.isDestroyed;
         store.folios = folios;
         store.activeFolioId = activeFolioId;
         store.editorSeed = content;
-        store.folioKey += 1;
+        if (!(samePiece && editorLive)) store.folioKey += 1;
         store.activity = panelActivity();
         window.dispatchEvent(
           new CustomEvent("twyne:load-folio", { detail: content }),

@@ -1,4 +1,5 @@
 import type { NoteFact } from "./note-evidence";
+import { rememberIncomingOrigin, thisDeviceLabel } from "./device-label";
 import { api } from "../../convex/_generated/api";
 import type { ConvexClient } from "convex/browser";
 import type {
@@ -135,6 +136,8 @@ interface RemoteFolioContent {
   /** Per-folio server revision; absent on servers that predate it. */
   revision?: number;
   contentHash?: string;
+  /** Who wrote this copy ("iPad", "Mac · Firefox"); absent on older rows. */
+  deviceLabel?: string;
 }
 
 /**
@@ -1082,6 +1085,7 @@ async function pushLocalSnapshot(): Promise<void> {
           baseRevision:
             typeof local?.baseRevision === "number" ? local.baseRevision : null,
           ...(local?.updatedAt ? { clientUpdatedAt: local.updatedAt } : {}),
+          ...(thisDeviceLabel() ? { deviceLabel: thisDeviceLabel() } : {}),
         };
       });
       const result = await state.client.mutation(api.sync.pushAll, {
@@ -1653,6 +1657,11 @@ async function reconcileFolioContent(
       );
   }
   {
+    // Let the editor say where the newer copy came from.
+    rememberIncomingOrigin(remote.folioId, {
+      device: remote.deviceLabel,
+      at: remote.updatedAt || Date.now(),
+    });
     await saveFolioContentSnapshotToIdb({
       folioId: remote.folioId,
       html: remote.html,
@@ -1810,6 +1819,10 @@ export interface ServerHistoryEntry {
   supersededAt: number;
   reason: "overwrite" | "restore" | "delete";
   wordCount: number;
+  /** `manuscriptHash` of this copy, for de-duplicating timelines. */
+  contentHash?: string;
+  /** The device that wrote this copy ("iPad"); absent on older rows. */
+  deviceLabel?: string;
 }
 
 /** The server's saved copies of a folio, newest first. Empty when offline. */

@@ -25,6 +25,11 @@ export interface BlockDiffHunk {
    * changed words inside the passage itself.
    */
   inserted: Array<[number, number]>;
+  /**
+   * For modified hunks: words that were removed, each with the offset (in the
+   * same joined after text) where it stood. Shown struck through in place.
+   */
+  deleted: Array<{ at: number; text: string }>;
 }
 
 export interface BlockDiffInput {
@@ -97,17 +102,49 @@ export function diffBlocks(input: BlockDiffInput): BlockDiffHunk[] {
       beforeStart,
       beforeEnd: b,
       inserted: [],
+      deleted: [],
     };
     if (kind === "modified" && wordBudget > 0) {
       wordBudget -= a - afterStart;
-      hunk.inserted = insertedRanges(
+      const words = wordChanges(
         input.beforeText.slice(beforeStart, b).join("\n"),
         input.afterText.slice(afterStart, a).join("\n"),
       );
+      hunk.inserted = words.inserted;
+      hunk.deleted = words.deleted;
     }
     hunks.push(hunk);
   }
   return hunks;
+}
+
+/**
+ * Word-level changes between two passages: ranges of `after` (character
+ * offsets) that are new, and removed words with the offset in `after` where
+ * they stood.
+ */
+export function wordChanges(
+  before: string,
+  after: string,
+): Pick<BlockDiffHunk, "inserted" | "deleted"> {
+  const inserted: Array<[number, number]> = [];
+  const deleted: Array<{ at: number; text: string }> = [];
+  let offset = 0;
+  for (const part of diffWords(before, after)) {
+    if (part.op === "delete") {
+      if (part.text.trim()) deleted.push({ at: offset, text: part.text });
+      continue;
+    }
+    const end = offset + part.text.length;
+    if (part.op === "insert" && part.text.trim()) {
+      // Highlight the words, not the spaces around them.
+      const lead = part.text.length - part.text.trimStart().length;
+      const trail = part.text.length - part.text.trimEnd().length;
+      inserted.push([offset + lead, end - trail]);
+    }
+    offset = end;
+  }
+  return { inserted, deleted };
 }
 
 /** Ranges of `after` (character offsets) that are new relative to `before`. */
@@ -115,13 +152,5 @@ export function insertedRanges(
   before: string,
   after: string,
 ): Array<[number, number]> {
-  const ranges: Array<[number, number]> = [];
-  let offset = 0;
-  for (const part of diffWords(before, after)) {
-    if (part.op === "delete") continue;
-    const end = offset + part.text.length;
-    if (part.op === "insert" && part.text.trim()) ranges.push([offset, end]);
-    offset = end;
-  }
-  return ranges;
+  return wordChanges(before, after).inserted;
 }

@@ -82,6 +82,7 @@ export async function fileFolioRevision(
     ...(row.clientUpdatedAt !== undefined
       ? { clientUpdatedAt: row.clientUpdatedAt }
       : {}),
+    ...(row.deviceLabel !== undefined ? { deviceLabel: row.deviceLabel } : {}),
   });
   await pruneFolioRevisions(ctx, row.userId, row.folioId, now);
   return id;
@@ -144,6 +145,14 @@ export interface FolioWrite extends FolioManuscript {
    */
   baseRevision?: number | null;
   clientUpdatedAt?: number;
+  /** The writing device's human label; see `deviceLabel` in the schema. */
+  deviceLabel?: string;
+}
+
+/** A device label as stored: trimmed, short, or absent. */
+export function cleanDeviceLabel(label: string | undefined): string | undefined {
+  const trimmed = label?.trim();
+  return trimmed ? trimmed.slice(0, 40) : undefined;
 }
 
 export type FolioWriteResult =
@@ -201,6 +210,7 @@ export async function writeFolioContent(
       revision,
       contentHash,
       clientUpdatedAt: next.clientUpdatedAt,
+      deviceLabel: cleanDeviceLabel(next.deviceLabel),
     });
     return { status: "written", revision, id: existing._id };
   }
@@ -229,6 +239,9 @@ export async function writeFolioContent(
     contentHash,
     ...(next.clientUpdatedAt !== undefined
       ? { clientUpdatedAt: next.clientUpdatedAt }
+      : {}),
+    ...(cleanDeviceLabel(next.deviceLabel) !== undefined
+      ? { deviceLabel: cleanDeviceLabel(next.deviceLabel) }
       : {}),
   });
   return { status: "written", revision: 1, id };

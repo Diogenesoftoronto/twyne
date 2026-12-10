@@ -173,6 +173,7 @@ export const putFolioContent = mutation({
     kit: v.optional(kitValidator),
     baseRevision: v.optional(v.union(v.number(), v.null())),
     clientUpdatedAt: v.optional(v.number()),
+    deviceLabel: v.optional(v.string()),
   },
   returns: v.id("folioContent"),
   handler: async (ctx, { folioId, ...write }) => {
@@ -664,6 +665,7 @@ export const pushAll = mutation({
           // The folio revision this text was based on; see `FolioWrite`.
           baseRevision: v.optional(v.union(v.number(), v.null())),
           clientUpdatedAt: v.optional(v.number()),
+          deviceLabel: v.optional(v.string()),
         }),
       ),
     ),
@@ -744,8 +746,7 @@ export const pushAll = mutation({
     // folio rejects the whole push, so nothing half-lands.
     const folioRows = new Map<string, Doc<"folioContent"> | null>();
     if (args.folioContent) {
-      const conflicts: Array<{ folioId: string; currentRevision: number }> =
-        [];
+      const conflicts: Array<{ folioId: string; currentRevision: number }> = [];
       for (const fc of args.folioContent) {
         const existing = await ctx.db
           .query("folioContent")
@@ -846,10 +847,7 @@ export const pushAll = mutation({
           ]);
         folioRevisions.push({ folioId, revision: result.revision });
         // The same folio twice in one payload: later entries see the write.
-        folioRows.set(
-          folioId,
-          await ctx.db.get(result.id),
-        );
+        folioRows.set(folioId, await ctx.db.get(result.id));
       }
     }
 
@@ -1124,6 +1122,9 @@ export const pullAll = query({
         updatedAt: fc.updatedAt,
         revision: fc.revision ?? 0,
         contentHash: rowHash(fc),
+        ...(fc.deviceLabel !== undefined
+          ? { deviceLabel: fc.deviceLabel }
+          : {}),
       })),
       // Null still means "this user has no persona record at all", which is
       // what the browser's merge distinguishes from an empty board.
@@ -1182,6 +1183,7 @@ const historyEntry = v.object({
   ),
   wordCount: v.number(),
   clientUpdatedAt: v.optional(v.number()),
+  deviceLabel: v.optional(v.string()),
 });
 
 /** The caller's history for one folio, newest first, without manuscripts. */
@@ -1208,6 +1210,9 @@ export const listFolioHistory = query({
       wordCount: row.wordCount,
       ...(row.clientUpdatedAt !== undefined
         ? { clientUpdatedAt: row.clientUpdatedAt }
+        : {}),
+      ...(row.deviceLabel !== undefined
+        ? { deviceLabel: row.deviceLabel }
         : {}),
     }));
   },
