@@ -126,7 +126,14 @@ async function openWithIncoming(
     )
     .toBe("synced");
   await page.waitForTimeout(1_000);
-  // Mark this editor instance: a remount after the sync would lose the mark.
+  // The full editor (not the fast-boot draft sheet) is up once track
+  // changes is attached. Mark that instance: a remount after the sync
+  // would lose the mark.
+  await page.waitForFunction(
+    () => !!document.getElementById("tw-track-changes-styles"),
+    undefined,
+    { timeout: 60_000 },
+  );
   await page.evaluate(() => {
     document.querySelector<HTMLElement>(".ProseMirror")!.dataset.probe = "1";
   });

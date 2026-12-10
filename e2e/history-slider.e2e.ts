@@ -213,9 +213,12 @@ test("scrub saved versions, bring back one passage, restore a whole version", as
   await range.focus();
   await page.keyboard.press("ArrowLeft");
   await expect(range).toHaveAttribute("aria-valuetext", /This device/);
-  await expect(bar.locator(".tw-hist__status")).toContainText("differences", {
-    timeout: 15_000,
-  });
+  await expect(bar.locator(".tw-hist__status")).toContainText(
+    /\d+ differences?/,
+    {
+      timeout: 15_000,
+    },
+  );
   await page.mouse.move(5, 5);
   await shot(page, "08-history-slider-earliest");
   await bar.getByRole("button", { name: "Restore this version" }).click();
