@@ -348,6 +348,22 @@ export const VersionHistoryPanel = component$<VersionHistoryPanelProps>(
             >
               <Icon name="add" /> Save checkpoint
             </button>
+            <button
+              type="button"
+              class="btn-press inline-flex shrink-0 items-center gap-2"
+              aria-label="History: scrub through saved versions on the page"
+              onClick$={() =>
+                // The history slider (editor/extensions/history-slider.ts)
+                // listens for this; it opens only when asked.
+                window.dispatchEvent(
+                  new CustomEvent("twyne:history-slider", {
+                    detail: { open: true },
+                  }),
+                )
+              }
+            >
+              History
+            </button>
           </div>
         </header>
 

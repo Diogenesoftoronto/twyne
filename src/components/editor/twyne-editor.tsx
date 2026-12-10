@@ -1,4 +1,5 @@
 import { attachTrackChanges } from "./extensions/track-changes";
+import { attachHistorySlider } from "./extensions/history-slider";
 import { setZenMode } from "../../utils/zen-transition";
 import {
   accountDisplayName,
@@ -2328,6 +2329,11 @@ export const TwyneEditor = component$(
             store.activeFolioId ?? "",
           );
           trackChanges.consume(store.activeFolioId ?? "");
+          // Scrub through saved versions: only when the writer asks.
+          const detachHistorySlider = attachHistorySlider(
+            editor,
+            () => store.activeFolioId ?? "",
+          );
 
           // ── Listen for folio switches ──
           const onLoadFolio = (e: Event) => {
@@ -2800,6 +2806,7 @@ export const TwyneEditor = component$(
             window.removeEventListener("twyne:stamp", onStamp);
             window.removeEventListener("twyne:load-folio", onLoadFolio);
             trackChanges.destroy();
+            detachHistorySlider();
             window.removeEventListener("twyne:request-draft", onRequestDraft);
             window.removeEventListener(
               "twyne:request-draft-html",
