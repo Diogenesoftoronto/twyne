@@ -38,7 +38,7 @@ export const WRITING_INSTRUMENT_GUIDES = {
         instruction:
           "Press an underlined word, or F7 for the next one. The slip gives the correction. Press it to set it, or answer stet and the words stay as you wrote them. With F7 the keys do the rest: Enter sets it, S lets it stand, N goes on to the next. Typing on puts the slip away.",
         image: "/assets/manual/copy-desk/01-a-slip-beside-the-line.webp",
-        alt: "The editor with four words underlined in red, and a small slip in the right margin that proposes There for Their, with the keys to set it or let it stand.",
+        alt: "The editor with five places underlined in red, and a small slip in the right margin that proposes There for Their, with a key to set it and one to let it stand.",
         width: 1440,
         height: 900,
       },

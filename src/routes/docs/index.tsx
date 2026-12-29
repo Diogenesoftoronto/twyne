@@ -86,6 +86,7 @@ const MANUSCRIPT_TOPICS = [
   ["tables-and-images", "Tables & images"],
   ["source-and-proof", "Source & proof"],
   ["page-layout", "Page layout"],
+  ["composing-room", "The composing room"],
   ["notes-and-equations", "Notes & equations"],
 ] as const;
 
@@ -1413,6 +1414,39 @@ export default component$(() => {
                 Shape the page
               </h3>
               <ChapterIllustrations chapter="page-layout" />
+              <h3 class="manual-h3" id="composing-room">
+                Set the type in the composing room
+              </h3>
+              <p class="manual-p">
+                Layout has the settings of the page. The composing room is where
+                the whole look of a piece is chosen: typefaces, openings,
+                headings, running heads, tables, diagrams, colours and the
+                cover. Open it with the T in the desk bar, or type{" "}
+                <kbd class="manual-kbd">/composing room</kbd>. It shows your own
+                pages, typeset, and what it offers beside them is set in your
+                own words, so you choose by looking.
+              </p>
+              <p class="manual-p">
+                To change one thing without leaving the sheet, put the cursor in
+                a heading, a table, a picture or a scene break and press{" "}
+                <kbd class="manual-kbd">Shift</kbd>{" "}
+                <kbd class="manual-kbd">F9</kbd>. A slip opens with other
+                settings for it.
+              </p>
+              <ChapterIllustrations chapter="composing-room" />
+              <p class="manual-p">
+                Before you print, press the spectacles. They read the finished
+                pages as a typesetter would and list what is wrong: a stranded
+                heading, a line that runs over, a letter the typeface lacks, a
+                picture too coarse for paper. Each finding leads to its page.
+              </p>
+              <p class="manual-p">
+                PDF carries the whole design. HTML, e-books and published pages
+                carry the type, the colours and the figures; Word carries the
+                styles and the page. The typesetting is done on this device. A
+                House's mark, its typefaces and the pictures on covers are kept
+                in this browser and do not follow you to another one.
+              </p>
               <h3 class="manual-h3" id="notes-and-equations">
                 Notes and equations
               </h3>

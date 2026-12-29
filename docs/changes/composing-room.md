@@ -92,12 +92,14 @@ diagrams on the sheet ignored the page's type.
   book of 135 pages, the Word files of an essay and a report were checked against
   the format's schema, and e-books for being well formed.
 - **Published pages** ran against a stand-in for the backend, never a real account.
-- **Types and lint.** The files touched and their tests are clean, apart from a few
-  lint warnings. The whole project was not checked, and no production build was made.
+- **Types, lint and the production build** were checked with the rest of the work:
+  see [where things stand](writers-tools.md). In the built app the typesetter and its
+  typefaces are downloaded only when the room opens, and nothing comes from outside.
 
 ## What is missing or wrong
 
-- Nobody else has reviewed this yet. The project's review step is still to do.
+- **Nobody else has reviewed this yet.** It was sent to the project's review agents in
+  three parts on 29 December, and none had been read when this was written.
 - No Word file was opened in Word or LibreOffice, and no e-book in a reader.
 - The House's look, its mark, its typefaces and cover pictures stay on the device
   they were made on. They do not follow the account.
@@ -110,15 +112,17 @@ diagrams on the sheet ignored the page's type.
 - Shortcuts other than Shift F9 can be lost in the first moment after the editor
   loads. That fault is older than this work.
 - The Write view shows small gaps at the start of a few lines.
-- The desktop app has neither the new typefaces nor the template, and the Manual does
-  not describe the room.
+- On a sheet as wide as the window there is no margin for the slip, and it can lie
+  over the words and over a table's own toolbar.
+- The desktop app has neither the new typefaces nor the template.
 
 ## Next
 
-1. The review round, and what it finds.
-2. A production build: check that typefaces and the typesetter load only when used.
-3. Publish with a real account; open Word files and e-books in real programs.
-4. The Manual, and the room's motions in the motion ledger.
+1. The review round (`entire-review composing-design`, `composing-room` and
+   `composing-typst`), and what it finds.
+2. Publish with a real account; open Word files and e-books in real programs.
+3. Find the slip a better place on a wide sheet.
+4. The room's motions in the motion ledger.
 5. Keep the House's look and cover pictures with the account.
 6. Give the template and the typefaces to the desktop app.
 7. Make one PDF item out of two.

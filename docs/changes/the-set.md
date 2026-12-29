@@ -67,15 +67,14 @@ No real image model, voice or live world was tried from the set either.
 - Plans stay on the device they were drawn on. They travel in a backup, not by sync.
 - In the drawn view a name can be printed across something nearer ("ticket counter" over the lamp that stands on it), and names crowd where small things lie together.
 - The slip at the line has not been looked at on a phone's width or in the dark theme. The room has.
-- The size of the splat viewer was measured from its packages, not in a production build.
+- In a production build the splat viewer stays out of the first load and out of the opening of the set. What it weighs when a world is walked through was measured from its packages only.
 - The Manual's picture baselines (`e2e/manual-instruments.e2e.ts`) still show the old guide, and one spoken sentence of its narration still says "Scene bench".
 
 ## What comes next
 
 1. Deploy Convex, then one supervised trial with a real World Labs key: one view, one room, one draft.
 2. Approve the privacy policy and the privacy ledger. Their new text names World Labs and needs a date.
-3. Check a production build: that the splat viewer stays out of the first load.
-4. Review the components, the styles and the browser tests, which nobody but their author has read.
-5. Keep names clear of each other in the drawn view, and look at the slip on a phone and in the dark theme.
-6. Let the story wall use `read.ts`.
-7. New picture baselines for the Manual, and that one sentence of narration.
+3. Review the components, the styles and the browser tests, which nobody but their author has read.
+4. Keep names clear of each other in the drawn view, and look at the slip on a phone and in the dark theme.
+5. Let the story wall use `read.ts`.
+6. New picture baselines for the Manual, and that one sentence of narration.

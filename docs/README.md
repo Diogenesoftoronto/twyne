@@ -15,13 +15,14 @@ then follow the guide for the part you are changing.
 
 ## The writing room
 
-| Guide                                                 | Use it for                                                                          |
-| ----------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| [The House and the fluid desk](flow-and-context.md)   | Context inheritance, focus, margin conversations and their storage contract.        |
-| [Live voice](live-voice.md)                           | Voice sessions, the relay and conversation limits.                                  |
-| [Publishing from Twyne](publishing-from-twyne.md)     | Writer-owned PDS publishing and public reading pages.                               |
-| [Not Organic identity](notorganic-native-identity.md) | The account boundary and native sign-in design.                                     |
-| [Launch film](launch-film.md)                         | The bilingual introduction, contextual chapter films and visual walkthrough assets. |
+| Guide                                                      | Use it for                                                                               |
+| ---------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| [The House and the fluid desk](flow-and-context.md)        | Context inheritance, focus, margin conversations and their storage contract.             |
+| [Tools for professional writers](changes/writers-tools.md) | The copy desk, composing room, story wall, set and native app: value, state, next steps. |
+| [Live voice](live-voice.md)                                | Voice sessions, the relay and conversation limits.                                       |
+| [Publishing from Twyne](publishing-from-twyne.md)          | Writer-owned PDS publishing and public reading pages.                                    |
+| [Not Organic identity](notorganic-native-identity.md)      | The account boundary and native sign-in design.                                          |
+| [Launch film](launch-film.md)                              | The bilingual introduction, contextual chapter films and visual walkthrough assets.      |
 
 ## Running and maintaining Twyne
 
@@ -45,6 +46,11 @@ feature is deployed or that its provider integration has been exercised.
 | [My Desk specification](my-desk-usage-profile-spec.md)                                                                        | Usage and profile design.                                                                           |
 | [Dossier UX changes](changes/dossier-ux-cleanup.md)                                                                           | The recorded refinement of the dossier flow.                                                        |
 | [Autonomous editorial work](changes/autonomous-editorial-work.md)                                                             | Review, research and editors acting unasked; quotation links; settled notes; revision descriptions. |
+| [The copy desk](changes/copy-desk.md) · [the corrector, its engine](../packages/corrector/README.md)                          | Correcting on the device, in Blood and Rust, in place of Harper.                                    |
+| [The composing room](changes/composing-room.md)                                                                               | Typesetting, figures, templates, house style and covers.                                            |
+| [The story wall](changes/story-wall.md)                                                                                       | Clues, causes, whereabouts and knowledge for mysteries and other plotted fiction.                   |
+| [The set](changes/the-set.md)                                                                                                 | Staging a scene, checking the page against it, and World Labs Atlas.                                |
+| [The native app](changes/native-app.md)                                                                                       | How far the Rust and GPUI port is, and what is missing.                                             |
 | [Local models plan](local-models-plan.md)                                                                                     | Local model integration.                                                                            |
 | [Pricing rollout](pricing-rollout.md)                                                                                         | The recorded pricing proposal and rollout.                                                          |
 | [Translation plan](gt-qwik-plan.md) · [authoring brief](gt-qwik-authoring-brief.md) · [verification](gt-qwik-verification.md) | Qwik translation work and its checks.                                                               |

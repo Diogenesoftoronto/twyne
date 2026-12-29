@@ -6,19 +6,24 @@ Twyne is a writer-first editing room. It opens with an anti-tabula-rasa intervie
 
 ## The writing desk
 
-| Work                       | What Twyne provides                                                                                  |
-| -------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Define the piece           | A dossier for title, format, audience, purpose, tone, constraints and success.                       |
-| Keep context across pieces | House defaults, collections and a charter of reusable standards.                                     |
-| Draft and revise           | Rich text, native Typst source, paginated proof and recoverable source drafts.                       |
-| Read with other eyes       | Five editorial personas, rubric scoring and threaded margin conversations.                           |
-| Support the prose          | Source discovery, bibliography, citations and spoken notes.                                          |
-| Keep or publish the work   | Local storage, signed-in sync, portable exports and writer-owned ATProto / Standard.site publishing. |
+| Work                       | What Twyne provides                                                                                                 |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Define the piece           | A dossier for title, format, audience, purpose, tone, constraints and success.                                      |
+| Keep context across pieces | House defaults, collections and a charter of reusable standards.                                                    |
+| Draft and revise           | Rich text, native Typst source, paginated proof and recoverable source drafts.                                      |
+| Read with other eyes       | Five editorial personas, rubric scoring and threaded margin conversations.                                          |
+| Support the prose          | Source discovery, bibliography, citations and spoken notes.                                                         |
+| Correct the copy           | A copy desk that reads the whole piece on the writer's own device, with proof marks and a type case of other words. |
+| Build the story            | A story wall for clues, causes, alibis and who knows what; a set that draws a scene and checks the page against it. |
+| Dress the page             | A composing room for type, openings, tables, figures, house templates and covers, carried into every export.        |
+| Keep or publish the work   | Local storage, signed-in sync, portable exports and writer-owned ATProto / Standard.site publishing.                |
 
 Built with Qwik City, Tiptap, Vite, Tailwind CSS and Convex. Account sign-in,
 hosted credits and plans use **Not Organic**. Writing locally does not require
 an account. See [the House and fluid desk guide](docs/flow-and-context.md) for
-context inheritance, margin behavior and sync boundaries.
+context inheritance, margin behavior and sync boundaries, and
+[tools for professional writers](docs/changes/writers-tools.md) for the copy desk,
+the composing room, the story wall and the set: what each is worth and how far it is.
 
 ## The editorial room
 
