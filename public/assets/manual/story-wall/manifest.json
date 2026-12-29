@@ -1,0 +1,39 @@
+{
+  "capturedOn": "2026-12-29",
+  "sample": "Fictional mystery from src/utils/story/fixtures/low-causeway.ts",
+  "models": "None. Everything shown is worked out in the browser.",
+  "images": [
+    {
+      "file": "public/assets/manual/story-wall/01-filed-beside-the-line.webp",
+      "sha256": "d0b7bcdc7f2814d48493e791058cb8b53c0d77c926f5f0558731ed365997d895",
+      "width": 1440,
+      "height": 900,
+      "bytes": 73142,
+      "action": "Select the words, press Ctrl Alt K"
+    },
+    {
+      "file": "public/assets/manual/story-wall/02-the-scene-on-the-board.webp",
+      "sha256": "0a756b2642fa2d394580a7e686a77f213e367444562f751ec3dfa8fad167ee4e",
+      "width": 1440,
+      "height": 900,
+      "bytes": 103308,
+      "action": "Open the board's Story tab, turn on the marks in the text"
+    },
+    {
+      "file": "public/assets/manual/story-wall/03-whereabouts.webp",
+      "sha256": "9cb53f5a474118253db6cac33a45d4e812e62587a472dd21de749520f2f2cdfc",
+      "width": 1440,
+      "height": 900,
+      "bytes": 80422,
+      "action": "Open the wall, choose Whereabouts"
+    },
+    {
+      "file": "public/assets/manual/story-wall/04-what-if.webp",
+      "sha256": "aecfdbc5fe91f9fd2bb4120b793a6238a3499e070e1bb259a6235c5056c28c53",
+      "width": 1440,
+      "height": 900,
+      "bytes": 77290,
+      "action": "Choose Suspicion, open the first question, press What if for Tom Abel"
+    }
+  ]
+}

@@ -1,0 +1,484 @@
+/* What the slip, the board and the wall share: the sorts, the marks a passage
+ * leaves on a line, the words that can be pressed, and the paint in the text.
+ * Every kind and every mark differs in shape; colour only helps. */
+
+/* ── In the manuscript ───────────────────────────────────────────────────── */
+::highlight(twyne-story-happening) {
+  text-decoration: underline;
+  text-decoration-style: solid;
+  text-decoration-color: color-mix(
+    in srgb,
+    var(--color-vermilion) 60%,
+    transparent
+  );
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.24em;
+}
+::highlight(twyne-story-clue) {
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-decoration-color: color-mix(
+    in srgb,
+    var(--color-vermilion) 85%,
+    transparent
+  );
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.24em;
+}
+::highlight(twyne-story-claim) {
+  text-decoration: underline;
+  text-decoration-style: dashed;
+  text-decoration-color: color-mix(
+    in srgb,
+    var(--color-cobalt) 75%,
+    transparent
+  );
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.24em;
+}
+::highlight(twyne-story-fact) {
+  text-decoration: underline;
+  text-decoration-style: double;
+  text-decoration-color: color-mix(
+    in srgb,
+    var(--color-ink-light) 70%,
+    transparent
+  );
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.24em;
+}
+::highlight(twyne-story-law) {
+  text-decoration: underline;
+  text-decoration-style: solid;
+  text-decoration-color: color-mix(in srgb, var(--color-sage) 80%, transparent);
+  text-decoration-thickness: 3px;
+  text-underline-offset: 0.24em;
+}
+::highlight(twyne-story-lit) {
+  color: var(--color-ink);
+  background-color: color-mix(in srgb, var(--color-mustard) 30%, transparent);
+}
+
+/* ── Sorts ───────────────────────────────────────────────────────────────── */
+.story-sort {
+  display: inline-grid;
+  place-items: center;
+  width: 1.15em;
+  height: 1.15em;
+  flex: none;
+  font: 700 1em/1 var(--font-display);
+  color: var(--color-ink);
+}
+/* The sorts differ in size and height on the body. Scaling leaves every row
+   the same height. */
+.story-sort--happening {
+  transform: scale(0.86);
+}
+.story-sort--clue {
+  transform: translateY(0.22em) scale(1.35);
+}
+.story-sort--claim {
+  transform: translateY(0.2em) scale(1.4);
+}
+
+/* ── What a passage does ─────────────────────────────────────────────────── */
+.story-how {
+  --size: 10px;
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: var(--size);
+  height: var(--size);
+  box-sizing: border-box;
+  color: inherit;
+}
+.story-how--shows {
+  border-radius: 50%;
+  background: currentColor;
+}
+.story-how--hints {
+  border: 1.6px solid currentColor;
+  border-radius: 50%;
+  background: var(--color-paper);
+}
+.story-how--hides {
+  border: 1.6px dotted currentColor;
+  border-radius: 50%;
+  background: var(--color-paper);
+}
+.story-how--says::before {
+  content: "“";
+  position: absolute;
+  inset: -0.18em 0 auto;
+  font: 700 21px/1 var(--font-display);
+  text-align: center;
+}
+.story-how--pays {
+  background: currentColor;
+  rotate: 45deg;
+  scale: 0.86;
+}
+.story-how--uses {
+  background: currentColor;
+  clip-path: polygon(10% 0, 100% 50%, 10% 100%);
+}
+.story-how--breaks::before,
+.story-how--breaks::after {
+  content: "";
+  position: absolute;
+  inset: 4px -1px;
+  background: currentColor;
+  rotate: 45deg;
+}
+.story-how--breaks::after {
+  rotate: -45deg;
+}
+
+/* ── A word to press ─────────────────────────────────────────────────────── */
+.story-said {
+  margin: 0;
+  font: 400 0.95rem/1.7 var(--font-serif);
+  color: var(--color-ink);
+  text-wrap: pretty;
+}
+.story-word {
+  position: relative;
+}
+.story-word__face {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-decoration-thickness: 1px;
+  text-decoration-color: color-mix(in srgb, var(--color-ink) 45%, transparent);
+  text-underline-offset: 0.22em;
+  transition: background-color var(--dur-press) var(--ease-set);
+}
+.story-word__face.is-asked {
+  font-style: italic;
+  color: color-mix(in srgb, var(--color-ink-muted) 60%, var(--color-ink));
+}
+.story-word__face:not(:disabled, [aria-disabled="true"]):hover {
+  background: color-mix(in srgb, var(--color-mustard) 26%, transparent);
+  text-decoration-style: solid;
+}
+.story-word__face:is(:disabled, [aria-disabled="true"]) {
+  cursor: default;
+  text-decoration: none;
+}
+.story-word__face:focus-visible,
+.story-tool:focus-visible,
+.story-word__chosen:focus-visible,
+.story-word__none:focus-visible {
+  outline: 2px solid var(--color-vermilion);
+  outline-offset: 2px;
+  border-radius: 1px;
+}
+.story-word.is-open {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 0.3rem;
+  min-width: min(15rem, 100%);
+  max-width: 100%;
+  vertical-align: baseline;
+}
+.story-word.is-open.is-long {
+  display: flex;
+}
+.story-word__field {
+  flex: 1 1 8rem;
+  min-width: 0;
+  width: 11.5rem;
+  max-width: 100%;
+  padding: 0 0.15rem 1px;
+  border: 0;
+  border-bottom: 1.5px solid var(--color-vermilion);
+  border-radius: 0;
+  background: color-mix(in srgb, var(--color-mustard) 12%, transparent);
+  font: inherit;
+  color: inherit;
+}
+textarea.story-word__field {
+  width: 100%;
+  min-height: 4.2em;
+  field-sizing: content;
+  resize: vertical;
+}
+.story-word__field:focus {
+  outline: none;
+  border-bottom-width: 2px;
+  padding-bottom: 0.5px;
+}
+.story-word__field::placeholder {
+  font-style: italic;
+  color: color-mix(in srgb, var(--color-ink-muted) 70%, var(--color-ink));
+}
+.story-word__chosen {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0 0.1rem;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.story-word__chosen svg {
+  opacity: 0.55;
+}
+.story-word__chosen:hover {
+  text-decoration: line-through;
+}
+.story-word__reading {
+  flex-basis: 100%;
+  contain: inline-size;
+  font: 400 0.76rem/1.4 var(--font-sans);
+  color: color-mix(in srgb, var(--color-ink-muted) 55%, var(--color-ink));
+}
+.story-word__list {
+  flex-basis: 100%;
+  contain: inline-size;
+  display: grid;
+  max-height: 13rem;
+  overflow: auto;
+  margin: 0.15rem 0 0.35rem;
+  border-block: 1px solid color-mix(in srgb, var(--color-ink) 22%, transparent);
+}
+.story-word__option {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  padding: 0.22rem 0.35rem;
+  font: 400 0.86rem/1.35 var(--font-serif);
+  cursor: pointer;
+}
+.story-word__option + .story-word__option {
+  border-top: 1px dotted color-mix(in srgb, var(--color-ink) 18%, transparent);
+}
+.story-word__option small {
+  margin-left: auto;
+  padding-left: 0.5rem;
+  font: 400 0.7rem/1.3 var(--font-sans);
+  text-align: right;
+  color: color-mix(in srgb, var(--color-ink-muted) 55%, var(--color-ink));
+}
+.story-word__option.is-active {
+  background: color-mix(in srgb, var(--color-mustard) 24%, transparent);
+}
+.story-word__option svg {
+  align-self: center;
+}
+.story-word__none {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: italic 400 0.8rem/1.4 var(--font-serif);
+  color: color-mix(in srgb, var(--color-ink-muted) 50%, var(--color-ink));
+  text-decoration: underline;
+  cursor: pointer;
+}
+.story-said__reading {
+  font: 400 0.74rem/1 var(--font-sans);
+  color: color-mix(in srgb, var(--color-ink-muted) 55%, var(--color-ink));
+}
+.story-said__reading::before {
+  content: "(";
+}
+.story-said__reading::after {
+  content: ")";
+}
+.story-law {
+  display: grid;
+  gap: 0.6rem;
+}
+.story-law__words {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+}
+.story-law__words > div {
+  display: grid;
+  grid-template-columns: 4.4rem 1fr;
+  gap: 0.5rem;
+  align-items: start;
+}
+.story-law__words dt {
+  padding-top: 0.22rem;
+  font: 500 0.74rem/1.4 var(--font-sans);
+  color: color-mix(in srgb, var(--color-ink-muted) 55%, var(--color-ink));
+}
+.story-law__words dd {
+  margin: 0;
+  font: 400 0.93rem/1.5 var(--font-serif);
+}
+.story-law__exact {
+  padding-top: 0.5rem;
+  border-top: 1px dotted color-mix(in srgb, var(--color-ink) 30%, transparent);
+  font-size: 0.88rem;
+}
+.story-law__lead {
+  font: 500 0.74rem/1.4 var(--font-sans);
+  cursor: help;
+}
+.story-law__field {
+  width: 5.4rem;
+  padding: 0 0.1rem;
+  border: 0;
+  border-bottom: 1px dotted
+    color-mix(in srgb, var(--color-ink) 55%, transparent);
+  border-radius: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+}
+.story-law__field:focus {
+  outline: none;
+  border-bottom: 2px solid var(--color-vermilion);
+}
+.story-tool {
+  display: inline-grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background: none;
+  color: color-mix(in srgb, var(--color-ink-muted) 40%, var(--color-ink));
+  cursor: pointer;
+  transition:
+    background-color var(--dur-press) var(--ease-set),
+    color var(--dur-press) var(--ease-set);
+}
+.story-tool:not(:disabled):hover {
+  background: color-mix(in srgb, var(--color-ink) 9%, transparent);
+  color: var(--color-ink);
+}
+.story-tool:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.story-tool[aria-pressed="true"] {
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
+@media (pointer: coarse) {
+  .story-tool {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+}
+
+/* ── The manuscript's own words ──────────────────────────────────────────── */
+.story-quoted {
+  display: block;
+  width: 100%;
+  padding: 0.1rem 0;
+  border: 0;
+  background: none;
+  font: italic 400 0.86rem/1.45 var(--font-serif);
+  color: color-mix(in srgb, var(--color-ink-muted) 40%, var(--color-ink));
+  text-align: left;
+  cursor: pointer;
+}
+.story-quoted:not(:disabled):hover {
+  color: var(--color-ink);
+  background: color-mix(in srgb, var(--color-mustard) 20%, transparent);
+}
+.story-quoted:focus-visible {
+  outline: 2px solid var(--color-vermilion);
+  outline-offset: 2px;
+}
+.story-quoted.is-lost {
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+  cursor: default;
+}
+
+/* ── Pencil ──────────────────────────────────────────────────────────────── */
+.story-pencil {
+  display: inline-flex;
+  align-items: baseline;
+  max-width: 100%;
+  margin: 0 0.7rem 0.15rem 0;
+}
+.story-pencil__words {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px dashed
+    color-mix(in srgb, var(--color-ink-muted) 75%, transparent);
+  background: none;
+  font: italic 400 0.9rem/1.5 var(--font-serif);
+  color: color-mix(in srgb, var(--color-ink-muted) 62%, var(--color-ink));
+  text-align: left;
+  cursor: pointer;
+  transition: color var(--dur-press) var(--ease-set);
+}
+.story-pencil__words:hover {
+  color: var(--color-ink);
+  border-bottom-style: solid;
+  border-bottom-color: currentColor;
+}
+.story-pencil__rub {
+  display: inline-grid;
+  place-items: center;
+  width: 1.4rem;
+  height: 1.4rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: color-mix(in srgb, var(--color-ink-muted) 70%, var(--color-ink));
+  cursor: pointer;
+  opacity: 0;
+  translate: 0 0.2rem;
+}
+.story-pencil:is(:hover, :focus-within) .story-pencil__rub {
+  opacity: 1;
+}
+.story-pencil__rub:hover {
+  color: var(--color-ink);
+}
+.story-pencil :focus-visible {
+  outline: 2px solid var(--color-vermilion);
+  outline-offset: 2px;
+}
+@media (hover: none) {
+  .story-pencil__rub {
+    opacity: 0.8;
+    width: 2rem;
+  }
+}
+
+/* ── From elsewhere in the app ───────────────────────────────────────────── */
+.story-lead {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 1.75rem;
+  margin: 0.4rem 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: italic 400 0.92rem/1.35 var(--font-serif);
+  color: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+  cursor: pointer;
+}
+.story-lead:hover {
+  background: color-mix(in srgb, var(--color-mustard) 26%, transparent);
+}
+.story-lead:focus-visible {
+  outline: 2px solid var(--color-vermilion);
+  outline-offset: 2px;
+}

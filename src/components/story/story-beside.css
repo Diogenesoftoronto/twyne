@@ -1,0 +1,200 @@
+/* The wall's page for one scene, set like the notes a continuity reader keeps
+ * beside the proof: no boxes, a rule between parts, small type for what is
+ * worked out and the text's own words in italic. */
+.story-beside {
+  container-type: inline-size;
+  height: 100%;
+  overflow: auto;
+  padding: 1rem 1.1rem 2.5rem;
+  color: var(--color-ink);
+}
+.story-beside__head {
+  display: flex;
+  align-items: start;
+  gap: 0.5rem;
+}
+.story-beside__head h3 {
+  flex: 1;
+  margin: 0;
+  font: 700 1.12rem/1.3 var(--font-display);
+  text-wrap: balance;
+}
+.story-beside__tools {
+  display: flex;
+  margin: -0.2rem -0.35rem 0 0;
+}
+.story-beside__when {
+  margin-top: 0.1rem;
+  font-size: 1rem;
+}
+.story-beside__part {
+  margin-top: 0.95rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid color-mix(in srgb, var(--color-ink) 26%, transparent);
+}
+.story-beside__part h4 {
+  margin: 0 0 0.35rem;
+  font: 500 0.74rem/1.3 var(--font-sans);
+  color: color-mix(in srgb, var(--color-ink-muted) 45%, var(--color-ink));
+}
+.story-beside ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.story-beside small {
+  font: 400 0.75rem/1.4 var(--font-sans);
+  color: color-mix(in srgb, var(--color-ink-muted) 55%, var(--color-ink));
+}
+
+/* Who is here */
+.story-beside__cast summary,
+.story-beside__reader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.55rem;
+  padding: 0.14rem 0;
+}
+.story-beside__cast summary {
+  cursor: pointer;
+  list-style: none;
+}
+.story-beside__cast summary::-webkit-details-marker {
+  display: none;
+}
+.story-beside__cast summary:hover b {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+.story-beside__cast summary:focus-visible {
+  outline: 2px solid var(--color-vermilion);
+  outline-offset: 2px;
+}
+.story-beside__cast b {
+  font: 600 0.95rem/1.5 var(--font-serif);
+}
+.story-beside__cast span {
+  font: 400 0.8rem/1.45 var(--font-sans);
+  color: color-mix(in srgb, var(--color-ink-muted) 50%, var(--color-ink));
+}
+.story-beside__cast details ul {
+  margin: 0.1rem 0 0.5rem;
+  padding-left: 0.85rem;
+  border-left: 1px dotted color-mix(in srgb, var(--color-ink) 40%, transparent);
+}
+.story-beside__cast details li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.8rem;
+  padding: 0.1rem 0;
+  font: 400 0.88rem/1.4 var(--font-serif);
+}
+.story-beside__cast details small {
+  flex: none;
+}
+.story-beside__cast .is-fooled {
+  font-style: italic;
+  text-decoration: underline wavy 1px
+    color-mix(in srgb, var(--color-ink) 45%, transparent);
+  text-underline-offset: 0.2em;
+}
+.story-beside__cast .is-fooled small {
+  text-decoration: none;
+}
+.story-beside__warn {
+  font: 600 0.76rem/1.4 var(--font-sans);
+  color: color-mix(in srgb, var(--color-vermilion) 78%, var(--color-ink));
+}
+.story-beside__warn::before {
+  content: "▸ ";
+}
+.story-beside__reader b {
+  font-style: italic;
+}
+.story-beside__company {
+  font-size: 0.88rem;
+}
+
+/* What the scene does */
+.story-beside__told li {
+  display: grid;
+  grid-template-columns: 1.05rem 1fr auto;
+  align-items: baseline;
+  gap: 0.3rem;
+  padding: 0.12rem 0;
+}
+.story-beside__how {
+  color: color-mix(in srgb, var(--color-vermilion) 82%, var(--color-ink));
+}
+.story-beside__thing {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: 400 0.93rem/1.45 var(--font-serif);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.story-beside__thing:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+.story-beside__thing:focus-visible,
+.story-beside__queries button:focus-visible {
+  outline: 2px solid var(--color-vermilion);
+  outline-offset: 2px;
+}
+
+.story-beside__queries li + li,
+.story-beside__owed li + li {
+  margin-top: 0.55rem;
+}
+.story-beside__queries button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: 600 0.93rem/1.4 var(--font-serif);
+  color: color-mix(in srgb, var(--color-vermilion) 70%, var(--color-ink));
+  text-align: left;
+  cursor: pointer;
+}
+.story-beside__queries button:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.story-beside__queries p {
+  margin: 0.1rem 0 0;
+  font: 400 0.84rem/1.45 var(--font-serif);
+  color: color-mix(in srgb, var(--color-ink-muted) 35%, var(--color-ink));
+}
+.story-beside__owed li > span {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  font: 400 0.93rem/1.45 var(--font-serif);
+}
+.story-beside__owed small {
+  display: block;
+}
+
+.story-beside__part.is-pencil {
+  border-top-style: dashed;
+}
+.story-beside__part p {
+  margin: 0 0 0.3rem;
+}
+.story-beside__quiet {
+  margin: 1.2rem 0 0;
+  font: italic 400 0.92rem/1.55 var(--font-serif);
+  color: color-mix(in srgb, var(--color-ink-muted) 50%, var(--color-ink));
+}
+.story-beside__quiet kbd {
+  font: 500 0.78rem/1 var(--font-mono);
+  font-style: normal;
+}
