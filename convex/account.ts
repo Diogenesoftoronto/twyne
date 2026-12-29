@@ -234,7 +234,8 @@ type Phase =
         | "aliasRequests"
         | "accountExports"
         | "achievementState"
-        | "publicationData";
+        | "publicationData"
+        | "atlasKeys";
     };
 
 const PHASES: readonly Phase[] = [
@@ -257,6 +258,7 @@ const PHASES: readonly Phase[] = [
   { kind: "accountExports" },
   { kind: "achievementState" },
   { kind: "publicationData" },
+  { kind: "atlasKeys" },
 ];
 
 async function deleteRows(ctx: MutationCtx, rows: Row[]) {
@@ -356,6 +358,14 @@ async function deletePhase(
     }
     return rows.length;
   }
+  if (phase.kind === "atlasKeys")
+    return await deleteRows(
+      ctx,
+      await ctx.db
+        .query("atlasKeys")
+        .withIndex("by_ownerId", (q) => q.eq("ownerId", job.ownerId))
+        .take(DELETE_BATCH_SIZE),
+    );
   if (phase.kind === "achievementState")
     return await deleteRows(
       ctx,

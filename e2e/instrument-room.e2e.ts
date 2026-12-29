@@ -11,7 +11,6 @@ import {
   FIXTURE_REPLY,
   FOLIO_ID,
   JUDGEMENT_ENDPOINT,
-  SCENE_SOURCE,
   draftRoomText,
   installRoomTransports,
   manuscript,
@@ -35,8 +34,6 @@ const KNOWN_EDITOR = {
   role: "The Copy Chief",
 };
 const PROPOSAL = "We decided to leave in order to find a very quiet room.";
-const SCENE_IDEA =
-  "A brass lamp casts a narrow circle across the unopened ledger.";
 const CHANGED_SENTENCE = "We chose to stay and open the very quiet room.";
 
 async function openSentence(page: Page, source = INSTRUMENT_SENTENCE) {
@@ -68,24 +65,6 @@ async function openThreads(page: Page) {
     name: "Ask the editorial room",
     exact: true,
   });
-  await expect(
-    invitation.getByRole("button", { name: "Ask the room", exact: true }),
-  ).toBeEnabled();
-  return invitation;
-}
-async function openScene(page: Page) {
-  await selectRoomPassage(page, SCENE_SOURCE);
-  await page
-    .getByRole("toolbar", { name: /^Actions for/ })
-    .getByRole("button", { name: "More", exact: false })
-    .click();
-  await page
-    .getByRole("menuitem", { name: "Scene bench", exact: true })
-    .click();
-  await expect(
-    page.getByRole("dialog", { name: "Writing instruments", exact: true }),
-  ).toBeVisible();
-  const invitation = room(page);
   await expect(
     invitation.getByRole("button", { name: "Ask the room", exact: true }),
   ).toBeEnabled();
@@ -348,40 +327,6 @@ test("Threads room sends both actual recurrence spans and anchors one saved edit
   await assertKnownPortrait(masthead);
   expect(await draftRoomText(page)).toBe(original);
   await attachMission(page, info, "threads-real-span-room-reply");
-  await attachTransportProof(info, transport);
-});
-
-test("Scene room files source and a proposed detail separately through the real reply transport", async ({
-  page,
-}, info) => {
-  const transport = await installRoomTransports(page);
-  await seedRoom(page);
-  const original = await draftRoomText(page);
-  const invitation = await openScene(page);
-  expect(transport.judgements).toHaveLength(0);
-  expect(transport.replies).toHaveLength(0);
-  await page.getByLabel("An idea to try", { exact: true }).fill(SCENE_IDEA);
-  await inspectInvitation(invitation, SCENE_SOURCE, SCENE_IDEA);
-  await invitation
-    .getByRole("button", { name: "Ask the room", exact: true })
-    .click();
-  const { saved, masthead } = await assertSavedReply(page, SCENE_SOURCE);
-  expect(transport.judgements).toHaveLength(1);
-  expect(transport.replies).toHaveLength(1);
-  const request = transport.judgements[0];
-  expect(request.state.instrument).toBe("scene");
-  expect(request.state.source).toBe(SCENE_SOURCE);
-  expect(request.state.unappliedProposal).toBe(SCENE_IDEA);
-  expect(saved.text).toContain(
-    `Source passage (current manuscript; quoted evidence):\n${SCENE_SOURCE}`,
-  );
-  expect(saved.text).toContain(
-    `Unapplied proposal (comparison only; not inserted in the draft):\n${SCENE_IDEA}`,
-  );
-  expect(saved.text).toContain(request.state.question);
-  await assertKnownPortrait(masthead);
-  expect(await draftRoomText(page)).toBe(original);
-  await attachMission(page, info, "scene-unapplied-detail-room-reply");
   await attachTransportProof(info, transport);
 });
 

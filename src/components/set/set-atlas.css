@@ -1,0 +1,689 @@
+/* ─────────────────────────────────────────────────────────────
+ * The large view, and the pictures laid under it: a picture desk with the
+ * prints of one place in a row, and the docket that goes to World Labs.
+ * ───────────────────────────────────────────────────────────── */
+.set-stage[data-wide] > :is(.set-stage__sheet, .set-strip) {
+  display: none;
+}
+.set-wide {
+  /* The view leaves room under it for a row of prints and their note. */
+  --tall: max(13rem, calc(100cqh - 19rem));
+  container-type: size;
+  grid-row: 1 / 3;
+  min-width: 0;
+  overflow-y: auto;
+  background: var(--color-paper);
+  scrollbar-width: thin;
+}
+.set-wide[data-asking] {
+  --tall: max(11rem, calc(100cqh - 26rem));
+}
+.set-wide[data-read]:not([data-asking]) {
+  --tall: max(11rem, calc(100cqh - 29rem));
+}
+.set-wide__view {
+  display: grid;
+  place-items: center;
+  padding: 0.9rem 1rem 0;
+}
+.set-view--wide {
+  width: min(100%, calc((var(--tall) - 0.9rem) * var(--ratio)));
+  scroll-margin-block: 4rem 1rem;
+  touch-action: none;
+}
+.set-view--wide:focus-visible {
+  outline: 2px solid var(--color-cobalt);
+  outline-offset: 3px;
+}
+
+/* What is laid under the people, who stay in pen. */
+.set-view__under {
+  position: absolute;
+  inset: 0;
+}
+.set-view__under :is(img, canvas) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.set-view > .set-drawing {
+  position: relative;
+}
+.set-view .set-view__figures {
+  stroke: var(--color-paper-soft);
+  stroke-width: 2.3;
+  vector-effect: none;
+}
+.set-view--laid .set-view__people {
+  stroke-width: 1.7px;
+}
+.set-view--laid .set-view__name {
+  padding: 0.15em 0.35em;
+  background: var(--color-paper-soft);
+  text-shadow: none;
+}
+/* The plan's lines have to be read on a dark picture and on a light one. */
+.set-view .set-view__halo {
+  stroke: var(--color-paper-soft);
+  stroke-width: 4px;
+  opacity: 0.62;
+}
+.set-view .set-view__over {
+  stroke: var(--color-vermilion);
+  stroke-width: 1.5px;
+}
+.set-view__word {
+  position: absolute;
+  inset: auto 0 0;
+  margin: 0;
+  padding: 0.5rem 0.9rem;
+  font-family: var(--font-serif);
+  font-size: 0.875rem;
+  font-style: italic;
+  background: var(--color-paper-soft);
+  border-top: 1px solid var(--color-ink);
+}
+
+.set-wide__foot {
+  display: flex;
+  align-items: center;
+  max-width: calc((var(--tall) - 0.9rem) * 16 / 9 + 2rem);
+  margin-inline: auto;
+  padding: 0.1rem 0.75rem 0 1rem;
+}
+.set-wide__foot p {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-family: var(--font-serif);
+  font-size: 0.9375rem;
+  font-style: italic;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.set-wide__foot > div {
+  display: flex;
+  margin-inline-end: 0.75rem;
+}
+.set-wide__foot .tool-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border: 0;
+}
+
+/* A picture of ours, and the paper it is on when it is not there. */
+.set-picture {
+  display: block;
+  overflow: hidden;
+  background: var(--color-paper-3);
+}
+.set-picture img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.set-picture em {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  font-family: var(--font-serif);
+  font-size: 0.6875rem;
+  text-align: center;
+  color: var(--color-ink);
+}
+
+/* The row of prints, with white edges, on the darker paper of the desk. */
+.set-wide__prints {
+  border-top: 1px solid var(--color-ink);
+}
+.set-rail {
+  display: flex;
+  gap: 0.35rem;
+  padding: 0.55rem 0.75rem 0.4rem;
+  overflow-x: auto;
+  background: var(--color-paper-2);
+  scrollbar-width: thin;
+}
+.set-tile {
+  flex: none;
+  display: grid;
+  justify-items: start;
+  width: 7.6rem;
+  padding: 0.25rem 0.3rem 0.3rem;
+  font-family: var(--font-serif);
+  font-size: 0.75rem;
+  line-height: 1.25;
+  text-align: start;
+  cursor: pointer;
+}
+.set-tile__frame {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 7rem;
+  height: 3.95rem;
+  margin-bottom: 0.3rem;
+  background: var(--color-paper-soft);
+  border: 4px solid var(--color-paper-soft);
+  box-shadow: var(--lift-1);
+  outline: 1px solid color-mix(in srgb, var(--color-ink) 26%, transparent);
+  transition:
+    transform var(--dur-release) var(--ease-lift),
+    box-shadow var(--dur-release) var(--ease-lift);
+}
+.set-tile__frame > .set-picture {
+  position: absolute;
+  inset: 0;
+}
+.set-tile__frame > .set-glyph {
+  position: relative;
+}
+.set-tile:hover .set-tile__frame,
+.set-tile[aria-pressed="true"] .set-tile__frame {
+  box-shadow: var(--lift-2);
+  transform: translateY(-2px);
+}
+.set-tile b {
+  max-width: 100%;
+  overflow: hidden;
+  font-family: var(--font-display);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.set-tile[aria-pressed="true"] b {
+  text-decoration: underline;
+  text-decoration-color: var(--color-vermilion);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.25em;
+}
+.set-tile small {
+  font-size: 0.75rem;
+  font-style: italic;
+  color: var(--color-ink-light);
+}
+/* All sides: more sheets under the first. */
+.set-tile--round .set-tile__frame {
+  box-shadow:
+    3px 3px 0 -1px var(--color-paper-soft),
+    3px 3px 0 0 color-mix(in srgb, var(--color-ink) 34%, transparent),
+    6px 6px 0 -1px var(--color-paper-soft),
+    6px 6px 0 0 color-mix(in srgb, var(--color-ink) 34%, transparent);
+}
+.set-tile--world .set-glyph {
+  padding: 0.2rem;
+  background: var(--color-paper-soft);
+  border: 1px solid var(--color-ink);
+}
+/* Not here yet: a sheet still wet, in the hatching of the plan's own shade. */
+.set-tile--job .set-tile__frame {
+  background: repeating-linear-gradient(
+      -52deg,
+      transparent 0 5px,
+      color-mix(in srgb, var(--color-ink) 42%, transparent) 5px 6px
+    )
+    var(--color-paper-soft);
+}
+
+/* What the picked one is, and what can be done with it. */
+.set-note {
+  padding: 0.5rem 1rem 0.7rem;
+  font-family: var(--font-serif);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+.set-note p {
+  max-width: 62ch;
+  margin: 0;
+}
+.set-note q {
+  display: -webkit-box;
+  overflow: hidden;
+  font-style: italic;
+  color: var(--color-ink-light);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.set-note__changed {
+  text-decoration: underline wavy var(--color-vermilion) 1px;
+  text-underline-offset: 0.3em;
+}
+.set-note .set-note__small,
+.set-docket .set-note__small,
+.set-key .set-note__small {
+  font-size: 0.8125rem;
+  color: var(--color-ink-light);
+}
+.set-note__small a {
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.set-note__trouble {
+  margin: 0.3rem 0;
+  padding-inline-start: 0.7rem;
+  border-inline-start: 0;
+  font-weight: 600;
+  color: var(--color-ink);
+}
+.set-note__trouble::before {
+  content: "! ";
+  color: var(--color-vermilion);
+}
+.set-note__keys {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 1.35rem;
+}
+.set-note__last {
+  margin-inline-start: auto;
+}
+.set-bring:focus-within {
+  outline: 2px solid var(--color-cobalt);
+  outline-offset: 2px;
+}
+.set-note__ranges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.6rem;
+}
+.set-note__ranges label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.25rem;
+}
+.set-note__ranges input {
+  width: 9rem;
+  height: 2.25rem;
+  margin: 0;
+  background: linear-gradient(var(--color-ink), var(--color-ink)) center / 100%
+    1px no-repeat;
+  appearance: none;
+  cursor: ew-resize;
+}
+.set-note__ranges input::-webkit-slider-thumb {
+  width: 0.55rem;
+  height: 1.35rem;
+  background: var(--color-paper-soft);
+  border: 1.5px solid var(--color-ink);
+  border-radius: 1px;
+  appearance: none;
+}
+.set-note__ranges input::-moz-range-thumb {
+  width: 0.4rem;
+  height: 1.2rem;
+  background: var(--color-paper-soft);
+  border: 1.5px solid var(--color-ink);
+  border-radius: 1px;
+}
+.set-roll {
+  display: flex;
+  gap: 2px;
+  margin-bottom: 0.2rem;
+  padding: 4px;
+  overflow-x: auto;
+  background: var(--shade);
+  scrollbar-width: thin;
+}
+.set-roll__one {
+  flex: none;
+  width: 4.9rem;
+  height: 2.75rem;
+  cursor: pointer;
+}
+.set-roll__one .set-picture {
+  height: 100%;
+}
+.set-roll__one[aria-pressed="true"] {
+  outline: 3px solid var(--color-mustard);
+  outline-offset: -3px;
+  z-index: 1;
+}
+.set-out {
+  display: grid;
+  justify-items: start;
+}
+.set-out:has(button) {
+  margin-bottom: 0.5rem;
+  border-bottom: 1px solid var(--color-paper-3);
+}
+
+/* The docket: everything that is about to go, before any of it does. */
+.set-docket {
+  display: grid;
+  grid-template-columns: minmax(11rem, 15rem) minmax(0, 1fr);
+  gap: 0.4rem 1.4rem;
+  padding: 0.8rem 1rem 1rem;
+  font-family: var(--font-serif);
+  font-size: 0.875rem;
+  line-height: 1.45;
+  background: var(--color-paper-soft);
+  border-top: 1px solid var(--color-ink);
+  animation: press-fade-in var(--dur-arrive) var(--ease-set);
+}
+.set-docket:focus {
+  outline: none;
+}
+.set-docket--key {
+  display: block;
+}
+.set-docket > header,
+.set-docket__send {
+  grid-column: 1 / -1;
+}
+.set-docket h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+.set-docket h4 {
+  margin: 0 0 0.3rem;
+  font-family: var(--font-typewriter);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+.set-docket p {
+  max-width: 68ch;
+  margin: 0;
+}
+.set-docket__pictures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  margin-bottom: 0.4rem;
+}
+/* Many of them, small and in rows; one or two, large enough to look at. */
+.set-docket__pictures:has(.set-picture:nth-child(3)) {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  max-width: 24rem;
+}
+.set-docket__pictures .set-picture {
+  flex: 1 1 3.2rem;
+  max-width: 9rem;
+  aspect-ratio: 16 / 9;
+  border: 1px solid var(--color-ink);
+}
+.set-docket__pictures .set-docket__look {
+  max-width: 4.6rem;
+}
+.set-docket__goes p {
+  font-size: 0.8125rem;
+}
+.set-docket[data-wordless] .set-docket__goes {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: minmax(11rem, 15rem) minmax(0, 1fr);
+  gap: 0 1.4rem;
+}
+.set-docket[data-wordless] h4 {
+  grid-column: 1 / -1;
+}
+.set-docket__words textarea {
+  width: 100%;
+  min-height: 6.5rem;
+  font-family: var(--font-serif);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  resize: vertical;
+}
+.set-docket__under {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 1rem;
+}
+.set-docket__send {
+  padding-top: 0.5rem;
+  border-top: 1px dashed var(--color-ink);
+}
+.set-docket__keys {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 1rem;
+  margin-top: 0.5rem;
+}
+.set-docket__keys .destination-tag {
+  font-size: 0.6875rem;
+}
+.set-docket__price {
+  font-family: var(--font-typewriter);
+  font-weight: 400;
+}
+.set-key__form {
+  max-width: 40rem;
+}
+.set-key__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.8rem;
+  margin: 0.2rem 0 0.35rem;
+}
+.set-key__row .field-input {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+.set-key .set-word-key {
+  min-height: 1.75rem;
+  margin-inline-start: 0.6rem;
+}
+
+/* Without the plan: what the words alone give, and a world that runs. */
+.set-note__keys--other {
+  margin-top: 0.4rem;
+  padding-top: 0.3rem;
+  border-top: 1px dashed color-mix(in srgb, var(--color-ink) 38%, transparent);
+}
+.set-note__keys--other span {
+  font-style: italic;
+}
+.set-imagined {
+  --ratio: 1.7778;
+  display: grid;
+  place-items: center;
+  background: var(--shade);
+}
+.set-imagined .set-picture {
+  width: 100%;
+  height: 100%;
+  background: none;
+}
+.set-imagined .set-picture img {
+  object-fit: contain;
+}
+.set-ask__modes {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.set-ask__modes legend {
+  padding: 0;
+}
+.set-ask__modes label {
+  display: flex;
+  align-items: baseline;
+  gap: 0.55rem;
+  padding-block: 0.25rem;
+  cursor: pointer;
+}
+.set-ask__modes input {
+  flex: none;
+  accent-color: var(--color-vermilion);
+}
+.set-ask__modes small {
+  display: block;
+  font-size: 0.8125rem;
+  font-style: italic;
+  color: var(--color-ink-light);
+}
+.set-docket--ask blockquote {
+  max-height: 7.5rem;
+  margin: 0;
+  padding: 0.35rem 0.7rem;
+  overflow-y: auto;
+  font-size: 0.9375rem;
+  white-space: pre-line;
+  background: var(--color-editor-bg);
+  border: 1px solid var(--color-paper-3);
+}
+
+/* A picture read back: three columns of a proof. */
+.set-reading {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 0.5rem;
+  border-top: 1px solid var(--color-ink);
+}
+.set-reading > section {
+  padding: 0.5rem 0.9rem 0.6rem;
+}
+.set-reading > section:first-child {
+  padding-inline-start: 0;
+}
+.set-reading > section + section {
+  border-inline-start: 1px solid var(--color-paper-3);
+}
+.set-reading h4 {
+  margin: 0 0 0.35rem;
+  font-family: var(--font-display);
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+.set-reading h4 small {
+  font: 0.8125rem/1 var(--font-typewriter);
+}
+.set-reading [data-as="contradicted"] h4 {
+  text-decoration: underline wavy var(--color-vermilion) 1.5px;
+  text-underline-offset: 0.3em;
+}
+.set-reading__one {
+  display: grid;
+  grid-template-columns: 1.35rem minmax(0, 1fr);
+  padding-block: 0.25rem;
+}
+.set-reading__sense {
+  padding-top: 0.15rem;
+  color: var(--color-ink-light);
+}
+.set-reading__source,
+.set-reading__one q {
+  display: block;
+  font-size: 0.8125rem;
+  font-style: italic;
+  text-align: start;
+  color: var(--color-ink-light);
+}
+.set-reading__source {
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: var(--color-paper-3);
+  text-underline-offset: 0.2em;
+}
+.set-reading__source:hover {
+  color: var(--color-ink);
+  text-decoration-color: var(--color-vermilion);
+}
+.set-reading__one .set-word-key {
+  display: block;
+  font-size: 0.8125rem;
+}
+.set-reading__one em {
+  display: block;
+  font-size: 0.8125rem;
+  color: var(--color-ink-light);
+}
+
+/* The live world keeps its own controls, and takes on the room's hand. */
+.set-live {
+  position: relative;
+  max-width: 62rem;
+  margin-inline: auto;
+  padding: 1rem;
+  font-family: var(--font-serif);
+}
+.set-live > .tool-btn {
+  position: absolute;
+  top: 0.7rem;
+  inset-inline-end: 0.75rem;
+  display: inline-grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border: 0;
+}
+.set-live .scene-world__head {
+  padding-inline-end: 3rem;
+}
+.set-live .scene-world h3 {
+  font-family: var(--font-display);
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+.set-live .scene-world :is(p, label) {
+  font-family: var(--font-serif);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+.set-live .scene-world input {
+  accent-color: var(--color-vermilion);
+}
+
+@container (max-width: 34rem) {
+  .set-reading {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .set-reading > section {
+    padding-inline: 0;
+  }
+  .set-reading > section + section {
+    border-top: 1px solid var(--color-paper-3);
+    border-inline-start: 0;
+  }
+  .set-docket,
+  .set-docket[data-wordless] .set-docket__goes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 46rem) {
+  .set-wide,
+  .set-wide[data-asking],
+  .set-wide[data-read]:not([data-asking]) {
+    --tall: 100vw;
+    container-type: inline-size;
+  }
+  .set-wide__view {
+    padding: 0;
+  }
+  .set-view--wide {
+    width: 100%;
+    border-inline: 0;
+  }
+  .set-wide__foot {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    padding-top: 0.4rem;
+  }
+  .set-wide__foot p {
+    flex-basis: 100%;
+  }
+  .set-wide__foot > div {
+    margin-inline: -0.6rem auto;
+  }
+  .set-wide__foot .tool-btn {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+}

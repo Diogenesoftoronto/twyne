@@ -1,10 +1,10 @@
 /**
  * Settings → Scene Pictures & Interactive Worlds.
  *
- * Scene Bench can draw a selected passage as a static picture or launch a live
- * Genie 4 interactive world (24fps video + 48kHz stereo audio). Both spend far
- * more than text, so each stays off until the writer opts in and chooses whose
- * model pays for it.
+ * The set can make a picture of a scene from its words or launch a live Genie 4
+ * interactive world (24fps video + 48kHz stereo audio). Both spend far more than
+ * text, so each stays off until the writer opts in and chooses whose model pays
+ * for it. Views through Atlas run on the writer's own key, added in the set.
  */
 import { $, component$, type PropFunction } from "@qwik.dev/core";
 import type { SceneMediaSettings } from "../../types";
@@ -84,10 +84,10 @@ export const SceneMediaSettingsPanel = component$<{
         Scene Pictures & Interactive Worlds
       </h2>
       <p class="text-xs text-[var(--color-ink-light)] mb-4">
-        Scene Bench can draw a selected passage and compare the picture with
+        The set can make a picture from the words of a scene and read it against
         your page, or open a live Genie 4 world you can walk through and steer
-        as you write. Nothing runs until you press Generate or Enter world in
-        the bench.
+        as you write. It asks before each one. Views through Atlas run on your
+        own World Labs key, which you add in the set itself.
       </p>
 
       <label class="flex items-start gap-2 text-sm text-[var(--color-ink)] cursor-pointer">
@@ -98,7 +98,7 @@ export const SceneMediaSettingsPanel = component$<{
           onChange$={(_, el) => set({ enabled: el.checked })}
         />
         <span>
-          Allow Scene Bench to generate pictures
+          Let the set make pictures from the words
           <span class="block text-xs text-[var(--color-ink-light)]">
             {SCENE_CREDIT_WARNING}
           </span>
@@ -155,8 +155,7 @@ export const SceneMediaSettingsPanel = component$<{
         <p class="text-xs text-[var(--color-ink-light)] mb-3">
           Step inside the world of your passage at 24fps with synchronized
           stereo ambient audio, move with WASD or arrow keys, steer live from
-          your edits, and capture any angle back into Scene Bench's page
-          comparison.
+          your edits, and keep any angle as a picture to read against the page.
         </p>
 
         <label class="flex items-start gap-2 text-sm text-[var(--color-ink)] cursor-pointer">
@@ -167,7 +166,7 @@ export const SceneMediaSettingsPanel = component$<{
             onChange$={(_, el) => set({ worldEnabled: el.checked })}
           />
           <span>
-            Allow Scene Bench to launch live Genie 4 worlds
+            Let the set open live Genie 4 worlds
             <span class="block text-xs text-[var(--color-ink-light)]">
               {SCENE_WORLD_CREDIT_WARNING}
             </span>

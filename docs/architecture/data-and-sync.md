@@ -119,6 +119,10 @@ which is what makes the account-seeding path send everything.
 | Room settings         | IndexedDB            | `roomSettings`                        | `putRoomSettings` only                    | on change                        |
 | Theme                 | IndexedDB            | `appearance`                          | `putAppearance` only                      | on change                        |
 | AI / writer settings  | localStorage + IDB   | —                                     | never synced                              | —                                |
+| Story wall and names  | IndexedDB            | n/a                                   | never synced (leaves in a Twyne backup)   | n/a                              |
+| Plans of scenes       | IndexedDB            | n/a                                   | never synced (leaves in a Twyne backup)   | n/a                              |
+| Painted views, worlds | IndexedDB            | n/a                                   | never synced, never in a backup           | n/a                              |
+| World Labs key        | none                 | `atlasKeys` (sealed)                  | `atlas.keepKey` only                      | when the writer adds one         |
 | Notes being generated | —                    | `personaNoteStreams`                  | server action                             | ≤ 10/s per persona               |
 | Interview turn        | —                    | `dossierInterviewStreams`             | server action                             | ≤ 10/s                           |
 | Presence              | —                    | `presence`                            | heartbeat                                 | every 3s while collaborating     |

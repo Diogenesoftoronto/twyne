@@ -71,6 +71,10 @@ export default component$(() => {
         Your own API keys, endpoint addresses, search credentials, and MCP
         connections remain on the device where you configured them. Preference
         sync does not copy those credentials to our backend or another device.
+        The one exception is a World Labs key you add in the set: it is
+        encrypted, kept with your account on our backend, and used only for the
+        jobs you send from there. You can remove it in the set at any time, and
+        it is deleted with your account.
       </p>
 
       <h2 id="authentication" class="doc-h2">
@@ -101,8 +105,14 @@ export default component$(() => {
         does not store or log request bodies or keys. Local model requests
         connect directly from your device. Those requests, including the text
         you send for review, are processed by that third-party provider under
-        their privacy policy. We do not need your API key to be stored on our
-        servers.
+        their privacy policy. Apart from the World Labs key described above, we
+        do not need your API key to be stored on our servers.
+      </p>
+      <p class="doc-p">
+        When you have a view of a scene painted, World Labs receives what the
+        docket shows before you send it: pictures made from your plan, a
+        photograph if you brought one, and the words. The results are kept on
+        your device.
       </p>
       <p class="doc-p">
         If you use hosted AI instead of BYOK, the prompt, relevant draft text,
@@ -209,10 +219,10 @@ export default component$(() => {
         services process information under their own terms and privacy policies
         when you use the related feature. Examples include Convex and Better
         Auth for backend/auth flows, AI providers such as Anthropic, OpenAI,
-        Google, Rivet, or OpenAI-compatible providers, PostHog for analytics and
-        feature flags, ATProto services for PDS publishing, Not Organic for
-        sign-in, the product checkout and wallet, and Paddle for payment
-        processing.
+        Google, Rivet, World Labs, or OpenAI-compatible providers, PostHog for
+        analytics and feature flags, ATProto services for PDS publishing, Not
+        Organic for sign-in, the product checkout and wallet, and Paddle for
+        payment processing.
       </p>
 
       <h2 id="changes" class="doc-h2">

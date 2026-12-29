@@ -1,0 +1,83 @@
+/* The plan in the line and on the board. A slip off the same pad as the
+ * others, with the sheet laid on it. */
+.set-line-slip {
+  position: fixed;
+  z-index: var(--z-dropdown);
+  display: grid;
+  gap: 0.6rem;
+  box-sizing: border-box;
+  container-type: inline-size;
+  padding: 0.75rem 0.85rem 0.35rem;
+  overflow: auto;
+  color: var(--color-ink);
+  background: var(--color-paper);
+  border: 1px solid var(--color-ink);
+  box-shadow: var(--lift-2);
+  animation: press-fade-in var(--dur-arrive) var(--ease-set);
+  transition: opacity var(--dur-settle) var(--ease-set);
+}
+[data-theme="nightpress"] .set-line-slip {
+  background: var(--color-paper-2);
+}
+.set-line-slip.is-leaving:not(:hover, :focus-within) {
+  opacity: 0;
+}
+.set-line-slip .set-mini__sheet,
+.set-beside .set-mini__sheet {
+  background: var(--color-paper-soft);
+}
+.set-line-slip .set-mini__caption,
+.set-beside .set-mini__caption {
+  margin-top: 0.4rem;
+}
+.set-line-slip .set-dispute,
+.set-beside .set-dispute {
+  background: var(--color-paper-soft);
+  border: 1px solid var(--color-ink);
+}
+.set-line-slip__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-inline-end: -0.35rem;
+  border-top: 1px solid var(--color-paper-3);
+}
+.set-lead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.9rem;
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+@media (max-width: 40rem) {
+  .set-line-slip {
+    inset: auto 0 0 !important;
+    width: auto !important;
+    max-height: 62svh !important;
+    border-width: 1px 0 0;
+  }
+}
+
+.set-beside {
+  display: grid;
+  align-content: start;
+  gap: 0.9rem;
+  container-type: inline-size;
+  padding: 0.9rem 1rem 2rem;
+}
+.set-beside__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.set-beside__head h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1rem;
+}
+.set-beside .set-mini__sheet {
+  max-height: 20rem;
+}

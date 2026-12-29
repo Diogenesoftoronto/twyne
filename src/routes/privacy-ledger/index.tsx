@@ -73,6 +73,12 @@ export default component$(() => {
           : "No external MCP knowledge bases are enabled.",
     },
     {
+      area: "Painted scenes",
+      status: "Action only",
+      detail:
+        "World Labs gets the pictures and words a docket shows you, when you press Send it in the set. Your World Labs key is kept encrypted with your account and never comes back to a browser.",
+    },
+    {
       area: "Publishing and collaboration",
       status: "Action only",
       detail:

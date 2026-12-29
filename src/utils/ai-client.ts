@@ -3953,7 +3953,7 @@ export async function runClientDossierAmend(
  * tool catalog's JSONL streaming contract) and parses the output; this only
  * resolves the writer's provider for the feature and tracks the call.
  */
-/* ── Scene Bench pictures ───────────────────────────────────────── */
+/* ── Scene pictures ─────────────────────────────────────────────── */
 
 export interface ScenePictureResult {
   base64: string;
@@ -3980,7 +3980,7 @@ async function createImageModel(config: AiProviderConfig, modelId: string) {
 
 /**
  * One picture on the writer's own provider. Returns null when no provider can
- * draw; provider errors propagate so the bench can show what went wrong.
+ * draw; provider errors propagate so the set can show what went wrong.
  */
 export async function runClientScenePicture(
   prompt: string,

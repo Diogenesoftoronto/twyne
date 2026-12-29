@@ -145,6 +145,12 @@ that variant with `TWYNE_DESKTOP_LOCAL_AI=true`, `LITERT_LM_BIN` pointing at
 the LiteRT-LM executable, and `LOCAL_MODEL_PATH` pointing at
 `MiniCPM5-2B_int4.litertlm`. The plain web app never loads the model.
 
+**Atlas in the set** (optional): writers leave their own World Labs key, so
+there is none of Twyne's to set. Their keys are sealed in Convex under
+`KEY_SEALING_SECRET` (16 characters or more), or under `BETTER_AUTH_SECRET` when
+it is unset. Changing the one in use means every writer has to leave their key
+again. `WORLDLABS_API_URL` points at another API address, for tests.
+
 ## Local production smoke test
 
 ```bash

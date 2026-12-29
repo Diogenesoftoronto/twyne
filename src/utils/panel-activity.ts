@@ -17,7 +17,9 @@ export type PanelId =
   | "comments"
   | "citations"
   | "history"
-  | "tools";
+  | "tools"
+  | "story"
+  | "set";
 
 export type ActivityCounts = Record<PanelId, number>;
 
@@ -28,6 +30,8 @@ const EMPTY: ActivityCounts = {
   citations: 0,
   history: 0,
   tools: 0,
+  story: 0,
+  set: 0,
 };
 
 const counts: ActivityCounts = { ...EMPTY };

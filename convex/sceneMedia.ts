@@ -1,14 +1,14 @@
 "use node";
 
 /**
- * Scene Bench pictures on Twyne's hosted models.
+ * Scene pictures on Twyne's hosted models.
  *
- * Every call spends the writer's Not Organic credit, so the bench only calls
+ * Every call spends the writer's Not Organic credit, so the set only calls
  * these after the writer has switched generation on in Settings and pressed
- * Generate. There is no monthly picture cap: the wallet balance is the limit,
+ * Send it. There is no monthly picture cap: the wallet balance is the limit,
  * and the gateway refuses a request the balance cannot cover. Each request
  * carries its own cost ceiling so one picture can never spend more than the
- * price the bench showed.
+ * price the set showed.
  */
 
 import { action, type ActionCtx } from "./_generated/server";

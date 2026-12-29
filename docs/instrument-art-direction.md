@@ -88,29 +88,12 @@ The exporter verifies retained alpha and a 150KB limit per runtime asset. On a b
 
 The reusable components and Storybook examples are complete. Instrument owners choose their placement and wire actual interaction states. Art never starts a model request, sends manuscript text, manages focus, or changes document contents. New illustration requests should reuse the saved prompts and generated family reference, preserving the tool's specific metaphor rather than adding unrelated decoration.
 
-## Scene bench implementation
+## The set
 
-`SceneBench` in `src/components/instruments/scene-bench.tsx` is an independently mountable instrument. Its `passage` prop is `{ id, text, sourceOffset }`. `sourceOffset` is a UTF-16 offset in the host's **plain text**, not a ProseMirror position. The editor owner must map and revalidate that selection when implementing `onLocate$(span, passage)`. Quotes are copied verbatim from the selected text; repeated sentences retain distinct offsets.
+The set replaced the Scene bench. It is a working room (`src/components/rooms/scene-room.tsx`), a slip beside the line and a tab on the board, and all three draw the same `Stage`: one scene at one sentence, worked out in `src/utils/set/stage.ts` from the plan, the marks and the words. Nothing on it is generated art. The plan and the view from somebody's eyes are drawn by `pen.ts`, `drawing.ts` and `view.ts` from the plan's own numbers, so they cost nothing and come out the same every time.
 
-`createSceneInventory()` in `src/utils/scene-bench.ts` finds literal English word cues for place, time, light, sound, movement, and pressure. These are cues, not semantic findings. Figurative uses can match, and non-English details can be unrecognized. The UI names the actual cue and says “No cue identified locally” where none matched. It does not declare a detail absent or require writers to fill every dimension. Selection limits are explicit: 12,000 characters and 64 sentences, with no silently sampled complete inventory.
+What the page says is read by rule, in English only (`claims.ts`, `spots.ts`, `senses.ts`). Pronouns are never guessed, and only something that truly blocks a line of sight counts as a disagreement. "Leave it" is always an answer and is remembered for that sentence. Plans, people and the ways between places belong to the folio, or to the collection its chapters are in. They are kept in this browser (`store.ts`) and travel in a Twyne backup (`backup.ts`).
 
-Optional model reading requires both `onJudge$(request)` and a `judgement` capability with `{ available, destination, costLabel, unavailableReason? }`. Pass the actual configured destination and either known cost/budget information or an honest unknown-price statement. `createSceneJudgementRequest()` builds six bounded span choices with a `none` option and one scene-pressure choice. `resolveSceneJudgement()` rejects unknown IDs, missing or invalid distributions, mismatched quotes, and replies for an edited, moved, or different selection. A maximum option probability below 0.6 remains uncertain. This is an explicit starting policy, not an evaluated universal threshold. Provenance includes the returned model and transport. No result changes the manuscript.
+Other parts of Twyne read the set through `readSet()` in `src/utils/set/read.ts`: who can see or hear whom at a position in the text, and how long it takes to get from one place to another. It needs no room, network or model.
 
-The model design follows the current TypeSafe [Choice contract](https://docs.typesafe.ai/primitives/choice) and [pre-parsed value selection pattern](https://docs.typesafe.ai/cookbooks/pre_parsed_value_extraction_cookbook). Existing `askJudgement` remains the transport boundary; this instrument adds no credentials or alternate endpoint.
-
-Narration similarly requires `narration` capability information and `onRead$(passage)`. The supplied `startSceneNarration(passage, { client, signedIn })` helper delegates to Twyne's existing selected voice provider, cache, progressive playback, and global speech transport. The instrument shares pause/resume/stop controls with that manager. Provider availability and price are supplied by the host; no operating-system speech fallback or new voice API is introduced.
-
-Writer-proposed details save in IndexedDB for the exact passage snapshot. They survive reload and stay separate from source evidence. Removal can be undone. Image, sound, and motion buttons **prepare a text brief locally**. The brief contains the exact excerpt and separately labels proposed additions. It does not generate media or send a provider request, and the UI says media generation is not connected to this instrument. Preparing the brief incurs no generation charge; a later external generator can have its own price and data destination.
-
-### Scene checks
-
-Thirteen tests (67 assertions) cover exact and repeated spans, Unicode offsets, local uncertainty, selection limits, corrupted candidates, invalid model results, stale responses, and proposal separation. Run:
-
-```sh
-rtk proxy bun test --conditions=production --preload ./tests/qwik-test-preload.ts src/utils/scene-bench.test.ts
-rtk proxy bun src/utils/scene-bench.benchmark.ts --budget-ms=20
-```
-
-The benchmark warms up 30 times and records 200 samples per synthetic fixture. `--budget-ms` makes it fail when p95 exceeds the supplied budget. One local Bun 1.4.2 run measured p95 0.0493ms for 121 characters and 0.3356ms for 11,031 characters. It measures inventory plus request construction, excluding browser painting, editor typing, storage, model requests, and narration. Hardware and concurrent work affect timings.
-
-Eight **Instruments / Scene bench** stories cover offline, unclassified, empty, long, dark, quiet, unavailable-provider, and explicitly labeled model-specimen states. Browser checks exercised saving, reload, removal, undo, and local sound-brief preparation. The generated brief preserved the source and placed the extra bell sound only under writer-proposed additions. Nightpress at 390px had no horizontal overflow and retained 16px form text. The model specimen is a local fixture, not a live Jev evaluation; no live narration or media generation was verified in this slice.
+Atlas (`src/utils/set/atlas/`, `convex/atlas.ts`) is given a depth picture made from the plan and a caption made of the writer's own words. It runs on a World Labs key the writer leaves with Twyne: sealed on the server, used only there, never sent back. One press sends one paid task, after a docket has said what goes, where, and at what published price. A job is written down before it is sent and is taken up again after a reload. Finished prints are kept in the browser with their cameras.

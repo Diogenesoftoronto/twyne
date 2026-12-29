@@ -18,15 +18,14 @@ import {
   type SceneWorldCapability,
   type SceneWorldPerspective,
 } from "../../utils/scene-world";
-import { readScenePicture } from "../../utils/scene-media";
 import { getCachedAiSettings } from "../../utils/ai-orchestrator";
 import {
   hasAuthenticatedConvexIdentity,
   useAuth,
 } from "../../utils/auth-context";
 import { useConvexClient } from "../../utils/convex-context";
-import { openInstrumentDock } from "../../utils/instrument-dock";
 import { SCENE_WORLD_DOCK_EVENT } from "../../utils/scene-world-dock";
+import { openWorkingRoom } from "../../utils/working-rooms";
 import {
   SceneWorldStage,
   type SceneWorldUndockPayload,
@@ -127,19 +126,6 @@ export const SceneWorldDock = component$<SceneWorldDockProps>((props) => {
     .scene-world-dock__body {
       padding: 0.875rem;
     }
-    .scene-world-dock__body button {
-      padding: 0.45rem 0.65rem;
-      border: 1px solid var(--color-ink-light);
-      min-block-size: 2.25rem;
-      background: transparent;
-      color: var(--color-ink);
-      font: 500 0.8125rem/1.3 var(--font-sans);
-      cursor: pointer;
-    }
-    .scene-world-dock__body button:disabled {
-      opacity: 0.6;
-      cursor: default;
-    }
   `);
 
   // Close the dock if the writer switches to a different folio.
@@ -151,7 +137,7 @@ export const SceneWorldDock = component$<SceneWorldDockProps>((props) => {
     }
   });
 
-  // Listen for undock requests from Scene Bench.
+  // Listen for undock requests from the set.
   // eslint-disable-next-line qwik/no-use-visible-task
   useVisibleTask$(({ cleanup }) => {
     const onOpen = async (event: Event) => {
@@ -227,11 +213,13 @@ export const SceneWorldDock = component$<SceneWorldDockProps>((props) => {
           </button>
           <button
             type="button"
+            title="Open the set, with this scene's plan and its pictures"
             onClick$={() => {
-              openInstrumentDock("scene", livePassage.text, livePassage);
+              state.minimized = true;
+              openWorkingRoom("scene");
             }}
           >
-            Scene Bench
+            The set
           </button>
           <button
             type="button"
@@ -279,29 +267,19 @@ export const SceneWorldDock = component$<SceneWorldDockProps>((props) => {
               }
             }}
             onSnapshot$={async (picture) => {
-              state.snapshotStatus =
-                "Saved snapshot. Comparing with your passage…";
-              await saveScenePicture(picture).catch(() => undefined);
               try {
-                const settings = await getCachedAiSettings();
-                const reading = await readScenePicture(
-                  picture,
-                  settings,
-                  client.value ?? null,
-                );
-                const full = reading ? { ...picture, reading } : picture;
-                await saveScenePicture(full).catch(() => undefined);
-                await props.onSnapshotSaved$?.(full);
-                state.snapshotStatus = reading
-                  ? "Snapshot compared with your page. Open Scene Bench to inspect."
-                  : "Snapshot saved to Scene Bench.";
+                await saveScenePicture(picture);
+                await props.onSnapshotSaved$?.(picture);
+                state.snapshotStatus =
+                  "Kept with the pictures of this scene, in the set. It can be read against the page there.";
               } catch {
-                state.snapshotStatus = "Snapshot saved to Scene Bench.";
+                state.snapshotStatus =
+                  "There was no room on this device to keep it.";
               }
             }}
           />
           {state.snapshotStatus && (
-            <p class="scene-bench__method" role="status">
+            <p class="scene-world__method" role="status">
               {state.snapshotStatus}
             </p>
           )}

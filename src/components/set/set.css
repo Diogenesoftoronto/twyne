@@ -1,0 +1,268 @@
+/* ─────────────────────────────────────────────────────────────
+ * The plan as a drawing: pen, pencil and paper. Shared by the room, the slip
+ * at the line and the plan beside the page.
+ * ───────────────────────────────────────────────────────────── */
+.set-drawing {
+  --sheet: var(--color-paper-soft);
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+.set-drawing path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.set-drawing .set-paper {
+  fill: var(--sheet);
+}
+.set-drawing .set-wall {
+  fill: var(--color-ink);
+  stroke: var(--color-ink);
+  stroke-width: 0.6px;
+}
+.set-drawing .set-ink {
+  stroke: var(--color-ink);
+  stroke-width: 1.3px;
+}
+.set-drawing .set-fine {
+  stroke: color-mix(in srgb, var(--color-ink) 62%, var(--sheet));
+  stroke-width: 0.8px;
+}
+.set-drawing .set-warm {
+  stroke: var(--color-vermilion);
+  stroke-width: 1.2px;
+}
+/* Pencil: mustard where the sun falls, blue where the eyes cannot reach. */
+.set-drawing .set-sun {
+  stroke: color-mix(in srgb, var(--color-mustard) 66%, var(--sheet));
+  stroke-width: 1.8px;
+}
+.set-drawing .set-hidden {
+  stroke: color-mix(in srgb, var(--color-cobalt) 44%, var(--sheet));
+  stroke-width: 0.9px;
+}
+.set-drawing .set-field {
+  stroke: color-mix(in srgb, var(--color-cobalt) 60%, var(--sheet));
+  stroke-width: 0.9px;
+}
+.set-drawing .set-steps {
+  fill: color-mix(in srgb, var(--color-ink) 26%, var(--sheet));
+  stroke: color-mix(in srgb, var(--color-ink) 70%, var(--sheet));
+  stroke-width: 0.8px;
+}
+.set-drawing .set-sight {
+  stroke: var(--color-cobalt);
+  stroke-width: 1.7px;
+}
+.set-drawing .set-unseen {
+  stroke: var(--color-cobalt);
+  stroke-width: 1.4px;
+  stroke-dasharray: 5 5;
+}
+.set-drawing .set-stop {
+  stroke: var(--color-vermilion);
+  stroke-width: 2.6px;
+}
+.set-drawing .set-ghost,
+.set-drawing .set-ring {
+  stroke: var(--color-vermilion);
+  stroke-width: 1.6px;
+}
+/* A list of its own, so that one emptying never disturbs the keys beside it. */
+.set-lot {
+  display: contents;
+}
+
+.set-drawing .set-person {
+  fill: var(--sheet);
+  stroke: var(--color-ink);
+  stroke-width: 1.5px;
+}
+.set-drawing .set-face,
+.set-drawing .set-nose {
+  fill: var(--sheet);
+  stroke: var(--color-ink);
+  stroke-width: 1.2px;
+}
+.set-drawing .set-head,
+.set-drawing .set-shoe {
+  fill: var(--color-ink);
+  stroke: var(--color-ink);
+  stroke-width: 1px;
+}
+.set-drawing .set-legs {
+  stroke: var(--color-ink);
+  stroke-width: 2.8px;
+}
+.set-body {
+  transition: transform var(--dur-settle) var(--ease-set);
+}
+.set-body--eyes path {
+  stroke: var(--color-cobalt);
+}
+.set-body--eyes .set-head,
+.set-body--eyes .set-shoe {
+  fill: var(--color-cobalt);
+}
+html[data-motion="still"] .set-body,
+.set-sheet[data-moving] .set-body {
+  transition: none;
+}
+
+/* The view from somebody's eyes. */
+.set-view path {
+  stroke: var(--color-ink);
+}
+.set-view .set-view__sun {
+  stroke: color-mix(in srgb, var(--color-mustard) 72%, var(--sheet));
+  stroke-width: 2.2px;
+}
+.set-view .set-view__shade {
+  stroke: color-mix(in srgb, var(--color-ink) 42%, var(--sheet));
+  stroke-width: 0.7px;
+}
+.set-view .set-view__fine {
+  stroke: color-mix(in srgb, var(--color-ink) 46%, var(--sheet));
+  stroke-width: 0.7px;
+}
+.set-view .set-view__line {
+  stroke-width: 1.05px;
+}
+.set-view .set-view__heavy {
+  stroke-width: 1.7px;
+}
+.set-view .set-view__people {
+  stroke-width: 1.35px;
+}
+
+/* ── The plan in small ───────────────────────────────────────── */
+.set-mini {
+  position: relative;
+  margin: 0;
+}
+.set-mini__sheet {
+  position: relative;
+  aspect-ratio: var(--shape, 8 / 5);
+  max-height: 15rem;
+  margin-inline: auto;
+}
+.set-mini__name {
+  position: absolute;
+  max-width: 6.5rem;
+  overflow: hidden;
+  font-family: var(--font-display);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transform: translate(-50%, 0.6rem);
+  text-shadow:
+    0 0 3px var(--color-paper-soft),
+    0 0 3px var(--color-paper-soft),
+    0 0 2px var(--color-paper-soft);
+}
+.set-mini__caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.1rem 0.75rem;
+  font-family: var(--font-serif);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+}
+.set-mini__caption b {
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+.set-mini__light {
+  color: var(--color-ink-light);
+  font-style: italic;
+}
+
+/* ── The page and the plan, side by side ─────────────────────── */
+.set-dispute {
+  display: grid;
+  font-family: var(--font-serif);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+.set-dispute__page,
+.set-dispute__plan {
+  margin: 0;
+  padding: 0.6rem 0.85rem 0.7rem;
+}
+.set-dispute__plan {
+  border-top: 1px solid var(--color-ink);
+}
+.set-dispute h3 {
+  margin: 0 0 0.15rem;
+  font-family: var(--font-typewriter);
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--color-ink-light);
+}
+.set-dispute p {
+  margin: 0;
+}
+.set-dispute q {
+  quotes: none;
+}
+.set-dispute mark {
+  color: inherit;
+  background: none;
+  text-decoration: underline wavy var(--color-vermilion) 1.5px;
+  text-underline-offset: 0.22em;
+}
+.set-dispute__ways {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  gap: 0 1.1rem;
+  padding: 0.15rem 0.85rem 0.35rem;
+  border-top: 1px solid var(--color-paper-3);
+}
+.set-word-key {
+  display: inline-flex;
+  gap: 0.4rem;
+  align-items: center;
+  min-height: 2.5rem;
+  padding: 0;
+  font-family: var(--font-serif);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-align: start;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 38%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+  color: var(--color-ink);
+  cursor: pointer;
+  transition: text-decoration-color var(--dur-release) var(--ease-set);
+}
+.set-word-key:hover {
+  text-decoration-color: currentColor;
+}
+.set-word-key--quiet {
+  font-weight: 400;
+  font-style: italic;
+  color: var(--color-ink-light);
+}
+.set-word-key:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@container (min-width: 25rem) {
+  .set-dispute:not(.set-dispute--ask) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .set-dispute__plan {
+    border-top: 0;
+    border-inline-start: 1px solid var(--color-ink);
+  }
+}

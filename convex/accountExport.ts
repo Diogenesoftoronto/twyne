@@ -70,6 +70,7 @@ export const EXPORT_TABLES = {
   },
   collaborators: { index: "by_userId", field: "userId", key: "owner" },
   integrationTokens: { index: "by_userId", field: "userId", key: "owner" },
+  atlasKeys: { index: "by_ownerId", field: "ownerId", key: "owner" },
   houses: { index: "by_userId", field: "userId", key: "owner" },
   houseCollections: { index: "by_userId", field: "userId", key: "owner" },
   collectionMembers: { index: "by_userId", field: "userId", key: "owner" },
@@ -123,6 +124,7 @@ export type ExportTable = keyof typeof EXPORT_TABLES;
 /** Columns that are secrets or server bookkeeping, never written to the zip. */
 export const EXPORT_OMITTED_FIELDS: Partial<Record<ExportTable, string[]>> = {
   integrationTokens: ["tokenHash"],
+  atlasKeys: ["iv", "sealed"],
 };
 
 const exportView = v.object({

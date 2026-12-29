@@ -6,11 +6,17 @@ const FIRST =
 const SECOND =
   "Across the bridge, Mara carried the ledger. Jules waited below the arch and called her name.";
 const HTML = `<h2>The waiting room</h2><p>${FIRST}</p><h2>Across the bridge</h2><p>${SECOND}</p>`;
-const IDEA = "A brass lamp casts a narrow circle across the unopened ledger.";
 const manuscript = (page: Page) => page.locator(".ProseMirror").first();
+/** Without the handles the editor hangs on its headings. */
+const written = (page: Page) =>
+  manuscript(page).evaluate((node) => {
+    const copy = node.cloneNode(true) as Element;
+    for (const widget of copy.querySelectorAll(".ProseMirror-widget"))
+      widget.remove();
+    return copy.innerHTML;
+  });
 const dock = (page: Page) =>
   page.getByRole("dialog", { name: "Writing instruments", exact: true });
-const scene = (page: Page) => dock(page).locator(".scene-bench");
 
 async function seed(page: Page) {
   await page.route(/\/api\/auth\//, (route) =>
@@ -55,55 +61,55 @@ async function seed(page: Page) {
 
 /** Native selection is setup; all instrument interactions use visible controls. */
 async function selectPassage(page: Page, text = FIRST) {
-  await manuscript(page).evaluate((root, text) => {
-    (root as HTMLElement).focus();
-    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT),
-      nodes: Text[] = [];
-    let plain = "",
-      node: Node | null;
-    while ((node = walker.nextNode())) {
-      nodes.push(node as Text);
-      plain += node.textContent ?? "";
-    }
-    const start = plain.indexOf(text);
-    if (start < 0) throw new Error("Fixture passage is absent");
-    const range = document.createRange();
-    let offset = 0,
-      began = false;
-    for (const node of nodes) {
-      const end = offset + node.length;
-      if (!began && start >= offset && start < end) {
-        range.setStart(node, start - offset);
-        began = true;
+  const select = () =>
+    manuscript(page).evaluate((root, text) => {
+      (root as HTMLElement).focus();
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT),
+        nodes: Text[] = [];
+      let plain = "",
+        node: Node | null;
+      while ((node = walker.nextNode())) {
+        nodes.push(node as Text);
+        plain += node.textContent ?? "";
       }
-      if (began && start + text.length <= end) {
-        range.setEnd(node, start + text.length - offset);
-        break;
+      const start = plain.indexOf(text);
+      if (start < 0) throw new Error("Fixture passage is absent");
+      const range = document.createRange();
+      let offset = 0,
+        began = false;
+      for (const node of nodes) {
+        const end = offset + node.length;
+        if (!began && start >= offset && start < end) {
+          range.setStart(node, start - offset);
+          began = true;
+        }
+        if (began && start + text.length <= end) {
+          range.setEnd(node, start + text.length - offset);
+          break;
+        }
+        offset = end;
       }
-      offset = end;
-    }
-    const selection = window.getSelection()!;
-    selection.removeAllRanges();
-    selection.addRange(range);
-    root.dispatchEvent(new MouseEvent("mouseup", { bubbles: true }));
-  }, text);
-  await expect(
-    page.getByRole("toolbar", { name: /^Actions for/ }),
-  ).toBeVisible();
+      const selection = window.getSelection()!;
+      selection.removeAllRanges();
+      selection.addRange(range);
+      root.dispatchEvent(new MouseEvent("mouseup", { bubbles: true }));
+    }, text);
+  // The words are on the page before the editor has hold of them.
+  await expect(async () => {
+    await select();
+    await expect(
+      page.getByRole("toolbar", { name: /^Actions for/ }),
+    ).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 40_000 });
 }
-async function openScene(page: Page, text = FIRST) {
+async function openDock(page: Page, text = FIRST) {
   await selectPassage(page, text);
   await page
     .getByRole("toolbar", { name: /^Actions for/ })
     .getByRole("button", { name: "More", exact: false })
     .click();
-  await page
-    .getByRole("menuitem", { name: "Scene bench", exact: true })
-    .click();
+  await page.getByRole("menuitem", { name: "Task desk", exact: true }).click();
   await expect(dock(page)).toBeVisible();
-  await expect(
-    scene(page).getByRole("heading", { name: "Scene bench", exact: true }),
-  ).toBeVisible();
 }
 async function capture(page: Page, info: TestInfo, name: string) {
   const path = info.outputPath(`${name}.png`);
@@ -116,115 +122,26 @@ async function close(page: Page) {
 }
 
 // No model answers or provider responses are fabricated in these fixtures.
-test("Scene selection inventories exact local source and jumps to that source", async ({
+test("The set leaves the dock for its room, and the manuscript as it was", async ({
   page,
-}, info) => {
+}) => {
   await seed(page);
-  const original = await manuscript(page).innerHTML();
-  await openScene(page);
-  await scene(page)
-    .getByText("Selected passage · 3 sentences", { exact: true })
-    .click();
-  await expect(
-    scene(page).locator(".scene-bench__source blockquote"),
-  ).toHaveText(FIRST);
-  await expect(scene(page)).toContainText("Local English cue scan");
-  const light = scene(page).locator('[data-scene-dimension="light"]');
-  const evidence = light.locator("blockquote").first();
-  await expect(evidence).toContainText("lamp flickered");
-  const exact = await evidence.innerText();
-  await capture(page, info, "01-scene-local-inventory");
-  await scene(page)
-    .getByText("Ask for a model reading", { exact: true })
-    .click();
-  await expect(
-    scene(page).getByRole("button", {
-      name: "Read the scene with a model",
-      exact: true,
-    }),
-  ).toBeDisabled();
-  await expect(scene(page).locator(".scene-bench__reading")).toHaveCount(0);
-  await light
-    .getByRole("button", { name: "Find in passage", exact: true })
-    .first()
+  await openDock(page);
+  const original = await written(page);
+  await dock(page)
+    .getByRole("button", { name: "The set", exact: true })
     .click();
   await expect(dock(page)).not.toBeVisible();
-  await info.attach("Focus after Escape", {
-    body: JSON.stringify(
-      await page.evaluate(() => ({
-        tag: document.activeElement?.tagName,
-        text: document.activeElement?.textContent?.slice(0, 100),
-        className: document.activeElement?.className,
-      })),
-    ),
-    contentType: "application/json",
-  });
-  await expect
-    .poll(() => page.evaluate(() => window.getSelection()?.toString()))
-    .toBe(exact);
-  expect(await manuscript(page).innerHTML()).toBe(original);
-});
-
-test("saved scene ideas and media briefs remain proposals with no provider request", async ({
-  page,
-}, info) => {
-  const requests: string[] = [];
-  page.on("request", (request) => {
-    if (
-      /typesafe|openai\.com|api\.anthropic|huggingface\.co|cdn\.jsdelivr/.test(
-        request.url(),
-      )
-    )
-      requests.push(request.url());
-  });
-  await seed(page);
-  const original = await manuscript(page).innerHTML();
-  await openScene(page);
-  await scene(page).getByLabel("An idea to try", { exact: true }).fill(IDEA);
-  await scene(page)
-    .getByRole("button", { name: "Save this idea", exact: true })
-    .click();
-  await expect(scene(page).locator(".scene-bench__ideas")).toContainText(IDEA);
-  await expect(scene(page)).toContainText("Your proposed addition");
-  await expect(scene(page)).toContainText(
-    "Idea saved on this device. The manuscript is unchanged.",
-  );
-  await scene(page)
-    .getByRole("button", { name: "Prepare image brief", exact: true })
-    .click();
-  const brief = scene(page).getByLabel("Image brief", { exact: true });
-  await expect(brief).toHaveValue(new RegExp("Source excerpt \\(verbatim"));
-  expect(await brief.inputValue()).toContain(FIRST);
-  expect(await brief.inputValue()).toContain(
-    "Writer-proposed additions (not facts from the manuscript):",
-  );
-  expect(await brief.inputValue()).toContain(IDEA);
-  await expect(scene(page)).toContainText("Scene pictures are off.");
-  await expect(
-    scene(page).getByRole("button", { name: "Generate picture", exact: true }),
-  ).toBeDisabled();
-  await capture(page, info, "02-scene-proposal-and-local-brief");
-  await close(page);
-  await openScene(page);
-  await expect(scene(page).locator(".scene-bench__ideas")).toContainText(IDEA);
-  await scene(page)
-    .getByRole("button", { name: "Remove idea 1", exact: true })
-    .click();
-  await expect(scene(page).locator(".scene-bench__ideas")).toHaveCount(0);
-  await scene(page)
-    .getByRole("button", { name: "Undo removal", exact: true })
-    .click();
-  await expect(scene(page).locator(".scene-bench__ideas")).toContainText(IDEA);
-  expect(await manuscript(page).innerHTML()).toBe(original);
-  expect(requests).toEqual([]);
+  await expect(page.getByRole("region", { name: "The set" })).toBeVisible();
+  expect(await written(page)).toBe(original);
 });
 
 test("Entities shows code presence and jumps to an exact manuscript passage", async ({
   page,
 }, info) => {
   await seed(page);
-  const original = await manuscript(page).innerHTML();
-  await openScene(page);
+  await openDock(page);
+  const original = await written(page);
   await dock(page)
     .getByRole("button", { name: "Entities", exact: true })
     .click();
@@ -267,7 +184,7 @@ test("Entities shows code presence and jumps to an exact manuscript passage", as
   await expect
     .poll(() => page.evaluate(() => window.getSelection()?.toString()))
     .toBe(FIRST);
-  expect(await manuscript(page).innerHTML()).toBe(original);
+  expect(await written(page)).toBe(original);
 });
 
 test("signed-out Task desk retains the selected passage and disables queue and account resources", async ({
@@ -322,7 +239,7 @@ test("On-device pack sizes and explicit controls do not start any download on op
     if (/cdn\.jsdelivr/.test(request.url())) requests.push(request.url());
   });
   await seed(page);
-  await openScene(page);
+  await openDock(page);
   await dock(page)
     .getByRole("button", { name: "On-device tools", exact: true })
     .click();
@@ -376,13 +293,8 @@ test("390px dock stays centered and contained, retains focus and closes back to 
 }, info) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await seed(page);
-  await openScene(page);
-  for (const tab of [
-    "Scene bench",
-    "Entities",
-    "Task desk",
-    "On-device tools",
-  ]) {
+  await openDock(page);
+  for (const tab of ["Entities", "On-device tools", "Task desk"]) {
     await dock(page).getByRole("button", { name: tab, exact: true }).click();
     const box = await dock(page).boundingBox();
     expect(box).not.toBeNull();
@@ -426,7 +338,7 @@ test("390px dock stays centered and contained, retains focus and closes back to 
       }),
     )
     .toBe(true);
-  await openScene(page);
+  await openDock(page);
   await close(page);
   await expect
     .poll(() =>

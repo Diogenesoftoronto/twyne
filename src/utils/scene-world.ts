@@ -1,5 +1,5 @@
 /**
- * Genie 4 interactive scene worlds for Scene Bench and the dockable World Window.
+ * Genie 4 interactive scene worlds for the set and the dockable World Window.
  *
  * A world session streams live 24fps 16:9 video and 48kHz stereo audio over
  * WebRTC via the Gemini Interactions API (`v1beta`, `models/genie-4`), or runs
@@ -165,6 +165,24 @@ export function worldSettingsFrom(settings: AiSettings): {
   };
 }
 
+/** A sentence written for the writer. Any other error may quote a provider, or a key. */
+export class SceneWorldError extends Error {}
+
+const refused = (status: number) =>
+  new SceneWorldError(
+    status === 401 || status === 403
+      ? "Google did not accept this key for Genie 4. Check it in Settings."
+      : status === 429
+        ? "This Google key has reached its limit for now. Try again later."
+        : `Genie 4 could not open a world just now (${status}). Try again.`,
+  );
+
+export async function sceneWorldTrouble(error: unknown): Promise<string> {
+  if (error instanceof SceneWorldError) return error.message;
+  const { normalizeApplicationError } = await import("./application-errors");
+  return normalizeApplicationError(error, { source: "provider" }).message;
+}
+
 /** Describe where a Genie 4 world session would connect and what it costs. */
 export async function describeSceneWorld(
   settings: AiSettings,
@@ -226,14 +244,11 @@ export async function describeSceneWorld(
             ? "Hosted Genie 4 worlds need Pro or welcome credit. You can use your own Google Gemini key in Settings, or try the local preview."
             : "Hosted Genie 4 worlds need at least $1.00 in available credit. Add credit, use your own Google Gemini key, or try the local preview.",
         };
-  } catch (error) {
+  } catch {
     return {
       ...hosted,
       available: false,
-      unavailableReason:
-        error instanceof Error
-          ? error.message
-          : "Hosted Genie 4 worlds are unavailable right now.",
+      unavailableReason: "Hosted Genie 4 worlds are unavailable right now.",
     };
   }
 }
@@ -245,7 +260,7 @@ function worldExcerpt(text: string): string {
 }
 
 /**
- * Build the mandatory Genie 4 `world_setup` payload from a Scene Bench passage,
+ * Build the mandatory Genie 4 `world_setup` payload from a passage,
  * saved writer ideas, chosen camera perspective, and optional Scene Picture seed.
  */
 export function createSceneWorldSetupPayload(
@@ -400,7 +415,7 @@ export async function startSceneWorldSession(options: {
   }
 
   if (!world.enabled) {
-    throw new Error(
+    throw new SceneWorldError(
       "Turn on Interactive Scene Worlds in Settings → Scene Pictures before entering a live world.",
     );
   }
@@ -408,13 +423,13 @@ export async function startSceneWorldSession(options: {
   if (world.source === "provider") {
     const resolved = resolveFeatureConfig(options.settings, "scene-world");
     if (!resolved || resolved.provider.type !== "google") {
-      throw new Error(
+      throw new SceneWorldError(
         "Configure a paid-tier Google (Gemini) provider in Settings to run Genie 4 on your own key.",
       );
     }
     const apiKey = resolved.provider.apiKey?.trim();
     if (!apiKey) {
-      throw new Error("Add your Google Gemini API key in Settings first.");
+      throw new SceneWorldError("Add your Google Gemini API key in Settings first.");
     }
     const baseUrl = (
       resolved.provider.baseUrl?.trim() ||
@@ -431,16 +446,11 @@ export async function startSceneWorldSession(options: {
       },
       body: JSON.stringify({ model }),
     });
-    if (!createRes.ok) {
-      const detail = await createRes.text().catch(() => "");
-      throw new Error(
-        `Gemini Genie 4 session failed (${createRes.status}): ${detail.slice(0, 180) || createRes.statusText}`,
-      );
-    }
+    if (!createRes.ok) throw refused(createRes.status);
     const created = (await createRes.json()) as { id?: string; name?: string };
     const interactionId = created.id || created.name;
     if (!interactionId) {
-      throw new Error("Gemini did not return a Genie 4 interaction id.");
+      throw new SceneWorldError("Google answered, but did not open a world. Try again.");
     }
 
     // Step 2: Mint a single-session ephemeral auth token for WebRTC
@@ -455,12 +465,7 @@ export async function startSceneWorldSession(options: {
         body: JSON.stringify({}),
       },
     );
-    if (!tokenRes.ok) {
-      const detail = await tokenRes.text().catch(() => "");
-      throw new Error(
-        `Gemini Genie 4 auth token failed (${tokenRes.status}): ${detail.slice(0, 180) || tokenRes.statusText}`,
-      );
-    }
+    if (!tokenRes.ok) throw refused(tokenRes.status);
     const minted = (await tokenRes.json()) as {
       auth_token?: string;
       authToken?: string;
@@ -468,7 +473,7 @@ export async function startSceneWorldSession(options: {
     };
     const authToken = minted.auth_token || minted.authToken;
     if (!authToken) {
-      throw new Error("Gemini did not return an ephemeral Genie 4 auth token.");
+      throw new SceneWorldError("Google answered, but did not open a world. Try again.");
     }
 
     return {
@@ -488,7 +493,7 @@ export async function startSceneWorldSession(options: {
   }
 
   if (!options.client) {
-    throw new Error("Sign in to start a hosted Genie 4 world session.");
+    throw new SceneWorldError("Sign in to start a hosted Genie 4 world session.");
   }
 
   const session = await options.client.action(hostedWorldSession, {
@@ -597,7 +602,7 @@ export function createGenie4WebRtcTransport(
   const ensureConnected = async () => {
     if (pc) return;
     if (typeof RTCPeerConnection === "undefined") {
-      throw new Error("WebRTC is not available in this browser.");
+      throw new SceneWorldError("This browser cannot show a live world.");
     }
     pc = new RTCPeerConnection({
       iceServers: [{ urls: "stun:stun.l.google.com:19302" }],
@@ -636,15 +641,10 @@ export function createGenie4WebRtcTransport(
         sdp: offer.sdp,
       }),
     });
-    if (!res.ok) {
-      const detail = await res.text().catch(() => "");
-      throw new Error(
-        `Genie 4 WebRTC handshake failed (${res.status}): ${detail.slice(0, 180) || res.statusText}`,
-      );
-    }
+    if (!res.ok) throw refused(res.status);
     const answer = (await res.json()) as { sdp?: string };
     if (!answer.sdp) {
-      throw new Error("Genie 4 did not return a WebRTC SDP answer.");
+      throw new SceneWorldError("Google opened a world, but did not send its picture. Try again.");
     }
     await pc.setRemoteDescription({ type: "answer", sdp: answer.sdp });
   };

@@ -273,9 +273,9 @@ const FEATURE_DESCRIPTIONS: Record<AiFeature, string> = {
   alternatives:
     "Writes replacements close to the original length. Hosted sentences and paragraphs use Mercury 2. Choose a local provider here to keep rewriting on this device.",
   "scene-image":
-    "Draws a selected passage in Scene Bench when you choose your own models under Scene Pictures. Needs a model that outputs images.",
+    "Makes a picture from the words of a scene in the set when you choose your own models under Scene Pictures. Needs a model that outputs images.",
   "scene-reading":
-    "Compares a Scene Bench picture with its passage. Needs a model that can see images.",
+    "Reads a picture of a scene against its page. Needs a model that can see images.",
   "scene-world":
     "Streams a live interactive Genie 4 world from a selected passage when you choose your own Google Gemini key under Scene Worlds.",
 };

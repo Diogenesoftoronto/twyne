@@ -224,6 +224,15 @@ export default defineSchema({
     .index("by_userId", ["userId"])
     .index("by_tokenHash", ["tokenHash"]),
 
+  // A writer's own World Labs key, sealed. Only `atlas.ts` opens it.
+  atlasKeys: defineTable({
+    ownerId: v.string(),
+    iv: v.bytes(),
+    sealed: v.bytes(),
+    lastFour: v.string(),
+    savedAt: v.number(),
+  }).index("by_ownerId", ["ownerId"]),
+
   // Uploaded manuscript images. The editor stores the resolved URL in its
   // document while this row preserves ownership and the underlying storage
   // id so files can be looked up and deleted safely.

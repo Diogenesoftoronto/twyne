@@ -13,6 +13,9 @@ import {
 } from "./idb";
 import { readPortablePreferences } from "./account-preferences";
 import { usageLedger } from "./usage-ledger";
+import { loadHouseState } from "./house-store";
+import { allStories } from "./story/store";
+import { allSets } from "./set/backup";
 
 const json = (value: unknown) => strToU8(JSON.stringify(value, null, 2));
 
@@ -31,6 +34,18 @@ export async function collectThisDevice(): Promise<Zippable> {
   files["briefs.json"] = json(await loadAllBriefsFromIdb());
   files["personas.json"] = json(await loadPersonasFromIdb());
   files["comments.json"] = json(await loadCommentsFromIdb());
+  files["stories.json"] = json(
+    await allStories(
+      await loadHouseState(),
+      folios.map((folio) => folio.id),
+    ),
+  );
+  files["sets.json"] = json(
+    await allSets(
+      await loadHouseState(),
+      folios.map((folio) => folio.id),
+    ),
+  );
   files["preferences.json"] = json(await readPortablePreferences());
   files["usage-history.json"] = strToU8(
     await usageLedger.exportUsageHistory({

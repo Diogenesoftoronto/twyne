@@ -1,0 +1,47 @@
+{
+  "capturedOn": "2026-12-29",
+  "sample": "Fictional scene from e2e/fixtures/scene-set.ts",
+  "models": "None. The plan and the views are worked out in the browser. The last picture stops before anything is sent; its key belongs to a stand-in for World Labs.",
+  "images": [
+    {
+      "file": "public/assets/manual/the-set/01-beside-the-line.webp",
+      "sha256": "af13471d78b22d77013ca20430d7efef936586bdfcf89416eba4acd412430b90",
+      "width": 1440,
+      "height": 900,
+      "bytes": 74956,
+      "action": "Put the cursor in the sentence, press Shift F8"
+    },
+    {
+      "file": "public/assets/manual/the-set/02-the-tray.webp",
+      "sha256": "bd2486dd9372e6699ae0b5fd795defed916cd5853a0b7bb9865c9aa8be53d05f",
+      "width": 1440,
+      "height": 900,
+      "bytes": 67904,
+      "action": "Open the set, choose Four walls, set some of the things in the tray down"
+    },
+    {
+      "file": "public/assets/manual/the-set/03-what-is-true.webp",
+      "sha256": "2945f04ef3dc09c7cd6b8c61cecd4f76a1b2f29e41a5de774a6a0a2c1f1f3fc8",
+      "width": 1440,
+      "height": 900,
+      "bytes": 101296,
+      "action": "Press the sentence that says she could not see the clock"
+    },
+    {
+      "file": "public/assets/manual/the-set/04-from-her-eyes.webp",
+      "sha256": "4707a6e8e49dfcbe983ca7858bd8ec119db5bfbcd0aea2c49fc5df010904946c",
+      "width": 1440,
+      "height": 900,
+      "bytes": 128696,
+      "action": "Press Mara, then look at it large"
+    },
+    {
+      "file": "public/assets/manual/the-set/05-before-it-goes.webp",
+      "sha256": "002764bffb1ee585d36bf74ccce6d386c24001a64338cb68996596d105657a41",
+      "width": 1440,
+      "height": 900,
+      "bytes": 138708,
+      "action": "Press Paint this view, with a made-up key kept by a stand-in for World Labs"
+    }
+  ]
+}

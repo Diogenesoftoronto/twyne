@@ -27,8 +27,7 @@ import { buildSpanIndex, proposeThreadPairs } from "../../src/utils/span-index";
 import { ruleThreads } from "../../src/utils/thread-instrument";
 import {
   createSceneInventory,
-  createSceneMediaBrief,
-  resolveSceneJudgement,
+  createScenePicturePrompt,
 } from "../../src/utils/scene-bench";
 import {
   parseInstrumentIntent,
@@ -310,26 +309,20 @@ await check("scene-evidence-kept-separate-from-invention", "local-real", () => {
   assert.equal(inventory.status, "ready");
   for (const span of inventory.spans)
     assert.equal(passage.text.slice(span.start, span.end), span.text);
-  const brief = createSceneMediaBrief(inventory, "image", [
-    {
-      dimension: "light",
-      text: "A red lantern on the railing.",
-      origin: "writer",
-    },
-  ])!;
-  assert(brief.includes(passage.text));
+  const idea = {
+    dimension: "light",
+    text: "A red lantern on the railing.",
+    origin: "writer",
+  } as const;
+  const written = createScenePicturePrompt(inventory, "literal", [idea])!;
+  assert(written.includes(passage.text));
+  assert(!written.includes("lantern"));
+  const imagined = createScenePicturePrompt(inventory, "imagined", [idea])!;
   assert(
-    brief.indexOf("A red lantern") > brief.indexOf("Writer-proposed additions"),
+    imagined.indexOf("A red lantern") >
+      imagined.indexOf("The writer is considering these additions"),
   );
   assert(!passage.text.includes("lantern"));
-  assert.deepEqual(
-    resolveSceneJudgement(
-      inventory,
-      { ok: true, model: "fixture", answers: {} },
-      { ...passage, text: "Changed." },
-    ),
-    { ok: false, reason: "stale" },
-  );
 });
 await check(
   "paragraph-local-uncertainty-and-bounded-request",
@@ -485,7 +478,7 @@ const report = {
     cpu: cpus()[0]?.model ?? "unknown",
   },
   scope:
-    "Local rules, sentence candidates, ledger and fake transport contracts. No live model quality, Harper WASM, browser typing latency or deployed durability claim.",
+    "Local rules, sentence candidates, ledger and fake transport contracts. No live model quality, corrector WASM, browser typing latency or deployed durability claim.",
   criteria: {
     maxP95Ms: threshold,
     failOnLatency: args.includes("--strict-performance"),
