@@ -2,6 +2,7 @@ import { afterAll, beforeEach, describe, expect, test } from "bun:test";
 import { lockBrowserGlobalsForTestFile } from "./test-browser-globals-lock";
 
 const originalWindow = globalThis.window;
+const originalCustomEvent = globalThis.CustomEvent;
 const releaseBrowserGlobalsLock = await lockBrowserGlobalsForTestFile();
 
 let activity: typeof import("./panel-activity");
@@ -50,6 +51,7 @@ afterAll(() => {
       value: originalWindow,
     });
   }
+  globalThis.CustomEvent = originalCustomEvent;
   releaseBrowserGlobalsLock();
 });
 
@@ -62,6 +64,8 @@ describe("counts", () => {
       citations: 0,
       history: 0,
       tools: 0,
+      story: 0,
+      set: 0,
     });
   });
 

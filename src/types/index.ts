@@ -1,3 +1,5 @@
+import type { PieceDesign } from "../utils/design/livery";
+
 export interface Persona {
   id: string;
   name: string;
@@ -352,6 +354,13 @@ export interface LayoutSettings {
   columns?: 1 | 2 | 3;
   /** Gap between columns, in rem. */
   columnGap?: number;
+  /** The look chosen in the composing room; see `src/utils/design`. */
+  design?: PieceDesign;
+  /**
+   * Sheet size in inches when a design asks for one that is not in
+   * {@link PaperSize}. Worked out for the screen, never saved.
+   */
+  trim?: { w: number; h: number };
 }
 
 export function resolveColumns(
@@ -446,8 +455,9 @@ export interface ResolvedPageSetup {
 export function resolvePageSetup(layout: LayoutSettings): ResolvedPageSetup {
   const paper = layout.paper ?? "letter";
   const orientation = layout.orientation ?? "portrait";
-  const size = PAPER_SIZE_IN[paper] ?? PAPER_SIZE_IN.letter;
-  const landscape = orientation === "landscape";
+  const size = layout.trim ?? PAPER_SIZE_IN[paper] ?? PAPER_SIZE_IN.letter;
+  // A design's sheet already lies the way it will be printed.
+  const landscape = !layout.trim && orientation === "landscape";
   return {
     paper,
     orientation,
@@ -1199,12 +1209,12 @@ export interface AiSettings {
   judgement?: JudgementSettings;
   /** Absent prefers a supported local model when configured. True allows only local extraction. */
   localExtraction?: boolean;
-  /** Scene Bench pictures. Absent = off: generation spends credit, so it is opt-in. */
+  /** Pictures in the set. Absent = off: generation spends credit, so it is opt-in. */
   sceneMedia?: SceneMediaSettings;
 }
 
 /**
- * Scene Bench visual exploration (static pictures + live Genie 4 worlds).
+ * Pictures and live Genie 4 worlds made from the words of a scene, in the set.
  *
  *   twyne     Twyne's hosted model, spending the writer's monthly credit
  *   provider  one of the writer's own providers, routed through the

@@ -1,0 +1,39 @@
+{
+  "capturedOn": "2026-12-29",
+  "sample": "Short fictional page that was given its mistakes on purpose",
+  "models": "None. The page was read in the browser by packages/corrector.",
+  "images": [
+    {
+      "file": "public/assets/manual/copy-desk/01-a-slip-beside-the-line.webp",
+      "sha256": "35e2eac6a2522573c9aa2c470248e406c953c4f7cb2fd53aac7ef202ce12293e",
+      "width": 1440,
+      "height": 900,
+      "bytes": 59246,
+      "action": "Click the underlined word Their"
+    },
+    {
+      "file": "public/assets/manual/copy-desk/02-put-right.webp",
+      "sha256": "4af4ea668cf40968ddcc2d325295c65bcf926a05e48c54c5e63e8b8f53b0c563",
+      "width": 1440,
+      "height": 900,
+      "bytes": 97016,
+      "action": "Open the board's Tools tab, press the fourth line of the proof"
+    },
+    {
+      "file": "public/assets/manual/copy-desk/03-weigh.webp",
+      "sha256": "b50b97900c34fde12150a0c15ef3a216e81f95d86674ce24f5d49d17216a7cca",
+      "width": 1440,
+      "height": 900,
+      "bytes": 86352,
+      "action": "Turn the pencil to Weigh, press the first line"
+    },
+    {
+      "file": "public/assets/manual/copy-desk/04-the-type-case.webp",
+      "sha256": "bfb5fde81b09c3fe22964e04fe5a99606344886cc3c852217d0b530381796fa2",
+      "width": 1440,
+      "height": 900,
+      "bytes": 91530,
+      "action": "Put the cursor in the word thick, open the type case"
+    }
+  ]
+}

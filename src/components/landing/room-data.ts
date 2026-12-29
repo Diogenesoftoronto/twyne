@@ -27,7 +27,7 @@ export type RoomMoment =
   | "graded"
   | "anchors"
   | "verified"
-  | "grammar";
+  | "copy";
 
 /** Every moment, settled: how the room looks when nobody is touring it. */
 export const ALL_MOMENTS: RoomMoment[] = [
@@ -36,7 +36,7 @@ export const ALL_MOMENTS: RoomMoment[] = [
   "graded",
   "anchors",
   "verified",
-  "grammar",
+  "copy",
 ];
 
 /**
@@ -121,7 +121,7 @@ export type PreviewPersona = (typeof PREVIEW_PERSONAS)[number];
 
 /**
  * A run of manuscript text. Marked runs carry the editor who argued with
- * them; `fix` marks a grammar suggestion; `cite` a footnoted citation.
+ * them; `fix` marks what the copy desk would set; `cite` a footnoted citation.
  */
 export type Run =
   | string

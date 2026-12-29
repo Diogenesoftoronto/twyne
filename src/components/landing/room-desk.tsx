@@ -1,4 +1,5 @@
 import { component$, type PropFunction } from "@qwik.dev/core";
+import { said, Sign, Stet } from "../copy/marks";
 import {
   DEMO_FOLIOS,
   personaById,
@@ -83,19 +84,25 @@ export const RoomDesk = component$<RoomDeskProps>(
         );
       }
       if ("fix" in run) {
-        if (!on("grammar") || folio.id !== DEMO_FOLIOS[0].id)
+        if (!on("copy") || folio.id !== DEMO_FOLIOS[0].id)
           return <span key={key}>{run.text}</span>;
         return (
-          <span key={`fix-${key}`} class="room-fix" data-room-target="grammar">
+          <span
+            key={`fix-${key}`}
+            class="room-fix"
+            data-pencil="blue"
+            data-room-target="copy"
+          >
             <span class="room-fix__word">{run.text}</span>
-            <span class="room-fix__pop" role="note" data-room-target="grammar">
-              <span class="room-fix__kicker">Grammar · wordiness</span>
-              <span class="room-fix__swap">
-                <s>{run.text}</s> → <strong>{run.fix}</strong>
+            <span class="room-fix__slip" role="note" data-room-target="copy">
+              <span class="room-fix__head">
+                <Sign note={{ code: "wordy", title: "Wordy" }} />
+                <b>Wordy</b>
               </span>
-              <span class="room-fix__actions">
-                <span>Accept</span>
-                <span>Dismiss</span>
+              <span>{said(`*${run.fix}* says the same.`)}</span>
+              <span class="room-fix__keys">
+                <span class="room-fix__sort">{run.fix}</span>
+                <Stet />
               </span>
             </span>
           </span>

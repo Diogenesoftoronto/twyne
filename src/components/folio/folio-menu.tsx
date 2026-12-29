@@ -15,6 +15,7 @@ import {
   exportAs,
   exportDocx,
   exportHtml,
+  exportHtmlPage,
   exportPdf,
   downloadBlob,
   safeFilename,
@@ -32,6 +33,10 @@ import {
   buildFolioExportPayload,
   readActiveFolioHtml,
 } from "../../utils/folio-export";
+import { loadHouseState } from "../../utils/house-store";
+import { backupStory, restoreStory } from "../../utils/story/store";
+import { backupSet, restoreSet } from "../../utils/set/backup";
+import { setDesk } from "../../utils/set/desk";
 import { useAuth } from "../../utils/auth-context";
 import { getAgent, signInWithBluesky } from "../../utils/atproto";
 import {
@@ -48,13 +53,17 @@ import {
   createAppError,
   normalizeApplicationError,
 } from "../../utils/application-errors";
-import { reportApplicationDiagnostic } from "../../utils/application-diagnostics";
+import {
+  reportApplicationDiagnostic,
+  reportApplicationError,
+} from "../../utils/application-diagnostics";
 import { captureProductEvent } from "../../utils/product-analytics";
 import { publishViaMicropub } from "../../utils/micropub";
 import { Icon } from "../ui/icon";
 import { DestinationTag } from "../ui/destination-tag";
 import { HoldToConfirm } from "../ui/hold-to-confirm";
 import type { TwyneIconName } from "../../utils/icon-system";
+import type { LeftBehind } from "../../utils/design/left-behind";
 
 /**
  * The folio's "File" menu. Sits in the editor toolbar and gives the
@@ -114,6 +123,7 @@ export const FolioMenu = component$<FolioMenuProps>((props) => {
   const menuOpen = useSignal(false);
   const menuTrigger = useSignal<HTMLButtonElement>();
   const includePersonaComments = useSignal(false);
+  const leftBehind = useSignal<LeftBehind | null>(null);
   const dialog = useSignal<"import" | "share" | null>(null);
   const fileError = useSignal<AppError | null>(null);
   const typstBusy = useSignal(false);
@@ -330,10 +340,19 @@ export const FolioMenu = component$<FolioMenuProps>((props) => {
     fileError.value = null;
     try {
       const payload = await buildExportPayload();
+      if (format === "twyne-backup" && props.activeFolioId) {
+        const house = await loadHouseState();
+        payload.story = await backupStory(house, props.activeFolioId);
+        payload.set = await backupSet(house, props.activeFolioId);
+      }
       const blob =
         format === "docx"
           ? await exportDocx(payload)
-          : exportAs(format, payload);
+          : format === "html"
+            ? new Blob([await exportHtmlPage(payload)], {
+                type: "text/html;charset=utf-8",
+              })
+            : exportAs(format, payload);
       const ext =
         format === "markdown"
           ? "md"
@@ -367,6 +386,7 @@ export const FolioMenu = component$<FolioMenuProps>((props) => {
       const result = await importAs(file);
       // Persist to the active folio.
       const activeId = props.activeFolioId;
+      let landedId = activeId;
       if (activeId) {
         await saveFolioTypstToIdb(
           activeId,
@@ -390,11 +410,31 @@ export const FolioMenu = component$<FolioMenuProps>((props) => {
           result.html,
         );
         await saveActiveFolioIdToIdb(folio.id);
+        landedId = folio.id;
         void captureProductEvent("folio_created", {
           source: "import",
           folio_type: folio.type,
         });
       }
+      if (result.story && landedId)
+        await restoreStory(
+          await loadHouseState(),
+          landedId,
+          result.story,
+        ).catch((error: unknown) => {
+          // The pages are in: leave them, and say what is missing.
+          reportApplicationError("twyne:story:restore", error, {
+            title: "The pages came back, but not their story wall",
+          });
+        });
+      if (result.set && landedId)
+        await restoreSet(await loadHouseState(), landedId, result.set)
+          .then(() => setDesk(landedId!).again())
+          .catch((error: unknown) => {
+            reportApplicationError("twyne:set:restore", error, {
+              title: "The pages came back, but not the plans of their places",
+            });
+          });
       dialog.value = null;
       if (props.onImported$) {
         await props.onImported$(result);
@@ -450,7 +490,11 @@ export const FolioMenu = component$<FolioMenuProps>((props) => {
         });
         return;
       }
-      const draftText = await readActiveFolioHtml(props.activeFolioId);
+      const [payload, { publishedBody }] = await Promise.all([
+        buildExportPayload(true),
+        import("../../utils/design/publish"),
+      ]);
+      const draftText = await publishedBody(payload);
 
       // If the caller is an admin, route the publish through
       // the blog stream (`kind: "blog"`) so it shows up on
@@ -691,7 +735,8 @@ export const FolioMenu = component$<FolioMenuProps>((props) => {
     try {
       const payload = await buildExportPayload(true);
       await checkExternalRelease(payload.title, payload.html);
-      const standalone = exportHtml(payload);
+      // The site it goes to dresses it in its own style.
+      const standalone = exportHtml({ ...payload, design: undefined });
       const article =
         standalone.match(/<article>([\s\S]*?)<\/article>/i)?.[1] ??
         payload.html;
@@ -726,6 +771,15 @@ export const FolioMenu = component$<FolioMenuProps>((props) => {
         class="btn-paper inline-flex items-center gap-1.5 text-xs"
         onClick$={() => {
           menuOpen.value = !menuOpen.value;
+          if (menuOpen.value)
+            void import("../../utils/design/left-behind").then(
+              async (design) => {
+                leftBehind.value = await design.leftBehind(
+                  props.activeFolioId,
+                  props.layout,
+                );
+              },
+            );
         }}
         aria-haspopup="menu"
         aria-expanded={menuOpen.value}
@@ -738,7 +792,7 @@ export const FolioMenu = component$<FolioMenuProps>((props) => {
         <div
           class="press-popover absolute right-0 top-full mt-1 w-56 folio z-50"
           role="menu"
-          style={{ padding: "0.4rem 0" }}
+          style={{ padding: "0.4rem 0", whiteSpace: "normal" }}
         >
           <Link
             href={
@@ -819,16 +873,19 @@ export const FolioMenu = component$<FolioMenuProps>((props) => {
           <MenuItem
             icon="document-text"
             label="Markdown (.md)"
+            note={leftBehind.value?.words}
             onClick$={() => doExport("markdown")}
           />
           <MenuItem
             icon="document-text"
             label="Microsoft Word (.docx)"
+            note={leftBehind.value?.docx}
             onClick$={() => doExport("docx")}
           />
           <MenuItem
             icon="file"
             label="Plain text"
+            note={leftBehind.value?.words}
             onClick$={() => doExport("txt")}
           />
           <MenuItem
@@ -1016,15 +1073,22 @@ export const FolioMenu = component$<FolioMenuProps>((props) => {
               </p>
             ) : shareUrl.value ? (
               <div class="mt-4 space-y-3">
-                {publishedNow.value && (
-                  <button
-                    class="btn-press press-published w-full"
-                    data-consequence="public"
-                    disabled
-                  >
-                    Published <DestinationTag to="public" />
-                  </button>
-                )}
+                <button
+                  class={[
+                    "btn-press w-full",
+                    publishedNow.value && "press-published",
+                  ]}
+                  data-consequence="public"
+                  onClick$={doPublish}
+                  disabled={shareBusy.value || publishedNow.value}
+                >
+                  {shareBusy.value
+                    ? "Updating…"
+                    : publishedNow.value
+                      ? "Published"
+                      : "Update the page"}{" "}
+                  <DestinationTag to="public" />
+                </button>
                 <p class="dept-label">Live at</p>
                 <div class="flex gap-2">
                   <input
@@ -1085,6 +1149,12 @@ export const FolioMenu = component$<FolioMenuProps>((props) => {
                   <DestinationTag to="public" />
                 </button>
               </div>
+            )}
+
+            {auth.value.user && leftBehind.value?.online && (
+              <p class="mt-3 text-[12px] leading-5 text-[var(--color-ink-light)]">
+                {leftBehind.value.online}
+              </p>
             )}
 
             {shareNotice.value && (
@@ -1159,7 +1229,7 @@ export const FolioMenu = component$<FolioMenuProps>((props) => {
                   >
                     Files this piece as a <code>site.standard.document</code> in
                     your own ATProto repository, discoverable across the
-                    ATmosphere.
+                    ATmosphere. {leftBehind.value?.elsewhere}
                   </p>
                   {pdsResult.value ? (
                     <div class="space-y-2">
@@ -1303,7 +1373,8 @@ export const FolioMenu = component$<FolioMenuProps>((props) => {
               <p class="mt-2 text-[12px] leading-5 text-[var(--color-ink-light)]">
                 Works with WordPress, Ghost, IndieWeb sites, and newsletter
                 tools that provide a Micropub endpoint. Your token is used for
-                this request only and is not saved by Twyne.
+                this request only and is not saved by Twyne.{" "}
+                {leftBehind.value?.elsewhere}
               </p>
               <label class="field-label mt-3" for="micropub-endpoint">
                 Endpoint
@@ -1404,6 +1475,8 @@ export const FolioMenu = component$<FolioMenuProps>((props) => {
 interface MenuItemProps {
   icon: TwyneIconName;
   label: string;
+  /** What the file leaves behind. */
+  note?: string;
   disabled?: boolean;
   onClick$: import("@qwik.dev/core").PropFunction<() => void>;
 }
@@ -1418,7 +1491,14 @@ const MenuItem = component$<MenuItemProps>((props) => {
       role="menuitem"
     >
       <Icon name={props.icon} size={16} />
-      {props.label}
+      <span>
+        {props.label}
+        {props.note && (
+          <span class="block text-[11px] leading-4 text-[var(--color-ink-muted)]">
+            {props.note}
+          </span>
+        )}
+      </span>
     </button>
   );
 });

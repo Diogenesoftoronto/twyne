@@ -15,23 +15,6 @@ describe("runtime scaling and narration composition wiring", () => {
     );
   });
 
-  test("cancels a stale grammar pass on both sides of each worker request", () => {
-    const grammar = source("../components/editor/grammar-panel.tsx");
-    const request = grammar.indexOf(
-      "const issues = await checkGrammar(block.text, language);",
-    );
-    const before = grammar.lastIndexOf(
-      "if (mine !== store.scan) return;",
-      request,
-    );
-    const after = grammar.indexOf("if (mine !== store.scan) return;", request);
-
-    expect(request).toBeGreaterThan(-1);
-    expect(before).toBeGreaterThan(-1);
-    expect(before).toBeLessThan(request);
-    expect(after).toBeGreaterThan(request);
-  });
-
   test("invalidates the speech text map without reading the whole DOM per tick", () => {
     const player = source("../components/ui/global-speech-player.tsx");
 

@@ -77,20 +77,18 @@
       "width": 1100,
       "height": 97,
       "route": "/editor/",
-      "staging": "Idle narration entry; read was not invoked; no speech provider or audio request.",
-      "bytes": 13368,
-      "sha256": "b3e80f0e4bc6d843ee5df53fbd580ecf1d732f44833ea5fddbf14621d7bf266b",
-      "source": "artifacts/qa-recordings/2026-10-19/manual-refresh/work/narration-entry.png",
-      "sourceSha256": "5a0e30906696b301ffb23d4df82de985dd60201def4aefae18ffa6dcf30aa07d",
-      "capturedOn": "2026-10-19",
-      "capturedAt": "2026-10-20T00:46:21.353Z",
+      "staging": "Fictional page; read was not invoked; no speech provider or audio request.",
+      "bytes": 18766,
+      "sha256": "0b6d93e9fdced0b8607aff50f921f4a88591121fa1630eb40f06117a2e2e7e2b",
+      "capturedOn": "2026-12-29",
+      "capturedAt": "2026-12-29T21:33:00.000Z",
       "format": "jpeg",
       "crop": {
         "x": 0,
-        "y": 0,
+        "y": 69,
         "width": 1100,
         "height": 97,
-        "method": "Entire source still; component, dialog or full viewport as recorded in replay"
+        "method": "The ribbon of a 1100 by 900 view, with the Compositor open at Review"
       }
     },
     {
@@ -304,23 +302,20 @@
       {
         "image": "/assets/manual/work/narration-entry.jpg",
         "file": "narration-entry.jpg",
-        "capturedOn": "2026-10-19",
-        "capturedAt": "2026-10-20T00:46:21.353Z",
+        "capturedOn": "2026-12-29",
+        "capturedAt": "2026-12-29T21:33:00.000Z",
         "width": 1100,
         "height": 97,
         "format": "jpeg",
-        "bytes": 13368,
-        "sha256": "b3e80f0e4bc6d843ee5df53fbd580ecf1d732f44833ea5fddbf14621d7bf266b",
-        "source": "artifacts/qa-recordings/2026-10-19/manual-refresh/work/narration-entry.png",
-        "sourceSha256": "5a0e30906696b301ffb23d4df82de985dd60201def4aefae18ffa6dcf30aa07d",
-        "replay": "artifacts/qa-recordings/2026-10-19/manual-refresh/work/replay.mjs",
-        "staging": "Synthetic Morgan Vale profile and sample account access, fictional manuscripts and sample provider/model names; API keys empty. No real authentication, narration, microphone, publish, profile-save or restore submitted.",
+        "bytes": 18766,
+        "sha256": "0b6d93e9fdced0b8607aff50f921f4a88591121fa1630eb40f06117a2e2e7e2b",
+        "staging": "Fictional page; read was not invoked; no speech provider or audio request.",
         "crop": {
           "x": 0,
-          "y": 0,
+          "y": 69,
           "width": 1100,
           "height": 97,
-          "method": "Entire source still; component, dialog or full viewport as recorded in replay"
+          "method": "The ribbon of a 1100 by 900 view, with the Compositor open at Review"
         }
       },
       {

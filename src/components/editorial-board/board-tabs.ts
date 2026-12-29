@@ -41,7 +41,7 @@ export const BOARD_TABS: EditorialBoardTab[] = [
     id: "tools",
     numeral: "V",
     label: "Tools",
-    kicker: "Grammar & writing checks",
+    kicker: "Copy desk & writing checks",
     accent: "var(--color-vermilion-2)",
   },
   {
@@ -52,3 +52,21 @@ export const BOARD_TABS: EditorialBoardTab[] = [
     accent: "var(--color-sage)",
   },
 ];
+
+/** Joins the others once a piece has something on its story wall. */
+export const STORY_TAB: EditorialBoardTab = {
+  id: "story",
+  numeral: "VII",
+  label: "Story",
+  kicker: "The scene at the caret",
+  accent: "var(--color-vermilion)",
+};
+
+/** Joins the others once a scene has a place drawn for it. */
+export const SET_TAB: EditorialBoardTab = {
+  id: "set",
+  numeral: "VIII",
+  label: "Set",
+  kicker: "The plan at the caret",
+  accent: "var(--color-sage)",
+};

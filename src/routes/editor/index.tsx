@@ -8,6 +8,9 @@ import {
 import { Icon } from "../../components/ui/icon";
 import type { Editor } from "@tiptap/core";
 import { WritingToolsPanel } from "../../components/writing-tools/writing-tools-panel";
+import { WorkingRooms } from "../../components/rooms/working-rooms";
+import { StoryBeside } from "../../components/story/story-beside";
+import { SetBeside } from "../../components/set/set-beside";
 import { IN_FLOW_OPEN_EVENT } from "../../utils/in-flow-events";
 import {
   component$,
@@ -91,7 +94,11 @@ import {
   EditorialBoardOverlay,
   type EditorialBoardTab,
 } from "../../components/editorial-board/editorial-board-overlay";
-import { BOARD_TABS } from "../../components/editorial-board/board-tabs";
+import {
+  BOARD_TABS,
+  SET_TAB,
+  STORY_TAB,
+} from "../../components/editorial-board/board-tabs";
 import { folioNumeral } from "../../utils/editorial-format";
 import {
   DEFAULT_EDITOR_VIEW_PREFERENCES,
@@ -388,6 +395,8 @@ export default component$(() => {
   const editorialMigrationStarted = useSignal(false);
   const folioSwitchRequest = useSignal(0);
   const sharedOpenGeneration = useSignal(0);
+  const hasStory = useSignal(false);
+  const hasSet = useSignal(false);
   const opensVersionHistory =
     location.url.searchParams.get("panel") === "history";
   const store = useStore<LayoutStore>({
@@ -988,8 +997,9 @@ export default component$(() => {
             room: "personas",
             comments: "comments",
             research: "citations",
+            story: "story",
           } as const
-        )[detail.target as "room" | "comments" | "research"];
+        )[detail.target as "room" | "comments" | "research" | "story"];
         if (panel) {
           store.rightPanel = panel;
           store.rightPanelOpen = true;
@@ -1220,6 +1230,8 @@ export default component$(() => {
   useVisibleTask$(({ track, cleanup }) => {
     const folioId = track(() => store.activeFolioId);
     const settled = track(() => workspaceSettled.value);
+    // An import into the piece already open brings its own brief.
+    track(() => store.folioKey);
     if (!folioId || !settled) return;
     let disposed = false;
     let generation = 0;
@@ -1484,6 +1496,49 @@ export default component$(() => {
     });
   });
 
+  // The story wall runs through every chapter of a book: it asks for others,
+  // and its page on the board is only there once something is filed.
+  // eslint-disable-next-line qwik/no-use-visible-task
+  useVisibleTask$(({ cleanup }) => {
+    const onOpenFolio = (event: Event) => {
+      const { folioId } = (event as CustomEvent<{ folioId: string }>).detail;
+      const folio = store.folios.find((f) => f.id === folioId);
+      if (folio) void activateFolio(folio);
+    };
+    const onStoryDesk = async (event: Event) => {
+      if ((event as CustomEvent<string>).detail === "caret") return;
+      const { storyDesk } =
+        await import("../../components/story/story-desk");
+      hasStory.value = !!storyDesk()?.filed();
+    };
+    window.addEventListener("twyne:open-folio", onOpenFolio);
+    window.addEventListener("twyne:story-desk", onStoryDesk);
+    cleanup(() => {
+      window.removeEventListener("twyne:open-folio", onOpenFolio);
+      window.removeEventListener("twyne:story-desk", onStoryDesk);
+    });
+  });
+
+  // The plan's page on the board is there once a scene has a place.
+  // eslint-disable-next-line qwik/no-use-visible-task
+  useVisibleTask$(({ track, cleanup }) => {
+    const id = track(() => store.activeFolioId);
+    if (!track(() => supportingFolioId.value === id) || !id) return;
+    let left = false;
+    const look = async () => {
+      const { hasSet: drawn } = await import("../../utils/set/store");
+      const found = await drawn(id);
+      if (!left) hasSet.value = found;
+    };
+    const onSet = () => void look();
+    onSet();
+    window.addEventListener("twyne:set-changed", onSet);
+    cleanup(() => {
+      left = true;
+      window.removeEventListener("twyne:set-changed", onSet);
+    });
+  });
+
   const copyPassagesToFolio = $(
     async (sourceId: string, name: string, passages: string[]) => {
       if (
@@ -1602,7 +1657,11 @@ export default component$(() => {
 
   // The board's tabs live in board-tabs.ts so the landing preview renders
   // the same contexts. Keep the explicit type so a shape change here is loud.
-  const panelTabs: EditorialBoardTab[] = BOARD_TABS;
+  const panelTabs: EditorialBoardTab[] = [
+    ...BOARD_TABS,
+    ...(hasStory.value || store.rightPanel === "story" ? [STORY_TAB] : []),
+    ...(hasSet.value || store.rightPanel === "set" ? [SET_TAB] : []),
+  ];
   const dossierPending =
     !!store.activeFolioId && store.dossierFolioId !== store.activeFolioId;
   const activeBrief = !dossierPending ? store.brief : null;
@@ -1931,7 +1990,7 @@ export default component$(() => {
               >
                 {/* Opens the Board's Tools tab, so it carries the tab's name. */}
                 <span class="dept-label block">Tools</span>
-                Grammar, revisions, voice, and evidence
+                Copy desk, revisions, voice, and evidence
               </button>
 
               <Link
@@ -2456,6 +2515,32 @@ export default component$(() => {
                 />
               )}
             </div>
+            <div class={store.rightPanel === "story" ? "h-full" : "hidden"}>
+              {supportingReady && (
+                <StoryBeside
+                  active={store.rightPanelOpen && store.rightPanel === "story"}
+                />
+              )}
+            </div>
+            {store.rightPanel === "set" &&
+              supportingReady &&
+              store.activeFolioId && (
+                <SetBeside
+                  key={`set-${store.activeFolioId}`}
+                  active={store.rightPanelOpen}
+                  folioId={store.activeFolioId}
+                  editor={manuscriptEditor.value}
+                  readOnly={store.sharedRole === "commenter"}
+                  onPassage$={(passage) => {
+                    manuscriptEditor.value
+                      ?.chain()
+                      .setTextSelection(passage)
+                      .scrollIntoView()
+                      .focus()
+                      .run();
+                  }}
+                />
+              )}
             <div class={store.rightPanel === "history" ? "h-full" : "hidden"}>
               {!editorialLoading && store.activeFolioId && (
                 <VersionHistoryPanel
@@ -2472,6 +2557,19 @@ export default component$(() => {
           </EditorialBoardOverlay>
         )}
       </div>
+      {store.hydrated && supportingReady && store.activeFolioId && (
+        <WorkingRooms
+          folioId={store.activeFolioId}
+          folio={
+            store.folios.find((folio) => folio.id === store.activeFolioId) ??
+            null
+          }
+          editor={manuscriptEditor.value}
+          brief={activeBrief}
+          readOnly={store.sharedRole === "commenter"}
+          link={location.url.searchParams.get("room")}
+        />
+      )}
     </div>
   );
 });

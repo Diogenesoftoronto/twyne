@@ -92,10 +92,10 @@ export const ExportEverything = component$(() => {
     <div class="border-t border-[var(--color-ink)] pt-3">
       <h3 class="font-display text-sm font-semibold">Export everything</h3>
       <p class="mt-1 max-w-2xl text-xs text-[var(--color-ink-light)]">
-        A zip of your manuscripts and their version history, briefs, personas,
-        notes, comments, citations, published pieces, profile, settings, usage
-        history, and Not Organic achievements. API keys and token secrets are
-        never included.
+        A zip of your manuscripts and their version history, briefs, story
+        walls, personas, notes, comments, citations, published pieces, profile,
+        settings, usage history, and Not Organic achievements. API keys and
+        token secrets are never included.
       </p>
       <div class="mt-3 flex flex-wrap items-center gap-3">
         <button

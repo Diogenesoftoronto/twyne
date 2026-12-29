@@ -1,0 +1,127 @@
+/* ─────────────────────────────────────────────────────────────
+ * The frame shared by the composing room, the story wall and the set.
+ * It lies over the workspace; the manuscript underneath does not move.
+ * Each room styles its own contents in its own sheet.
+ * ───────────────────────────────────────────────────────────── */
+.working-rooms {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-overlay);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  color: var(--color-ink);
+  background: var(--color-paper);
+  outline: none;
+  animation: press-fade-in var(--dur-arrive) var(--ease-set);
+}
+.working-rooms[hidden] {
+  display: none;
+}
+
+.working-rooms__head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 1rem;
+  min-height: 3rem;
+  padding: 0 0.75rem;
+  border-bottom: 3px double var(--color-ink);
+}
+
+/* The way back is the writer's own line, with the caret still in it. */
+.working-rooms__back {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 0.6rem;
+  max-width: 100%;
+  min-height: 2.75rem;
+  padding: 0 0.5rem;
+  color: var(--color-ink-light);
+}
+.working-rooms__back:hover {
+  color: var(--color-ink);
+}
+.working-rooms__place {
+  overflow: hidden;
+  font-family: var(--font-serif);
+  font-size: 0.875rem;
+  font-style: italic;
+  white-space: pre;
+  text-overflow: ellipsis;
+}
+.working-rooms__place i {
+  display: inline-block;
+  width: 2px;
+  height: 1.05em;
+  margin-inline: 1px;
+  vertical-align: -0.16em;
+  background: var(--color-vermilion);
+}
+
+.working-rooms__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.working-rooms__doors {
+  display: flex;
+  justify-self: end;
+}
+.working-rooms__door {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  color: var(--color-ink-light);
+  transition: color var(--dur-release) var(--ease-set);
+}
+.working-rooms__door:hover,
+.working-rooms__door[aria-pressed="true"] {
+  color: var(--color-ink);
+}
+.working-rooms__door::after {
+  content: "";
+  position: absolute;
+  inset: auto 0.6rem 0.3rem;
+  height: 3px;
+  background: var(--room-accent);
+  opacity: 0;
+  transition: opacity var(--dur-release) var(--ease-set);
+}
+.working-rooms__door[aria-pressed="true"]::after {
+  opacity: 1;
+}
+
+.working-rooms__room {
+  min-height: 0;
+  overflow: auto;
+}
+.working-rooms__room[hidden] {
+  display: none;
+}
+
+@media (max-width: 40rem) {
+  .working-rooms__head {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 0.25rem;
+    padding-inline: 0.25rem;
+  }
+  .working-rooms__place {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .working-rooms__title {
+    overflow: hidden;
+    font-size: 0.9375rem;
+    text-overflow: ellipsis;
+  }
+}

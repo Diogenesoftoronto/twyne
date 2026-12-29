@@ -31,9 +31,9 @@ export const YOUR_WORK_GUIDES = {
       {
         title: "Hear the draft read back",
         instruction:
-          "Morgan catches clumsy rhythm by ear. In Write, open Review and select ♪ read. It reads the selection, or the whole draft when nothing is selected. The same ribbon holds Version history, The piece, Task desk, Find and Grammar. Once a reading starts, the narration player takes over pause, seek, voice and stop.",
+          "Morgan catches clumsy rhythm by ear. In Write, open Review and select ♪ read. It reads the selection, or the whole draft when nothing is selected. The same ribbon holds Version history, The piece, Task desk, Find and the Copy desk. Once a reading starts, the narration player takes over pause, seek, voice and stop.",
         image: asset("narration-entry"),
-        alt: "The compact Review ribbon with ♪ read, Version history, The piece, Task desk, Find and Grammar.",
+        alt: "The compact Review ribbon with ♪ read, Version history, The piece, Task desk, Find and Copy desk.",
         width: 1100,
         height: 97,
       },

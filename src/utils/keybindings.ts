@@ -40,8 +40,12 @@ export const EDITOR_KEYBINDINGS = [
   { commandId: "table.delete-row", shortcut: "Mod-Alt-Backspace" },
   { commandId: "table.delete-table", shortcut: "Mod-Alt-Shift-Backspace" },
   { commandId: "review.comment", shortcut: "Mod-Alt-m" },
-  // The thesaurus key in Word and LibreOffice.
+  { commandId: "review.story-file", shortcut: "Mod-Alt-k" },
+  // The spelling and the thesaurus keys in Word and LibreOffice.
+  { commandId: "review.copy-next", shortcut: "F7" },
   { commandId: "review.alternatives", shortcut: "Shift-F7" },
+  { commandId: "view.set-here", shortcut: "Shift-F8" },
+  { commandId: "view.typeset-here", shortcut: "Shift-F9" },
   { commandId: "navigate.find", shortcut: "Mod-f" },
   { commandId: "navigate.replace", shortcut: "Mod-h" },
   { commandId: "navigate.outline", shortcut: "Mod-Shift-o" },

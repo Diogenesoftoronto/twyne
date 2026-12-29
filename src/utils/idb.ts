@@ -575,9 +575,18 @@ export async function removeFolioWorkspaceFromIdb(id: string): Promise<void> {
         "rubric-criteria",
         "rubric-history",
         "room-analysis",
+        "set-scenes:v1",
+        "set:v1:folio",
+        "set-prints:v1:folio",
+        "story-wall:v1:folio",
+        "story-names:v1:folio",
+        "copy-desk-standing:v1:folio",
       ]) {
         meta.delete(`${key}:${id}`);
       }
+      meta.delete(
+        IDBKeyRange.bound(`set-file:folio:${id}:`, `set-file:folio:${id}:\uffff`),
+      );
       for (const name of ["comments", "voice-notes"]) {
         const request = t.objectStore(name).openCursor();
         request.onsuccess = () => {
@@ -1247,6 +1256,74 @@ export async function saveMetaToIdb(
     );
   } catch {
     /* ignore */
+  }
+}
+
+/**
+ * Read, change and write one `meta` value in a single step, so what another
+ * tab saved in between is not lost. Null removes it. Unlike `saveMetaToIdb`
+ * this reports a write that failed, for work the writer would want to know
+ * about.
+ */
+export async function updateMetaInIdb<T>(
+  key: string,
+  change: (before: T | null) => T | null,
+): Promise<void> {
+  if (!isBrowser()) return;
+  await tx("meta", "readwrite", async (t) => {
+    const store = t.objectStore("meta");
+    const rec = await reqAsPromise<MetaRecord | undefined>(store.get(key));
+    const value = change((rec?.value as T | undefined) ?? null);
+    if (value === null) store.delete(key);
+    else store.put({ key, value: toStorable(value), updatedAt: Date.now() });
+  });
+}
+
+/**
+ * The same for `meta` values that only make sense together: `change` gets them
+ * in the order of `keys`, and all of what it returns is written, or none of it.
+ * Null in place of a value removes it; null alone leaves everything as it was.
+ */
+export async function updateMetasInIdb(
+  keys: readonly string[],
+  change: (before: unknown[]) => unknown[] | null,
+): Promise<void> {
+  if (!isBrowser()) return;
+  await tx("meta", "readwrite", async (t) => {
+    const store = t.objectStore("meta");
+    const before = await Promise.all(
+      keys.map((key) =>
+        reqAsPromise<MetaRecord | undefined>(store.get(key)).then(
+          (rec) => rec?.value ?? null,
+        ),
+      ),
+    );
+    const after = change(before);
+    if (!after) return;
+    keys.forEach((key, i) => {
+      if (after[i] === before[i]) return;
+      if (after[i] === null) store.delete(key);
+      else
+        store.put({ key, value: toStorable(after[i]), updatedAt: Date.now() });
+    });
+  });
+}
+
+/** Every `meta` value whose key starts with `prefix`. */
+export async function listMetaFromIdb<T = unknown>(
+  prefix: string,
+): Promise<{ key: string; value: T }[]> {
+  if (!isBrowser()) return [];
+  try {
+    const records = await reqAsPromise<MetaRecord[]>(
+      (await openDb())
+        .transaction("meta")
+        .objectStore("meta")
+        .getAll(IDBKeyRange.bound(prefix, `${prefix}\uffff`)),
+    );
+    return records.map(({ key, value }) => ({ key, value: value as T }));
+  } catch {
+    return [];
   }
 }
 

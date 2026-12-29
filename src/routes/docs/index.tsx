@@ -90,13 +90,15 @@ const MANUSCRIPT_TOPICS = [
 ] as const;
 
 const INSTRUMENT_TOPICS = [
+  ["copy-desk", "The copy desk"],
   ["sentence-bench", "Compare a revision"],
   ["writing-threads", "Threads"],
   ["writing-entities", "Entities & continuity"],
   ["paragraph-readings", "Paragraphs & Charter"],
   ["task-desk", "Task desk"],
   ["on-device-writing", "On-device tools & Say it"],
-  ["scene-bench", "Scene bench"],
+  ["the-set", "The set"],
+  ["story-wall", "The story wall"],
 ] as const;
 
 const CHAPTER_TOPICS: Record<string, readonly (readonly [string, string])[]> = {
@@ -710,11 +712,51 @@ export default component$(() => {
               <p class="manual-p">
                 Select text in the manuscript and the tools that fit it appear.
                 Compare a revision works on one sentence; Hear it read, Threads,
-                Scene bench and Task desk sit under More. The Compositor also
-                opens Task desk from Review. Close a tool, or press Escape, and
-                the page is back.
+                the set and Task desk sit under More. The small diagram files
+                the words on the story wall. The Compositor also opens Task desk
+                from Review. Close a tool, or press Escape, and the page is
+                back.
               </p>
               <ChapterIllustrations chapter="writing-instruments" />
+              <h3 id="copy-desk" class="manual-h3">
+                Have it read by the copy desk
+              </h3>
+              <p class="manual-p">
+                The copy desk reads the piece while you write, as a copy editor
+                would. What is wrong gets a red line in the text: a slip of
+                spelling, a word written for another, a verb that does not
+                agree, a comma short. Press the words, or{" "}
+                <kbd class="manual-kbd">F7</kbd> for the next ones, and a slip
+                opens beside the line with the correction. Set it, or answer{" "}
+                <em>stet</em>, and it stays as you wrote it and is not brought
+                up again. The marks go away while your writing flows; the eye in
+                the Board's Tools tab keeps the page clean altogether.
+              </p>
+              <p class="manual-p">
+                <strong>Tools</strong> on the Board has the whole proof, with a
+                pencil that has two ends. <strong>Put right</strong> holds what
+                is wrong. <strong>Weigh</strong> holds what may be better: words
+                that could go, echoes, worn phrases, a sentence that leaves the
+                tone of the rest, one word spelled two ways. The key with a
+                number and <em>sure</em> sets the corrections that leave no
+                doubt, and one Undo takes them all back. Above the proof the
+                piece lies as a strip, one bar to a sentence; press a bar to go
+                there.
+              </p>
+              <p class="manual-p">
+                At the foot is the type case. It holds words near the one your
+                cursor is in, laid out by what they would do to the sentence:
+                plainer or more formal, cooler or warmer. Press one to set it.
+              </p>
+              <p class="manual-p">
+                All of this is done on your device, offline too, and none of it
+                is sent anywhere. The desk reads American, British, Canadian and
+                Australian English, and goes by how the piece is spelled unless
+                you choose. Names on the story wall and words you keep are left
+                alone. It cannot know what you meant, so nothing is changed
+                until you say so.
+              </p>
+              <ChapterIllustrations chapter="copy-desk" />
               <h3 id="sentence-bench" class="manual-h3">
                 Compare a revision
               </h3>
@@ -808,7 +850,7 @@ export default component$(() => {
                 Invite an editor into the work
               </h3>
               <p class="manual-p">
-                Compare a revision, each Threads pair and Scene bench offer
+                Compare a revision and each Threads pair offer
                 <strong> Ask the room</strong>. Your judgement model, Jev when
                 selected, reads the passage, your working proposal and the
                 tool's question, then chooses the editor most likely to help. It
@@ -875,30 +917,142 @@ export default component$(() => {
                 Browsers can clear or evict storage, so a pack may one day need
                 downloading again.
               </p>
-              <h3 id="scene-bench" class="manual-h3">
-                See what a scene gives you
+              <h3 id="the-set" class="manual-h3">
+                Stand where they are standing
               </h3>
               <p class="manual-p">
-                Scene bench takes stock of a passage by sense: place, time,
-                light, sound, movement and pressure, each backed by exact quotes
-                from your selection. The local English scan names the cue it
-                found. A cue it did not find may still be there in a form it
-                does not recognise. An optional judgement reading can select
-                evidence and assess pressure; its service and cost appear before
-                you ask for it. Hear the passage uses your narration player.
+                A scene happens somewhere, and the place has a say in it: what
+                can be seen from the door, how many steps to the desk, who has
+                the light in their eyes. The set is a plan of that place, drawn
+                as you would on the back of an envelope. Open it from the
+                clapperboard in the desk bar, or with{" "}
+                <kbd class="manual-kbd">/set</kbd>. Put up four walls, a door
+                and a window. What the scene mentions waits in a tray, each
+                thing with the words that put it there, and you set it down
+                where you see it. People get a mark, and a new one wherever they
+                move. The plan follows the cursor: put it in a sentence, and
+                everybody stands where they are at that moment.
               </p>
-              <ChapterIllustrations chapter="scene-bench" />
+              <p class="manual-p">
+                From the plan Twyne works out what each of them can see and what
+                is hidden from them, how far it is and how long it takes to
+                walk, where the sun comes in at that hour, day and latitude, and
+                who is in earshot. When a sentence says something the plan does
+                not bear out, it shows the two side by side: the words, and what
+                stands between them. You say which is wrong. Change the words,
+                move the pillar, or leave it. Leaving it is an answer too, and
+                it is remembered.
+              </p>
+              <p class="manual-p">
+                While you write, <kbd class="manual-kbd">Shift</kbd>{" "}
+                <kbd class="manual-kbd">F8</kbd> lays the set at that sentence
+                beside it on a small slip, and lets go of it as you type on.
+                Once a place is drawn, the editorial board has a Set tab that
+                keeps the small plan next to the page. A place is kept: use it
+                again in another scene, or in another state, after the fire. In
+                the room, press a name to see the place from that person's eyes.
+                The view is drawn from the plan, at no cost.
+              </p>
+              <p class="manual-p">
+                The eight signs under the scene's words show what it gives each
+                sense, marked where it stands. A sign with nothing under it is a
+                prompt to look, not a mark against you. Ideas of your own are
+                kept there too, apart from the page. Run the scene lets it go by
+                at reading speed, with everybody moving to their marks, quietly
+                or read aloud.
+              </p>
+              <ChapterIllustrations chapter="the-set" />
               <div class="manual-callout">
                 <p>
-                  <strong>Ideas stay beside the evidence.</strong> Under Try a
-                  detail, save a sound or an image you want to try without
-                  touching the manuscript. Image, sound and motion briefs keep
-                  those additions clearly separate from the original passage,
-                  ready to paste into another tool. See it as a reader might can
-                  sketch a picture of the scene, but scene pictures are off
-                  until you enable them in Settings, because generating one
-                  spends credit. Above 12,000 characters or 64 sentences the
-                  bench asks for a shorter selection.
+                  <strong>It knows what you draw.</strong> The plan, the views,
+                  the sight-lines and the disagreements are worked out on this
+                  device, with no account and no model, and they work offline.
+                  The words are read by rule, in English; where a “she” could be
+                  two people, it does not guess. Your sets are kept in this
+                  browser and go along in a Twyne backup.
+                </p>
+              </div>
+              <h3 id="set-painted" class="manual-h3">
+                Have the view painted
+              </h3>
+              <p class="manual-p">
+                A drawn view is enough to find out what is true. When you want
+                to see the place, World Labs' Atlas can paint over the drawing,
+                keeping every wall and chair where you put it. Press the brush
+                under a view. It works with your own World Labs key, so you have
+                to be signed in, and World Labs charges your account there. Each
+                time, a docket says first what will be sent, word for word,
+                where it goes and what it costs, as far as World Labs publishes
+                a price. Nothing leaves before you press the key on it.
+              </p>
+              <p class="manual-p">
+                From a painted view you can have the room painted from all
+                sides, and from that a world you can walk around in. You can
+                also begin with a photograph of a real place. A long job goes on
+                without you: close Twyne, and it picks the job up again when you
+                come back. Your key is sealed on Twyne's server and never comes
+                back to the browser. The pictures are kept on this device only.
+              </p>
+              <p class="manual-p">
+                Two other ways in are under the same brush. A picture from the
+                words alone, without the plan, is read back against the page:
+                what it gets wrong, what your words left to the reader, and what
+                they gave. A live world, made by Google's Genie 4, can be walked
+                through while you write; its preview is free. Both are off until
+                you turn them on in Settings.
+              </p>
+              <h3 id="story-wall" class="manual-h3">
+                Keep the whole story on one wall
+              </h3>
+              <p class="manual-p">
+                A story is two things at once: what happened, and the order it
+                is told in. The story wall keeps both, tied to the passages
+                where they meet. Select some words and press{" "}
+                <kbd class="manual-kbd">Ctrl</kbd>{" "}
+                <kbd class="manual-kbd">Alt</kbd>{" "}
+                <kbd class="manual-kbd">K</kbd>, or{" "}
+                <kbd class="manual-kbd">⌘</kbd> <kbd class="manual-kbd">⌥</kbd>{" "}
+                <kbd class="manual-kbd">K</kbd> on a Mac. They are filed at once
+                as a happening, a clue, somebody's word, a fact or a law of the
+                world, on a slip beside the line that makes a first guess at
+                who, where and when. Change the words that are wrong, or type on
+                and leave it.
+              </p>
+              <p class="manual-p">
+                The editorial board then has a Story tab, and it follows the
+                cursor. For the scene you are in it says when and where it is,
+                who is there and what each of them knows by now, what the scene
+                shows, claims or looks away from, and which clue has not been
+                heard of for a while. The eye at the top draws a quiet line
+                under everything filed on the page.
+              </p>
+              <p class="manual-p">
+                The wall itself opens from the diagram in the desk bar, or with{" "}
+                <kbd class="manual-kbd">/story wall</kbd>. What happened runs by
+                the clock along one ruler and the chapters run along the other.
+                Seven views read the same wall: Threads, for what is planted and
+                paid; Whereabouts, for who was where and which alibis cannot
+                both hold; Who knows; Suspicion, for whom a reader still has
+                reason to suspect; Because, for what caused what and what falls
+                with it; Laws; and People. Drag a happening to another hour, or
+                a scene to another place in the telling, and the wall says what
+                breaks. Nothing you drag is filed until you keep it, and the
+                manuscript itself is never reordered.
+              </p>
+              <ChapterIllustrations chapter="story-wall" />
+              <div class="manual-callout">
+                <p>
+                  <strong>It knows only what you file.</strong> Every answer is
+                  worked out on this device from your own entries. No model is
+                  asked and nothing is sent. Where an hour, a place or a cause
+                  is missing, the wall lists it under Not known instead of
+                  guessing. Names, hours and scene breaks it finds in the text
+                  stay in faint pencil, and count for nothing until you press
+                  them. The chapters of one collection share a wall. It is saved
+                  in this browser and does not sync to your other devices. A
+                  full Twyne backup and Export everything carry it; no other
+                  export or published piece does, because it gives the ending
+                  away.
                 </p>
               </div>
             </section>
@@ -1291,8 +1445,8 @@ export default component$(() => {
               <p class="manual-p">
                 <strong>Export</strong> a folio as Markdown, standalone HTML,
                 plain text, PDF, Word, Typst source, or a full Twyne backup: a
-                JSON file with the brief, the folios and their content. All of
-                it is under File in the masthead.
+                JSON file with the brief, the folios, their content and the
+                story wall. All of it is under File in the masthead.
               </p>
               <p class="manual-p">
                 <strong>Share</strong> publishes a public reading view of a
@@ -1465,7 +1619,9 @@ export default component$(() => {
                 profile. Signing out does not erase that local copy. Signing in
                 to an account that has no cloud snapshot can sync the existing
                 local work into it, and signed-in sync is what gives you the
-                same work on another device.
+                same work on another device. The story wall is the exception: it
+                stays in the browser where you made it, and a full Twyne backup
+                is how you move it.
               </p>
               <p class="manual-p">
                 <strong>AI calls</strong> send draft text to whichever model is

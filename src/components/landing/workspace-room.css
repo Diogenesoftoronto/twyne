@@ -589,28 +589,26 @@ button.room-icon:hover {
   color: var(--color-ink-muted);
 }
 
-/* A grammar suggestion, sitting on the words it would change. */
+/* The copy desk's slip, hanging from the words it is about. */
 .room-fix {
   position: relative;
 }
 .room-fix__word {
-  background: color-mix(in srgb, var(--color-vermilion) 8%, transparent);
-  text-decoration: underline wavy var(--color-vermilion) 1.5px;
-  text-underline-offset: 3px;
+  background: var(--copy-here);
+  text-decoration: underline dashed var(--pencil) 1.5px;
+  text-underline-offset: 0.22em;
 }
-.room-fix__pop {
+.room-fix__slip {
   position: absolute;
   z-index: 3;
   top: calc(100% + 0.35rem);
   right: -0.5rem;
   display: grid;
-  gap: 0.25rem;
+  gap: 0.35rem;
   width: 13.5rem;
-  padding: 0.5rem 0.7rem 0.55rem;
-  border: 1px solid var(--color-paper-3);
-  border-top: 2px solid var(--color-vermilion);
-  border-radius: 3px;
-  background: var(--color-paper);
+  padding: 0.55rem 0.7rem 0.6rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--color-ink) 45%, transparent);
+  background: var(--color-paper-2);
   box-shadow: 0 14px 28px -18px rgb(32 25 16 / 0.45);
   font-family: var(--font-sans);
   font-size: 0.78rem;
@@ -620,33 +618,28 @@ button.room-icon:hover {
   text-indent: 0;
   animation: room-pop 0.45s var(--room-ease) both;
 }
-.room-fix__kicker {
-  font-family: var(--font-typewriter);
-  font-size: 0.56rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--color-vermilion);
-}
-.room-fix__swap s {
-  color: var(--color-ink-muted);
-}
-.room-fix__actions {
+.room-fix__head {
   display: flex;
-  gap: 0.4rem;
-  margin-top: 0.15rem;
+  align-items: center;
+  gap: 0.45rem;
 }
-.room-fix__actions span {
-  padding: 0.15rem 0.5rem;
-  border: 1px solid var(--color-paper-3);
-  font-family: var(--font-typewriter);
-  font-size: 0.56rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+.room-fix__head b {
+  font: 700 0.9rem/1.2 var(--font-display);
 }
-.room-fix__actions span:first-child {
-  border-color: var(--color-ink);
-  background: var(--color-ink);
-  color: var(--color-paper);
+.room-fix__slip em {
+  font: italic 500 0.86rem/1.3 var(--font-serif);
+}
+.room-fix__keys {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+.room-fix__sort {
+  padding: 0.1rem 0.55rem 0.14rem;
+  border: 1px solid var(--pencil);
+  border-bottom-width: 2.5px;
+  background: var(--color-paper-soft);
+  font: 500 0.88rem/1.25 var(--font-serif);
 }
 
 /* ─────────────────────────── The Board ─────────────────────────── */
@@ -1029,17 +1022,17 @@ button.room-icon:hover {
   font-weight: 600;
   color: var(--color-ink-light);
 }
-.room-tools__card {
-  display: grid;
-  gap: 0.25rem;
-  padding: 0.55rem 0.65rem;
-  border: 1px solid var(--color-paper-3);
-  border-left: 3px solid var(--color-vermilion-2);
-  background: var(--color-paper);
-  font-size: 0.8rem;
+/* One line of the proof, with the marks the desk makes on it. */
+.room-proof {
+  display: flex;
+  align-items: baseline;
+  gap: 0.55rem;
+  padding: 0.65rem 0;
+  border-block: 1px dotted color-mix(in srgb, var(--color-ink) 28%, transparent);
 }
-.room-tools__card s {
-  color: var(--color-ink-muted);
+.room-proof__words {
+  min-width: 0;
+  font: 400 0.92rem/1.6 var(--font-serif);
 }
 .room-tools ul {
   display: grid;
@@ -1130,7 +1123,7 @@ button.room-icon:hover {
   .room-mark,
   .room-anchor,
   .room-note,
-  .room-fix__pop,
+  .room-fix__slip,
   .room-panel,
   .room-sources__state {
     animation: none;

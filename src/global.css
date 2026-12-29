@@ -821,6 +821,9 @@ body {
 .twyne-editor .ProseMirror p {
   margin-bottom: 0.45em;
   text-align: justify;
+  /* The space a line breaks at hangs in the margin. ProseMirror's own
+   * break-spaces would set it at the head of the next line, stretched. */
+  white-space: pre-wrap;
   hyphens: auto;
   -webkit-hyphens: auto;
 }
@@ -5794,7 +5797,7 @@ a {
   display: grid;
   min-width: 0;
   flex: 1;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--room-tab-count, 6), minmax(0, 1fr));
 }
 .editorial-board-context {
   position: relative;
@@ -5821,6 +5824,10 @@ a {
   font-size: 0.72rem;
   font-weight: 500;
   white-space: nowrap;
+}
+/* A seventh tab, once a story is filed, still fits on the one line. */
+.editorial-board-contexts:has(> button:nth-of-type(7)) .editorial-board-context > strong {
+  font-size: 0.65rem;
 }
 .editorial-board-context > small {
   position: absolute;
@@ -8773,25 +8780,35 @@ a {
   color: var(--color-vermilion-2);
 }
 
+/* The Tools board. Set like the rest of the Editorial Board: typewriter
+   kickers, display serif, ruled lines. Nothing here is a settings screen. */
+.writing-tools-tabs {
+  display: flex;
+  flex-shrink: 0;
+  gap: 1.25rem;
+  padding: 0 1rem;
+  border-bottom: 1px solid var(--color-paper-3);
+}
 .writing-tools-tab {
-  color: var(--color-ink-light);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.5rem;
+  margin-bottom: -1px;
   border-bottom: 2px solid transparent;
-  transition:
-    background-color 150ms ease,
-    color 150ms ease;
+  color: var(--color-ink-muted);
+  font: 0.66rem/1 var(--font-typewriter);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  transition: color 150ms ease;
 }
 .writing-tools-tab[aria-pressed="true"] {
-  border-bottom-color: var(--color-vermilion-2);
-  background: var(--color-paper);
+  border-bottom-color: var(--color-vermilion);
   color: var(--color-ink);
 }
 .writing-tools-tab:hover,
 .writing-tools-tab:focus-visible {
-  background: var(--color-paper-soft);
-  color: var(--color-vermilion-2);
-}
-.writing-tools-tab:active {
-  background: var(--color-paper-3);
+  color: var(--color-vermilion);
 }
 @media (prefers-reduced-motion: reduce) {
   .writing-tools-tab {

@@ -263,8 +263,8 @@ const ManuscriptSelectionPreview = component$<SelectionStoryProps>((props) => {
           onTaskDesk$={() => {
             state.status = "Task desk requested for the selected passage";
           }}
-          onSceneBench$={() => {
-            state.status = "Scene bench requested for the selected passage";
+          onSet$={() => {
+            state.status = "The set requested for the selected passage";
           }}
           onClose$={() => {
             state.selection = null;

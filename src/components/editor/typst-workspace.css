@@ -589,3 +589,14 @@ a.editor-forecast__credit:focus-visible {
 .typst-conflict .typst-draft-actions {
   flex-wrap: wrap;
 }
+
+/* The doors to the working rooms, on the same bar as Write and Proof. */
+.room-keys {
+  display: inline-flex;
+  border-inline-start: 1px solid var(--color-paper-3);
+  padding-inline-start: 0.25rem;
+}
+.editor-desk-controls .room-key {
+  justify-content: center;
+  min-width: 2.25rem;
+}

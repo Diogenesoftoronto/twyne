@@ -26,6 +26,7 @@ import {
   type ManuscriptBindings,
 } from "./manuscript-editor";
 import { pageGeometryVars } from "./page-geometry-vars";
+import { dress, wearAgain } from "./design-dressing";
 import { TextSelection } from "@tiptap/pm/state";
 import type {
   CitationInsertionDetail,
@@ -94,10 +95,14 @@ import {
 import { InstrumentDock } from "../instruments/instrument-dock";
 import { SceneWorldDock } from "../instruments/scene-world-dock";
 import { ThreadsInstrument } from "../in-flow/thread-instrument";
+import { CopySlip } from "../copy/copy-slip";
+import { StorySlip } from "../story/story-slip";
+import { SET_HERE, SetLine } from "../set/set-line";
+import { LineSlip } from "../composing/line-slip";
+import { typesetHere } from "../composing/typeset-here";
 import { openInstrumentDock } from "../../utils/instrument-dock";
+import { openWorkingRoom } from "../../utils/working-rooms";
 import {
-  instrumentPassage,
-  locateInstrumentSpan,
   instrumentRoomAnchorMatches,
   type InstrumentRoomAnchor,
 } from "../../utils/instrument-source";
@@ -184,7 +189,6 @@ import {
 } from "./extensions/alternatives";
 import { AlternativesPalette } from "./alternatives-palette";
 import { FindReplacePanel } from "./find-replace-panel";
-import { GrammarPanel } from "./grammar-panel";
 import { ShortcutDialog } from "./shortcut-dialog";
 import { EDITOR_KEYBINDINGS, chordMatches } from "../../utils/keybindings";
 import { DocumentOutline } from "./document-outline";
@@ -207,7 +211,7 @@ import {
   watchRemoteChanges,
   stopWatchingRemote,
 } from "../../utils/collaboration";
-import { initializeTwyneMermaid } from "./mermaid-theme";
+import { drawDiagrams } from "./mermaid-theme";
 import {
   syncDraftToLix,
   mergeAgentChanges,
@@ -377,6 +381,9 @@ export const TwyneEditor = component$(
       canRedo: false,
       activeFolioId: activeFolioId ?? "",
       layout: activeFolio?.layout ?? DEFAULT_LAYOUT,
+      drawn: activeFolio?.layout ?? DEFAULT_LAYOUT,
+      dressed: false,
+      designName: "",
       kit: "essay" as KitId,
       headerText: activeFolio?.header ?? "",
       footerText: activeFolio?.footer ?? "",
@@ -385,7 +392,6 @@ export const TwyneEditor = component$(
       exportingPdf: false,
       includePersonaCommentsInExport: false,
       showFindReplace: false,
-      showGrammar: false,
       showShortcutDialog: false,
       showOutline: false,
       outline: {
@@ -504,11 +510,38 @@ export const TwyneEditor = component$(
     }
   `);
 
+    // The sheet wears the piece's design from the composing room.
+    // eslint-disable-next-line qwik/no-use-visible-task
+    useVisibleTask$(({ track, cleanup }) => {
+      const folioId = track(() => store.activeFolioId);
+      const layout = track(() => store.layout);
+      const kit = track(() => store.kit);
+      const put = (worn: Awaited<ReturnType<typeof dress>>) => {
+        if (!worn) return;
+        store.dressed = worn.dressed;
+        store.drawn = worn.drawn;
+        store.designName = worn.name;
+      };
+      if (!store.designName) put(wearAgain(folioId, layout));
+      let gone = false;
+      const read = () => {
+        void dress(folioId, layout, kit, () => !gone).then(put, () => {});
+      };
+      read();
+      window.addEventListener("twyne:livery-changed", read);
+      window.addEventListener("twyne:house-changed", read);
+      cleanup(() => {
+        gone = true;
+        window.removeEventListener("twyne:livery-changed", read);
+        window.removeEventListener("twyne:house-changed", read);
+      });
+    });
+
     // Apply the live layout to the editor surface via CSS custom properties,
     // so the same LayoutSettings drive editor / export / print.
     // eslint-disable-next-line qwik/no-use-visible-task
     useVisibleTask$(({ track }) => {
-      const layout = track(() => store.layout);
+      const layout = track(() => store.drawn);
       const editor = track(() => store.editor);
       editor?.commands.setOpeningInitial(resolveOpeningInitial(layout));
       const root = document.documentElement;
@@ -947,6 +980,51 @@ export const TwyneEditor = component$(
         );
     });
 
+    // The live story of this piece: what is filed, tied to the words it was
+    // filed on. The slip, the board's Story tab and the wall all read it.
+    // eslint-disable-next-line qwik/no-use-visible-task
+    useVisibleTask$(({ track, cleanup }) => {
+      const editor = track(() => store.editor);
+      const pending = track(() => dossierPending);
+      if (!editor || pending || !activeFolioId || readOnly) return;
+      let stopped = false;
+      let stop: (() => void) | undefined;
+      cleanup(() => {
+        stopped = true;
+        stop?.();
+      });
+      void import("../story/story-desk")
+        .then(({ startStoryDesk }) => {
+          if (!stopped) stop = startStoryDesk(editor, { folioId: activeFolioId });
+        })
+        .catch((error) =>
+          reportApplicationDiagnostic("twyne:editor:story", error),
+        );
+    });
+
+    // The copy desk of this piece: what the corrector finds, followed through
+    // every edit. The marks, the slip and the board's Copy desk all read it.
+    // eslint-disable-next-line qwik/no-use-visible-task
+    useVisibleTask$(({ track, cleanup }) => {
+      const editor = track(() => store.editor);
+      const pending = track(() => dossierPending);
+      if (!editor || pending || !activeFolioId) return;
+      let stopped = false;
+      let stop: (() => void) | undefined;
+      cleanup(() => {
+        stopped = true;
+        stop?.();
+      });
+      void import("../copy/copy-desk")
+        .then(({ startCopyDesk }) => {
+          if (!stopped)
+            stop = startCopyDesk(editor, { folioId: activeFolioId, readOnly });
+        })
+        .catch((error) =>
+          reportApplicationDiagnostic("twyne:editor:copy-desk", error),
+        );
+    });
+
     // eslint-disable-next-line qwik/no-use-visible-task
     useVisibleTask$(
       ({ cleanup }) => {
@@ -1312,7 +1390,7 @@ export const TwyneEditor = component$(
               editable: !readOnly,
               ...manuscriptEditorOptions(
                 manuscriptBindings,
-                resolveOpeningInitial(store.layout),
+                resolveOpeningInitial(store.drawn),
               ),
               content: draftSheet?.html ?? initialContent,
             });
@@ -1679,22 +1757,8 @@ export const TwyneEditor = component$(
           applyDocumentMeta(store.meta, editor.getText());
 
           // ── Mermaid rendering ──
-          // Shared theme with the insert-dialog preview, so the manuscript and
-          // the preview never drift apart. Renders wait for the theme so the
-          // first paint isn't unthemed.
           function renderMermaid() {
-            const nodes = editor.view.dom.querySelectorAll<HTMLElement>(
-              ".twyne-mermaid-diagram:not([data-processed])",
-            );
-            if (!nodes.length) return;
-            void initializeTwyneMermaid()
-              .then((mermaid) => {
-                if (disposed) return;
-                return mermaid.run({ nodes });
-              })
-              .catch(() => {
-                // Keep the diagram source visible if rendering fails.
-              });
+            void drawDiagrams(editor.view.dom);
           }
           let supportTimer: ReturnType<typeof setTimeout> | undefined;
           const supportFrame = requestAnimationFrame(() => {
@@ -2236,6 +2300,16 @@ export const TwyneEditor = component$(
               );
               if (matched) {
                 e.preventDefault();
+                // Straight to the desk: the next letter typed must not land
+                // on the words being filed.
+                if (matched.commandId === "review.story-file") {
+                  window.dispatchEvent(new CustomEvent("twyne:story-file"));
+                  return;
+                }
+                if (matched.commandId === "view.typeset-here") {
+                  typesetHere();
+                  return;
+                }
                 window.dispatchEvent(
                   new CustomEvent("twyne:editor-shortcut", {
                     detail: matched.commandId,
@@ -2258,16 +2332,13 @@ export const TwyneEditor = component$(
           };
           window.addEventListener("keydown", onGlobalKeydown);
 
-          const openGrammar = () => {
-            if (!onEditorialContext$) return;
-            store.showGrammar = false;
-            void onEditorialContext$("tools").then(() => {
-              window.dispatchEvent(new CustomEvent("twyne:open-grammar"));
+          const openCopyDesk = () =>
+            void onEditorialContext$?.("tools").then(() => {
+              window.dispatchEvent(new CustomEvent("twyne:open-copy-desk"));
             });
-          };
-          window.addEventListener("twyne:request-grammar", openGrammar);
+          window.addEventListener("twyne:request-copy-desk", openCopyDesk);
           cleanup(() =>
-            window.removeEventListener("twyne:request-grammar", openGrammar),
+            window.removeEventListener("twyne:request-copy-desk", openCopyDesk),
           );
           store.editor = editor;
           cleanup(registerVoiceEditor(editor));
@@ -3484,7 +3555,18 @@ export const TwyneEditor = component$(
     const emitLayout = $((next: LayoutSettings) => {
       if (readOnly) return;
       store.layout = next;
+      if (!store.dressed) store.drawn = next;
       window.dispatchEvent(new CustomEvent("twyne:layout", { detail: next }));
+    });
+
+    /** A setting changed on the sheet as it is drawn, its design included. */
+    const emitDrawn = $(async (next: LayoutSettings) => {
+      if (readOnly) return;
+      if (!store.dressed) return emitLayout(next);
+      const { changeDrawn } = await import("../../utils/design/layout");
+      const layout = changeDrawn(store.layout, store.drawn, next);
+      store.drawn = next;
+      return emitLayout(layout);
     });
 
     const changeKit = $(async (kit: KitId) => {
@@ -3499,12 +3581,12 @@ export const TwyneEditor = component$(
      * mode there is no sheet and it describes the chosen column instead.
      */
     const pageWidthRem = () => {
-      const setup = resolvePageSetup(store.layout);
+      const setup = resolvePageSetup(store.drawn);
       if (setup.pagination !== "paginated") {
-        return DOC_WIDTH_REM[store.layout.width];
+        return DOC_WIDTH_REM[store.drawn.width];
       }
       const root = rootFontSize();
-      return pxToRem(computePageGeometry(store.layout, root).pageW, root);
+      return pxToRem(computePageGeometry(store.drawn, root).pageW, root);
     };
 
     /**
@@ -3514,13 +3596,13 @@ export const TwyneEditor = component$(
      * the prose stops rather than showing a whole sheet.
      */
     const canvasMinHeight = () => {
-      const g = computePageGeometry(store.layout, rootFontSize());
+      const g = computePageGeometry(store.drawn, rootFontSize());
       return Math.max(0, store.pageCount * (g.pageH + g.gap) - g.gap);
     };
 
     /** The page box, in the CSS pixels the chrome overlay positions against. */
     const pageChromeGeometry = () => {
-      const g = computePageGeometry(store.layout, rootFontSize());
+      const g = computePageGeometry(store.drawn, rootFontSize());
       return {
         pageH: g.pageH,
         gap: g.gap,
@@ -3960,6 +4042,12 @@ export const TwyneEditor = component$(
         case "review.read-aloud":
           await readAloud();
           break;
+        case "review.copy-next":
+          window.dispatchEvent(new CustomEvent("twyne:copy-next"));
+          break;
+        case "review.copy-marks":
+          window.dispatchEvent(new CustomEvent("twyne:copy-marks"));
+          break;
         case "review.alternatives":
           openAlternatives(undefined);
           break;
@@ -3979,6 +4067,27 @@ export const TwyneEditor = component$(
         case "view.zen":
           // followZenChoice flips store.zenMode inside the transition.
           setZenMode({ on: !store.zenMode });
+          break;
+        case "view.composing-room":
+          openWorkingRoom("composing");
+          break;
+        case "view.typeset-here":
+          typesetHere();
+          break;
+        case "view.story-wall":
+          openWorkingRoom("story");
+          break;
+        case "review.story-file":
+          window.dispatchEvent(new CustomEvent("twyne:story-file"));
+          break;
+        case "view.story-marks":
+          window.dispatchEvent(new CustomEvent("twyne:story-marks"));
+          break;
+        case "view.set":
+          openWorkingRoom("scene");
+          break;
+        case "view.set-here":
+          window.dispatchEvent(new CustomEvent(SET_HERE));
           break;
         default:
           break;
@@ -4001,6 +4110,14 @@ export const TwyneEditor = component$(
           store.kit = resolveKit(detail.kit).id;
       };
       window.addEventListener(FOLIO_CONTENT_SAVED, followKit);
+      // The composing room sets how the piece looks from outside the editor.
+      const followLayout = (event: Event) => {
+        const { folioId, layout } = (
+          event as CustomEvent<{ folioId: string; layout: LayoutSettings }>
+        ).detail;
+        if (folioId === store.activeFolioId) void emitLayout(layout);
+      };
+      window.addEventListener("twyne:set-layout", followLayout);
       if (store.activeFolioId)
         void loadFolioContentSnapshotFromIdb(store.activeFolioId).then(
           (snapshot) => {
@@ -4033,6 +4150,7 @@ export const TwyneEditor = component$(
       cleanup(() => {
         window.removeEventListener("twyne:editor-shortcut", runShortcut);
         window.removeEventListener(FOLIO_CONTENT_SAVED, followKit);
+        window.removeEventListener("twyne:set-layout", followLayout);
         window.removeEventListener("twyne:zen-mode", followZenChoice);
       });
     });
@@ -4162,7 +4280,7 @@ export const TwyneEditor = component$(
                 onKeepWithNext$={applyKeepWithNext}
                 onTextCase$={applyTextCase}
                 onReadAloud$={readAloud}
-                onLayoutChange$={emitLayout}
+                onLayoutChange$={emitDrawn}
                 onKitChange$={changeKit}
                 onChromeTextChange$={updateChromeText}
                 onSavePdf$={saveAsPdf}
@@ -4199,16 +4317,6 @@ export const TwyneEditor = component$(
                   }}
                 />
               </div>
-            )}
-
-            {store.showGrammar && !onEditorialContext$ && (
-              <GrammarPanel
-                editor={store.editor ? noSerialize(store.editor) : null}
-                readOnly={readOnly}
-                onClose$={() => {
-                  store.showGrammar = false;
-                }}
-              />
             )}
 
             {store.showOutline && (
@@ -4349,6 +4457,7 @@ export const TwyneEditor = component$(
               <FloatingTableToolbar
                 snapshot={store.tableToolbar}
                 onIntent$={handleTableToolbarIntent}
+                onTypeset$={() => typesetHere()}
               />
             )}
             {store.tableToolbar.visible &&
@@ -4383,6 +4492,7 @@ export const TwyneEditor = component$(
                   onChooseFiles$={chooseImageFiles}
                   onRetry$={retrySelectedImage}
                   onRemove$={removeSelectedImage}
+                  onTypeset$={() => typesetHere()}
                 />
               </div>
             )}
@@ -4400,7 +4510,7 @@ export const TwyneEditor = component$(
             onDragOver$={handleDragOver}
             onDragLeave$={handleDragLeave}
             onDrop$={handleDrop}
-            onLayoutChange$={emitLayout}
+            onLayoutChange$={emitDrawn}
             onHeaderCommit$={(value) => updateChromeText("header", value)}
             onFooterCommit$={(value) => updateChromeText("footer", value)}
             onJumpToNote$={jumpToNote}
@@ -4439,28 +4549,22 @@ export const TwyneEditor = component$(
               store.selectionAction = null;
             }}
             onTaskDesk$={() => {
-              const passage =
-                store.editor && store.activeFolioId
-                  ? instrumentPassage(
-                      store.editor.state.doc,
-                      store.activeFolioId,
-                      store.selectionAction ?? undefined,
-                    )
-                  : undefined;
-              openInstrumentDock("tasks", store.selectionAction?.text, passage);
+              openInstrumentDock("tasks", store.selectionAction?.text);
               store.selectionAction = null;
             }}
-            onSceneBench$={() => {
-              if (!store.editor || !store.activeFolioId) return;
-              const passage = instrumentPassage(
-                store.editor.state.doc,
-                store.activeFolioId,
-                store.selectionAction ?? undefined,
-              );
-              openInstrumentDock("scene", passage.text, passage);
+            onSet$={() => {
+              window.dispatchEvent(new CustomEvent(SET_HERE));
               store.selectionAction = null;
             }}
             onAddMargin$={addMarginForSelection}
+            onTypeset$={() => {
+              typesetHere();
+              store.selectionAction = null;
+            }}
+            onStory$={() => {
+              window.dispatchEvent(new CustomEvent("twyne:story-file"));
+              store.selectionAction = null;
+            }}
             onSendToPersona$={sendSelectionToPersona}
             onClose$={() => {
               store.selectionAction = null;
@@ -4469,47 +4573,31 @@ export const TwyneEditor = component$(
         )}
 
         {supportingReady.value && <AlternativesPalette />}
+        {supportingReady.value && <StorySlip />}
+        {supportingReady.value && <CopySlip />}
+        {supportingReady.value && store.activeFolioId && (
+          <LineSlip
+            folioId={store.activeFolioId}
+            layout={store.layout}
+            kit={store.kit}
+            editor={store.editor ? noSerialize(store.editor) : undefined}
+            readOnly={readOnly}
+          />
+        )}
+        {supportingReady.value && store.activeFolioId && (
+          <SetLine
+            folioId={store.activeFolioId}
+            editor={store.editor ? noSerialize(store.editor) : undefined}
+            readOnly={readOnly}
+            onBeside$={() => onEditorialContext$?.("set")}
+          />
+        )}
 
         {supportingReady.value && store.activeFolioId && (
           <InstrumentDock
             folioId={store.activeFolioId}
             selectedText={store.selectionAction?.text}
             disabled={readOnly}
-            onAskRoom$={async (request, passage) => {
-              const editor = store.editor;
-              if (!editor || !store.activeFolioId)
-                return {
-                  ok: false,
-                  message: "The manuscript is no longer available.",
-                };
-              const range = locateInstrumentSpan(
-                editor.state.doc,
-                store.activeFolioId,
-                passage,
-                {
-                  id: "room-passage",
-                  start: 0,
-                  end: passage.text.length,
-                  sourceOffset: passage.sourceOffset,
-                  text: passage.text,
-                },
-              );
-              if (!range)
-                return {
-                  ok: false,
-                  message:
-                    "This passage changed. Select it again before inviting an editor.",
-                };
-              return askInstrumentRoom(request, {
-                folioId: store.activeFolioId,
-                ...range,
-                text: editor.state.doc.textBetween(
-                  range.from,
-                  range.to,
-                  "\n\n",
-                ),
-              });
-            }}
             onEntities$={() =>
               store.editor
                 ? buildEntityInstrumentIndex(
@@ -4530,24 +4618,6 @@ export const TwyneEditor = component$(
               editor
                 .chain()
                 .setTextSelection({ from: span.from, to: span.to })
-                .scrollIntoView()
-                .focus()
-                .run();
-              return true;
-            }}
-            onLocate$={(span, passage) => {
-              const editor = store.editor;
-              if (!editor) return false;
-              const range = locateInstrumentSpan(
-                editor.state.doc,
-                store.activeFolioId!,
-                passage,
-                span,
-              );
-              if (!range) return false;
-              editor
-                .chain()
-                .setTextSelection(range)
                 .scrollIntoView()
                 .focus()
                 .run();

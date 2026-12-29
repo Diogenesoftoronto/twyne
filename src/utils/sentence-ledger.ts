@@ -227,13 +227,11 @@ export function reconcileSentenceLedger(
   return { serial, entries: [...next, ...archived].slice(0, 2000) };
 }
 
-/** Called only after Harper has checked the complete wording's spelling. */
 /**
  * The page as it was opened: each complete sentence's text is its first
  * wording. Those words were already the writer's before this session, so they
- * are recorded as they stand rather than spell-checked one by one, which on a
- * long manuscript kept Harper busy for tens of seconds in every open tab.
- * Only sentences written or rewritten during the session are checked.
+ * are recorded as they stand. Only sentences written or rewritten during the
+ * session have their spelling checked first.
  */
 export function seedOpeningWordings(
   ledger: SentenceLedger,
@@ -254,6 +252,7 @@ export function seedOpeningWordings(
   };
 }
 
+/** Called only once the copy desk has checked the wording's spelling. */
 export function settleSentenceWording(
   entry: SentenceEntry,
   now: number,

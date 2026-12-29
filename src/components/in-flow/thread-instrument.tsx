@@ -379,6 +379,24 @@ export const ThreadsInstrument = component$<{
                 </button>
               </div>
             )}
+            {!fixture && !readOnly && thread.hypothesis !== "exact-wording" && (
+              <div class="thread-instrument-actions">
+                <button
+                  type="button"
+                  class="btn-paper in-flow-mini"
+                  disabled={view.stale}
+                  title="As one clue: the first passage plants it, and the second pays it"
+                  onClick$={async () => {
+                    const { storyDesk } = await import("../story/story-desk");
+                    message.value =
+                      (await storyDesk()?.filePair(thread.first, thread.second)) ??
+                      "The page is still opening. Try again in a moment.";
+                  }}
+                >
+                  File on the story wall
+                </button>
+              </div>
+            )}
             {!fixture && !readOnly && (
               <details
                 class="thread-instrument-room"
