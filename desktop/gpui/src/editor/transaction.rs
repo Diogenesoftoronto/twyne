@@ -3,8 +3,13 @@ use std::ops::Range;
 use super::{
     Alignment, BlockObject, Command, EditorError, Element, ElementShell, InlineObject, ListKind,
     Mark, MarkKind, MathDisplay, Node, NodeKind, NodePath, NoteKind, ParagraphFormat, RichDocument,
-    RunContent, Selection,
-    model::{BlockLocation, InlineFragment, inline_fragments, nodes_from_fragments},
+    RunContent, Selection, TableCommand,
+    code_block::{framed, holding, suited, words},
+    links,
+    model::{InlineFragment, inline_fragments, nodes_from_fragments},
+    paste,
+    structure::{self, Edge},
+    table_commands, tables,
 };
 
 const DEFAULT_HISTORY_LIMIT: usize = 100;
@@ -32,6 +37,12 @@ impl EditDelta {
             inserted_utf16: self.deleted_utf16,
             deleted_utf16: self.inserted_utf16,
         }
+    }
+
+    /// Both counts of two edits that follow each other.
+    pub(super) fn with(mut self, next: Self) -> Self {
+        self.accumulate(next);
+        self
     }
 
     fn accumulate(&mut self, next: Self) {
@@ -69,6 +80,9 @@ pub struct RichEditor {
     history_limit: usize,
     revision: u64,
     read_only: bool,
+    last_paragraph: bool,
+    /// The revision and caret right after typed text turned into something.
+    answered: Option<(u64, Selection)>,
     history_group_depth: usize,
     history_group_recorded: bool,
     history_group_before: Option<HistoryEntry>,
@@ -85,6 +99,8 @@ impl RichEditor {
             history_limit: DEFAULT_HISTORY_LIMIT,
             revision: 0,
             read_only: false,
+            last_paragraph: false,
+            answered: None,
             history_group_depth: 0,
             history_group_recorded: false,
             history_group_before: None,
@@ -111,6 +127,13 @@ impl RichEditor {
     }
     pub fn set_read_only(&mut self, read_only: bool) {
         self.read_only = read_only;
+    }
+
+    /// A manuscript that ends in a list, a table or a picture leaves nowhere
+    /// to write on. With this set an edit also adds the paragraph after it,
+    /// in the same undo step, as the web editor does.
+    pub fn keep_last_paragraph(&mut self) {
+        self.last_paragraph = true;
     }
 
     pub fn set_history_limit(&mut self, history_limit: usize) {
@@ -151,6 +174,7 @@ impl RichEditor {
         }
         if self.selection != selection {
             self.stored_marks = None;
+            self.answered = None;
         }
         self.selection = selection;
         Ok(())
@@ -191,7 +215,24 @@ impl RichEditor {
         if command == Command::Redo {
             return Ok(self.redo());
         }
-        let old_selection = self.selection;
+        if let Command::Tab { back } = command {
+            return self.tab(back);
+        }
+        if let Command::Type(text) = &command {
+            return self.type_text(text);
+        }
+        if command == Command::DeleteBackward && self.can_give_back_signs() {
+            // The characters as typed come back, and the change is not redone.
+            let outcome = self.undo();
+            self.redo.pop();
+            return Ok(outcome);
+        }
+        if command == Command::SplitBlock
+            && self.selection.is_empty()
+            && let Some(outcome) = self.answer_enter()?
+        {
+            return Ok(outcome);
+        }
         let old_stored_marks = self.stored_marks.clone();
         let mut edit_delta = None;
         let range = self.selection.range();
@@ -200,12 +241,22 @@ impl RichEditor {
                 &command,
                 Command::InsertText(_)
                     | Command::ReplaceSelection(_)
+                    | Command::PasteText(_)
                     | Command::DeleteBackward
                     | Command::DeleteForward
                     | Command::SplitBlock
                     | Command::InsertInline(_)
             ) && !matches!(&command, Command::InsertInline(InlineObject::Note { .. }));
         let (document, selection) = match command {
+            Command::InsertText(text) | Command::ReplaceSelection(text)
+                if let Some(result) = tables::retype(&self.document, self.selection, || {
+                    let marks = self.stored_marks.as_deref().unwrap_or_default();
+                    let words = structure::typed(&text, marks.iter().map(Mark::shell).collect());
+                    blocks_from_fragments(&ElementShell::html("p"), words)
+                }) =>
+            {
+                result?
+            }
             Command::InsertText(text) | Command::ReplaceSelection(text) => {
                 let result = replace_text(
                     &self.document,
@@ -216,10 +267,77 @@ impl RichEditor {
                 edit_delta = replacement_delta(&self.document, range, &text);
                 result
             }
+            Command::PasteText(text)
+                if let Some(result) = tables::paste(&self.document, &range, None, || {
+                    let words = structure::typed(&text, Vec::new());
+                    blocks_from_fragments(&ElementShell::html("p"), words)
+                }) =>
+            {
+                result?
+            }
+            Command::PasteText(text) => {
+                let Some(pasted) = paste::text(&self.document, self.selection, &text)? else {
+                    return Ok(CommandOutcome::default());
+                };
+                edit_delta = pasted.delta;
+                (pasted.document, pasted.selection)
+            }
+            Command::ReplaceRanges(edits) => {
+                let (document, selection, delta) =
+                    super::replace_ranges::apply(&self.document, self.selection, &edits)?;
+                edit_delta = Some(delta);
+                (document, selection)
+            }
+            Command::PasteFragment(fragment)
+                if let Some(result) =
+                    tables::paste(&self.document, &range, fragment.cells(), || {
+                        fragment.blocks()
+                    }) =>
+            {
+                result?
+            }
             Command::PasteFragment(fragment) => {
-                let result = paste_fragment(&self.document, range.clone(), &fragment)?;
-                edit_delta = paste_delta(&self.document, range, &fragment);
-                result
+                let Some(pasted) = paste::fragment(&self.document, self.selection, &fragment)?
+                else {
+                    return Ok(CommandOutcome::default());
+                };
+                edit_delta = pasted.delta;
+                (pasted.document, pasted.selection)
+            }
+            Command::DeleteBackward | Command::DeleteForward
+                if let Some(edit) = tables::delete_whole(&self.document, &range) =>
+            {
+                edit
+            }
+            Command::DeleteBackward | Command::DeleteForward
+                if let Some(result) = tables::empty(&self.document, self.selection) =>
+            {
+                result?
+            }
+            Command::DeleteBackward
+                if range.is_empty()
+                    && let Some(edge) = structure::backspace(&self.document, range.start) =>
+            {
+                match edge {
+                    Edge::Stay => return Ok(CommandOutcome::default()),
+                    Edge::Edit(edit) => {
+                        let counts = structure::lift_counts(&self.document, range.start);
+                        edit_delta = counts.map(|(inserted_utf16, deleted_utf16)| EditDelta {
+                            inserted_utf16,
+                            deleted_utf16,
+                        });
+                        edit
+                    }
+                }
+            }
+            Command::DeleteForward
+                if range.is_empty()
+                    && let Some(edge) = structure::delete(&self.document, range.start) =>
+            {
+                match edge {
+                    Edge::Stay => return Ok(CommandOutcome::default()),
+                    Edge::Edit(edit) => edit,
+                }
             }
             Command::DeleteBackward => {
                 let range = if range.is_empty() {
@@ -247,11 +365,23 @@ impl RichEditor {
                 edit_delta = replacement_delta(&self.document, range, "");
                 result
             }
+            Command::SplitBlock
+                if let Some(edit) = table_commands::enter(&self.document, self.selection) =>
+            {
+                edit
+            }
             Command::SplitBlock => {
-                let result =
+                let (document, selection, divided) =
                     split_block(&self.document, range.clone(), self.stored_marks.as_deref())?;
-                edit_delta = split_delta(&self.document, range, &result.0, result.1);
-                result
+                if divided {
+                    edit_delta = split_delta(&self.document, range, &document, selection);
+                }
+                // An address the paragraph ended with is complete now.
+                let end = selection.head.saturating_sub(1);
+                let linked = divided
+                    .then(|| links::link_word_before(&document, end))
+                    .flatten();
+                (linked.unwrap_or(document), selection)
             }
             Command::ExitCodeBlock => {
                 let Some(result) = exit_code_block(&self.document, self.selection)? else {
@@ -267,11 +397,12 @@ impl RichEditor {
                 if range.is_empty() {
                     return Ok(self.change_stored_mark(mark, MarkOperation::Toggle));
                 }
-                let remove = selection_has_mark(&self.document, &range, &mark);
+                let ranges = self.document.chosen_ranges(range);
+                let remove = selection_has_mark(&self.document, &ranges, &mark);
                 (
                     format_document(
                         &self.document,
-                        &range,
+                        &ranges,
                         if remove {
                             MarkChange::Remove(mark.kind())
                         } else {
@@ -286,7 +417,11 @@ impl RichEditor {
                     return Ok(self.change_stored_mark(mark, MarkOperation::Set));
                 }
                 (
-                    format_document(&self.document, &range, MarkChange::Apply(mark)),
+                    format_document(
+                        &self.document,
+                        &self.document.chosen_ranges(range),
+                        MarkChange::Apply(mark),
+                    ),
                     self.selection,
                 )
             }
@@ -298,7 +433,11 @@ impl RichEditor {
                     return Ok(CommandOutcome::default());
                 }
                 (
-                    format_document(&self.document, &range, MarkChange::Remove(kind)),
+                    format_document(
+                        &self.document,
+                        &self.document.chosen_ranges(range),
+                        MarkChange::Remove(kind),
+                    ),
                     self.selection,
                 )
             }
@@ -307,14 +446,10 @@ impl RichEditor {
                 let formatted = if range.is_empty() {
                     self.document.clone()
                 } else {
-                    format_document(&self.document, &range, MarkChange::Clear)
+                    let ranges = self.document.chosen_ranges(range);
+                    format_document(&self.document, &ranges, MarkChange::Clear)
                 };
-                (
-                    map_selected_blocks(&formatted, self.selection, |element, _| {
-                        clear_paragraph_format(element)
-                    }),
-                    self.selection,
-                )
+                (structure::clear(&formatted, self.selection), self.selection)
             }
             Command::Recase(mode) => super::recase::apply(&self.document, self.selection, mode),
             Command::AddComment(attributes) => (
@@ -335,9 +470,23 @@ impl RichEditor {
                     return Err(EditorError::InvalidHeading);
                 }
                 (
-                    map_selected_blocks(&self.document, self.selection, |element, _| {
-                        retag_block(element, &format!("h{level}"))
-                    }),
+                    set_block(&self.document, self.selection, &format!("h{level}")),
+                    self.selection,
+                )
+            }
+            Command::ToggleHeading(level) => {
+                if !(1..=3).contains(&level) {
+                    return Err(EditorError::InvalidHeading);
+                }
+                let tag = if selected_blocks_are(&self.document, self.selection, |kind| {
+                    *kind == NodeKind::Heading(level)
+                }) {
+                    "p".to_string()
+                } else {
+                    format!("h{level}")
+                };
+                (
+                    set_block(&self.document, self.selection, &tag),
                     self.selection,
                 )
             }
@@ -361,39 +510,78 @@ impl RichEditor {
                 let document = indent_document(&self.document, self.selection, delta)?;
                 (document, self.selection)
             }
+            Command::ToggleList(kind)
+                if let Some(result) = table_commands::toggle_in_cells(
+                    &self.document,
+                    self.selection,
+                    &NodeKind::List(kind),
+                ) =>
+            {
+                (result?, self.selection)
+            }
+            Command::ToggleBlockQuote
+                if let Some(result) = table_commands::toggle_in_cells(
+                    &self.document,
+                    self.selection,
+                    &NodeKind::BlockQuote,
+                ) =>
+            {
+                (result?, self.selection)
+            }
             Command::ToggleList(kind) => (
-                toggle_list(&self.document, self.selection, kind)?,
+                structure::toggle_list(&self.document, self.selection, kind)?,
                 self.selection,
             ),
             Command::ToggleBlockQuote => (
-                toggle_wrapper(&self.document, self.selection, "blockquote")?,
+                structure::toggle_quote(&self.document, self.selection)?,
                 self.selection,
             ),
-            Command::ToggleCodeBlock => (
-                map_selected_blocks(&self.document, self.selection, |element, _| {
-                    if element.kind == NodeKind::CodeBlock {
-                        retag_block(element, "p")
-                    } else {
-                        retag_block(element, "pre")
-                    }
-                }),
-                self.selection,
-            ),
-            Command::InsertInline(object) => {
-                let inserted_utf16 = object.node().projection_len_utf16();
-                let result = insert_inline(
-                    &self.document,
-                    range.clone(),
-                    object,
-                    self.stored_marks.as_deref(),
-                )?;
-                edit_delta = replacement_delta(&self.document, range, "").map(|mut delta| {
-                    delta.inserted_utf16 = inserted_utf16;
-                    delta
+            Command::ToggleCodeBlock => {
+                // A mixed selection becomes code as a whole; it never swaps
+                // the paragraphs and the code blocks it covers.
+                let tag = if selected_blocks_are(&self.document, self.selection, |kind| {
+                    *kind == NodeKind::CodeBlock
+                }) {
+                    "p"
+                } else {
+                    "pre"
+                };
+                (
+                    set_block(&self.document, self.selection, tag),
+                    self.selection,
+                )
+            }
+            Command::InsertInline(object) if !matches!(object, InlineObject::HardBreak) => {
+                let node = object.node();
+                if node.projection_len() > 1 {
+                    return Err(EditorError::UnsupportedStructure(
+                        "An inline insertion must be a source atom or hard break",
+                    ));
+                }
+                let (document, selection, delta) =
+                    paste::in_line(&self.document, self.selection, node)?;
+                edit_delta = Some(delta);
+                (document, selection)
+            }
+            Command::InsertInline(_) => {
+                let result =
+                    insert_break(&self.document, range.clone(), self.stored_marks.as_deref())?;
+                edit_delta = replacement_delta(&self.document, range, "").map(|delta| EditDelta {
+                    inserted_utf16: 1,
+                    ..delta
                 });
                 result
             }
-            Command::InsertBlock(object) => insert_block(&self.document, range, object)?,
+            Command::InsertBlock(object) => {
+                paste::objects(&self.document, self.selection, &[object])?
+            }
+            Command::InsertImages(images) => {
+                let images: Vec<_> = images.into_iter().map(BlockObject::Image).collect();
+                if images.is_empty() {
+                    return Ok(CommandOutcome::default());
+                }
+                paste::objects(&self.document, self.selection, &images)?
+            }
             Command::SetAttributes { path, attributes } => {
                 let element = self.document.node(&path).and_then(Node::as_element).ok_or(
                     EditorError::UnsupportedStructure("The metadata target is not an element"),
@@ -601,20 +789,100 @@ impl RichEditor {
                 };
                 super::block_moves::apply(&self.document, &plan, self.selection, false)?
             }
-            Command::Table { cell, command } => {
-                let document = super::tables::apply(&self.document, &cell, command)?;
-                let selection = Selection::caret(self.selection.head.min(document.text_len()));
-                (document, selection)
+            Command::SetImage { path, image } => {
+                let old = self.document.node(&path).and_then(Node::as_element);
+                if old.is_none_or(|element| element.kind != NodeKind::Image) {
+                    return Err(EditorError::UnsupportedStructure(
+                        "This picture is no longer in the manuscript",
+                    ));
+                }
+                let document = self
+                    .document
+                    .replace_node(&path, vec![image.node()])
+                    .ok_or(EditorError::MissingTextBlock)?;
+                (document, self.selection)
             }
-            Command::Undo | Command::Redo => unreachable!("history handled above"),
+            Command::Table(command) => {
+                table_commands::apply(&self.document, self.selection, command)?
+            }
+            Command::CaptionTable { table, caption } => (
+                table_commands::caption(&self.document, &table, caption.as_deref())?,
+                self.selection,
+            ),
+            Command::ResizeColumn {
+                table,
+                column,
+                width,
+            } => (
+                table_commands::resize_column(&self.document, &table, column, width)?,
+                self.selection,
+            ),
+            Command::Undo | Command::Redo | Command::Type(_) | Command::Tab { .. } => {
+                unreachable!("handled above")
+            }
+        };
+        let outcome = match self.publish(document, selection, edit_delta) {
+            Ok(outcome) => outcome,
+            Err(error) => {
+                self.stored_marks = old_stored_marks;
+                return Err(error);
+            }
+        };
+        if outcome.document_changed
+            && !keep_stored_marks
+            && !matches!(self.stored_marks, Some(ref marks) if marks.is_empty())
+        {
+            self.stored_marks = None;
+        }
+        Ok(outcome)
+    }
+
+    fn tab(&mut self, back: bool) -> Result<CommandOutcome, EditorError> {
+        let beside =
+            |editor: &Self| table_commands::beside(&editor.document, editor.selection, !back);
+        let Some(next) = beside(self) else {
+            return self.execute(if back {
+                Command::Outdent
+            } else {
+                Command::Indent
+            });
+        };
+        if let Some(next) = next {
+            let changed = next != self.selection;
+            self.set_selection(next)?;
+            return Ok(CommandOutcome {
+                selection_changed: changed,
+                ..CommandOutcome::default()
+            });
+        }
+        if back {
+            return Ok(CommandOutcome::default());
+        }
+        let mut outcome = self.execute(Command::Table(TableCommand::AddRowAfter))?;
+        if let Some(Some(next)) = beside(self) {
+            self.set_selection(next)?;
+            outcome.selection_changed = true;
+        }
+        Ok(outcome)
+    }
+
+    /// Make an accepted edit the document, with its undo step.
+    pub(super) fn publish(
+        &mut self,
+        document: RichDocument,
+        selection: Selection,
+        edit_delta: Option<EditDelta>,
+    ) -> Result<CommandOutcome, EditorError> {
+        let old_selection = self.selection;
+        let document = if self.last_paragraph && document != self.document {
+            with_last_paragraph(document)
+        } else {
+            document
         };
         // The cached metrics make this check constant time even for typing.
         // Every published projection, including an explicit image insertion,
         // must fit its reopen limits before caret/history/revision changes.
-        if let Err(error) = document.validate_html_limits() {
-            self.stored_marks = old_stored_marks;
-            return Err(error);
-        }
+        document.validate_html_limits()?;
         let document_changed = document != self.document;
         if document_changed {
             self.push_history(edit_delta);
@@ -624,11 +892,6 @@ impl RichEditor {
                 selection.head.min(self.document.text_len()),
             );
             self.revision = self.revision.saturating_add(1);
-            if !keep_stored_marks
-                && !matches!(self.stored_marks, Some(ref marks) if marks.is_empty())
-            {
-                self.stored_marks = None;
-            }
         } else {
             self.selection = selection;
         }
@@ -682,6 +945,34 @@ impl RichEditor {
             selection_changed,
             history_changed: true,
             edit_delta,
+        }
+    }
+
+    /// What was done so far becomes a step of its own, inside an open group.
+    pub(super) fn close_history_step(&mut self) {
+        self.history_group_recorded = false;
+        self.history_group_before = None;
+    }
+
+    pub(super) fn remember_answer(&mut self) {
+        self.answered = Some((self.revision, self.selection));
+    }
+
+    /// Whether Backspace now gives back the characters a typing rule took.
+    pub fn can_give_back_signs(&self) -> bool {
+        self.answered == Some((self.revision, self.selection)) && self.can_undo()
+    }
+
+    /// Words typed from here on no longer have this mark.
+    pub(super) fn end_mark(&mut self, kind: MarkKind) {
+        let mut marks = self.active_marks();
+        marks.retain(|mark| mark.kind() != kind);
+        self.stored_marks = Some(marks);
+    }
+
+    pub(super) fn end_stored_mark(&mut self, kind: MarkKind) {
+        if let Some(marks) = &mut self.stored_marks {
+            marks.retain(|mark| mark.kind() != kind);
         }
     }
 
@@ -796,17 +1087,25 @@ pub(super) fn split_fragments(
     (before, after)
 }
 
-fn wrappers_at(
+/// At a caret, new text continues the words before it. Over a selection it
+/// takes the marks of the first word it replaces (ProseMirror `marksAcross`),
+/// and none when the selection starts at the end of its paragraph.
+pub(super) fn wrappers_at(
     fragments: &[InlineFragment],
     position: usize,
+    replacing: bool,
     stored_marks: Option<&[Mark]>,
 ) -> Vec<ElementShell> {
     let mut cursor = 0;
     let mut wrappers = Vec::new();
     for fragment in fragments {
         let end = cursor + fragment.len();
-        if (position > cursor && position <= end) || (position == 0 && cursor == 0 && end > cursor)
-        {
+        let owns = if replacing {
+            position >= cursor && position < end
+        } else {
+            (position > cursor && position <= end) || (position == 0 && cursor == 0 && end > cursor)
+        };
+        if owns {
             wrappers = fragment.wrappers.clone();
             break;
         }
@@ -821,7 +1120,7 @@ fn wrappers_at(
 
 /// Reads cached lengths and only the replacement's affected sibling passage.
 /// The final synthetic newline is layout scaffolding, not a deleted PM node.
-fn replacement_delta(
+pub(super) fn replacement_delta(
     document: &RichDocument,
     range: Range<usize>,
     text: &str,
@@ -897,9 +1196,22 @@ fn replacement_delta(
         } else {
             text.bytes().filter(|byte| *byte == b'\n').count()
         };
+    // A first block removed outright goes with its opening tokens, and those
+    // of the block that stays are written again.
+    let reopened = if structure::first_gives_way(document, &range, text) {
+        let shared = first
+            .path
+            .iter()
+            .zip(&last.path)
+            .take_while(|(left, right)| left == right)
+            .count();
+        first.path.len() - shared
+    } else {
+        0
+    };
     Some(EditDelta {
-        inserted_utf16,
-        deleted_utf16,
+        inserted_utf16: inserted_utf16 + reopened,
+        deleted_utf16: deleted_utf16 + reopened,
     })
 }
 
@@ -927,33 +1239,7 @@ fn split_delta(
     Some(delta)
 }
 
-fn paste_delta(
-    document: &RichDocument,
-    range: Range<usize>,
-    fragment: &super::RichFragment,
-) -> Option<EditDelta> {
-    let mut delta = replacement_delta(document, range, "")?;
-    delta.inserted_utf16 = if fragment.is_inline() {
-        fragment.document().text_len_utf16()
-    } else if fragment.open_start()
-        && fragment.open_end()
-        && fragment.document().nodes().iter().all(|node| {
-            node.as_element()
-                .is_some_and(|element| element.is_text_block)
-        })
-    {
-        // Both outer paragraph edges remain open. Each interior synthetic
-        // newline represents a real pair of closing/opening PM positions.
-        fragment.document().text_len_utf16() + fragment.document().nodes().len() - 2
-    } else {
-        // Closed block slices and container fitting require a native PM-map
-        // adapter; do not invent input samples from their net document size.
-        return None;
-    };
-    Some(delta)
-}
-
-fn replace_text(
+pub(super) fn replace_text(
     document: &RichDocument,
     range: Range<usize>,
     text: &str,
@@ -976,19 +1262,27 @@ fn replace_text(
         };
         return Ok((result, Selection::caret(range.start)));
     }
+    if structure::parted(document, &range) {
+        return structure::replace(document, range, text, stored_marks);
+    }
     let first = document
         .block_at(range.start)
         .ok_or(EditorError::MissingTextBlock)?;
-    let last = document
-        .block_at(range.end)
-        .ok_or(EditorError::MissingTextBlock)?;
+    let last = first.clone();
     let first_element = first.node.as_element().expect("text block");
-    let first_fragments = inline_fragments(&first_element.children);
+    let in_code = first_element.kind == NodeKind::CodeBlock;
+    let stored_marks = stored_marks.filter(|_| !in_code);
+    let first_fragments = words(first_element);
     let local_start = range
         .start
         .saturating_sub(first.start)
         .min(first.node.payload_len());
-    let wrappers = wrappers_at(&first_fragments, local_start, stored_marks);
+    let wrappers = wrappers_at(
+        &first_fragments,
+        local_start,
+        !range.is_empty(),
+        stored_marks,
+    );
     let inserted = if text.is_empty() {
         Vec::new()
     } else {
@@ -998,270 +1292,30 @@ fn replace_text(
         }]
     };
     let (prefix, _) = split_fragments(&first_fragments, local_start);
-    let last_element = last.node.as_element().expect("text block");
-    let last_fragments = inline_fragments(&last_element.children);
     let local_end = range
         .end
         .saturating_sub(last.start)
         .min(last.node.payload_len());
-    let (_, suffix) = split_fragments(&last_fragments, local_end);
+    let (_, suffix) = split_fragments(&first_fragments, local_end);
     let mut fragments = prefix;
     fragments.extend(inserted);
     fragments.extend(suffix);
-    let replacements = if first_element.kind == NodeKind::CodeBlock {
-        vec![Node::element(
-            first_element.shell.clone(),
-            nodes_from_fragments(&fragments),
-        )]
+    let replacements = if in_code {
+        vec![holding(first_element, &fragments)]
     } else {
         blocks_from_fragments(&first_element.shell, fragments)
     };
-    let result = replace_block_range(document, &first, &last, replacements)?;
+    let result = document
+        .replace_node(&first.path, replacements)
+        .ok_or(EditorError::MissingTextBlock)?;
     let caret = first.start + local_start + text.chars().count();
     Ok((result, Selection::caret(caret)))
 }
 
-fn replace_block_range(
-    document: &RichDocument,
-    first: &BlockLocation,
-    last: &BlockLocation,
-    replacements: Vec<Node>,
-) -> Result<RichDocument, EditorError> {
-    if first.path == last.path {
-        return document
-            .replace_node(&first.path, replacements)
-            .ok_or(EditorError::MissingTextBlock);
-    }
-    let first_parent = &first.path[..first.path.len() - 1];
-    let last_parent = &last.path[..last.path.len() - 1];
-    if first_parent == last_parent {
-        let siblings = if first_parent.is_empty() {
-            document.nodes()
-        } else {
-            &document
-                .node(first_parent)
-                .and_then(Node::as_element)
-                .ok_or(EditorError::MissingTextBlock)?
-                .children
-        };
-        let first_index = *first.path.last().expect("nonempty path");
-        let last_index = *last.path.last().expect("nonempty path");
-        // A text selection can consume text blocks and explicit atoms. It
-        // cannot accidentally delete an unselected table/list container.
-        if siblings[first_index..=last_index].iter().any(|node| {
-            node.as_element()
-                .is_some_and(|element| !element.is_text_block && !element.kind.is_atom())
-        }) {
-            return Err(EditorError::UnsupportedStructure(
-                "This replacement crosses a structural container; edit its individual text blocks",
-            ));
-        }
-        let mut children = siblings.to_vec();
-        children.splice(first_index..=last_index, replacements);
-        return replace_children(document, first_parent, children);
-    }
-    // Adjacent simple list items share the list container, though their text
-    // blocks have different immediate parents. Joining them keeps the list's
-    // metadata and the first item's metadata intact.
-    if first_parent.len() == last_parent.len()
-        && !first_parent.is_empty()
-        && first_parent[..first_parent.len() - 1] == last_parent[..last_parent.len() - 1]
-    {
-        let list_path = &first_parent[..first_parent.len() - 1];
-        if let Some(list) = document
-            .node(list_path)
-            .and_then(Node::as_element)
-            .filter(|element| matches!(element.kind, NodeKind::List(_)))
-        {
-            let first_index = *first_parent.last().expect("list item");
-            let last_index = *last_parent.last().expect("list item");
-            if list.children[first_index..=last_index].iter().all(|node| {
-                node.as_element().is_some_and(|element| {
-                    matches!(element.kind, NodeKind::ListItem { .. })
-                        && element.children.len() == 1
-                        && element.children[0]
-                            .as_element()
-                            .is_some_and(|element| element.is_text_block)
-                })
-            }) {
-                let first_item = list.children[first_index].as_element().expect("list item");
-                let mut children = list.children.clone();
-                children.splice(
-                    first_index..=last_index,
-                    [Node::element(first_item.shell.clone(), replacements)],
-                );
-                return document
-                    .replace_node(list_path, vec![Node::element(list.shell.clone(), children)])
-                    .ok_or(EditorError::MissingTextBlock);
-            }
-        }
-    }
-    Err(EditorError::UnsupportedStructure(
-        "This replacement crosses list/table boundaries; the container and its unselected content were preserved",
-    ))
-}
-
-fn paste_fragment(
-    document: &RichDocument,
-    range: Range<usize>,
-    fragment: &super::RichFragment,
-) -> Result<(RichDocument, Selection), EditorError> {
-    if let Some(atom) = document
-        .blocks_in_range(range.clone())
-        .into_iter()
-        .find(|block| block.kind.is_atom() && block.range == range)
-    {
-        let replacements = if fragment.is_inline() {
-            vec![Node::paragraph(fragment.document().nodes().to_vec())]
-        } else {
-            fragment.document().nodes().to_vec()
-        };
-        let length = replacements.iter().map(Node::projection_len).sum::<usize>();
-        let text_tail = replacements
-            .last()
-            .and_then(Node::as_element)
-            .is_some_and(|element| element.is_text_block);
-        let mut result = document
-            .replace_node(&atom.path, replacements)
-            .ok_or(EditorError::MissingTextBlock)?;
-        let caret = atom.range.start + length - usize::from(text_tail);
-        if result.block_at(caret).is_none() && atom.path.len() == 1 {
-            let mut nodes = result.nodes().to_vec();
-            nodes.insert(
-                atom.path[0] + fragment.document().nodes().len(),
-                Node::paragraph(Vec::new()),
-            );
-            result = RichDocument::new(nodes);
-        }
-        return Ok((result, Selection::caret(caret)));
-    }
-    let first = document
-        .block_at(range.start)
-        .ok_or(EditorError::MissingTextBlock)?;
-    let last = document
-        .block_at(range.end)
-        .ok_or(EditorError::MissingTextBlock)?;
-    let first_element = first.node.as_element().expect("text block");
-    let last_element = last.node.as_element().expect("text block");
-    let local_start = range
-        .start
-        .saturating_sub(first.start)
-        .min(first.node.payload_len());
-    let local_end = range
-        .end
-        .saturating_sub(last.start)
-        .min(last.node.payload_len());
-    let (mut prefix, _) = split_fragments(&inline_fragments(&first_element.children), local_start);
-    let (_, suffix) = split_fragments(&inline_fragments(&last_element.children), local_end);
-    if fragment.is_inline() {
-        let inserted = inline_fragments(fragment.document().nodes());
-        if first_element.kind == NodeKind::CodeBlock
-            && inserted
-                .iter()
-                .any(|part| matches!(part.content, RunContent::Object(_)))
-        {
-            return Err(EditorError::UnsupportedStructure(
-                "Source atoms cannot be pasted into a code block",
-            ));
-        }
-        let inserted_len = inserted.iter().map(InlineFragment::len).sum::<usize>();
-        prefix.extend(inserted);
-        prefix.extend(suffix);
-        let result = replace_block_range(
-            document,
-            &first,
-            &last,
-            vec![Node::element(
-                first_element.shell.clone(),
-                nodes_from_fragments(&prefix),
-            )],
-        )?;
-        return Ok((
-            result,
-            Selection::caret(first.start + local_start + inserted_len),
-        ));
-    }
-    if first_element.kind == NodeKind::CodeBlock {
-        return Err(EditorError::UnsupportedStructure(
-            "Block fragments cannot be pasted into a code block",
-        ));
-    }
-    let has_container = fragment.document().nodes().iter().any(|node| {
-        node.as_element()
-            .is_some_and(|element| !element.is_text_block && element.kind != NodeKind::NonContent)
-    });
-    if has_container
-        && (1..first.path.len()).any(|end| {
-            document
-                .node(&first.path[..end])
-                .and_then(Node::as_element)
-                .is_some_and(|element| {
-                    matches!(
-                        element.kind,
-                        NodeKind::TableCell { .. } | NodeKind::ListItem { .. }
-                    )
-                })
-        })
-    {
-        return Err(EditorError::UnsupportedStructure(
-            "Paste block containers into the manuscript outside table/list passages",
-        ));
-    }
-    let mut inserted = fragment.document().nodes().to_vec();
-    if inserted.is_empty() {
-        return Err(EditorError::UnsupportedStructure(
-            "The clipboard fragment has no content",
-        ));
-    }
-    if inserted.iter().any(|node| node.as_text().is_some()) {
-        return Err(EditorError::UnsupportedStructure(
-            "A block clipboard fragment must contain structured blocks",
-        ));
-    }
-    let mut replacements = Vec::new();
-    if fragment.open_start()
-        && let Some(element) = inserted[0]
-            .as_element()
-            .filter(|element| element.is_text_block)
-    {
-        prefix.extend(inline_fragments(&element.children));
-        inserted[0] = Node::element(first_element.shell.clone(), nodes_from_fragments(&prefix));
-    } else if !prefix.is_empty() {
-        replacements.push(Node::element(
-            first_element.shell.clone(),
-            nodes_from_fragments(&prefix),
-        ));
-    }
-    replacements.extend(inserted);
-    let mut caret = replacements.iter().map(Node::projection_len).sum::<usize>();
-    let tail = replacements.last().expect("inserted fragment");
-    if let Some(element) = tail.as_element().filter(|element| element.is_text_block) {
-        if fragment.open_end() {
-            caret -= 1;
-            let mut children = inline_fragments(&element.children);
-            children.extend(suffix);
-            let node = Node::element(element.shell.clone(), nodes_from_fragments(&children));
-            *replacements.last_mut().expect("tail exists") = node;
-        } else if suffix.is_empty() {
-            caret -= 1;
-        } else {
-            replacements.push(Node::element(
-                last_element.shell.clone(),
-                nodes_from_fragments(&suffix),
-            ));
-        }
-    } else {
-        let mut shell = last_element.shell.clone();
-        if matches!(last_element.kind, NodeKind::Heading(_)) {
-            shell.tag = "p".into();
-        }
-        replacements.push(Node::element(shell, nodes_from_fragments(&suffix)));
-    }
-    let result = replace_block_range(document, &first, &last, replacements)?;
-    Ok((result, Selection::caret(first.start + caret)))
-}
-
-fn blocks_from_fragments(first_shell: &ElementShell, fragments: Vec<InlineFragment>) -> Vec<Node> {
+pub(super) fn blocks_from_fragments(
+    first_shell: &ElementShell,
+    fragments: Vec<InlineFragment>,
+) -> Vec<Node> {
     let mut lines = vec![Vec::new()];
     for fragment in fragments {
         if let RunContent::Text(text) = &fragment.content {
@@ -1319,67 +1373,118 @@ fn exit_code_block(
     Ok(Some((document, Selection::caret(caret))))
 }
 
+/// Enter. The flag tells whether a block was divided, rather than left.
 fn split_block(
     document: &RichDocument,
     range: Range<usize>,
     stored_marks: Option<&[Mark]>,
-) -> Result<(RichDocument, Selection), EditorError> {
+) -> Result<(RichDocument, Selection, bool), EditorError> {
+    if let Some(object) = document
+        .blocks_in_range(range.clone())
+        .into_iter()
+        .find(|block| block.kind.is_atom() && block.range == range)
+    {
+        // Enter on a selected object writes beside it, never over it.
+        return paragraph_beside(document, &object.path, range);
+    }
+    let parted = structure::parted(document, &range);
     let (document, selection) = if range.is_empty() {
         (document.clone(), Selection::caret(range.start))
     } else {
-        replace_text(document, range, "", stored_marks)?
+        replace_text(document, range.clone(), "", stored_marks)?
     };
     let location = document
         .block_at(selection.head)
         .ok_or(EditorError::MissingTextBlock)?;
     let element = location.node.as_element().expect("text block");
-    if element.kind == NodeKind::CodeBlock {
-        return replace_text(&document, selection.range(), "\n", stored_marks);
-    }
     let offset = selection
         .head
         .saturating_sub(location.start)
         .min(location.node.payload_len());
+    if element.kind == NodeKind::CodeBlock {
+        if range.is_empty()
+            && offset == location.node.payload_len()
+            && document
+                .text_in_range(location.start..selection.head)
+                .is_ok_and(|text| text.ends_with("\n\n"))
+        {
+            // The third Enter at the end of code leaves it.
+            let end = selection.head;
+            let (document, selection) = replace_text(&document, end - 2..end, "", None)?;
+            if let Some((document, selection)) = exit_code_block(&document, selection)? {
+                return Ok((document, selection, false));
+            }
+        }
+        let (document, selection) = replace_text(&document, selection.range(), "\n", stored_marks)?;
+        return Ok((document, selection, true));
+    }
+    if !parted && let Some((next, caret)) = structure::enter(&document, selection.head) {
+        let divided = next.text_len() > document.text_len();
+        return Ok((next, caret, divided));
+    }
     let fragments = inline_fragments(&element.children);
     let (prefix, suffix) = split_fragments(&fragments, offset);
+    let heading = matches!(element.kind, NodeKind::Heading(_));
     let mut next_shell = element.shell.clone();
-    if matches!(element.kind, NodeKind::Heading(_)) && offset == location.node.payload_len() {
+    if heading && offset == location.node.payload_len() {
         next_shell.tag = "p".into();
     }
-    let before = Node::element(element.shell.clone(), nodes_from_fragments(&prefix));
+    let before = if heading && offset == 0 && location.node.payload_len() > 0 {
+        // Enter before a heading makes room above it.
+        Node::paragraph(Vec::new())
+    } else {
+        Node::element(element.shell.clone(), nodes_from_fragments(&prefix))
+    };
     let after = Node::element(next_shell, nodes_from_fragments(&suffix));
-    let parent_path = &location.path[..location.path.len() - 1];
-    if let Some(item) = document
-        .node(parent_path)
-        .and_then(Node::as_element)
-        .filter(|element| matches!(element.kind, NodeKind::ListItem { .. }))
-        && item.children.len() == 1
-    {
-        let mut next_item = item.shell.clone();
-        if matches!(item.kind, NodeKind::ListItem { task: true }) {
-            next_item.set_attr("data-checked", "false");
-        }
-        let result = document
-            .replace_node(
-                parent_path,
-                vec![
-                    Node::element(item.shell.clone(), vec![before]),
-                    Node::element(next_item, vec![after]),
-                ],
-            )
-            .ok_or(EditorError::MissingTextBlock)?;
-        return Ok((result, Selection::caret(location.start + offset + 1)));
-    }
     let result = document
         .replace_node(&location.path, vec![before, after])
         .ok_or(EditorError::MissingTextBlock)?;
-    Ok((result, Selection::caret(location.start + offset + 1)))
+    Ok((result, Selection::caret(location.start + offset + 1), true))
 }
 
-fn insert_inline(
+fn paragraph_beside(
+    document: &RichDocument,
+    path: &[usize],
+    range: Range<usize>,
+) -> Result<(RichDocument, Selection, bool), EditorError> {
+    let object = document
+        .node(path)
+        .cloned()
+        .ok_or(EditorError::MissingTextBlock)?;
+    // The very first object of a manuscript gets its paragraph above.
+    let above = range.start == 0 && range.end < document.text_len();
+    let paragraph = Node::paragraph(Vec::new());
+    let (nodes, caret) = if above {
+        (vec![paragraph, object], range.start)
+    } else {
+        (vec![object, paragraph], range.end)
+    };
+    let document = document
+        .replace_node(path, nodes)
+        .ok_or(EditorError::MissingTextBlock)?;
+    Ok((document, Selection::caret(caret), false))
+}
+
+fn with_last_paragraph(document: RichDocument) -> RichDocument {
+    let open = document
+        .nodes()
+        .iter()
+        .rev()
+        .find(|node| node.projection_len() > 0)
+        .and_then(Node::as_element)
+        .is_some_and(|element| element.kind == NodeKind::Paragraph);
+    if open {
+        return document;
+    }
+    let mut nodes = document.nodes().to_vec();
+    nodes.push(Node::paragraph(Vec::new()));
+    RichDocument::new(nodes)
+}
+
+/// A new line within the paragraph. It takes the marks of the words around it.
+fn insert_break(
     document: &RichDocument,
     range: Range<usize>,
-    object: InlineObject,
     stored_marks: Option<&[Mark]>,
 ) -> Result<(RichDocument, Selection), EditorError> {
     let (document, selection) = if range.is_empty() {
@@ -1391,125 +1496,67 @@ fn insert_inline(
         .block_at(selection.head)
         .ok_or(EditorError::MissingTextBlock)?;
     let element = block.node.as_element().expect("text block");
-    let fragments = inline_fragments(&element.children);
+    let fragments = words(element);
     let offset = selection
         .head
         .saturating_sub(block.start)
         .min(block.node.payload_len());
-    // Source EndnoteNode inserts an explicit unmarked atom, even at the end of
-    // a formatted or commented passage. Other inline objects retain their
-    // existing contextual insertion behavior.
-    let wrappers = if matches!(object, InlineObject::Note { .. }) {
-        Vec::new()
-    } else {
-        wrappers_at(&fragments, offset, stored_marks)
-    };
+    let wrappers = wrappers_at(&fragments, offset, false, stored_marks);
     let (mut prefix, suffix) = split_fragments(&fragments, offset);
-    let node = object.node();
-    if node.projection_len() > 1 {
-        return Err(EditorError::UnsupportedStructure(
-            "An inline insertion must be a source atom or hard break",
-        ));
-    }
-    let length = node.projection_len();
-    prefix.push(InlineFragment {
-        content: if matches!(object, InlineObject::HardBreak) {
-            RunContent::HardBreak
-        } else {
-            RunContent::Object(node)
-        },
+    let inserted = InlineFragment {
+        content: RunContent::HardBreak,
         wrappers,
-    });
+    };
+    prefix.extend(suited(vec![inserted], &NodeKind::Paragraph, &element.kind));
     prefix.extend(suffix);
     let result = document
-        .replace_node(
-            &block.path,
-            vec![Node::element(
-                element.shell.clone(),
-                nodes_from_fragments(&prefix),
-            )],
-        )
+        .replace_node(&block.path, vec![holding(element, &prefix)])
         .ok_or(EditorError::MissingTextBlock)?;
-    Ok((result, Selection::caret(block.start + offset + length)))
+    Ok((result, Selection::caret(block.start + offset + 1)))
 }
 
-fn insert_block(
-    document: &RichDocument,
-    range: Range<usize>,
-    object: BlockObject,
-) -> Result<(RichDocument, Selection), EditorError> {
-    let (document, selection) = if range.is_empty() {
-        (document.clone(), Selection::caret(range.start))
-    } else {
-        replace_text(document, range, "", None)?
-    };
-    let block = document
-        .block_at(selection.head)
-        .ok_or(EditorError::MissingTextBlock)?;
-    let element = block.node.as_element().expect("text block");
-    let offset = selection
-        .head
-        .saturating_sub(block.start)
-        .min(block.node.payload_len());
-    let (prefix, suffix) = split_fragments(&inline_fragments(&element.children), offset);
-    let object_node = object.node()?;
-    let mut replacements = Vec::new();
-    let before_length = if prefix.is_empty() {
-        0
-    } else {
-        let node = Node::element(element.shell.clone(), nodes_from_fragments(&prefix));
-        let length = node.projection_len();
-        replacements.push(node);
-        length
-    };
-    let object_length = object_node.projection_len();
-    replacements.push(object_node);
-    let mut suffix_shell = element.shell.clone();
-    if matches!(element.kind, NodeKind::Heading(_)) {
-        suffix_shell.tag = "p".into();
-    }
-    replacements.push(Node::element(suffix_shell, nodes_from_fragments(&suffix)));
-    let result = document
-        .replace_node(&block.path, replacements)
-        .ok_or(EditorError::MissingTextBlock)?;
-    Ok((
-        result,
-        Selection::caret(block.start + before_length + object_length),
-    ))
+/// The range that reaches into the words from `start` to `end`.
+fn reaching(ranges: &[Range<usize>], start: usize, end: usize) -> Option<&Range<usize>> {
+    ranges
+        .iter()
+        .find(|range| start < range.end && end > range.start)
 }
 
-fn selection_has_mark(document: &RichDocument, range: &Range<usize>, mark: &Mark) -> bool {
+fn selection_has_mark(document: &RichDocument, ranges: &[Range<usize>], mark: &Mark) -> bool {
     fn visit(
         nodes: &[Node],
         start: usize,
-        range: &Range<usize>,
+        ranges: &[Range<usize>],
         mark: &Mark,
         found: &mut bool,
     ) -> bool {
         let mut cursor = start;
         for node in nodes {
             let end = cursor + node.projection_len();
-            if cursor < range.end
-                && end > range.start
+            if let Some(range) = reaching(ranges, cursor, end)
                 && let Some(element) = node.as_element()
             {
-                if element.is_text_block {
+                if element.kind == NodeKind::CodeBlock {
+                    // Code takes no marks, so it never counts against one.
+                } else if element.is_text_block {
                     let mut inline_cursor = cursor;
                     for fragment in inline_fragments(&element.children) {
                         let inline_end = inline_cursor + fragment.len();
+                        let marks = fragment.marks();
                         if inline_cursor < range.end
                             && inline_end > range.start
                             && matches!(fragment.content, RunContent::Text(_))
+                            && (*mark == Mark::Code || !marks.contains(&Mark::Code))
                         {
                             *found = true;
-                            if !fragment.marks().contains(mark) {
+                            if !marks.contains(mark) {
                                 return false;
                             }
                         }
                         inline_cursor = inline_end;
                     }
                 } else if !element.kind.is_atom()
-                    && !visit(&element.children, cursor, range, mark, found)
+                    && !visit(&element.children, cursor, ranges, mark, found)
                 {
                     return false;
                 }
@@ -1519,23 +1566,30 @@ fn selection_has_mark(document: &RichDocument, range: &Range<usize>, mark: &Mark
         true
     }
     let mut found = false;
-    visit(document.nodes(), 0, range, mark, &mut found) && found
+    visit(document.nodes(), 0, ranges, mark, &mut found) && found
 }
 
 fn format_document(
     document: &RichDocument,
-    range: &Range<usize>,
+    ranges: &[Range<usize>],
     change: MarkChange,
 ) -> RichDocument {
-    fn visit(nodes: &[Node], start: usize, range: &Range<usize>, change: &MarkChange) -> Vec<Node> {
+    fn visit(
+        nodes: &[Node],
+        start: usize,
+        ranges: &[Range<usize>],
+        change: &MarkChange,
+    ) -> Vec<Node> {
         let mut cursor = start;
         nodes
             .iter()
             .map(|node| {
                 let end = cursor + node.projection_len();
-                let result = if cursor < range.end && end > range.start {
+                let result = if let Some(range) = reaching(ranges, cursor, end) {
                     if let Some(element) = node.as_element() {
-                        if element.is_text_block {
+                        if element.kind == NodeKind::CodeBlock {
+                            node.clone()
+                        } else if element.is_text_block {
                             let local = range.start.saturating_sub(cursor).min(node.payload_len())
                                 ..range.end.saturating_sub(cursor).min(node.payload_len());
                             let fragments = inline_fragments(&element.children);
@@ -1547,6 +1601,21 @@ fn format_document(
                                         MarkChange::Clear => clear_visual_marks(&fragment.wrappers),
                                         MarkChange::Remove(kind) => {
                                             remove_mark(&fragment.wrappers, *kind)
+                                        }
+                                        // Code takes no other marks, and loses
+                                        // those it had when it becomes code.
+                                        MarkChange::Apply(Mark::Code) => {
+                                            let mut wrappers = remove_mark(
+                                                &clear_visual_marks(&fragment.wrappers),
+                                                MarkKind::Link,
+                                            );
+                                            wrappers.push(Mark::Code.shell());
+                                            wrappers
+                                        }
+                                        MarkChange::Apply(_)
+                                            if fragment.marks().contains(&Mark::Code) =>
+                                        {
+                                            fragment.wrappers
                                         }
                                         MarkChange::Apply(mark) => {
                                             let mut wrappers =
@@ -1571,7 +1640,7 @@ fn format_document(
                         } else if !element.kind.is_atom() && element.kind != NodeKind::NonContent {
                             Node::element(
                                 element.shell.clone(),
-                                visit(&element.children, cursor, range, change),
+                                visit(&element.children, cursor, ranges, change),
                             )
                         } else {
                             node.clone()
@@ -1587,7 +1656,24 @@ fn format_document(
             })
             .collect()
     }
-    RichDocument::new(visit(document.nodes(), 0, range, &change))
+    RichDocument::new(visit(document.nodes(), 0, ranges, &change))
+}
+
+pub(super) fn mark_range(
+    document: &RichDocument,
+    range: &Range<usize>,
+    mark: Mark,
+) -> RichDocument {
+    format_document(
+        document,
+        std::slice::from_ref(range),
+        MarkChange::Apply(mark),
+    )
+}
+
+pub(super) fn unlink_range(document: &RichDocument, range: &Range<usize>) -> RichDocument {
+    let ranges = std::slice::from_ref(range);
+    format_document(document, ranges, MarkChange::Remove(MarkKind::Link))
 }
 
 fn remove_mark(wrappers: &[ElementShell], kind: MarkKind) -> Vec<ElementShell> {
@@ -1671,7 +1757,7 @@ fn remove_mark(wrappers: &[ElementShell], kind: MarkKind) -> Vec<ElementShell> {
         .collect()
 }
 
-fn clear_visual_marks(wrappers: &[ElementShell]) -> Vec<ElementShell> {
+pub(super) fn clear_visual_marks(wrappers: &[ElementShell]) -> Vec<ElementShell> {
     let mut result = wrappers.to_vec();
     for kind in [
         MarkKind::Bold,
@@ -1691,7 +1777,7 @@ fn clear_visual_marks(wrappers: &[ElementShell]) -> Vec<ElementShell> {
     result
 }
 
-fn map_selected_blocks(
+pub(super) fn map_selected_blocks(
     document: &RichDocument,
     selection: Selection,
     mut transform: impl FnMut(&Element, &[usize]) -> Node,
@@ -1699,7 +1785,7 @@ fn map_selected_blocks(
     fn visit(
         nodes: &[Node],
         start: usize,
-        range: &Range<usize>,
+        ranges: &[Range<usize>],
         caret_path: Option<&[usize]>,
         path: &mut NodePath,
         transform: &mut impl FnMut(&Element, &[usize]) -> Node,
@@ -1711,10 +1797,10 @@ fn map_selected_blocks(
             .map(|(index, node)| {
                 let end = cursor + node.projection_len();
                 path.push(index);
-                let overlaps = caret_path
-                    .map_or(cursor < range.end && end > range.start, |caret| {
-                        caret.starts_with(path)
-                    });
+                let overlaps = caret_path.map_or_else(
+                    || reaching(ranges, cursor, end).is_some(),
+                    |caret| caret.starts_with(path),
+                );
                 let result = if overlaps {
                     if let Some(element) = node.as_element() {
                         if element.is_text_block {
@@ -1725,7 +1811,7 @@ fn map_selected_blocks(
                                 visit(
                                     &element.children,
                                     cursor,
-                                    range,
+                                    ranges,
                                     caret_path,
                                     path,
                                     transform,
@@ -1753,14 +1839,31 @@ fn map_selected_blocks(
     RichDocument::new(visit(
         document.nodes(),
         0,
-        &selection.range(),
+        &document.chosen_ranges(selection.range()),
         caret.as_ref().map(|location| location.path.as_slice()),
         &mut Vec::new(),
         &mut transform,
     ))
 }
 
-fn retag_block(element: &Element, tag: &str) -> Node {
+/// Whether every selected text block already has a kind, as Tiptap's `isActive`
+/// asks before a block toggle.
+fn selected_blocks_are(
+    document: &RichDocument,
+    selection: Selection,
+    matches: impl Fn(&NodeKind) -> bool,
+) -> bool {
+    let mut blocks = 0;
+    let mut matching = 0;
+    map_selected_blocks(document, selection, |element, _| {
+        blocks += 1;
+        matching += usize::from(matches(&element.kind));
+        Node::element(element.shell.clone(), element.children.clone())
+    });
+    blocks > 0 && blocks == matching
+}
+
+pub(super) fn retag_block(element: &Element, tag: &str) -> Node {
     if !matches!(
         element.kind,
         NodeKind::Paragraph | NodeKind::Heading(_) | NodeKind::CodeBlock
@@ -1769,33 +1872,33 @@ fn retag_block(element: &Element, tag: &str) -> Node {
     }
     let mut shell = element.shell.clone();
     shell.tag = tag.into();
-    let children = if tag == "pre" {
-        if element.kind == NodeKind::CodeBlock {
-            element.children.clone()
-        } else {
-            vec![Node::element(
-                ElementShell::html("code"),
-                element.children.clone(),
-            )]
+    let children = match (tag == "pre", element.kind == NodeKind::CodeBlock) {
+        (true, false) => framed(
+            ElementShell::html("code"),
+            &suited(words(element), &element.kind, &NodeKind::CodeBlock),
+        ),
+        (false, true) => {
+            nodes_from_fragments(&suited(words(element), &element.kind, &NodeKind::Paragraph))
         }
-    } else if element.kind == NodeKind::CodeBlock
-        && element.children.len() == 1
-        && element.children[0].as_element().is_some_and(|element| {
-            element.shell.tag == "code" && element.shell.attributes.is_empty()
-        })
-    {
-        element.children[0]
-            .as_element()
-            .expect("code")
-            .children
-            .clone()
-    } else {
-        element.children.clone()
+        _ => element.children.clone(),
     };
     Node::element(shell, children)
 }
 
-fn clear_paragraph_format(element: &Element) -> Node {
+/// Give the selected passages another kind of block. A list item holds
+/// paragraphs, so its words leave the list to become a heading or code.
+fn set_block(document: &RichDocument, selection: Selection, tag: &str) -> RichDocument {
+    let lifted;
+    let document = if tag != "p" && structure::heads_item(document, selection) {
+        lifted = structure::clear(document, selection);
+        &lifted
+    } else {
+        document
+    };
+    map_selected_blocks(document, selection, |element, _| retag_block(element, tag))
+}
+
+pub(super) fn clear_paragraph_format(element: &Element) -> Node {
     if !matches!(element.kind, NodeKind::Paragraph | NodeKind::Heading(_)) {
         return Node::element(element.shell.clone(), element.children.clone());
     }
@@ -1891,16 +1994,13 @@ fn indent_document(
     selection: Selection,
     delta: i32,
 ) -> Result<RichDocument, EditorError> {
-    let location = document
-        .block_at(selection.head)
-        .ok_or(EditorError::MissingTextBlock)?;
-    let parent = &location.path[..location.path.len() - 1];
-    if document
-        .node(parent)
-        .and_then(Node::as_element)
-        .is_some_and(|element| matches!(element.kind, NodeKind::ListItem { .. }))
-    {
-        return indent_list_item(document, parent, delta);
+    let moved = if delta > 0 {
+        structure::sink(document, selection)
+    } else {
+        structure::lift(document, selection)
+    };
+    if let Some(moved) = moved {
+        return Ok(moved);
     }
     Ok(map_selected_blocks(document, selection, |element, path| {
         if document
@@ -1929,7 +2029,7 @@ fn indent_document(
     }))
 }
 
-fn replace_children(
+pub(super) fn replace_children(
     document: &RichDocument,
     parent: &[usize],
     children: Vec<Node>,
@@ -1946,127 +2046,37 @@ fn replace_children(
         .ok_or(EditorError::MissingTextBlock)
 }
 
-fn selected_siblings(
-    document: &RichDocument,
-    selection: Selection,
-) -> Result<(NodePath, usize, usize), EditorError> {
-    let first = document
-        .block_at(selection.range().start)
-        .ok_or(EditorError::MissingTextBlock)?;
-    let last = document
-        .block_at(
-            selection
-                .range()
-                .end
-                .saturating_sub(usize::from(!selection.is_empty())),
-        )
-        .ok_or(EditorError::MissingTextBlock)?;
-    let first_parent = first.path[..first.path.len() - 1].to_vec();
-    if first_parent != last.path[..last.path.len() - 1] {
-        return Err(EditorError::UnsupportedStructure(
-            "The selected blocks have different structural parents",
-        ));
-    }
-    Ok((
-        first_parent,
-        *first.path.last().expect("first"),
-        *last.path.last().expect("last"),
-    ))
-}
-
-fn toggle_list(
-    document: &RichDocument,
-    selection: Selection,
-    kind: ListKind,
-) -> Result<RichDocument, EditorError> {
-    let location = document
-        .block_at(selection.head)
-        .ok_or(EditorError::MissingTextBlock)?;
-    let mut list_path = location.path.clone();
-    while !list_path.is_empty() {
-        if let Some(list) = document
-            .node(&list_path)
-            .and_then(Node::as_element)
-            .filter(|element| matches!(element.kind, NodeKind::List(_)))
-        {
-            if list.kind == NodeKind::List(kind) {
-                let mut replacements = Vec::new();
-                for item in &list.children {
-                    if let Some(item) = item
-                        .as_element()
-                        .filter(|element| matches!(element.kind, NodeKind::ListItem { .. }))
-                    {
-                        replacements
-                            .extend(unwrap_with_metadata(item, &["data-type", "data-checked"]));
-                    } else {
-                        replacements.push(item.clone());
-                    }
-                }
-                let replacements =
-                    preserve_wrapper_metadata(list, replacements, &["data-type", "start"]);
-                return document
-                    .replace_node(&list_path, replacements)
-                    .ok_or(EditorError::MissingTextBlock);
-            }
-            let mut shell = list_shell(kind);
-            copy_unknown_attributes(&list.shell, &mut shell, &["data-type", "class", "start"]);
-            let children = list
-                .children
-                .iter()
-                .map(|node| {
-                    if let Some(item) = node
-                        .as_element()
-                        .filter(|element| matches!(element.kind, NodeKind::ListItem { .. }))
-                    {
-                        let mut shell = item.shell.clone();
-                        if kind == ListKind::Task {
-                            shell.set_attr("data-type", "taskItem");
-                            if shell.attr("data-checked").is_none() {
-                                shell.set_attr("data-checked", "false");
-                            }
-                        } else {
-                            shell.remove_attr("data-type");
-                            shell.remove_attr("data-checked");
-                        }
-                        Node::element(shell, item.children.clone())
-                    } else {
-                        node.clone()
-                    }
-                })
-                .collect();
-            return document
-                .replace_node(&list_path, vec![Node::element(shell, children)])
-                .ok_or(EditorError::MissingTextBlock);
-        }
-        list_path.pop();
-    }
-    let (parent, first, last) = selected_siblings(document, selection)?;
-    let siblings = if parent.is_empty() {
-        document.nodes()
-    } else {
-        &document
-            .node(&parent)
-            .and_then(Node::as_element)
-            .ok_or(EditorError::MissingTextBlock)?
-            .children
-    };
-    let items = siblings[first..=last]
+/// The same list, numbered, bulleted or as tasks.
+pub(super) fn convert_list(list: &Element, kind: ListKind) -> Node {
+    let mut shell = list_shell(kind);
+    copy_unknown_attributes(&list.shell, &mut shell, &["data-type", "class", "start"]);
+    let children = list
+        .children
         .iter()
         .map(|node| {
-            let mut shell = ElementShell::html("li");
+            let Some(item) = node
+                .as_element()
+                .filter(|element| matches!(element.kind, NodeKind::ListItem { .. }))
+            else {
+                return node.clone();
+            };
+            let mut shell = item.shell.clone();
             if kind == ListKind::Task {
                 shell.set_attr("data-type", "taskItem");
-                shell.set_attr("data-checked", "false");
+                if shell.attr("data-checked").is_none() {
+                    shell.set_attr("data-checked", "false");
+                }
+            } else {
+                shell.remove_attr("data-type");
+                shell.remove_attr("data-checked");
             }
-            Node::element(shell, vec![node.clone()])
+            Node::element(shell, item.children.clone())
         })
         .collect();
-    let mut children = siblings.to_vec();
-    children.splice(first..=last, [Node::element(list_shell(kind), items)]);
-    replace_children(document, &parent, children)
+    Node::element(shell, children)
 }
 
-fn list_shell(kind: ListKind) -> ElementShell {
+pub(super) fn list_shell(kind: ListKind) -> ElementShell {
     let mut shell = ElementShell::html(if kind == ListKind::Ordered {
         "ol"
     } else {
@@ -2090,11 +2100,15 @@ fn copy_unknown_attributes(from: &ElementShell, to: &mut ElementShell, known: &[
     }
 }
 
-fn unwrap_with_metadata(element: &Element, known: &[&str]) -> Vec<Node> {
+pub(super) fn unwrap_with_metadata(element: &Element, known: &[&str]) -> Vec<Node> {
     preserve_wrapper_metadata(element, element.children.clone(), known)
 }
 
-fn preserve_wrapper_metadata(element: &Element, children: Vec<Node>, known: &[&str]) -> Vec<Node> {
+pub(super) fn preserve_wrapper_metadata(
+    element: &Element,
+    children: Vec<Node>,
+    known: &[&str],
+) -> Vec<Node> {
     let mut shell = ElementShell::html("div");
     copy_unknown_attributes(&element.shell, &mut shell, known);
     if shell.attributes.is_empty() {
@@ -2102,129 +2116,4 @@ fn preserve_wrapper_metadata(element: &Element, children: Vec<Node>, known: &[&s
     } else {
         vec![Node::element(shell, children)]
     }
-}
-
-fn toggle_wrapper(
-    document: &RichDocument,
-    selection: Selection,
-    tag: &str,
-) -> Result<RichDocument, EditorError> {
-    let location = document
-        .block_at(selection.head)
-        .ok_or(EditorError::MissingTextBlock)?;
-    let mut path = location.path.clone();
-    while !path.is_empty() {
-        if let Some(element) = document
-            .node(&path)
-            .and_then(Node::as_element)
-            .filter(|element| element.shell.tag == tag)
-        {
-            return document
-                .replace_node(&path, unwrap_with_metadata(element, &[]))
-                .ok_or(EditorError::MissingTextBlock);
-        }
-        path.pop();
-    }
-    let (parent, first, last) = selected_siblings(document, selection)?;
-    let siblings = if parent.is_empty() {
-        document.nodes()
-    } else {
-        &document
-            .node(&parent)
-            .and_then(Node::as_element)
-            .ok_or(EditorError::MissingTextBlock)?
-            .children
-    };
-    let mut children = siblings.to_vec();
-    children.splice(
-        first..=last,
-        [Node::element(
-            ElementShell::html(tag),
-            siblings[first..=last].to_vec(),
-        )],
-    );
-    replace_children(document, &parent, children)
-}
-
-fn indent_list_item(
-    document: &RichDocument,
-    item_path: &[usize],
-    delta: i32,
-) -> Result<RichDocument, EditorError> {
-    let (&item_index, list_path) = item_path
-        .split_last()
-        .ok_or(EditorError::MissingTextBlock)?;
-    let list = document
-        .node(list_path)
-        .and_then(Node::as_element)
-        .ok_or(EditorError::MissingTextBlock)?;
-    if delta > 0 {
-        if item_index == 0 {
-            return Ok(document.clone());
-        }
-        let previous = list.children[item_index - 1]
-            .as_element()
-            .ok_or(EditorError::MissingTextBlock)?;
-        let mut previous_children = previous.children.clone();
-        if let Some(nested) = previous_children
-            .last()
-            .and_then(Node::as_element)
-            .filter(|element| element.kind == list.kind)
-        {
-            let mut children = nested.children.clone();
-            children.push(list.children[item_index].clone());
-            *previous_children.last_mut().expect("nested list") =
-                Node::element(nested.shell.clone(), children);
-        } else {
-            previous_children.push(Node::element(
-                list.shell.clone(),
-                vec![list.children[item_index].clone()],
-            ));
-        }
-        let mut children = list.children.clone();
-        children[item_index - 1] = Node::element(previous.shell.clone(), previous_children);
-        children.remove(item_index);
-        return document
-            .replace_node(list_path, vec![Node::element(list.shell.clone(), children)])
-            .ok_or(EditorError::MissingTextBlock);
-    }
-    let Some((&outer_item_index, outer_list_path)) = list_path
-        .get(..list_path.len().saturating_sub(1))
-        .and_then(|parent_item| parent_item.split_last())
-    else {
-        return Ok(document.clone());
-    };
-    let parent_item_path = &list_path[..list_path.len() - 1];
-    let parent_item = document
-        .node(parent_item_path)
-        .and_then(Node::as_element)
-        .filter(|element| matches!(element.kind, NodeKind::ListItem { .. }))
-        .ok_or(EditorError::UnsupportedStructure(
-            "The item is not inside a nested list",
-        ))?;
-    let outer_list = document
-        .node(outer_list_path)
-        .and_then(Node::as_element)
-        .filter(|element| matches!(element.kind, NodeKind::List(_)))
-        .ok_or(EditorError::UnsupportedStructure(
-            "The item is not inside a nested list",
-        ))?;
-    let mut nested_children = list.children.clone();
-    let lifted = nested_children.remove(item_index);
-    let mut parent_children = parent_item.children.clone();
-    let nested_index = *list_path.last().expect("nested list index");
-    if nested_children.is_empty() {
-        parent_children.remove(nested_index);
-    } else {
-        parent_children[nested_index] = Node::element(list.shell.clone(), nested_children);
-    }
-    let mut children = outer_list.children.clone();
-    children[outer_item_index] = Node::element(parent_item.shell.clone(), parent_children);
-    children.insert(outer_item_index + 1, lifted);
-    document
-        .replace_node(
-            outer_list_path,
-            vec![Node::element(outer_list.shell.clone(), children)],
-        )
-        .ok_or(EditorError::MissingTextBlock)
 }

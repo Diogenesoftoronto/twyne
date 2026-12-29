@@ -5,6 +5,7 @@
 use std::cell::Cell;
 
 use super::*;
+use objects::{Space, room_above, space};
 
 struct FlowSpec {
     block: Arc<RichBlock>,
@@ -92,8 +93,8 @@ fn eligible(node: &Node) -> bool {
     {
         return false;
     }
-    let (after, before) = paragraph_margins(node);
-    after.is_finite() && before.is_finite() && after >= 0. && before >= 0.
+    let Space { above, below } = space(node, Place::PAGE);
+    above.is_finite() && below.is_finite() && above >= 0. && below >= 0.
 }
 
 pub(super) fn render_nodes(
@@ -106,13 +107,23 @@ pub(super) fn render_nodes(
     let mut global_start = 0;
     while index < nodes.len() {
         if !eligible(&nodes[index]) {
-            children.push(render_node(
+            let block = render_node(
                 &nodes[index],
                 vec![index],
                 global_start,
                 renderer,
                 first_paragraph == Some(index),
-            ));
+                None,
+            );
+            children.push(
+                div()
+                    .w_full()
+                    .flex_none()
+                    .mt(px(room_above(nodes, index)))
+                    .mb(px(space(&nodes[index], Place::PAGE).below))
+                    .child(block)
+                    .into_any_element(),
+            );
             global_start += nodes[index].projection_len();
             index += 1;
             continue;
@@ -121,22 +132,20 @@ pub(super) fn render_nodes(
         let frame = Rc::new(FramePlacement::default());
         let mut specs = Vec::new();
         let mut elements = Vec::new();
-        let mut previous_after = px(renderer.state.previous_margin(&[index]));
         while index < nodes.len() && eligible(&nodes[index]) {
             let node = &nodes[index];
             let block = renderer.state.cached_block(node, vec![index]);
-            let (after, before) = paragraph_margins(node);
             specs.push(FlowSpec {
                 block,
                 initial: first_paragraph == Some(index),
-                before: (px(before) - previous_after).max(px(0.)),
-                after: px(after),
+                before: px(room_above(nodes, index)),
+                after: px(space(node, Place::PAGE).below),
             });
             let placement = BlockPlacement {
                 frame: frame.clone(),
                 index: elements.len(),
             };
-            elements.push(render_node_with_placement(
+            elements.push(render_node(
                 node,
                 vec![index],
                 global_start,
@@ -144,7 +153,6 @@ pub(super) fn render_nodes(
                 first_paragraph == Some(index),
                 Some(placement.into()),
             ));
-            previous_after = px(after);
             global_start += node.projection_len();
             index += 1;
         }

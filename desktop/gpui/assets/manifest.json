@@ -128,9 +128,9 @@
       "path": "assets/griffin-mark.svg",
       "file": "public/assets/griffin-mark.svg",
       "source": "public/assets/griffin-mark.svg",
-      "sourceSha256": "e8a070006eabfccbf51b7aec90ac2c955fc28c4cf9073f09b2a38c0c6edebe0a",
-      "sha256": "e8a070006eabfccbf51b7aec90ac2c955fc28c4cf9073f09b2a38c0c6edebe0a",
-      "bytes": 3528
+      "sourceSha256": "72c1de71cc8bd1e34a016d8e41fc05be8fca7edbe97ff42e763a95a4411a8fda",
+      "sha256": "72c1de71cc8bd1e34a016d8e41fc05be8fca7edbe97ff42e763a95a4411a8fda",
+      "bytes": 6125
     },
     {
       "path": "assets/handshake-alt.svg",
@@ -1642,6 +1642,126 @@
       "encoding": "Original DM4.00411px helper-only optical-size instance"
     },
     {
+      "path": "fonts/abrilfatface-AbrilFatface-Regular.ttf",
+      "file": "fonts/abrilfatface-AbrilFatface-Regular.ttf",
+      "source": "src/assets/typst/abrilfatface-AbrilFatface-Regular.ttf",
+      "sourceSha256": "5971d4a3758a922a9fedc7f6fb825a96341a2e718c45a4b2c9a6b417c8c4dbe9",
+      "sha256": "5971d4a3758a922a9fedc7f6fb825a96341a2e718c45a4b2c9a6b417c8c4dbe9",
+      "bytes": 67364
+    },
+    {
+      "path": "fonts/abrilfatface-OFL.txt",
+      "file": "fonts/abrilfatface-OFL.txt",
+      "source": "src/assets/typst/abrilfatface-OFL.txt",
+      "sourceSha256": "aba8997e16b1e3888c6e855ba883c70d96bd4375bff8cb9c7ce0f097200f74b8",
+      "sha256": "aba8997e16b1e3888c6e855ba883c70d96bd4375bff8cb9c7ce0f097200f74b8",
+      "bytes": 4415
+    },
+    {
+      "path": "fonts/atkinson-AtkinsonHyperlegible-Bold.ttf",
+      "file": "fonts/atkinson-AtkinsonHyperlegible-Bold.ttf",
+      "source": "src/assets/typst/atkinson-AtkinsonHyperlegible-Bold.ttf",
+      "sourceSha256": "5a3b0c8cc8ca545155150b4512a1fa248298df121c50d6557e651e61fbdab92f",
+      "sha256": "5a3b0c8cc8ca545155150b4512a1fa248298df121c50d6557e651e61fbdab92f",
+      "bytes": 55256
+    },
+    {
+      "path": "fonts/atkinson-AtkinsonHyperlegible-BoldItalic.ttf",
+      "file": "fonts/atkinson-AtkinsonHyperlegible-BoldItalic.ttf",
+      "source": "src/assets/typst/atkinson-AtkinsonHyperlegible-BoldItalic.ttf",
+      "sourceSha256": "7a46f1b0ef2f64b61065c1a6b5a11fcb9b019b44062d88ba121a083cc39e86bf",
+      "sha256": "7a46f1b0ef2f64b61065c1a6b5a11fcb9b019b44062d88ba121a083cc39e86bf",
+      "bytes": 55288
+    },
+    {
+      "path": "fonts/atkinson-AtkinsonHyperlegible-Italic.ttf",
+      "file": "fonts/atkinson-AtkinsonHyperlegible-Italic.ttf",
+      "source": "src/assets/typst/atkinson-AtkinsonHyperlegible-Italic.ttf",
+      "sourceSha256": "021beda4d3c6edfc78872e436d74009f9a1bcb294331908fe5747c61d3dcc514",
+      "sha256": "021beda4d3c6edfc78872e436d74009f9a1bcb294331908fe5747c61d3dcc514",
+      "bytes": 54892
+    },
+    {
+      "path": "fonts/atkinson-AtkinsonHyperlegible-Regular.ttf",
+      "file": "fonts/atkinson-AtkinsonHyperlegible-Regular.ttf",
+      "source": "src/assets/typst/atkinson-AtkinsonHyperlegible-Regular.ttf",
+      "sourceSha256": "7fb917c89019896d0b52ee84b7cbb3304c18cb90b19a62f5e32712bd23e97669",
+      "sha256": "7fb917c89019896d0b52ee84b7cbb3304c18cb90b19a62f5e32712bd23e97669",
+      "bytes": 54348
+    },
+    {
+      "path": "fonts/atkinson-OFL.txt",
+      "file": "fonts/atkinson-OFL.txt",
+      "source": "src/assets/typst/atkinson-OFL.txt",
+      "sourceSha256": "f32d22b3908fcad2c86a74000614ec22e6a7f66ea7e867e616026a27aebdc143",
+      "sha256": "f32d22b3908fcad2c86a74000614ec22e6a7f66ea7e867e616026a27aebdc143",
+      "bytes": 4352
+    },
+    {
+      "path": "fonts/barlowcondensed-BarlowCondensed-ExtraBold.ttf",
+      "file": "fonts/barlowcondensed-BarlowCondensed-ExtraBold.ttf",
+      "source": "src/assets/typst/barlowcondensed-BarlowCondensed-ExtraBold.ttf",
+      "sourceSha256": "724c9c25952d5f4a2d87185d9767aa006144c5f0d944dc05bf7d5d603551c260",
+      "sha256": "724c9c25952d5f4a2d87185d9767aa006144c5f0d944dc05bf7d5d603551c260",
+      "bytes": 110296
+    },
+    {
+      "path": "fonts/barlowcondensed-BarlowCondensed-Medium.ttf",
+      "file": "fonts/barlowcondensed-BarlowCondensed-Medium.ttf",
+      "source": "src/assets/typst/barlowcondensed-BarlowCondensed-Medium.ttf",
+      "sourceSha256": "262bd143292ce479ee0cd09a42b47ab173fca8e9c6eb5ed0b5c8a845bc371d17",
+      "sha256": "262bd143292ce479ee0cd09a42b47ab173fca8e9c6eb5ed0b5c8a845bc371d17",
+      "bytes": 103360
+    },
+    {
+      "path": "fonts/barlowcondensed-OFL.txt",
+      "file": "fonts/barlowcondensed-OFL.txt",
+      "source": "src/assets/typst/barlowcondensed-OFL.txt",
+      "sourceSha256": "186d750eb496a4c17a76385f82be6aea2ac1cf2de074a811d63786cf374ea73f",
+      "sha256": "186d750eb496a4c17a76385f82be6aea2ac1cf2de074a811d63786cf374ea73f",
+      "bytes": 4377
+    },
+    {
+      "path": "fonts/courierprime-CourierPrime-Bold.ttf",
+      "file": "fonts/courierprime-CourierPrime-Bold.ttf",
+      "source": "src/assets/typst/courierprime-CourierPrime-Bold.ttf",
+      "sourceSha256": "ff1f38786c849d1c41fa8e447960abdb2bd75fdfb0cfcdeb524fad65a5af3638",
+      "sha256": "ff1f38786c849d1c41fa8e447960abdb2bd75fdfb0cfcdeb524fad65a5af3638",
+      "bytes": 72856
+    },
+    {
+      "path": "fonts/courierprime-CourierPrime-BoldItalic.ttf",
+      "file": "fonts/courierprime-CourierPrime-BoldItalic.ttf",
+      "source": "src/assets/typst/courierprime-CourierPrime-BoldItalic.ttf",
+      "sourceSha256": "3355273f3ea6d6362658f9564f4e83d59e156cf1a182e3c1592b5c5943627dcc",
+      "sha256": "3355273f3ea6d6362658f9564f4e83d59e156cf1a182e3c1592b5c5943627dcc",
+      "bytes": 80872
+    },
+    {
+      "path": "fonts/courierprime-CourierPrime-Italic.ttf",
+      "file": "fonts/courierprime-CourierPrime-Italic.ttf",
+      "source": "src/assets/typst/courierprime-CourierPrime-Italic.ttf",
+      "sourceSha256": "f1b9a5829789f7e56432a9f3bc7665ef4531dbba1c112639e48bef39621a006b",
+      "sha256": "f1b9a5829789f7e56432a9f3bc7665ef4531dbba1c112639e48bef39621a006b",
+      "bytes": 79980
+    },
+    {
+      "path": "fonts/courierprime-CourierPrime-Regular.ttf",
+      "file": "fonts/courierprime-CourierPrime-Regular.ttf",
+      "source": "src/assets/typst/courierprime-CourierPrime-Regular.ttf",
+      "sourceSha256": "72f793376f8e2841656bf21d77a5de010f2929bd6956a22ee848ad0c7eb978af",
+      "sha256": "72f793376f8e2841656bf21d77a5de010f2929bd6956a22ee848ad0c7eb978af",
+      "bytes": 71188
+    },
+    {
+      "path": "fonts/courierprime-OFL.txt",
+      "file": "fonts/courierprime-OFL.txt",
+      "source": "src/assets/typst/courierprime-OFL.txt",
+      "sourceSha256": "9a755af092b494944c99f471be6fddd19b006a448fefdc4717e4ee0aa09a97b0",
+      "sha256": "9a755af092b494944c99f471be6fddd19b006a448fefdc4717e4ee0aa09a97b0",
+      "bytes": 4403
+    },
+    {
       "path": "fonts/dmsans-DMSans-Bold.ttf",
       "file": "fonts/dmsans-DMSans-Bold.ttf",
       "source": "src/assets/typst/dmsans-DMSans-Bold.ttf",
@@ -1706,6 +1826,46 @@
       "bytes": 4482
     },
     {
+      "path": "fonts/ebgaramond-EBGaramond-Italic.otf",
+      "file": "fonts/ebgaramond-EBGaramond-Italic.otf",
+      "source": "src/assets/typst/ebgaramond-EBGaramond-Italic.otf",
+      "sourceSha256": "296feee09f6fa157f913cf3d75460b5e282b3c43dff4ddffbcc5c1a924f4fd14",
+      "sha256": "296feee09f6fa157f913cf3d75460b5e282b3c43dff4ddffbcc5c1a924f4fd14",
+      "bytes": 304844
+    },
+    {
+      "path": "fonts/ebgaramond-EBGaramond-Regular.otf",
+      "file": "fonts/ebgaramond-EBGaramond-Regular.otf",
+      "source": "src/assets/typst/ebgaramond-EBGaramond-Regular.otf",
+      "sourceSha256": "8d618a6bc6e1f4444e1990c39770a62ccbc29394e57afcc58acd530c16489275",
+      "sha256": "8d618a6bc6e1f4444e1990c39770a62ccbc29394e57afcc58acd530c16489275",
+      "bytes": 316832
+    },
+    {
+      "path": "fonts/ebgaramond-EBGaramond-SemiBold.otf",
+      "file": "fonts/ebgaramond-EBGaramond-SemiBold.otf",
+      "source": "src/assets/typst/ebgaramond-EBGaramond-SemiBold.otf",
+      "sourceSha256": "f30a456cfca3351e1f2ef20ec356741d54752c64a1066db34e78afa368d92412",
+      "sha256": "f30a456cfca3351e1f2ef20ec356741d54752c64a1066db34e78afa368d92412",
+      "bytes": 422480
+    },
+    {
+      "path": "fonts/ebgaramond-EBGaramond-SemiBoldItalic.otf",
+      "file": "fonts/ebgaramond-EBGaramond-SemiBoldItalic.otf",
+      "source": "src/assets/typst/ebgaramond-EBGaramond-SemiBoldItalic.otf",
+      "sourceSha256": "764445965e8b7b3ced015339fc6925caf934a6aace6a26852412a9ff4f2459fb",
+      "sha256": "764445965e8b7b3ced015339fc6925caf934a6aace6a26852412a9ff4f2459fb",
+      "bytes": 385388
+    },
+    {
+      "path": "fonts/ebgaramond-OFL.txt",
+      "file": "fonts/ebgaramond-OFL.txt",
+      "source": "src/assets/typst/ebgaramond-OFL.txt",
+      "sourceSha256": "058611bd968817d532cedeab6acaa055e882d365a88523df00e7917ad7a0f704",
+      "sha256": "058611bd968817d532cedeab6acaa055e882d365a88523df00e7917ad7a0f704",
+      "bytes": 4454
+    },
+    {
       "path": "fonts/fraunces-Fraunces-Italic-SOFT-WONK-opsz-wght.ttf",
       "file": "fonts/fraunces-Fraunces-Italic-SOFT-WONK-opsz-wght.ttf",
       "source": "src/assets/typst/fraunces-Fraunces-Italic-SOFT-WONK-opsz-wght.ttf",
@@ -1728,6 +1888,70 @@
       "sourceSha256": "bdf4c22802eaf804f998195871c6b8938aac2ac14b2d78a8bd66a6f1eced833b",
       "sha256": "bdf4c22802eaf804f998195871c6b8938aac2ac14b2d78a8bd66a6f1eced833b",
       "bytes": 4391
+    },
+    {
+      "path": "fonts/ibmplex-OFL.txt",
+      "file": "fonts/ibmplex-OFL.txt",
+      "source": "src/assets/typst/ibmplex-OFL.txt",
+      "sourceSha256": "7e6b2818edbd8f6a01ae80641cc8f16a51080d08fb4e532be3a0b6f74adb07da",
+      "sha256": "7e6b2818edbd8f6a01ae80641cc8f16a51080d08fb4e532be3a0b6f74adb07da",
+      "bytes": 4456
+    },
+    {
+      "path": "fonts/ibmplexmono-IBMPlexMono-Bold.otf",
+      "file": "fonts/ibmplexmono-IBMPlexMono-Bold.otf",
+      "source": "src/assets/typst/ibmplexmono-IBMPlexMono-Bold.otf",
+      "sourceSha256": "27a69e26eb871f52431f45fef5e938acd45e752d9132faaf38aa4a045168b3b6",
+      "sha256": "27a69e26eb871f52431f45fef5e938acd45e752d9132faaf38aa4a045168b3b6",
+      "bytes": 91776
+    },
+    {
+      "path": "fonts/ibmplexmono-IBMPlexMono-Italic.otf",
+      "file": "fonts/ibmplexmono-IBMPlexMono-Italic.otf",
+      "source": "src/assets/typst/ibmplexmono-IBMPlexMono-Italic.otf",
+      "sourceSha256": "71a52792168111d6ed4263151fee8a2de652bd3623846ac14ad9d4234294d119",
+      "sha256": "71a52792168111d6ed4263151fee8a2de652bd3623846ac14ad9d4234294d119",
+      "bytes": 94568
+    },
+    {
+      "path": "fonts/ibmplexmono-IBMPlexMono-Regular.otf",
+      "file": "fonts/ibmplexmono-IBMPlexMono-Regular.otf",
+      "source": "src/assets/typst/ibmplexmono-IBMPlexMono-Regular.otf",
+      "sourceSha256": "372fe8f8a459baef84ee346b0a478084e80c46bd299a0c27bcb0f3412f5a9d28",
+      "sha256": "372fe8f8a459baef84ee346b0a478084e80c46bd299a0c27bcb0f3412f5a9d28",
+      "bytes": 89052
+    },
+    {
+      "path": "fonts/ibmplexsans-IBMPlexSans-Bold.otf",
+      "file": "fonts/ibmplexsans-IBMPlexSans-Bold.otf",
+      "source": "src/assets/typst/ibmplexsans-IBMPlexSans-Bold.otf",
+      "sourceSha256": "ccc611754dfd57859d66e75cd530e3d23aa94bba1a6ce34913ee6d98818b4899",
+      "sha256": "ccc611754dfd57859d66e75cd530e3d23aa94bba1a6ce34913ee6d98818b4899",
+      "bytes": 144852
+    },
+    {
+      "path": "fonts/ibmplexsans-IBMPlexSans-BoldItalic.otf",
+      "file": "fonts/ibmplexsans-IBMPlexSans-BoldItalic.otf",
+      "source": "src/assets/typst/ibmplexsans-IBMPlexSans-BoldItalic.otf",
+      "sourceSha256": "ca79a477072cd68cfd97977929a12b469b4db01f523a479da80202e3a80df2eb",
+      "sha256": "ca79a477072cd68cfd97977929a12b469b4db01f523a479da80202e3a80df2eb",
+      "bytes": 150556
+    },
+    {
+      "path": "fonts/ibmplexsans-IBMPlexSans-Italic.otf",
+      "file": "fonts/ibmplexsans-IBMPlexSans-Italic.otf",
+      "source": "src/assets/typst/ibmplexsans-IBMPlexSans-Italic.otf",
+      "sourceSha256": "d53c7dd829098aba22956eb51d502d5df459b3b241827fc6c05ecfa3c4578f35",
+      "sha256": "d53c7dd829098aba22956eb51d502d5df459b3b241827fc6c05ecfa3c4578f35",
+      "bytes": 148416
+    },
+    {
+      "path": "fonts/ibmplexsans-IBMPlexSans-Regular.otf",
+      "file": "fonts/ibmplexsans-IBMPlexSans-Regular.otf",
+      "source": "src/assets/typst/ibmplexsans-IBMPlexSans-Regular.otf",
+      "sourceSha256": "ddbbb4cf24c2d4297cb9ba36dd00c27cea3e9065bfb1777809c49ae18809da93",
+      "sha256": "ddbbb4cf24c2d4297cb9ba36dd00c27cea3e9065bfb1777809c49ae18809da93",
+      "bytes": 141380
     },
     {
       "path": "fonts/librebaskerville-LibreBaskerville-Bold.ttf",
@@ -1792,6 +2016,22 @@
       "sourceSha256": "28f6979946897ff9d8771ce4949e6c51fbfee99c29f31a93ffa575171ac37622",
       "sha256": "28f6979946897ff9d8771ce4949e6c51fbfee99c29f31a93ffa575171ac37622",
       "bytes": 4601
+    },
+    {
+      "path": "fonts/librecaslon-LibreCaslonDisplay-Regular.ttf",
+      "file": "fonts/librecaslon-LibreCaslonDisplay-Regular.ttf",
+      "source": "src/assets/typst/librecaslon-LibreCaslonDisplay-Regular.ttf",
+      "sourceSha256": "2340c497181e9446fcbb235e1c3780558dc62879ffe0ef47906d3f7f35cf5f35",
+      "sha256": "2340c497181e9446fcbb235e1c3780558dc62879ffe0ef47906d3f7f35cf5f35",
+      "bytes": 101384
+    },
+    {
+      "path": "fonts/librecaslon-OFL.txt",
+      "file": "fonts/librecaslon-OFL.txt",
+      "source": "src/assets/typst/librecaslon-OFL.txt",
+      "sourceSha256": "9cc8cef15f5e8bcbe99a13ee8d268f6f6f6a5811cd1ed05056ef4608c9b16fd1",
+      "sha256": "9cc8cef15f5e8bcbe99a13ee8d268f6f6f6a5811cd1ed05056ef4608c9b16fd1",
+      "bytes": 4403
     },
     {
       "path": "fonts/lora-Lora-Bold.ttf",
@@ -1872,6 +2112,46 @@
       "sourceSha256": "82e49094ec3a1a3c8fa0d730016f5f890384f6e164dd2cc84f39b30639bb6e8f",
       "sha256": "82e49094ec3a1a3c8fa0d730016f5f890384f6e164dd2cc84f39b30639bb6e8f",
       "bytes": 605436
+    },
+    {
+      "path": "fonts/sourceserif4-OFL.txt",
+      "file": "fonts/sourceserif4-OFL.txt",
+      "source": "src/assets/typst/sourceserif4-OFL.txt",
+      "sourceSha256": "c21d7293d87b6d7ab1d0229a2f55b77f33a7613a6a4e66f6693d68d7d8d09464",
+      "sha256": "c21d7293d87b6d7ab1d0229a2f55b77f33a7613a6a4e66f6693d68d7d8d09464",
+      "bytes": 4491
+    },
+    {
+      "path": "fonts/sourceserif4-SourceSerif4-It.otf",
+      "file": "fonts/sourceserif4-SourceSerif4-It.otf",
+      "source": "src/assets/typst/sourceserif4-SourceSerif4-It.otf",
+      "sourceSha256": "f8062257f4693e438a8e317c9fe2b4393f0d4eed84d897edcbfd733c30a1c1a1",
+      "sha256": "f8062257f4693e438a8e317c9fe2b4393f0d4eed84d897edcbfd733c30a1c1a1",
+      "bytes": 169132
+    },
+    {
+      "path": "fonts/sourceserif4-SourceSerif4-Regular.otf",
+      "file": "fonts/sourceserif4-SourceSerif4-Regular.otf",
+      "source": "src/assets/typst/sourceserif4-SourceSerif4-Regular.otf",
+      "sourceSha256": "edf160d0d584deee8a3bb2c3371b2a7624ca63580fbe02c57c1f4c91e84d8787",
+      "sha256": "edf160d0d584deee8a3bb2c3371b2a7624ca63580fbe02c57c1f4c91e84d8787",
+      "bytes": 241392
+    },
+    {
+      "path": "fonts/sourceserif4-SourceSerif4-Semibold.otf",
+      "file": "fonts/sourceserif4-SourceSerif4-Semibold.otf",
+      "source": "src/assets/typst/sourceserif4-SourceSerif4-Semibold.otf",
+      "sourceSha256": "25e034392847d9965c92f98971b3646436b7ab919ece9118b0c0e5ec94c02efc",
+      "sha256": "25e034392847d9965c92f98971b3646436b7ab919ece9118b0c0e5ec94c02efc",
+      "bytes": 252852
+    },
+    {
+      "path": "fonts/sourceserif4-SourceSerif4-SemiboldIt.otf",
+      "file": "fonts/sourceserif4-SourceSerif4-SemiboldIt.otf",
+      "source": "src/assets/typst/sourceserif4-SourceSerif4-SemiboldIt.otf",
+      "sourceSha256": "fc22addcea5d5ab982dfef6d388fff6bdb3e31ae46c37e0015b8312e634a6e9b",
+      "sha256": "fc22addcea5d5ab982dfef6d388fff6bdb3e31ae46c37e0015b8312e634a6e9b",
+      "bytes": 174988
     },
     {
       "path": "fonts/specialelite-LICENSE.txt",
@@ -2065,9 +2345,9 @@
       "path": "licenses/typst-fonts.txt",
       "file": "licenses/typst-fonts.txt",
       "source": "public/licenses/typst-fonts.txt",
-      "sourceSha256": "9a63cd37e2cebbc3f66d559973c67291c61d0e87e896402185e7d4009f52e75b",
-      "sha256": "9a63cd37e2cebbc3f66d559973c67291c61d0e87e896402185e7d4009f52e75b",
-      "bytes": 65241
+      "sourceSha256": "6719cc2aa551a33ae66387733487ae9811e85e88b7ebffca11c769b6e4589078",
+      "sha256": "6719cc2aa551a33ae66387733487ae9811e85e88b7ebffca11c769b6e4589078",
+      "bytes": 101830
     },
     {
       "path": "lora-ui-provenance.json",
@@ -2097,7 +2377,7 @@
       "path": "twyne/icons/add-filled.svg",
       "file": "icons/add-filled.svg",
       "source": "src/utils/icon-system.ts#add:Filled",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "475be8631edf14fa45ba094bf9bdbc102ca5e92ea0c5860076e9663693edb731",
       "bytes": 642
     },
@@ -2105,15 +2385,31 @@
       "path": "twyne/icons/add-outline.svg",
       "file": "icons/add-outline.svg",
       "source": "src/utils/icon-system.ts#add:Outline",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "e237c66ce40c2ed468538c98c60311bd798024b35630fe242b9ae75570c37ce7",
       "bytes": 397
+    },
+    {
+      "path": "twyne/icons/alert-circle-filled.svg",
+      "file": "icons/alert-circle-filled.svg",
+      "source": "src/utils/icon-system.ts#alert-circle:Filled",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "752b3b7d02c82eac6622031e8deb51f5fa0a2d298ba29420022354e0a3fd60e3",
+      "bytes": 643
+    },
+    {
+      "path": "twyne/icons/alert-circle-outline.svg",
+      "file": "icons/alert-circle-outline.svg",
+      "source": "src/utils/icon-system.ts#alert-circle:Outline",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "a67b9e5c2b655b8d38f896faf625df1063629eb0b5fc00719004dea5286cf1b9",
+      "bytes": 896
     },
     {
       "path": "twyne/icons/alert-triangle-filled.svg",
       "file": "icons/alert-triangle-filled.svg",
       "source": "src/utils/icon-system.ts#alert-triangle:Filled",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "30ac6c3adf4214ce02b134f3ca8091a5b78c24504eafffa8c37e634b1a0739fb",
       "bytes": 823
     },
@@ -2121,7 +2417,7 @@
       "path": "twyne/icons/alert-triangle-outline.svg",
       "file": "icons/alert-triangle-outline.svg",
       "source": "src/utils/icon-system.ts#alert-triangle:Outline",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "220b51b113bf0af852727a29a167ea80be91b015f0d97c848554e878a0d707ae",
       "bytes": 1805
     },
@@ -2129,7 +2425,7 @@
       "path": "twyne/icons/align-horizontal-spacing-filled.svg",
       "file": "icons/align-horizontal-spacing-filled.svg",
       "source": "src/utils/icon-system.ts#align-horizontal-spacing:Filled",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "301e2b5a47e094f1874f3235d7393e6fbd4b52fffdda6cd4d1c973d66d6be182",
       "bytes": 878
     },
@@ -2137,7 +2433,7 @@
       "path": "twyne/icons/align-horizontal-spacing-outline.svg",
       "file": "icons/align-horizontal-spacing-outline.svg",
       "source": "src/utils/icon-system.ts#align-horizontal-spacing:Outline",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "2de0e4958551728fa782808f4a245346c90e9f15649409110ba3ad9cb131c6be",
       "bytes": 2086
     },
@@ -2145,7 +2441,7 @@
       "path": "twyne/icons/arrow-down-filled.svg",
       "file": "icons/arrow-down-filled.svg",
       "source": "src/utils/icon-system.ts#arrow-down:Filled",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "30b836964edc2c96e48e726b94ef8f70a79316b6751e8c5c1bee0246041a7077",
       "bytes": 618
     },
@@ -2153,7 +2449,7 @@
       "path": "twyne/icons/arrow-down-outline.svg",
       "file": "icons/arrow-down-outline.svg",
       "source": "src/utils/icon-system.ts#arrow-down:Outline",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "0eb9289e62d180cc9799ea25eb1232d1acc63b4b5d8a449de79ac9195918288c",
       "bytes": 691
     },
@@ -2161,7 +2457,7 @@
       "path": "twyne/icons/arrow-left-filled.svg",
       "file": "icons/arrow-left-filled.svg",
       "source": "src/utils/icon-system.ts#arrow-left:Filled",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "1bad49acfa6de181603f20dfda2609a12a9b9f0242291c88e4107f8f83158ce3",
       "bytes": 623
     },
@@ -2169,7 +2465,7 @@
       "path": "twyne/icons/arrow-left-outline.svg",
       "file": "icons/arrow-left-outline.svg",
       "source": "src/utils/icon-system.ts#arrow-left:Outline",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "659ba24aa1cbdd1e137498da9995a582a1bd6e1de4ad5d90837f7eca11d5cfc3",
       "bytes": 657
     },
@@ -2177,7 +2473,7 @@
       "path": "twyne/icons/arrow-right-filled.svg",
       "file": "icons/arrow-right-filled.svg",
       "source": "src/utils/icon-system.ts#arrow-right:Filled",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "dc9ef889915fa848c4cdd3a81184fccd753c7eed4df45f7d669b56cd58ee8374",
       "bytes": 606
     },
@@ -2185,15 +2481,31 @@
       "path": "twyne/icons/arrow-right-outline.svg",
       "file": "icons/arrow-right-outline.svg",
       "source": "src/utils/icon-system.ts#arrow-right:Outline",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "50ed524bbb69dd63040379936c6b844dc6cdae0552aceb126c07f1ab7ab1a123",
       "bytes": 652
+    },
+    {
+      "path": "twyne/icons/arrow-swap-horizontal-filled.svg",
+      "file": "icons/arrow-swap-horizontal-filled.svg",
+      "source": "src/utils/icon-system.ts#arrow-swap-horizontal:Filled",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "465487015a56cb99c4781ee9d20133c7521c3da5520e9cbf0933a9f685504502",
+      "bytes": 991
+    },
+    {
+      "path": "twyne/icons/arrow-swap-horizontal-outline.svg",
+      "file": "icons/arrow-swap-horizontal-outline.svg",
+      "source": "src/utils/icon-system.ts#arrow-swap-horizontal:Outline",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "09e9cf220b9a0c93fbb8faa1791cccff96c31e513c162cb2109198a45a045798",
+      "bytes": 753
     },
     {
       "path": "twyne/icons/arrow-up-filled.svg",
       "file": "icons/arrow-up-filled.svg",
       "source": "src/utils/icon-system.ts#arrow-up:Filled",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "205b32137142fa8bc97ae0901ab5bcf6cfe2a74ed079951a4ef420faddd0d311",
       "bytes": 623
     },
@@ -2201,15 +2513,55 @@
       "path": "twyne/icons/arrow-up-outline.svg",
       "file": "icons/arrow-up-outline.svg",
       "source": "src/utils/icon-system.ts#arrow-up:Outline",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "c040d22b6349fe30bb9569ce5b4b26de0e206ceb01399f321fd1824402e4d4c4",
       "bytes": 669
+    },
+    {
+      "path": "twyne/icons/bar-chart-filled.svg",
+      "file": "icons/bar-chart-filled.svg",
+      "source": "src/utils/icon-system.ts#bar-chart:Filled",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "c39468aa57515340c95e4dbfa40ddc0865a10808e37b26d5fe4bf4fb3fa70c78",
+      "bytes": 1056
+    },
+    {
+      "path": "twyne/icons/bar-chart-outline.svg",
+      "file": "icons/bar-chart-outline.svg",
+      "source": "src/utils/icon-system.ts#bar-chart:Outline",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "f76f61b7b24e1619c46e864a46cda27c442c325635c7a80a12e8ee4d4997b759",
+      "bytes": 1272
+    },
+    {
+      "path": "twyne/icons/barcode-filled.svg",
+      "file": "icons/barcode-filled.svg",
+      "source": "src/utils/icon-system.ts#barcode:Filled",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "41f5e84d9a294bf7450a97c2af51c3963bbd5240d3edb0325267a38b95be9636",
+      "bytes": 1839
+    },
+    {
+      "path": "twyne/icons/barcode-outline.svg",
+      "file": "icons/barcode-outline.svg",
+      "source": "src/utils/icon-system.ts#barcode:Outline",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "6cf35f71ec99b53ce5af421b2d67f4bf2093b3acd08c943de049849b316e6ac5",
+      "bytes": 1551
+    },
+    {
+      "path": "twyne/icons/book-filled.svg",
+      "file": "icons/book-filled.svg",
+      "source": "src/utils/icon-system.ts#book:Filled",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "abfb227983a13cffa9dace4e97562bb46cb557ed8293ee83bf3ee79a5b6b188e",
+      "bytes": 1340
     },
     {
       "path": "twyne/icons/book-open-filled.svg",
       "file": "icons/book-open-filled.svg",
       "source": "src/utils/icon-system.ts#book-open:Filled",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "acd6b269bab930c467587b9bcf4e0ffc1af161be2ba162811cbfbe39504ae215",
       "bytes": 1093
     },
@@ -2217,15 +2569,39 @@
       "path": "twyne/icons/book-open-outline.svg",
       "file": "icons/book-open-outline.svg",
       "source": "src/utils/icon-system.ts#book-open:Outline",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "9fba5c0b84693f627a261f80ce9d06c869e769fba85a2aefe295c98a30bec485",
       "bytes": 1698
+    },
+    {
+      "path": "twyne/icons/book-outline.svg",
+      "file": "icons/book-outline.svg",
+      "source": "src/utils/icon-system.ts#book:Outline",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "f7ca4c29a6f8707007df33689d07f1ea717d598ee1fa31add05da84fcda2039c",
+      "bytes": 2252
+    },
+    {
+      "path": "twyne/icons/branch-filled.svg",
+      "file": "icons/branch-filled.svg",
+      "source": "src/utils/icon-system.ts#branch:Filled",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "2e8f5e07f8821e20b77be2fd6e753c013527d6ce4e1b5586c9085c0309281227",
+      "bytes": 1387
+    },
+    {
+      "path": "twyne/icons/branch-outline.svg",
+      "file": "icons/branch-outline.svg",
+      "source": "src/utils/icon-system.ts#branch:Outline",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "bf44d49a4e0edbdcb5cf449d6fead06431c8bf93fa9c1ebbd86f2c39ac3c85b4",
+      "bytes": 2703
     },
     {
       "path": "twyne/icons/browser-terminal-filled.svg",
       "file": "icons/browser-terminal-filled.svg",
       "source": "src/utils/icon-system.ts#browser-terminal:Filled",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "1245b3a9f8968ddb8035d4d54797af825316e4a82eabaa1b4c9504198b05e98c",
       "bytes": 2251
     },
@@ -2233,15 +2609,63 @@
       "path": "twyne/icons/browser-terminal-outline.svg",
       "file": "icons/browser-terminal-outline.svg",
       "source": "src/utils/icon-system.ts#browser-terminal:Outline",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "734a9eaaadfaee40c5ea06d4e1da6f7dc98dd7c9ff17543ed855597f51c47373",
       "bytes": 2725
+    },
+    {
+      "path": "twyne/icons/buildings-filled.svg",
+      "file": "icons/buildings-filled.svg",
+      "source": "src/utils/icon-system.ts#buildings:Filled",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "698c8dd6660736bf071cf736dbcc9d35516236d08534275fa5603a60a37cce42",
+      "bytes": 2183
+    },
+    {
+      "path": "twyne/icons/buildings-outline.svg",
+      "file": "icons/buildings-outline.svg",
+      "source": "src/utils/icon-system.ts#buildings:Outline",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "37a32ffe10996aa0b5a9eb064c15c7fd66a29f6564e219542a811103c02b13ef",
+      "bytes": 2923
+    },
+    {
+      "path": "twyne/icons/chat-filled.svg",
+      "file": "icons/chat-filled.svg",
+      "source": "src/utils/icon-system.ts#chat:Filled",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "a539ae96f15165bf6d5c0281a0cca00c05b29117df5c7990785471c3ec59209d",
+      "bytes": 990
+    },
+    {
+      "path": "twyne/icons/chat-outline.svg",
+      "file": "icons/chat-outline.svg",
+      "source": "src/utils/icon-system.ts#chat:Outline",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "a681d88c6a32719558e3ea0117ccbc6149520cabb615d60abe211ad0e50893fc",
+      "bytes": 1441
+    },
+    {
+      "path": "twyne/icons/check-circle-filled.svg",
+      "file": "icons/check-circle-filled.svg",
+      "source": "src/utils/icon-system.ts#check-circle:Filled",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "11d9b67807fa0e93efd2c92e58cdde33101eefab0642b64393a80d7190a7c7f5",
+      "bytes": 700
+    },
+    {
+      "path": "twyne/icons/check-circle-outline.svg",
+      "file": "icons/check-circle-outline.svg",
+      "source": "src/utils/icon-system.ts#check-circle:Outline",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "1387f35c23d2e1c0adf775aec48d5ab8aca3b04c2b36cda8a8f9b02ef5673ed6",
+      "bytes": 905
     },
     {
       "path": "twyne/icons/check-filled.svg",
       "file": "icons/check-filled.svg",
       "source": "src/utils/icon-system.ts#check:Filled",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "66db5ec26eca0f5b34043a93bba4e9b1a59cc341bbe37b0ffe47f82d8f3cf7b7",
       "bytes": 528
     },
@@ -2249,7 +2673,7 @@
       "path": "twyne/icons/check-outline.svg",
       "file": "icons/check-outline.svg",
       "source": "src/utils/icon-system.ts#check:Outline",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "07995c1b544c87ae228eb5e80b9af82fff431f9a377a35057ec6bfd37a7e8f65",
       "bytes": 528
     },
@@ -2257,7 +2681,7 @@
       "path": "twyne/icons/checklist-filled.svg",
       "file": "icons/checklist-filled.svg",
       "source": "src/utils/icon-system.ts#checklist:Filled",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "ea4b9a396f5544cb34096e8ea4fa9c0c9c514b9b66bfb626611911602a08bd4d",
       "bytes": 1551
     },
@@ -2265,15 +2689,63 @@
       "path": "twyne/icons/checklist-outline.svg",
       "file": "icons/checklist-outline.svg",
       "source": "src/utils/icon-system.ts#checklist:Outline",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "7d568cb797e350e639f060f8b05972838d6b18a133fea8488f430d331564be8c",
       "bytes": 2795
+    },
+    {
+      "path": "twyne/icons/chevron-down-filled.svg",
+      "file": "icons/chevron-down-filled.svg",
+      "source": "src/utils/icon-system.ts#chevron-down:Filled",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "756df69087c45b8966a28d6604f724e88048e189e1e3aeb181ebeaf8b0d6c48e",
+      "bytes": 511
+    },
+    {
+      "path": "twyne/icons/chevron-down-outline.svg",
+      "file": "icons/chevron-down-outline.svg",
+      "source": "src/utils/icon-system.ts#chevron-down:Outline",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "d2482389dbc4825c897939109745f2b542225b0d6f5a889599cea73d426bf53d",
+      "bytes": 346
+    },
+    {
+      "path": "twyne/icons/clapperboard-filled.svg",
+      "file": "icons/clapperboard-filled.svg",
+      "source": "src/utils/icon-system.ts#clapperboard:Filled",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "9f7f0008bf6f5a4db50b2bf9e5ea57178712038ab66ebd854cd686df687f0a3a",
+      "bytes": 907
+    },
+    {
+      "path": "twyne/icons/clapperboard-outline.svg",
+      "file": "icons/clapperboard-outline.svg",
+      "source": "src/utils/icon-system.ts#clapperboard:Outline",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "ab081f82d1cbf799d29be8c2499f39de4b070dc4a609cf6f9ad3fc42fbc29b89",
+      "bytes": 2192
+    },
+    {
+      "path": "twyne/icons/clock-circle-filled.svg",
+      "file": "icons/clock-circle-filled.svg",
+      "source": "src/utils/icon-system.ts#clock-circle:Filled",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "758d1ab77f2856cc7170b67a631584b7fd9cc92ae863d4dba8096834576d3fca",
+      "bytes": 653
+    },
+    {
+      "path": "twyne/icons/clock-circle-outline.svg",
+      "file": "icons/clock-circle-outline.svg",
+      "source": "src/utils/icon-system.ts#clock-circle:Outline",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "028150cfda2ab718c75c7a043c96d19dbda053c12a8fc02cf9d398629a206367",
+      "bytes": 810
     },
     {
       "path": "twyne/icons/close-circle-filled.svg",
       "file": "icons/close-circle-filled.svg",
       "source": "src/utils/icon-system.ts#close-circle:Filled",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "c585c00288b840ee03c79567d96e014ace760c0a75644b9a4c4cad1366ec2406",
       "bytes": 722
     },
@@ -2281,7 +2753,7 @@
       "path": "twyne/icons/close-circle-outline.svg",
       "file": "icons/close-circle-outline.svg",
       "source": "src/utils/icon-system.ts#close-circle:Outline",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "d3a1c90615b33972db735a0ed707adbbb7336642bf814c1025c5201d8f5d898d",
       "bytes": 622
     },
@@ -2289,7 +2761,7 @@
       "path": "twyne/icons/code-file-filled.svg",
       "file": "icons/code-file-filled.svg",
       "source": "src/utils/icon-system.ts#code-file:Filled",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "ac79b0ea87763c618cd9b431ba6a302e77299589494619ea544206366bdd0098",
       "bytes": 1933
     },
@@ -2297,7 +2769,7 @@
       "path": "twyne/icons/code-file-outline.svg",
       "file": "icons/code-file-outline.svg",
       "source": "src/utils/icon-system.ts#code-file:Outline",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "a1544b33c7262f595bc30b7aa6c785bcebd0d3dc2f31b9258c9044d2f93ee940",
       "bytes": 3406
     },
@@ -2305,7 +2777,7 @@
       "path": "twyne/icons/code-filled.svg",
       "file": "icons/code-filled.svg",
       "source": "src/utils/icon-system.ts#code:Filled",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "c4bfb87781f393a6a2ee66931075a43642afb745e8625ea199624948bd50d281",
       "bytes": 1813
     },
@@ -2313,7 +2785,7 @@
       "path": "twyne/icons/code-outline.svg",
       "file": "icons/code-outline.svg",
       "source": "src/utils/icon-system.ts#code:Outline",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "c4bfb87781f393a6a2ee66931075a43642afb745e8625ea199624948bd50d281",
       "bytes": 1813
     },
@@ -2321,7 +2793,7 @@
       "path": "twyne/icons/command-filled.svg",
       "file": "icons/command-filled.svg",
       "source": "src/utils/icon-system.ts#command:Filled",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "8df6eeea60d5d3fbfeca2ac90bebe3d84e7556afac37f2b09ac6973dbb9604df",
       "bytes": 975
     },
@@ -2329,7 +2801,7 @@
       "path": "twyne/icons/command-outline.svg",
       "file": "icons/command-outline.svg",
       "source": "src/utils/icon-system.ts#command:Outline",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "87105ec6edb394349f149fcb9d715aac82b5e19fa3d1346de0a075ebcd08d759",
       "bytes": 1780
     },
@@ -2337,7 +2809,7 @@
       "path": "twyne/icons/comment-add-filled.svg",
       "file": "icons/comment-add-filled.svg",
       "source": "src/utils/icon-system.ts#comment-add:Filled",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "cc8f09c8e06114199d1327d9f434986243dae4998b2a54d896e1922b943e56c6",
       "bytes": 862
     },
@@ -2345,7 +2817,7 @@
       "path": "twyne/icons/comment-add-outline.svg",
       "file": "icons/comment-add-outline.svg",
       "source": "src/utils/icon-system.ts#comment-add:Outline",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "b25a5a8c0d87d7695d09b1a4593d6bb457697ed913fc83edc08adf180a36602c",
       "bytes": 1267
     },
@@ -2353,7 +2825,7 @@
       "path": "twyne/icons/composer-mic.svg",
       "file": "icons/composer-mic.svg",
       "source": "src/components/ui/chat-composer.tsx#MicIcon",
-      "sourceSha256": "b2e42c72662a29b7cb947e2275da68e7a2693f8f15903be3da8036caf55dfc1a",
+      "sourceSha256": "d2b441d718adafd50d0eefac2a648ffdf55e72593a84400ba59dc6d972643aac",
       "sha256": "58739e7c0d35035f7a7e02b82fd893dcd51c37bdef4ba8346eb23b875e377400",
       "bytes": 326
     },
@@ -2361,15 +2833,47 @@
       "path": "twyne/icons/composer-send.svg",
       "file": "icons/composer-send.svg",
       "source": "src/components/ui/chat-composer.tsx#send",
-      "sourceSha256": "b2e42c72662a29b7cb947e2275da68e7a2693f8f15903be3da8036caf55dfc1a",
+      "sourceSha256": "d2b441d718adafd50d0eefac2a648ffdf55e72593a84400ba59dc6d972643aac",
       "sha256": "55ac5e0a7a5c5e67aacb1eb799b87cfa8fcfc9cb96692c0edb77d486168e8f31",
       "bytes": 257
+    },
+    {
+      "path": "twyne/icons/copy-filled.svg",
+      "file": "icons/copy-filled.svg",
+      "source": "src/utils/icon-system.ts#copy:Filled",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "388d351820457f260c2f05d224693efddba5073a79f7e4441044dfb30dec3500",
+      "bytes": 1291
+    },
+    {
+      "path": "twyne/icons/copy-outline.svg",
+      "file": "icons/copy-outline.svg",
+      "source": "src/utils/icon-system.ts#copy:Outline",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "166367b2cbf49bf0242deb7551578c7ebed8c20160d04fedc46098a67d4c0efc",
+      "bytes": 2336
+    },
+    {
+      "path": "twyne/icons/crop-filled.svg",
+      "file": "icons/crop-filled.svg",
+      "source": "src/utils/icon-system.ts#crop:Filled",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "597f6cce685731d301173ce82eba97db3f108fcfde6a04a2695928e2f48f21ef",
+      "bytes": 1809
+    },
+    {
+      "path": "twyne/icons/crop-outline.svg",
+      "file": "icons/crop-outline.svg",
+      "source": "src/utils/icon-system.ts#crop:Outline",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "2fe35a2c748f8b0ec9d1add4a09be4af1270b7f2a5a554e410784f7d135c9616",
+      "bytes": 1491
     },
     {
       "path": "twyne/icons/devices-filled.svg",
       "file": "icons/devices-filled.svg",
       "source": "src/utils/icon-system.ts#devices:Filled",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "365a21aae01c0520c9e021502152aedb16c06a8096a1a9cc5a8630a6a5a53ef4",
       "bytes": 1521
     },
@@ -2377,7 +2881,7 @@
       "path": "twyne/icons/devices-outline.svg",
       "file": "icons/devices-outline.svg",
       "source": "src/utils/icon-system.ts#devices:Outline",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "b55d9e3e44a8b0e2ba89adc07766febcc245f9b01e5c6ee5ce6360b408ab207b",
       "bytes": 3554
     },
@@ -2385,7 +2889,7 @@
       "path": "twyne/icons/diagram-filled.svg",
       "file": "icons/diagram-filled.svg",
       "source": "src/utils/icon-system.ts#diagram:Filled",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "b02a433a0234f31f04497a666d22b4d9870cd7f065ca388e7900f17e35bb9df4",
       "bytes": 1182
     },
@@ -2393,7 +2897,7 @@
       "path": "twyne/icons/diagram-outline.svg",
       "file": "icons/diagram-outline.svg",
       "source": "src/utils/icon-system.ts#diagram:Outline",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "3fafdb8e24a60d51bc70235d58133e84e0e09037a33e1bed7c80c9a10706061e",
       "bytes": 559
     },
@@ -2401,7 +2905,7 @@
       "path": "twyne/icons/document-text-filled.svg",
       "file": "icons/document-text-filled.svg",
       "source": "src/utils/icon-system.ts#document-text:Filled",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "bc65c7a1a6e96435e474656556ba8f539043e5c6a1eed6e4cbd31690538efae4",
       "bytes": 1023
     },
@@ -2409,7 +2913,7 @@
       "path": "twyne/icons/document-text-outline.svg",
       "file": "icons/document-text-outline.svg",
       "source": "src/utils/icon-system.ts#document-text:Outline",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "c13c16be3679c7eeebd8ee7385f6b23c225c322b33185738d3f6c9bfaf0d8c9a",
       "bytes": 818
     },
@@ -2417,7 +2921,7 @@
       "path": "twyne/icons/edit-filled.svg",
       "file": "icons/edit-filled.svg",
       "source": "src/utils/icon-system.ts#edit:Filled",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "cdfeda75e11f352029bfde17110d1515840ad69cd603939d3187aa1f5aa5cd65",
       "bytes": 1220
     },
@@ -2425,7 +2929,7 @@
       "path": "twyne/icons/edit-outline.svg",
       "file": "icons/edit-outline.svg",
       "source": "src/utils/icon-system.ts#edit:Outline",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "77c4cfd0e9105568d26279629613cf7c1c857e6b9529f492e85e3136783e389e",
       "bytes": 882
     },
@@ -2433,7 +2937,7 @@
       "path": "twyne/icons/editor-drawer.svg",
       "file": "icons/editor-drawer.svg",
       "source": "src/routes/editor/index.tsx#Toggle the drawer sidebar",
-      "sourceSha256": "262ffc6cb75f0072e8012d6265504afc663a4c45d21f665766347ae2ea091df6",
+      "sourceSha256": "1ec215da5b43c1f9ba69613237db01cd818617266423df9e7d4303b4605d7648",
       "sha256": "d2398153506e62f650893caf47a515f79a7cef33d644d167d3b37c07d1e8eec4",
       "bytes": 181
     },
@@ -2441,15 +2945,31 @@
       "path": "twyne/icons/editorial-board.svg",
       "file": "icons/editorial-board.svg",
       "source": "src/routes/editor/index.tsx#Toggle the editorial board panel",
-      "sourceSha256": "262ffc6cb75f0072e8012d6265504afc663a4c45d21f665766347ae2ea091df6",
+      "sourceSha256": "1ec215da5b43c1f9ba69613237db01cd818617266423df9e7d4303b4605d7648",
       "sha256": "aa83414f495e89818075feacba037ac7310ea3dd58037c876e575987d55d1da2",
       "bytes": 210
+    },
+    {
+      "path": "twyne/icons/eraser-filled.svg",
+      "file": "icons/eraser-filled.svg",
+      "source": "src/utils/icon-system.ts#eraser:Filled",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "8a2714220d5b22aeb288f8216f470a9e3d7283d2f3d2f8e1d42dbf18bbdb5b2f",
+      "bytes": 772
+    },
+    {
+      "path": "twyne/icons/eraser-outline.svg",
+      "file": "icons/eraser-outline.svg",
+      "source": "src/utils/icon-system.ts#eraser:Outline",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "c8b0c0d23fb800122bb6d7690f1a3428034ca95b9f4b0b77b1344890a289b91c",
+      "bytes": 1979
     },
     {
       "path": "twyne/icons/eye-filled.svg",
       "file": "icons/eye-filled.svg",
       "source": "src/utils/icon-system.ts#eye:Filled",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "2f1261de33a81172989a1c4ad59552a63502394d5d4456e8ba92eddf7564e26a",
       "bytes": 887
     },
@@ -2457,15 +2977,31 @@
       "path": "twyne/icons/eye-outline.svg",
       "file": "icons/eye-outline.svg",
       "source": "src/utils/icon-system.ts#eye:Outline",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "4db516724edaae8f2c19a707e1c06000638e2edbc075630e2fd8d1ba832f5852",
       "bytes": 1757
+    },
+    {
+      "path": "twyne/icons/feather-filled.svg",
+      "file": "icons/feather-filled.svg",
+      "source": "src/utils/icon-system.ts#feather:Filled",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "508650274b0a52b7c38a2443a49984df196f83523eb19625c33e7da3f5950009",
+      "bytes": 1149
+    },
+    {
+      "path": "twyne/icons/feather-outline.svg",
+      "file": "icons/feather-outline.svg",
+      "source": "src/utils/icon-system.ts#feather:Outline",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "f57b737d003226689ee845a09d1b645304a32015fde8588647f800ba04c73d64",
+      "bytes": 612
     },
     {
       "path": "twyne/icons/file-check-filled.svg",
       "file": "icons/file-check-filled.svg",
       "source": "src/utils/icon-system.ts#file-check:Filled",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "3fc2e926ce767fd9bf8d8d7d5ec86df6e02c83c2aed12f15f3a755c7ac90f6d5",
       "bytes": 1424
     },
@@ -2473,7 +3009,7 @@
       "path": "twyne/icons/file-check-outline.svg",
       "file": "icons/file-check-outline.svg",
       "source": "src/utils/icon-system.ts#file-check:Outline",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "26e6b4ee19d2442631a32dd319eb78acb83db34a05beb4d90422d80f0b7b24f1",
       "bytes": 2903
     },
@@ -2481,7 +3017,7 @@
       "path": "twyne/icons/file-download-filled.svg",
       "file": "icons/file-download-filled.svg",
       "source": "src/utils/icon-system.ts#file-download:Filled",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "015b0b77409f74af016f20321f919b098a09811c881416669553ea5b65f7b0b6",
       "bytes": 1469
     },
@@ -2489,7 +3025,7 @@
       "path": "twyne/icons/file-download-outline.svg",
       "file": "icons/file-download-outline.svg",
       "source": "src/utils/icon-system.ts#file-download:Outline",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "16cd6d92e98ed32eb1e28cf2d6788f9028198f9717f7ed95870f98322c902236",
       "bytes": 2951
     },
@@ -2497,7 +3033,7 @@
       "path": "twyne/icons/file-filled.svg",
       "file": "icons/file-filled.svg",
       "source": "src/utils/icon-system.ts#file:Filled",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "eb6cff70476b6c4a7997a48861b67354018d32d510f9ea527c7f2b9c1f6d3136",
       "bytes": 1062
     },
@@ -2505,7 +3041,7 @@
       "path": "twyne/icons/file-outline.svg",
       "file": "icons/file-outline.svg",
       "source": "src/utils/icon-system.ts#file:Outline",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "a66b1b7e66fa350a541509266d7cf9bcb93476d86429cd6f24600bf4750732e3",
       "bytes": 2463
     },
@@ -2513,7 +3049,7 @@
       "path": "twyne/icons/file-pdf-filled.svg",
       "file": "icons/file-pdf-filled.svg",
       "source": "src/utils/icon-system.ts#file-pdf:Filled",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "a99f324c291f0cedc24ff57b833b7f2e538ba2135d3b36629e35d676926b0416",
       "bytes": 2953
     },
@@ -2521,7 +3057,7 @@
       "path": "twyne/icons/file-pdf-outline.svg",
       "file": "icons/file-pdf-outline.svg",
       "source": "src/utils/icon-system.ts#file-pdf:Outline",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "e05aa2b0f42b85c45ce1dbd8c0b8d35b0c35dc6b7bf4a36e14db207b32055354",
       "bytes": 3118
     },
@@ -2529,7 +3065,7 @@
       "path": "twyne/icons/file-up-filled.svg",
       "file": "icons/file-up-filled.svg",
       "source": "src/utils/icon-system.ts#file-up:Filled",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "87543144b2d8e088f2ace02355e931320db23e2bdaf55a9b87a8352a4ae103d5",
       "bytes": 2019
     },
@@ -2537,7 +3073,7 @@
       "path": "twyne/icons/file-up-outline.svg",
       "file": "icons/file-up-outline.svg",
       "source": "src/utils/icon-system.ts#file-up:Outline",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "3a5f2f820a8b8854173f6e2fe059cc7c929b50fa1e40a5c9b3e19aebb7c4bb12",
       "bytes": 2838
     },
@@ -2545,7 +3081,7 @@
       "path": "twyne/icons/folder-filled.svg",
       "file": "icons/folder-filled.svg",
       "source": "src/utils/icon-system.ts#folder:Filled",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "be1e8d841cd87f72d85ede2605dde91de00be83d97dd718b4fdedd47d812fe63",
       "bytes": 1490
     },
@@ -2553,7 +3089,7 @@
       "path": "twyne/icons/folder-outline.svg",
       "file": "icons/folder-outline.svg",
       "source": "src/utils/icon-system.ts#folder:Outline",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "cbc0e4f954896ce87ea84d6d596c353d33d15ae77d2ab4ddc7856e5484469f48",
       "bytes": 3050
     },
@@ -2561,7 +3097,7 @@
       "path": "twyne/icons/fullscreen-filled.svg",
       "file": "icons/fullscreen-filled.svg",
       "source": "src/utils/icon-system.ts#fullscreen:Filled",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "96ce1d37a399f8af4a7e9da002438bb9381d9f9c5e4f4360bb2dfe045e285cdc",
       "bytes": 2391
     },
@@ -2569,15 +3105,47 @@
       "path": "twyne/icons/fullscreen-outline.svg",
       "file": "icons/fullscreen-outline.svg",
       "source": "src/utils/icon-system.ts#fullscreen:Outline",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "96ce1d37a399f8af4a7e9da002438bb9381d9f9c5e4f4360bb2dfe045e285cdc",
       "bytes": 2391
+    },
+    {
+      "path": "twyne/icons/glasses-filled.svg",
+      "file": "icons/glasses-filled.svg",
+      "source": "src/utils/icon-system.ts#glasses:Filled",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "9d51b384199fe436b6b6561bde37cc699f7f18f9901d14b78db427d20e4c0884",
+      "bytes": 1954
+    },
+    {
+      "path": "twyne/icons/glasses-outline.svg",
+      "file": "icons/glasses-outline.svg",
+      "source": "src/utils/icon-system.ts#glasses:Outline",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "7e08ff3ba58ef8e3e73b362b10f36374aa5c28272ea942abb88f82e251e59956",
+      "bytes": 2386
+    },
+    {
+      "path": "twyne/icons/globe-filled.svg",
+      "file": "icons/globe-filled.svg",
+      "source": "src/utils/icon-system.ts#globe:Filled",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "3994e0c562aa04da8f606a766a2f194ccdc2745049166dda6bd583cc35fc1260",
+      "bytes": 2156
+    },
+    {
+      "path": "twyne/icons/globe-outline.svg",
+      "file": "icons/globe-outline.svg",
+      "source": "src/utils/icon-system.ts#globe:Outline",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "f05b7280638c1836b3fe9b7ca912031b9582a62272af4ffa233a5d515beba0e5",
+      "bytes": 3170
     },
     {
       "path": "twyne/icons/grid-2-filled.svg",
       "file": "icons/grid-2-filled.svg",
       "source": "src/utils/icon-system.ts#grid-2:Filled",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "692097b744aaa1bea97ed6ec1f405a8923a6016d964f1730d74ea092425bebb4",
       "bytes": 861
     },
@@ -2585,7 +3153,7 @@
       "path": "twyne/icons/grid-2-outline.svg",
       "file": "icons/grid-2-outline.svg",
       "source": "src/utils/icon-system.ts#grid-2:Outline",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "2545c569496889805e62c4bad0352bddf543e638b94d545f5eb0afeffc7e87fe",
       "bytes": 821
     },
@@ -2593,7 +3161,7 @@
       "path": "twyne/icons/grid-filled.svg",
       "file": "icons/grid-filled.svg",
       "source": "src/utils/icon-system.ts#grid:Filled",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "79e2191b96a072e6decfa6989adfa798e2d7f4d92e0afdbfabe7ce7386ae4d37",
       "bytes": 4189
     },
@@ -2601,7 +3169,7 @@
       "path": "twyne/icons/grid-outline.svg",
       "file": "icons/grid-outline.svg",
       "source": "src/utils/icon-system.ts#grid:Outline",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "c2a5d79ce119065fff0dc24a0061208a6b0176569abd7c0b845df59301c56d69",
       "bytes": 8153
     },
@@ -2609,7 +3177,7 @@
       "path": "twyne/icons/heading-filled.svg",
       "file": "icons/heading-filled.svg",
       "source": "src/utils/icon-system.ts#heading:Filled",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "904101a5a40992c8ad6e3e2f79bc340611af55e472053e9c116eb29e6690b053",
       "bytes": 1265
     },
@@ -2617,15 +3185,31 @@
       "path": "twyne/icons/heading-outline.svg",
       "file": "icons/heading-outline.svg",
       "source": "src/utils/icon-system.ts#heading:Outline",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "904101a5a40992c8ad6e3e2f79bc340611af55e472053e9c116eb29e6690b053",
       "bytes": 1265
+    },
+    {
+      "path": "twyne/icons/headphones-filled.svg",
+      "file": "icons/headphones-filled.svg",
+      "source": "src/utils/icon-system.ts#headphones:Filled",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "b59ae9c070726aa6fc20b6bc33edb70e042b4d10bd149120e22c2f5c6efd0213",
+      "bytes": 1800
+    },
+    {
+      "path": "twyne/icons/headphones-outline.svg",
+      "file": "icons/headphones-outline.svg",
+      "source": "src/utils/icon-system.ts#headphones:Outline",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "e71373f60971e48cd2635b135c7df647189c5e25e51b11dc67edd609056a9837",
+      "bytes": 4351
     },
     {
       "path": "twyne/icons/history-filled.svg",
       "file": "icons/history-filled.svg",
       "source": "src/utils/icon-system.ts#history:Filled",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "2280d40428f2c4af419ab6eff7644657d3af950ad5dd3ea860976a895f6b7c27",
       "bytes": 1300
     },
@@ -2633,7 +3217,7 @@
       "path": "twyne/icons/history-outline.svg",
       "file": "icons/history-outline.svg",
       "source": "src/utils/icon-system.ts#history:Outline",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "2280d40428f2c4af419ab6eff7644657d3af950ad5dd3ea860976a895f6b7c27",
       "bytes": 1300
     },
@@ -2641,7 +3225,7 @@
       "path": "twyne/icons/house-filled.svg",
       "file": "icons/house-filled.svg",
       "source": "src/utils/icon-system.ts#house:Filled",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "510a79dc010483d518d556ffe78299d5811bca94c8b47b359cfc34751f95f348",
       "bytes": 626
     },
@@ -2649,7 +3233,7 @@
       "path": "twyne/icons/house-outline.svg",
       "file": "icons/house-outline.svg",
       "source": "src/utils/icon-system.ts#house:Outline",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "c65d2a96b0663737e937b47cad10eb68aba666dc6b889173cf3c728d6b7d70ef",
       "bytes": 735
     },
@@ -2657,7 +3241,7 @@
       "path": "twyne/icons/image-filled.svg",
       "file": "icons/image-filled.svg",
       "source": "src/utils/icon-system.ts#image:Filled",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "528509c1fbc1b8ae38849a31edd94cb57c7dcbaa3a4ad95ba9e4c2a94e458a48",
       "bytes": 2126
     },
@@ -2665,15 +3249,47 @@
       "path": "twyne/icons/image-outline.svg",
       "file": "icons/image-outline.svg",
       "source": "src/utils/icon-system.ts#image:Outline",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "44a66b0ddcfd181dd371012d815dc0eea8f14c6efe5cf10afb21d45f1f670966",
       "bytes": 3127
+    },
+    {
+      "path": "twyne/icons/info-circle-filled.svg",
+      "file": "icons/info-circle-filled.svg",
+      "source": "src/utils/icon-system.ts#info-circle:Filled",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "bf8dd78be8f7d03714d547dededb7df384510402eb9f04ae2a561e01076c16a8",
+      "bytes": 640
+    },
+    {
+      "path": "twyne/icons/info-circle-outline.svg",
+      "file": "icons/info-circle-outline.svg",
+      "source": "src/utils/icon-system.ts#info-circle:Outline",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "59e9893793a2d60a55870ccf7fe95db775d9a70c269a955fda56d6a69ccada1f",
+      "bytes": 893
+    },
+    {
+      "path": "twyne/icons/initial-filled.svg",
+      "file": "icons/initial-filled.svg",
+      "source": "src/utils/icon-system.ts#initial:Filled",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "2f0c3c72ccb19077f55c429292fd3a16e52e7b6e33a5578428cb9a06f87f0dcf",
+      "bytes": 1445
+    },
+    {
+      "path": "twyne/icons/initial-outline.svg",
+      "file": "icons/initial-outline.svg",
+      "source": "src/utils/icon-system.ts#initial:Outline",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "d46b3a293dbafd43b34436d6dcc073c81d17cab1d630eefe18632e8d6f0d6a00",
+      "bytes": 1114
     },
     {
       "path": "twyne/icons/iphone-filled.svg",
       "file": "icons/iphone-filled.svg",
       "source": "src/utils/icon-system.ts#iphone:Filled",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "c534ba05b3c31b737756e84d2460abda5e8e56537f3d2c224fd32b606e70a008",
       "bytes": 1213
     },
@@ -2681,15 +3297,31 @@
       "path": "twyne/icons/iphone-outline.svg",
       "file": "icons/iphone-outline.svg",
       "source": "src/utils/icon-system.ts#iphone:Outline",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "364ccace0a2a16c90d569424b11136b61cc43fa6d31d8a719be34f086befcad3",
       "bytes": 2582
+    },
+    {
+      "path": "twyne/icons/key-filled.svg",
+      "file": "icons/key-filled.svg",
+      "source": "src/utils/icon-system.ts#key:Filled",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "accfc83b363696ad8ba8e6c2200945423967d871b71e4fd49648c88656440b85",
+      "bytes": 1134
+    },
+    {
+      "path": "twyne/icons/key-outline.svg",
+      "file": "icons/key-outline.svg",
+      "source": "src/utils/icon-system.ts#key:Outline",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "9f5066a01593d400b04c01c6a161110bd524c69d925c0dfd0e2032781a8c4d31",
+      "bytes": 3752
     },
     {
       "path": "twyne/icons/keyboard-filled.svg",
       "file": "icons/keyboard-filled.svg",
       "source": "src/utils/icon-system.ts#keyboard:Filled",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "d3ad91dd28aa6509d0ada28dd030f547b4ad6cfa1774d61cf32d2822fe573254",
       "bytes": 1816
     },
@@ -2697,7 +3329,7 @@
       "path": "twyne/icons/keyboard-outline.svg",
       "file": "icons/keyboard-outline.svg",
       "source": "src/utils/icon-system.ts#keyboard:Outline",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "1583292f7f831d481b20c8875f6325a036222cfcb72bfa55a07b6fb8a174782d",
       "bytes": 3388
     },
@@ -2705,7 +3337,7 @@
       "path": "twyne/icons/layout-filled.svg",
       "file": "icons/layout-filled.svg",
       "source": "src/utils/icon-system.ts#layout:Filled",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "c126e08887faaea60a8de062c7a2ceae84c04dd2558e67834a19605bd5b1ccaf",
       "bytes": 1759
     },
@@ -2713,15 +3345,31 @@
       "path": "twyne/icons/layout-outline.svg",
       "file": "icons/layout-outline.svg",
       "source": "src/utils/icon-system.ts#layout:Outline",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "897f0e78f0732df79f2db2e81a606379c2fd973a0977c45d52c7701246c10327",
       "bytes": 2208
+    },
+    {
+      "path": "twyne/icons/library-filled.svg",
+      "file": "icons/library-filled.svg",
+      "source": "src/utils/icon-system.ts#library:Filled",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "3d8e3aa99d2df4aec47a50ed068faeba4b5c2dbf0488dcda3df3b31a41fd69f7",
+      "bytes": 1580
+    },
+    {
+      "path": "twyne/icons/library-outline.svg",
+      "file": "icons/library-outline.svg",
+      "source": "src/utils/icon-system.ts#library:Outline",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "855656a3d4a05d5aa1bbc713baaf2ec4bcf06137d9346c2af71233b2b4d838cc",
+      "bytes": 2738
     },
     {
       "path": "twyne/icons/link-broken-filled.svg",
       "file": "icons/link-broken-filled.svg",
       "source": "src/utils/icon-system.ts#link-broken:Filled",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "50899be91d9db5a8b68e1e2cd55116e6248ce40a19cfc70efd332617c4340af4",
       "bytes": 1699
     },
@@ -2729,7 +3377,7 @@
       "path": "twyne/icons/link-broken-outline.svg",
       "file": "icons/link-broken-outline.svg",
       "source": "src/utils/icon-system.ts#link-broken:Outline",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "50899be91d9db5a8b68e1e2cd55116e6248ce40a19cfc70efd332617c4340af4",
       "bytes": 1699
     },
@@ -2737,7 +3385,7 @@
       "path": "twyne/icons/link-filled.svg",
       "file": "icons/link-filled.svg",
       "source": "src/utils/icon-system.ts#link:Filled",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "151be457a87408fe2932beb35511fa20969e1c8951ef23f05eabc6f010c7f4ee",
       "bytes": 1363
     },
@@ -2745,7 +3393,7 @@
       "path": "twyne/icons/link-outline.svg",
       "file": "icons/link-outline.svg",
       "source": "src/utils/icon-system.ts#link:Outline",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "151be457a87408fe2932beb35511fa20969e1c8951ef23f05eabc6f010c7f4ee",
       "bytes": 1363
     },
@@ -2753,7 +3401,7 @@
       "path": "twyne/icons/list-filled.svg",
       "file": "icons/list-filled.svg",
       "source": "src/utils/icon-system.ts#list:Filled",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "2c2023b70f241a02b07948ad33c56d9189f80625278852346b7652d15b7317e5",
       "bytes": 1187
     },
@@ -2761,15 +3409,63 @@
       "path": "twyne/icons/list-outline.svg",
       "file": "icons/list-outline.svg",
       "source": "src/utils/icon-system.ts#list:Outline",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "ef55798025ee03b351aae927db71bb20781d5f71ece666e720584857b381660d",
       "bytes": 1214
+    },
+    {
+      "path": "twyne/icons/lock-filled.svg",
+      "file": "icons/lock-filled.svg",
+      "source": "src/utils/icon-system.ts#lock:Filled",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "f5efd758a0df1c3012a2449e1e2ae2b9549ad707e2a2281b93fa0c6e57844fba",
+      "bytes": 783
+    },
+    {
+      "path": "twyne/icons/lock-open-filled.svg",
+      "file": "icons/lock-open-filled.svg",
+      "source": "src/utils/icon-system.ts#lock-open:Filled",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "713b5d1a3eaf2a60d3f2afa7113bae2146a4ece2b2da1362c45a51fcbacf6a24",
+      "bytes": 780
+    },
+    {
+      "path": "twyne/icons/lock-open-outline.svg",
+      "file": "icons/lock-open-outline.svg",
+      "source": "src/utils/icon-system.ts#lock-open:Outline",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "4f542832effd307b3b4880cd2fc7c5f8340a9cc997865a222e2130eca2cfe626",
+      "bytes": 2065
+    },
+    {
+      "path": "twyne/icons/lock-outline.svg",
+      "file": "icons/lock-outline.svg",
+      "source": "src/utils/icon-system.ts#lock:Outline",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "7cef693ac0684848352e522771fda3a04700905d030ddab465999126890d6d22",
+      "bytes": 2030
+    },
+    {
+      "path": "twyne/icons/map-point-filled.svg",
+      "file": "icons/map-point-filled.svg",
+      "source": "src/utils/icon-system.ts#map-point:Filled",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "93167dbeaa183a45e06e088e769c5c27115b2127bf7df4b053a8ca15adbcc2cb",
+      "bytes": 1582
+    },
+    {
+      "path": "twyne/icons/map-point-outline.svg",
+      "file": "icons/map-point-outline.svg",
+      "source": "src/utils/icon-system.ts#map-point:Outline",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "74d185bb2c00526c0210c0319605d611f73b9bbdb4a120b725f34f63a993b875",
+      "bytes": 3822
     },
     {
       "path": "twyne/icons/math-filled.svg",
       "file": "icons/math-filled.svg",
       "source": "src/utils/icon-system.ts#math:Filled",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "940ff56b307579350bcb6e905b843c0affdff12f2ec1766add8b74390adb6b42",
       "bytes": 1553
     },
@@ -2777,15 +3473,63 @@
       "path": "twyne/icons/math-outline.svg",
       "file": "icons/math-outline.svg",
       "source": "src/utils/icon-system.ts#math:Outline",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "e31dc20cb34da943b791c239798a640e64b36e2bd9a5f23e051235c8a9b69090",
       "bytes": 1042
+    },
+    {
+      "path": "twyne/icons/microphone-filled.svg",
+      "file": "icons/microphone-filled.svg",
+      "source": "src/utils/icon-system.ts#microphone:Filled",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "44553da03d16bda5b40606b2310a403f8942c58685de2be5a74529b40e53e58c",
+      "bytes": 751
+    },
+    {
+      "path": "twyne/icons/microphone-outline.svg",
+      "file": "icons/microphone-outline.svg",
+      "source": "src/utils/icon-system.ts#microphone:Outline",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "9dadc92153ec36698d23a9ef1ae9113f58aa19824d72c164fd666c0cd8ef0950",
+      "bytes": 746
+    },
+    {
+      "path": "twyne/icons/mobile-filled.svg",
+      "file": "icons/mobile-filled.svg",
+      "source": "src/utils/icon-system.ts#mobile:Filled",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "413aaa6526e1ded3f569d6389e2e566f162bdbcde2ae975a2a363b4010dcd9ae",
+      "bytes": 1607
+    },
+    {
+      "path": "twyne/icons/mobile-outline.svg",
+      "file": "icons/mobile-outline.svg",
+      "source": "src/utils/icon-system.ts#mobile:Outline",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "fd86c442504b3292311debc7b6ce7e05e3bb904ee4ca7a69dfad7c3acd50bfc2",
+      "bytes": 2654
+    },
+    {
+      "path": "twyne/icons/monitor-filled.svg",
+      "file": "icons/monitor-filled.svg",
+      "source": "src/utils/icon-system.ts#monitor:Filled",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "8ca3e5928668d1fa86923e65aea55d5e3b4bf0bb34b45fb84dc42ce9e231526e",
+      "bytes": 787
+    },
+    {
+      "path": "twyne/icons/monitor-outline.svg",
+      "file": "icons/monitor-outline.svg",
+      "source": "src/utils/icon-system.ts#monitor:Outline",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "47f6f72d2433760897e2c524d868ad2290f72d66df0549701f639a6f44bf9bb4",
+      "bytes": 2335
     },
     {
       "path": "twyne/icons/ordered-list-filled.svg",
       "file": "icons/ordered-list-filled.svg",
       "source": "src/utils/icon-system.ts#ordered-list:Filled",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "5db842f82ab6f40d5559d899aad4137a501e1197abb198f431225b530d7ade54",
       "bytes": 1486
     },
@@ -2793,7 +3537,7 @@
       "path": "twyne/icons/ordered-list-outline.svg",
       "file": "icons/ordered-list-outline.svg",
       "source": "src/utils/icon-system.ts#ordered-list:Outline",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "778b2ca97cf63ca929fc40615008ec69284c183cb6e767c749f158a2cbe8f7fd",
       "bytes": 959
     },
@@ -2801,23 +3545,87 @@
       "path": "twyne/icons/page-filled.svg",
       "file": "icons/page-filled.svg",
       "source": "src/utils/icon-system.ts#page:Filled",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "bf70e614f8fa45512d438a1d85852795a2d77f4b4053f66b1880f486310a50ba",
       "bytes": 2641
+    },
+    {
+      "path": "twyne/icons/page-head-filled.svg",
+      "file": "icons/page-head-filled.svg",
+      "source": "src/utils/icon-system.ts#page-head:Filled",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "0c8fef482fe2e2259ac47dcb9864b3016113e55cb4fb42da434a72f33efd8cd4",
+      "bytes": 913
+    },
+    {
+      "path": "twyne/icons/page-head-outline.svg",
+      "file": "icons/page-head-outline.svg",
+      "source": "src/utils/icon-system.ts#page-head:Outline",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "5c6620d85c16925dfb47cde731da96f59e170378732e5714bfb0d8becc2211c5",
+      "bytes": 671
     },
     {
       "path": "twyne/icons/page-outline.svg",
       "file": "icons/page-outline.svg",
       "source": "src/utils/icon-system.ts#page:Outline",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "3ede62a523e5f36ddb0f09e9a41cd0c908dba82d134e13dc36be5c54338e0602",
       "bytes": 3566
+    },
+    {
+      "path": "twyne/icons/palette-filled.svg",
+      "file": "icons/palette-filled.svg",
+      "source": "src/utils/icon-system.ts#palette:Filled",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "f0923ae310751fc6551b96cbfd505862a4970829f27ab3f881f6644ddb22e49d",
+      "bytes": 1781
+    },
+    {
+      "path": "twyne/icons/palette-outline.svg",
+      "file": "icons/palette-outline.svg",
+      "source": "src/utils/icon-system.ts#palette:Outline",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "36d7797964f595edf8c80ad6d41ed191e9429ff20ed92a4e285e8d20cb280b89",
+      "bytes": 4499
+    },
+    {
+      "path": "twyne/icons/paperclip-filled.svg",
+      "file": "icons/paperclip-filled.svg",
+      "source": "src/utils/icon-system.ts#paperclip:Filled",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "b3c3ef121d7d7e7409747f2d851dc142b2bf6389dd925939d78806309bfb2e3c",
+      "bytes": 1149
+    },
+    {
+      "path": "twyne/icons/paperclip-outline.svg",
+      "file": "icons/paperclip-outline.svg",
+      "source": "src/utils/icon-system.ts#paperclip:Outline",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "b3c3ef121d7d7e7409747f2d851dc142b2bf6389dd925939d78806309bfb2e3c",
+      "bytes": 1149
+    },
+    {
+      "path": "twyne/icons/pause-filled.svg",
+      "file": "icons/pause-filled.svg",
+      "source": "src/utils/icon-system.ts#pause:Filled",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "87c8ffe6f03eb8ba29f7ff90ff67731ed0f2f0fb6b8a0ec6385608550dba1bcc",
+      "bytes": 775
+    },
+    {
+      "path": "twyne/icons/pause-outline.svg",
+      "file": "icons/pause-outline.svg",
+      "source": "src/utils/icon-system.ts#pause:Outline",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "bae72c0c63d030a86af6121ca5b985dcadf63e824825cf5a29648867d677d644",
+      "bytes": 3242
     },
     {
       "path": "twyne/icons/pen-nib-filled.svg",
       "file": "icons/pen-nib-filled.svg",
       "source": "src/utils/icon-system.ts#pen-nib:Filled",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "ed2f59b1ac821ea21dd2a7d2119f7fb4b95b255d011426cb4f09df0889f374f2",
       "bytes": 2534
     },
@@ -2825,15 +3633,31 @@
       "path": "twyne/icons/pen-nib-outline.svg",
       "file": "icons/pen-nib-outline.svg",
       "source": "src/utils/icon-system.ts#pen-nib:Outline",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "ba43fb83dfa5092d18569982fab7b0bffae1cdaa20135702bf2912c253cd79f9",
       "bytes": 2907
+    },
+    {
+      "path": "twyne/icons/play-filled.svg",
+      "file": "icons/play-filled.svg",
+      "source": "src/utils/icon-system.ts#play:Filled",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "214efcdffd63d84c4e5906ceb5e530400f85761b37eb5e1ad5072a0c7ff65f0c",
+      "bytes": 396
+    },
+    {
+      "path": "twyne/icons/play-outline.svg",
+      "file": "icons/play-outline.svg",
+      "source": "src/utils/icon-system.ts#play:Outline",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "c566ee9c74dd1a5f6432300d08048732f6ad8f4ca1cdc81e19aee3414624b3fe",
+      "bytes": 641
     },
     {
       "path": "twyne/icons/quote-filled.svg",
       "file": "icons/quote-filled.svg",
       "source": "src/utils/icon-system.ts#quote:Filled",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "0ae231ecb4ea684a0f5aff59847f2ce89890be15667d44583c10e9caa95884f1",
       "bytes": 934
     },
@@ -2841,7 +3665,7 @@
       "path": "twyne/icons/quote-outline.svg",
       "file": "icons/quote-outline.svg",
       "source": "src/utils/icon-system.ts#quote:Outline",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "e4ff695e8c4a04f73b35833518ad389f9e398c46c55e7fe153462065b2517c4a",
       "bytes": 1058
     },
@@ -2849,7 +3673,7 @@
       "path": "twyne/icons/redo-filled.svg",
       "file": "icons/redo-filled.svg",
       "source": "src/utils/icon-system.ts#redo:Filled",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "6f2ab961cf954d5e5a8c38ffe7eee1d49006457d7fb08e52d8bf2fd2c8b46b5b",
       "bytes": 1584
     },
@@ -2857,15 +3681,47 @@
       "path": "twyne/icons/redo-outline.svg",
       "file": "icons/redo-outline.svg",
       "source": "src/utils/icon-system.ts#redo:Outline",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "6f2ab961cf954d5e5a8c38ffe7eee1d49006457d7fb08e52d8bf2fd2c8b46b5b",
       "bytes": 1584
+    },
+    {
+      "path": "twyne/icons/refresh-filled.svg",
+      "file": "icons/refresh-filled.svg",
+      "source": "src/utils/icon-system.ts#refresh:Filled",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "2b7b322fba14868029663857a791fd13c8df1c6e6513448473d99b8a65971fed",
+      "bytes": 1388
+    },
+    {
+      "path": "twyne/icons/refresh-outline.svg",
+      "file": "icons/refresh-outline.svg",
+      "source": "src/utils/icon-system.ts#refresh:Outline",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "da5a8419b99a2a2cea42dea8628023690f80803d1625ac5e9d4860663476b97e",
+      "bytes": 1426
+    },
+    {
+      "path": "twyne/icons/restart-filled.svg",
+      "file": "icons/restart-filled.svg",
+      "source": "src/utils/icon-system.ts#restart:Filled",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "12c0a0ca3de53a15d74ce50ad0b7e7e27a056d8c952e60b4db8b8880887f5cd2",
+      "bytes": 986
+    },
+    {
+      "path": "twyne/icons/restart-outline.svg",
+      "file": "icons/restart-outline.svg",
+      "source": "src/utils/icon-system.ts#restart:Outline",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "252d9fbc4f5be36db204fcc43c52958c20409c8c5ac91571f8a72b2f4f6d37df",
+      "bytes": 1006
     },
     {
       "path": "twyne/icons/row-horizontal-filled.svg",
       "file": "icons/row-horizontal-filled.svg",
       "source": "src/utils/icon-system.ts#row-horizontal:Filled",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "5a19ee153da14902e37b63d21a4dfcb52f3e07c6eb36c24e0f0c2cb5d752a7a5",
       "bytes": 497
     },
@@ -2873,7 +3729,7 @@
       "path": "twyne/icons/row-horizontal-outline.svg",
       "file": "icons/row-horizontal-outline.svg",
       "source": "src/utils/icon-system.ts#row-horizontal:Outline",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "69abb18c5f42b59db1b17d17220048429e2a86a165d1ae42dc65c67d589184db",
       "bytes": 636
     },
@@ -2881,7 +3737,7 @@
       "path": "twyne/icons/row-vertical-filled.svg",
       "file": "icons/row-vertical-filled.svg",
       "source": "src/utils/icon-system.ts#row-vertical:Filled",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "ce050cd861f91a1266c6502f1f073f8c1fc7b97bb215a57e47cb3c6357075c56",
       "bytes": 499
     },
@@ -2889,15 +3745,31 @@
       "path": "twyne/icons/row-vertical-outline.svg",
       "file": "icons/row-vertical-outline.svg",
       "source": "src/utils/icon-system.ts#row-vertical:Outline",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "c02020899287391a1e55421b05706d237e148f3633d3f4f42776201cf02d5d4f",
       "bytes": 635
+    },
+    {
+      "path": "twyne/icons/ruler-filled.svg",
+      "file": "icons/ruler-filled.svg",
+      "source": "src/utils/icon-system.ts#ruler:Filled",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "273e96971bb582747cc5adf3e653981f0a9dc20acb91bbb746aa06d54fccc5ff",
+      "bytes": 1758
+    },
+    {
+      "path": "twyne/icons/ruler-outline.svg",
+      "file": "icons/ruler-outline.svg",
+      "source": "src/utils/icon-system.ts#ruler:Outline",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "795f74a670b2a4b09845f91d2b1d99e5af765b5c78bbd569a778e468ec5f7ad1",
+      "bytes": 2541
     },
     {
       "path": "twyne/icons/save-filled.svg",
       "file": "icons/save-filled.svg",
       "source": "src/utils/icon-system.ts#save:Filled",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "ada0d801a0efcd1f4ab8a1883ad7d3edf3dba9ec0719fa09ab161f07a9ba9f78",
       "bytes": 774
     },
@@ -2905,7 +3777,7 @@
       "path": "twyne/icons/save-outline.svg",
       "file": "icons/save-outline.svg",
       "source": "src/utils/icon-system.ts#save:Outline",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "cc1a7a2de5527ac0dff93eda7a464b31963bc38510bcc786608530c50cb2d92a",
       "bytes": 1177
     },
@@ -2913,7 +3785,7 @@
       "path": "twyne/icons/search-filled.svg",
       "file": "icons/search-filled.svg",
       "source": "src/utils/icon-system.ts#search:Filled",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "15171f74d3bfcdd01dab5792ee25850dcd45b7972ba71141f315c4e87f9ca30d",
       "bytes": 596
     },
@@ -2921,7 +3793,7 @@
       "path": "twyne/icons/search-outline.svg",
       "file": "icons/search-outline.svg",
       "source": "src/utils/icon-system.ts#search:Outline",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "8817d12c7e5b8793657dc225661d100b96639db156267c1ef859b18c0beda184",
       "bytes": 751
     },
@@ -2929,7 +3801,7 @@
       "path": "twyne/icons/section-divider-filled.svg",
       "file": "icons/section-divider-filled.svg",
       "source": "src/utils/icon-system.ts#section-divider:Filled",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "565a1a439f62d675d1a7a29ab1f96955e5aba43f8c32ef12b07da814917229b1",
       "bytes": 333
     },
@@ -2937,7 +3809,7 @@
       "path": "twyne/icons/section-divider-outline.svg",
       "file": "icons/section-divider-outline.svg",
       "source": "src/utils/icon-system.ts#section-divider:Outline",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "1e50c445c6e6aa06281861e51ba6280e9fb6513c597f721a174eb536538e1bd1",
       "bytes": 372
     },
@@ -2945,7 +3817,7 @@
       "path": "twyne/icons/settings-filled.svg",
       "file": "icons/settings-filled.svg",
       "source": "src/utils/icon-system.ts#settings:Filled",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "8969d2005ec16abd3905e6eedc3331b330453e68a5fbb8aa40086a16035f2bf7",
       "bytes": 1042
     },
@@ -2953,7 +3825,7 @@
       "path": "twyne/icons/settings-outline.svg",
       "file": "icons/settings-outline.svg",
       "source": "src/utils/icon-system.ts#settings:Outline",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "05bc53d17e8aec7044665be2fe731b62fdcc109e307be25c266f1a019149cf38",
       "bytes": 3006
     },
@@ -2961,7 +3833,7 @@
       "path": "twyne/icons/share-filled.svg",
       "file": "icons/share-filled.svg",
       "source": "src/utils/icon-system.ts#share:Filled",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "039e3242aa480c0fa9de77a679dc4aa3088a333fdec8d20b30ab36fe209edf00",
       "bytes": 1025
     },
@@ -2969,7 +3841,7 @@
       "path": "twyne/icons/share-outline.svg",
       "file": "icons/share-outline.svg",
       "source": "src/utils/icon-system.ts#share:Outline",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "2ec60034bcdf5813e73582bb628849b3dfd1c2af4e2d06006cd0140c335d48a2",
       "bytes": 1533
     },
@@ -2977,7 +3849,7 @@
       "path": "twyne/icons/shield-check-filled.svg",
       "file": "icons/shield-check-filled.svg",
       "source": "src/utils/icon-system.ts#shield-check:Filled",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "c880326cbae0aaff64db2f9a083e517dcaf393972bce1c74f8861eb76de17afd",
       "bytes": 1065
     },
@@ -2985,7 +3857,7 @@
       "path": "twyne/icons/shield-check-outline.svg",
       "file": "icons/shield-check-outline.svg",
       "source": "src/utils/icon-system.ts#shield-check:Outline",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "3b00a256c02443b5a4d06cc02971e5f3914431d856d43e966e5762a4abcd203b",
       "bytes": 2792
     },
@@ -2993,7 +3865,7 @@
       "path": "twyne/icons/sidebar-right-filled.svg",
       "file": "icons/sidebar-right-filled.svg",
       "source": "src/utils/icon-system.ts#sidebar-right:Filled",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "aa857bbba5b331931040316937776d6364d96cd9432cecc236e08594be04ba1d",
       "bytes": 843
     },
@@ -3001,15 +3873,31 @@
       "path": "twyne/icons/sidebar-right-outline.svg",
       "file": "icons/sidebar-right-outline.svg",
       "source": "src/utils/icon-system.ts#sidebar-right:Outline",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "d88b675a8ae66216fbf731bb4fd27c821594390eb4d27dc511c1f779c831d6de",
       "bytes": 681
+    },
+    {
+      "path": "twyne/icons/soundwave-filled.svg",
+      "file": "icons/soundwave-filled.svg",
+      "source": "src/utils/icon-system.ts#soundwave:Filled",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "3b3301a6c5b4ee81104827d2df868b21283030a8b4162873cc7fcf3171ced3d5",
+      "bytes": 1059
+    },
+    {
+      "path": "twyne/icons/soundwave-outline.svg",
+      "file": "icons/soundwave-outline.svg",
+      "source": "src/utils/icon-system.ts#soundwave:Outline",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "3b3301a6c5b4ee81104827d2df868b21283030a8b4162873cc7fcf3171ced3d5",
+      "bytes": 1059
     },
     {
       "path": "twyne/icons/speak-idle.svg",
       "file": "icons/speak-idle.svg",
       "source": "src/components/ui/speak-button.tsx#idle",
-      "sourceSha256": "3754ffd3f4fb7e0f493bd8bb857a7d83fac81aa3b11056043838adb0fc80933e",
+      "sourceSha256": "cb06dbf2852509786fe2ae16d30fb75a86ed52c95a985e7cfe1ed1f1eb0a6af7",
       "sha256": "c15177e6611efa17dd68b0baf35f73340940ae43e5d58bdb19fdfaed3d057612",
       "bytes": 376
     },
@@ -3017,7 +3905,7 @@
       "path": "twyne/icons/text-align-center-filled.svg",
       "file": "icons/text-align-center-filled.svg",
       "source": "src/utils/icon-system.ts#text-align-center:Filled",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "39cf28082b5d6aec118690d0d5e0cc54d463624e8b744149eb9b5939c6e058e2",
       "bytes": 971
     },
@@ -3025,7 +3913,7 @@
       "path": "twyne/icons/text-align-center-outline.svg",
       "file": "icons/text-align-center-outline.svg",
       "source": "src/utils/icon-system.ts#text-align-center:Outline",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "c597fcac1c6e48a26a4bfb3b457e57b7809f77437f5761121b3ac4fcf5d58aad",
       "bytes": 637
     },
@@ -3033,7 +3921,7 @@
       "path": "twyne/icons/text-align-justify-filled.svg",
       "file": "icons/text-align-justify-filled.svg",
       "source": "src/utils/icon-system.ts#text-align-justify:Filled",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "a583419607bf0c68ef7a32f3d8f5d40f844add625707f7bdaba9d4ac62fba5de",
       "bytes": 867
     },
@@ -3041,7 +3929,7 @@
       "path": "twyne/icons/text-align-justify-outline.svg",
       "file": "icons/text-align-justify-outline.svg",
       "source": "src/utils/icon-system.ts#text-align-justify:Outline",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "a2046d8d573082fe7fca49d37d792aaa0dd12e13958b577d7e4c4d8a5612cd92",
       "bytes": 619
     },
@@ -3049,7 +3937,7 @@
       "path": "twyne/icons/text-align-left-filled.svg",
       "file": "icons/text-align-left-filled.svg",
       "source": "src/utils/icon-system.ts#text-align-left:Filled",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "774c454d46d44d93543fab7b75577eb932fe8395ef1f1f0eb9624392dd97a38a",
       "bytes": 885
     },
@@ -3057,7 +3945,7 @@
       "path": "twyne/icons/text-align-left-outline.svg",
       "file": "icons/text-align-left-outline.svg",
       "source": "src/utils/icon-system.ts#text-align-left:Outline",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "943b1a57f21ec9b2105652a2e084d85684c01c166f3ab9882980ba8b08b3aa3c",
       "bytes": 625
     },
@@ -3065,7 +3953,7 @@
       "path": "twyne/icons/text-align-right-filled.svg",
       "file": "icons/text-align-right-filled.svg",
       "source": "src/utils/icon-system.ts#text-align-right:Filled",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "fc716099d86db4c2b3a2f38407d812e6e5646546fd4648a93957923dd87d8b6e",
       "bytes": 971
     },
@@ -3073,7 +3961,7 @@
       "path": "twyne/icons/text-align-right-outline.svg",
       "file": "icons/text-align-right-outline.svg",
       "source": "src/utils/icon-system.ts#text-align-right:Outline",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "b5def45a959780b0839d733d1b246f337d7a1d8f291236d654f3af0e0ad54853",
       "bytes": 627
     },
@@ -3081,7 +3969,7 @@
       "path": "twyne/icons/text-bold-filled.svg",
       "file": "icons/text-bold-filled.svg",
       "source": "src/utils/icon-system.ts#text-bold:Filled",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "228bb682e66ffc35a859cff6bd0580b2eb32de723d8fc3697cd392aada07b134",
       "bytes": 1049
     },
@@ -3089,7 +3977,7 @@
       "path": "twyne/icons/text-bold-outline.svg",
       "file": "icons/text-bold-outline.svg",
       "source": "src/utils/icon-system.ts#text-bold:Outline",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "6b77df45da179aeadcfe87952c263244e78c4651f1fe892d1740e0e068bab965",
       "bytes": 675
     },
@@ -3097,7 +3985,7 @@
       "path": "twyne/icons/text-italic-filled.svg",
       "file": "icons/text-italic-filled.svg",
       "source": "src/utils/icon-system.ts#text-italic:Filled",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "316b907de1b0532cd6604aba146679d6578ae1a9d518592bdee74c3ee20fd545",
       "bytes": 874
     },
@@ -3105,7 +3993,7 @@
       "path": "twyne/icons/text-italic-outline.svg",
       "file": "icons/text-italic-outline.svg",
       "source": "src/utils/icon-system.ts#text-italic:Outline",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "0e613eec245244301b79f2e3c98ce8d8c38024a68da94ad2dc1daeea69962f84",
       "bytes": 534
     },
@@ -3113,7 +4001,7 @@
       "path": "twyne/icons/text-wrap-filled.svg",
       "file": "icons/text-wrap-filled.svg",
       "source": "src/utils/icon-system.ts#text-wrap:Filled",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "0ee0d88ff76e897a4acc98aadfb5890616f868ffd11e99d547a6c7bd8f206992",
       "bytes": 674
     },
@@ -3121,7 +4009,7 @@
       "path": "twyne/icons/text-wrap-outline.svg",
       "file": "icons/text-wrap-outline.svg",
       "source": "src/utils/icon-system.ts#text-wrap:Outline",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "4f47dcfde8ace42372524a2c7a5de0aacd683812e5d48d9031eb385e1debd4a2",
       "bytes": 621
     },
@@ -3129,7 +4017,7 @@
       "path": "twyne/icons/trash-filled.svg",
       "file": "icons/trash-filled.svg",
       "source": "src/utils/icon-system.ts#trash:Filled",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "b26b3cf68bfec18645b95385242c9d6f8e69feb654c0d2362751484f60cd98c1",
       "bytes": 2141
     },
@@ -3137,15 +4025,31 @@
       "path": "twyne/icons/trash-outline.svg",
       "file": "icons/trash-outline.svg",
       "source": "src/utils/icon-system.ts#trash:Outline",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "2c8b38435c2cc29daf554dd7e68e914af51253fba45c0a1b65595228635e4efb",
       "bytes": 3090
+    },
+    {
+      "path": "twyne/icons/type-filled.svg",
+      "file": "icons/type-filled.svg",
+      "source": "src/utils/icon-system.ts#type:Filled",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "65c1e9fe38f5a8c331fb1aa8112aef8e0100d8aee872075c1ca0e01db88965cb",
+      "bytes": 1361
+    },
+    {
+      "path": "twyne/icons/type-outline.svg",
+      "file": "icons/type-outline.svg",
+      "source": "src/utils/icon-system.ts#type:Outline",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "ff10b6712c4bfc131c3f9fb088fcd56e20e34210cf182e76bc372b3238371f74",
+      "bytes": 1283
     },
     {
       "path": "twyne/icons/undo-filled.svg",
       "file": "icons/undo-filled.svg",
       "source": "src/utils/icon-system.ts#undo:Filled",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "75c0df00f7bcb27f57b18ab145b53800390257cb3e8405813479c8d5bd7ec068",
       "bytes": 1596
     },
@@ -3153,7 +4057,7 @@
       "path": "twyne/icons/undo-outline.svg",
       "file": "icons/undo-outline.svg",
       "source": "src/utils/icon-system.ts#undo:Outline",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "75c0df00f7bcb27f57b18ab145b53800390257cb3e8405813479c8d5bd7ec068",
       "bytes": 1596
     },
@@ -3161,7 +4065,7 @@
       "path": "twyne/icons/unordered-list-filled.svg",
       "file": "icons/unordered-list-filled.svg",
       "source": "src/utils/icon-system.ts#unordered-list:Filled",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "134e44899e455faf4b20c2b530a15c6726db5d9b57c116f7aeb60c02024d856b",
       "bytes": 583
     },
@@ -3169,7 +4073,7 @@
       "path": "twyne/icons/unordered-list-outline.svg",
       "file": "icons/unordered-list-outline.svg",
       "source": "src/utils/icon-system.ts#unordered-list:Outline",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "883701129879a27cb842fda642776fc9a6e8a0fa46c621bde1d351c8a97fdece",
       "bytes": 774
     },
@@ -3177,7 +4081,7 @@
       "path": "twyne/icons/user-filled.svg",
       "file": "icons/user-filled.svg",
       "source": "src/utils/icon-system.ts#user:Filled",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "3ff148b5e7ba7377508ae32672bc84c964b0f00f626f59ed6b8daf133e9da074",
       "bytes": 374
     },
@@ -3185,15 +4089,47 @@
       "path": "twyne/icons/user-outline.svg",
       "file": "icons/user-outline.svg",
       "source": "src/utils/icon-system.ts#user:Outline",
-      "sourceSha256": "ce48c66508b947d1bce632b8faec4f861a9516a7a0a1b3102ffc40ec839d388b",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
       "sha256": "30342fe7ffb18cd6e907b376d91c1754bdcfc29a9a49e5f2af9c799672e06077",
       "bytes": 1654
+    },
+    {
+      "path": "twyne/icons/zoom-in-filled.svg",
+      "file": "icons/zoom-in-filled.svg",
+      "source": "src/utils/icon-system.ts#zoom-in:Filled",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "daa409e86ebdd8108e2c5be911b597187f47df755ed4953dcb652f0ec37f86f8",
+      "bytes": 983
+    },
+    {
+      "path": "twyne/icons/zoom-in-outline.svg",
+      "file": "icons/zoom-in-outline.svg",
+      "source": "src/utils/icon-system.ts#zoom-in:Outline",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "6672902e435de7ae900c7c5fb6eabed3bd10774dcd44cf46bda8ee30a89059b3",
+      "bytes": 752
+    },
+    {
+      "path": "twyne/icons/zoom-out-filled.svg",
+      "file": "icons/zoom-out-filled.svg",
+      "source": "src/utils/icon-system.ts#zoom-out:Filled",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "aa687c934dd219803408c03f77e781a113190497c1a4705e21117c99d5be55c0",
+      "bytes": 820
+    },
+    {
+      "path": "twyne/icons/zoom-out-outline.svg",
+      "file": "icons/zoom-out-outline.svg",
+      "source": "src/utils/icon-system.ts#zoom-out:Outline",
+      "sourceSha256": "0355aa1bc263089e023c58f36a8163b0083e1070774d7968dbf0131d9051aed9",
+      "sha256": "46ab31308efd2b33085f0fab92a6fdca51e3b929f8becdbd935ecdcb379a3106",
+      "bytes": 767
     },
     {
       "path": "twyne/paper-grain/dark-middle.svg",
       "file": "paper-grain/dark-middle.svg",
       "source": "src/global.css#body-and-grain-tokens:dark:middle",
-      "sourceSha256": "718d4908aa9c87462cb0b70dabc567708e0f1f531426b671750a51825ef86da2",
+      "sourceSha256": "359193e0a45fc2e79f3ec0714e8db73ddd86f287bc18ecc6623af460840b6ac2",
       "sha256": "d25aba1f19f7ebb70078c7b1fa86347448da918d7eefa80b0101978ac310aff3",
       "bytes": 494,
       "encoding": "Source-derived radial-gradient alpha mask; native tint follows original theme"
@@ -3202,7 +4138,7 @@
       "path": "twyne/paper-grain/dark-outer.svg",
       "file": "paper-grain/dark-outer.svg",
       "source": "src/global.css#body-and-grain-tokens:dark:outer",
-      "sourceSha256": "718d4908aa9c87462cb0b70dabc567708e0f1f531426b671750a51825ef86da2",
+      "sourceSha256": "359193e0a45fc2e79f3ec0714e8db73ddd86f287bc18ecc6623af460840b6ac2",
       "sha256": "3889ebf088f7f0d4adec5f01fd221fecd4c90dd285d118ed42f47c47b2be758a",
       "bytes": 918,
       "encoding": "Source-derived radial-gradient alpha mask; native tint follows original theme"
@@ -3211,7 +4147,7 @@
       "path": "twyne/paper-grain/light-middle.svg",
       "file": "paper-grain/light-middle.svg",
       "source": "src/global.css#body-and-grain-tokens:light:middle",
-      "sourceSha256": "718d4908aa9c87462cb0b70dabc567708e0f1f531426b671750a51825ef86da2",
+      "sourceSha256": "359193e0a45fc2e79f3ec0714e8db73ddd86f287bc18ecc6623af460840b6ac2",
       "sha256": "92d79f1e93da04c2d67534a0bf7317b23a5716bde1557fb504ce3c094bfad833",
       "bytes": 494,
       "encoding": "Source-derived radial-gradient alpha mask; native tint follows original theme"
@@ -3220,7 +4156,7 @@
       "path": "twyne/paper-grain/light-outer.svg",
       "file": "paper-grain/light-outer.svg",
       "source": "src/global.css#body-and-grain-tokens:light:outer",
-      "sourceSha256": "718d4908aa9c87462cb0b70dabc567708e0f1f531426b671750a51825ef86da2",
+      "sourceSha256": "359193e0a45fc2e79f3ec0714e8db73ddd86f287bc18ecc6623af460840b6ac2",
       "sha256": "67e15292f9d749d963f4a4ec8ea263686beaba860c505615205f501204763399",
       "bytes": 921,
       "encoding": "Source-derived radial-gradient alpha mask; native tint follows original theme"

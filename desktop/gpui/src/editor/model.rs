@@ -270,9 +270,10 @@ impl ElementShell {
             "figure" | "img" => NodeKind::Image,
             "hr" => NodeKind::HorizontalRule,
             "br" => NodeKind::HardBreak,
-            "head" | "script" | "style" | "title" | "meta" | "link" | "template" => {
-                NodeKind::NonContent
-            }
+            // A table's caption and column widths are part of its format, not
+            // words among which a caret could stand.
+            "head" | "script" | "style" | "title" | "meta" | "link" | "template" | "caption"
+            | "colgroup" | "col" => NodeKind::NonContent,
             "div" | "section" | "article" | "aside" | "address" | "header" | "footer" | "main"
             | "nav" | "details" | "summary" | "dl" | "dt" | "dd" | "figcaption" => {
                 if self.attr("contenteditable") == Some("false") {
@@ -336,6 +337,12 @@ impl PartialEq for Node {
 impl Eq for Node {}
 
 impl Node {
+    /// Whether two states of a page hold this very part, so that nothing in
+    /// it can differ. Equal parts may still answer no.
+    pub(crate) fn is_shared_with(&self, other: &Self) -> bool {
+        Arc::ptr_eq(&self.data, &other.data)
+    }
+
     pub fn text(value: impl Into<Arc<str>>) -> Self {
         let value = value.into();
         let projection_len = value.chars().count();
@@ -962,7 +969,12 @@ impl RichDocument {
         let Some(block) = self.block_at(position) else {
             return Vec::new();
         };
-        let Some(element) = self.node(&block.path).and_then(Node::as_element) else {
+        let Some(element) = self
+            .node(&block.path)
+            .and_then(Node::as_element)
+            .filter(|element| element.kind != NodeKind::CodeBlock)
+        else {
+            // Code takes no marks, and its own frame is not one.
             return Vec::new();
         };
         let relative = position
@@ -1101,6 +1113,8 @@ impl Mark {
             _ => "span",
         });
         match self {
+            // Without a colour it is the house's own marker.
+            Self::Highlight(color) if color.is_empty() => {}
             Self::Highlight(color) => {
                 shell.set_attr("data-color", color);
                 shell.set_style("background-color", Some(color));
@@ -1349,7 +1363,7 @@ pub(crate) fn marks_from_wrappers(wrappers: &[ElementShell]) -> Vec<Mark> {
                     .attr("data-color")
                     .map(str::to_string)
                     .or_else(|| shell.style("background-color"))
-                    .unwrap_or_else(|| "#faf594".into()),
+                    .unwrap_or_default(),
             )),
             _ => {}
         }

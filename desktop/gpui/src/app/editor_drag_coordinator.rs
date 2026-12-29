@@ -19,8 +19,14 @@ pub(super) struct EditorDragState {
     last_frame: Option<Instant>,
 }
 
+/// A dragged passage and a choice of words both scroll on at the edges.
+fn scrolls_along(editor: &Entity<RichEditorView>, cx: &App) -> bool {
+    let editor = editor.read(cx);
+    editor.is_dragging() || editor.is_choosing()
+}
+
 impl WritingRoom {
-    fn drag_surface_visible(&self) -> bool {
+    pub(super) fn page_can_be_written_on(&self) -> bool {
         !self.standalone_route()
             && self.dossier.is_none()
             && !self.source_mode
@@ -39,7 +45,7 @@ impl WritingRoom {
         cx: &mut Context<Self>,
     ) {
         let bounds = self.writing_scroll.bounds();
-        let visible = self.drag_surface_visible() && bounds.size.height > px(0.);
+        let visible = self.page_can_be_written_on() && bounds.size.height > px(0.);
         if !visible {
             self.stop_editor_drag_scroll();
         }
@@ -60,9 +66,9 @@ impl WritingRoom {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if !self.drag_surface_visible()
+        if !self.page_can_be_written_on()
             || self.rich.as_ref() != Some(sender)
-            || !sender.read(cx).is_dragging()
+            || !scrolls_along(sender, cx)
             || !self.writing_scroll.bounds().contains(&position)
         {
             return;
@@ -94,11 +100,11 @@ impl WritingRoom {
             return;
         };
         if !window.is_visible()
-            || !self.drag_surface_visible()
+            || !self.page_can_be_written_on()
             || target.folio != self.active
             || target.visit != self.revision_generation
             || self.rich.as_ref().is_none_or(|editor| {
-                editor.entity_id() != target.editor || !editor.read(cx).is_dragging()
+                editor.entity_id() != target.editor || !scrolls_along(editor, cx)
             })
         {
             self.stop_editor_drag_scroll();
@@ -135,6 +141,10 @@ impl WritingRoom {
             return;
         }
         self.writing_scroll.set_offset(next);
+        if let Some(editor) = &self.rich {
+            // The words that came into sight join the choice.
+            editor.update(cx, |editor, cx| editor.extend_press(pointer, cx));
+        }
         cx.notify();
         self.schedule_editor_drag_scroll(window, cx);
     }

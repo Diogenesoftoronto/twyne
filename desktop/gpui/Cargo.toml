@@ -30,6 +30,8 @@ unicode-linebreak = { version = "=0.1.5", optional = true }
 serde = { version = "1.0", features = ["derive", "rc"] }
 serde_json = "1.0"
 regex = "=1.13.1"
+# A writer's own find pattern is ECMAScript, as in the web editor.
+regress = "=0.10.5"
 unicode-normalization = "=0.1.25"
 url = "=2.5.8"
 tempfile = "3.23"

@@ -76,7 +76,7 @@ const PARAGRAPH_SPACINGS: [(&str, &str); 6] = [
     ("18 pt", "18"),
     ("24 pt", "24"),
 ];
-const HIGHLIGHTS: [(&str, &str); 6] = [
+pub(crate) const HIGHLIGHTS: [(&str, &str); 6] = [
     ("Butter", "#fbeaa8"),
     ("Rose", "#f8d3d4"),
     ("Sky", "#cfe0f2"),
@@ -84,7 +84,7 @@ const HIGHLIGHTS: [(&str, &str); 6] = [
     ("Lilac", "#dcdff4"),
     ("Peach", "#fadfd5"),
 ];
-const TEXT_COLORS: [(&str, &str); 7] = [
+pub(crate) const TEXT_COLORS: [(&str, &str); 7] = [
     ("Ink", "#1f1b16"),
     ("Vermilion", "#c1272d"),
     ("Cobalt", "#2c4a7c"),
@@ -126,6 +126,7 @@ pub enum CompositorEvent {
     FindRequested,
     GrammarRequested,
     OutlineRequested,
+    ShortcutsRequested,
     LiveVoiceRequested,
     Error(String),
 }
@@ -140,13 +141,12 @@ enum Popup {
     Image,
     Note(NoteKind),
     Diagram,
-    Shortcuts,
 }
 
 #[derive(Clone)]
-struct Choice {
-    label: SharedString,
-    value: String,
+pub(crate) struct Choice {
+    pub(crate) label: SharedString,
+    pub(crate) value: String,
 }
 impl SelectItem for Choice {
     type Value = String;
@@ -157,8 +157,8 @@ impl SelectItem for Choice {
         &self.value
     }
 }
-type Choices = SearchableVec<Choice>;
-type ChoiceState = Entity<SelectState<Choices>>;
+pub(crate) type Choices = SearchableVec<Choice>;
+pub(crate) type ChoiceState = Entity<SelectState<Choices>>;
 
 struct Controls {
     font: ChoiceState,
@@ -460,18 +460,13 @@ impl CompositorView {
             })
             .unwrap_or_else(|| (self.header.clone(), self.footer.clone()))
     }
-    pub fn insert_image(
-        &mut self,
-        image: ImageAttributes,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        self.execute(
-            Command::InsertBlock(BlockObject::Image(image)),
-            true,
-            window,
-            cx,
-        );
+    /// The pictures that were asked for are on the page.
+    pub fn close_image_panel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.popup == Some(Popup::Image) {
+            self.close_popup(window, cx);
+        }
+        self.refresh(cx);
+        cx.notify();
     }
     fn editable(&self) -> bool {
         self.editor.is_some() && !self.active.read_only && !self.read_only
@@ -513,13 +508,25 @@ impl CompositorView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        self.execute_together(vec![command], close, window, cx);
+    }
+    /// The commands of one press, taken back in one step.
+    fn execute_together(
+        &mut self,
+        commands: Vec<Command>,
+        close: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         if !self.editable() {
             return;
         }
         let Some(editor) = self.editor.clone() else {
             return;
         };
-        match editor.update(cx, |editor, cx| editor.execute(command, window, cx)) {
+        match editor.update(cx, |editor, cx| {
+            editor.execute_together(commands, window, cx)
+        }) {
             Ok(_) => {
                 self.error = None;
                 if close {
@@ -695,10 +702,14 @@ impl CompositorView {
                     self.close_popup(window, cx);
                     return;
                 }
-                Command::InsertInline(InlineObject::Note {
+                let note = Command::InsertInline(InlineObject::Note {
                     kind,
                     text: text.trim().into(),
-                })
+                });
+                // The next word does not start against the note's mark.
+                let commands = vec![note, Command::InsertText(" ".into())];
+                self.execute_together(commands, true, window, cx);
+                return;
             }
             Some(Popup::Diagram) => {
                 let source = controls.diagram.read(cx).text().to_string();
@@ -915,7 +926,7 @@ impl CompositorView {
     }
 }
 
-fn normalize_hex(value: &str) -> Option<String> {
+pub(crate) fn normalize_hex(value: &str) -> Option<String> {
     let body = value.trim().strip_prefix('#').unwrap_or(value.trim());
     if !matches!(body.len(), 3 | 6) || !body.bytes().all(|byte| byte.is_ascii_hexdigit()) {
         return None;
@@ -945,11 +956,11 @@ impl CompositorView {
         Button::new(id)
             .ghost()
             .small()
-            .h(px(30.))
-            .px(px(8.))
+            .h(px(36.))
+            .px(px(7.2))
             .rounded(px(2.))
             .font_family(TYPEWRITER_FONT)
-            .text_size(px(14.))
+            .text_size(px(12.))
             .text_color(rgb(colors.ink_light))
             .accessibility_label(name)
             .tooltip(name)
@@ -957,8 +968,17 @@ impl CompositorView {
             .opacity(if disabled { 0.3 } else { 1.0 })
             .selected(selected)
             .toggled(selected)
-            .when_some(label, |this, label| this.label(label))
-            .when_some(icon, |this, icon| this.child(assets::icon(icon)))
+            .when(label.is_some() || icon.is_some(), |this| {
+                this.child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .gap(px(5.6))
+                        .line_height(px(18.))
+                        .children(icon.map(assets::icon))
+                        .children(label),
+                )
+            })
             .when(selected, |this| {
                 this.text_color(rgb(colors.vermilion))
                     .bg(rgb(colors.sidebar))
@@ -1081,11 +1101,27 @@ impl CompositorView {
             .child(
                 self.tool(
                     "compositor-highlight",
-                    (Some("Hi"), None),
+                    (None, None),
                     "Highlight",
                     self.active.marked(MarkKind::Highlight),
                     !self.editable(),
                     cx,
+                )
+                // The marker last used lies along the foot of the letters.
+                .child(
+                    div()
+                        .relative()
+                        .line_height(px(12.))
+                        .child(
+                            div()
+                                .absolute()
+                                .left_0()
+                                .right_0()
+                                .bottom_0()
+                                .h(gpui_kit::relative(0.4))
+                                .bg(marker_ink(&self.last_highlight, cx)),
+                        )
+                        .child("Hi"),
                 )
                 .on_click(cx.listener(|this, _, window, cx| {
                     let command = if this.active.marked(MarkKind::Highlight) {
@@ -1096,31 +1132,36 @@ impl CompositorView {
                     this.execute(command, false, window, cx);
                 })),
             )
-            .child(
-                self.popup_tool(
-                    "compositor-highlight-picker",
-                    (Some("▾"), None),
-                    "Choose highlight colour",
-                    Popup::Highlight,
-                    true,
-                    cx,
-                )
-                .px(px(4.)),
-            )
+            .child(self.popup_tool(
+                "compositor-highlight-picker",
+                (Some("▾"), None),
+                "Choose highlight colour",
+                Popup::Highlight,
+                true,
+                cx,
+            ))
             .child(
                 self.popup_tool(
                     "compositor-color-picker",
-                    (Some("A"), None),
+                    (None, None),
                     "Text colour",
                     Popup::TextColor,
                     true,
                     cx,
                 )
-                .font_family(DISPLAY_FONT)
-                .border_b_2()
-                .border_color(rgb(hex_rgb(
-                    self.active.mark_value(MarkKind::Color).unwrap_or("#1f1b16"),
-                ))),
+                .child({
+                    let ink = self
+                        .active
+                        .mark_value(MarkKind::Color)
+                        .map_or_else(|| rgb(theme::palette(cx).ink), |color| rgb(hex_rgb(color)));
+                    div()
+                        .font_family(DISPLAY_FONT)
+                        .line_height(px(15.))
+                        .text_color(ink)
+                        .border_b_2()
+                        .border_color(ink)
+                        .child("A")
+                }),
             )
             .child(self.command_tool(
                 "compositor-clear-formatting",
@@ -1158,7 +1199,7 @@ impl CompositorView {
             "compositor-style",
             "Text style",
             &controls.style,
-            106.,
+            93.,
             cx,
         ));
         for (id, label, level, name) in [
@@ -1172,7 +1213,7 @@ impl CompositorView {
                     (Some(label), None),
                     name,
                     self.active.heading() == Some(level),
-                    Command::SetHeading(level),
+                    Command::ToggleHeading(level),
                     cx,
                 )
                 .font_family(DISPLAY_FONT)
@@ -1252,7 +1293,7 @@ impl CompositorView {
                 id,
                 (None, Some(icon)),
                 name,
-                self.active.style("text-align").as_deref().unwrap_or("left") == value.css(),
+                self.active.style("text-align").as_deref() == Some(value.css()),
                 Command::SetAlignment(value),
                 cx,
             ));
@@ -1445,14 +1486,21 @@ impl CompositorView {
                     ),
                 ),
             )
-            .child(self.group("Help", cx).child(self.popup_tool(
-                "compositor-shortcuts",
-                (Some("Shortcuts"), Some(TwyneIcon::Keyboard)),
-                "Keyboard shortcuts",
-                Popup::Shortcuts,
-                false,
-                cx,
-            )))
+            .child(
+                self.group("Help", cx).child(
+                    self.tool(
+                        "compositor-shortcuts",
+                        (Some("Shortcuts"), Some(TwyneIcon::Keyboard)),
+                        "Keyboard shortcuts",
+                        false,
+                        false,
+                        cx,
+                    )
+                    .on_click(
+                        cx.listener(|_, _, _, cx| cx.emit(CompositorEvent::ShortcutsRequested)),
+                    ),
+                ),
+            )
             .child(self.group("Page", cx).child(self.popup_tool(
                 "compositor-layout",
                 (Some("Layout"), Some(TwyneIcon::Layout)),
@@ -1473,22 +1521,30 @@ impl CompositorView {
     }
 }
 
-fn hex_rgb(value: &str) -> u32 {
+/// The ink of a marker. One without a colour of its own is the house's.
+fn marker_ink(value: &str, cx: &App) -> gpui_kit::Rgba {
+    match normalize_hex(value) {
+        Some(hex) => rgb(hex_rgb(&hex)),
+        None => rgb(theme::palette(cx).mustard).opacity(0.45),
+    }
+}
+
+pub(crate) fn hex_rgb(value: &str) -> u32 {
     normalize_hex(value)
         .and_then(|value| u32::from_str_radix(&value[1..], 16).ok())
         .unwrap_or(0x1f1b16)
 }
 
-fn field_label(label: &'static str, cx: &App) -> gpui_kit::Div {
+pub(crate) fn field_label(label: impl Into<SharedString>, cx: &App) -> gpui_kit::Div {
     div()
         .font_family(TYPEWRITER_FONT)
         .text_size(px(10.4))
         .line_height(relative(1.4))
         .text_color(rgb(theme::palette(cx).ink_muted))
         .mb(px(6.))
-        .child(label)
+        .child(label.into())
 }
-fn help(text: impl Into<SharedString>, cx: &App) -> gpui_kit::Div {
+pub(crate) fn help(text: impl Into<SharedString>, cx: &App) -> gpui_kit::Div {
     div()
         .font_family(SERIF_FONT)
         .text_size(px(11.52))
@@ -2165,37 +2221,6 @@ impl CompositorView {
             )
             .into_any_element()
     }
-    fn shortcuts_panel(&self, cx: &App) -> AnyElement {
-        let mut rows = div().flex().flex_col().gap(px(8.));
-        for (key, label) in [
-            ("⌘/Ctrl B", "Bold"),
-            ("⌘/Ctrl I", "Italic"),
-            ("⌘/Ctrl U", "Underline"),
-            ("⌘/Ctrl Z", "Undo"),
-            ("⌘/Ctrl Shift Z", "Redo"),
-            ("Tab / Shift Tab", "Indent / outdent"),
-            ("Shift Enter", "Line break"),
-            ("Esc", "Close panel"),
-        ] {
-            rows = rows.child(
-                div()
-                    .flex()
-                    .justify_between()
-                    .gap(px(16.))
-                    .child(label)
-                    .child(
-                        div()
-                            .font_family(TYPEWRITER_FONT)
-                            .text_size(px(11.))
-                            .child(key),
-                    ),
-            );
-        }
-        self.panel("compositor-shortcuts-panel", "Keyboard shortcuts", 330., cx)
-            .child(field_label("Keyboard shortcuts", cx))
-            .child(rows)
-            .into_any_element()
-    }
     fn text_modal(
         &self,
         diagram: bool,
@@ -2348,7 +2373,6 @@ impl CompositorView {
             Popup::Layout => self.layout_panel(cx),
             Popup::Table => self.table_panel(cx),
             Popup::Image => self.image_panel(cx),
-            Popup::Shortcuts => self.shortcuts_panel(cx),
             Popup::Note(_) | Popup::Diagram => unreachable!(),
         };
         let viewport = window.viewport_size();
@@ -2940,6 +2964,11 @@ mod tests {
                     .to_html()
                     .contains("data-type=\"footnote\"")
             );
+            // A note is followed by a space, and leaves together with it.
+            let words = |cx: &App| editor.read(cx).document().editing_text();
+            assert_eq!(words(cx), "Draft\u{fffc} \u{fffc} \n");
+            window.press("ctrl-z", cx);
+            assert_eq!(words(cx), "Draft\u{fffc} \n");
         })
         .unwrap();
     }

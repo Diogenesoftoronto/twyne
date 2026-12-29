@@ -194,8 +194,12 @@ describe("knowledge catalog admission against the reviewed Source AST bodies", (
         description: "Notes",
         inputSchema: { type: "object", z: 1, a: 2 },
       },
+      { revision: 9, ...tool(), annotations: { readOnlyHint: true } },
     ])
       expect(toolDefinition(current)).toBe(sourceDefinition(current));
+    expect(
+      toolDefinition({ ...tool(), annotations: { readOnlyHint: true } } as any),
+    ).not.toBe(toolDefinition(tool()));
     const first = {
       name: "search",
       inputSchema: { type: "object", z: 1, a: 2 },

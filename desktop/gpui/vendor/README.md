@@ -73,3 +73,13 @@ close cleanup, which can retain a focused textarea entity after the platform
 loop has stopped. The patch preserves that deferred close sequence and does
 not change input, selection or save behavior. Actual native shutdown evidence
 is recorded separately from compilation and mounted view checks.
+
+`gpui-pre-linux/` also reads a copied picture and copied files from the Wayland
+clipboard (`src/linux/wayland/rich_clipboard.rs`), beside the words and HTML it
+already read. A picture that cannot be read never keeps the words from arriving.
+
+`gpui-pre/` carries two further small changes for the manuscript, listed with
+their hashes in `TWYNE_VENDORED.json`: grid columns of different widths
+(`GridTrack`, `Styled::grid_col_tracks`), which tables need, and averaged smaller
+copies of a picture that is painted at half its size or less
+(`RenderImage::fitting`), which keep its edges smooth.

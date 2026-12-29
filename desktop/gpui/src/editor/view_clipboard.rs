@@ -44,6 +44,15 @@ impl Snapshot {
             Self::Wayland(snapshot) => &snapshot.text,
         }
     }
+    fn pictures(&self) -> Result<Option<Vec<OfferedPicture>>, EditorError> {
+        let (pictures, html) = match self {
+            Self::X11(snapshot) => (&snapshot.pictures, &snapshot.html),
+            Self::Wayland(snapshot) => (&snapshot.pictures, &snapshot.html),
+        };
+        pictures
+            .offered(self.text(), html.as_deref())
+            .map_err(EditorError::Clipboard)
+    }
     fn owner(&self) -> Owner {
         match self {
             Self::X11(snapshot) => Owner::X11(snapshot.owner),
@@ -289,7 +298,7 @@ impl RichEditorView {
                     else {
                         return Ok(None);
                     };
-                    let Some(command) = prepare(&editor, &snapshot, &preflight)? else {
+                    let Some(prepared) = prepare(&editor, &snapshot, &preflight)? else {
                         return Ok(None);
                     };
                     let owner = snapshot.owner();
@@ -301,7 +310,7 @@ impl RichEditorView {
                             "The clipboard changed before paste; paste again".into(),
                         ));
                     }
-                    Ok(Some((owner, command)))
+                    Ok(Some((owner, prepared)))
                 })
                 .await;
             let _ = this.update_in(cx, |this, window, cx| {
@@ -315,9 +324,14 @@ impl RichEditorView {
                 }
                 this.clipboard_task = None;
                 match result {
-                    Ok(Some((owner, command))) => {
+                    Ok(Some((owner, prepared))) => {
                         match external.transport.owner_window_is_current(owner) {
-                            Ok(true) => this.dispatch(command, window, cx),
+                            Ok(true) => match prepared {
+                                Prepared::Words(command) => this.dispatch(*command, window, cx),
+                                Prepared::Pictures(pictures) => {
+                                    this.offer_pictures(pictures, selection, cx)
+                                }
+                            },
                             Ok(false) => this.clipboard_error(
                                 EditorError::Clipboard(
                                     "The clipboard changed before paste; paste again".into(),
@@ -337,11 +351,21 @@ impl RichEditorView {
     }
 }
 
+/// What a paste is going to put into the manuscript.
+enum Prepared {
+    Words(Box<Command>),
+    /// Their files are read by the host.
+    Pictures(Vec<OfferedPicture>),
+}
+
 fn prepare(
     editor: &RichEditor,
     snapshot: &Snapshot,
     preflight: &ClipboardPreflight,
-) -> Result<Option<Command>, EditorError> {
+) -> Result<Option<Prepared>, EditorError> {
+    if let Some(pictures) = snapshot.pictures()? {
+        return Ok(Some(Prepared::Pictures(pictures)));
+    }
     let in_code = editor
         .document()
         .block_at_offset(editor.selection().head)
@@ -358,7 +382,7 @@ fn prepare(
             if text.is_empty() {
                 return Ok(None);
             }
-            Command::ReplaceSelection(text)
+            Command::PasteText(text)
         }
         ClipboardPaste::Empty => return Ok(None),
     };
@@ -367,7 +391,7 @@ fn prepare(
     candidate.execute(command.clone())?;
     candidate.document().validate_html_limits()?;
     preflight(candidate.document()).map_err(EditorError::Clipboard)?;
-    Ok(Some(command))
+    Ok(Some(Prepared::Words(Box::new(command))))
 }
 fn normalize_text(text: &str, in_code: bool) -> String {
     let text = text.replace("\r\n", "\n").replace('\r', "\n");

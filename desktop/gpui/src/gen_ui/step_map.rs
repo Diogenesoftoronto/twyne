@@ -1,5 +1,5 @@
 //! ProseMirror's StepMap for nonnegative native document coordinates.
-//! Adapted from prosemirror-transform 1.12.0 (MIT; see the fixture license).
+//! Adapted from prosemirror-transform 1.12.7 (MIT; see the fixture license).
 //!
 //! Ranges, inputs and mapped outputs must stay within JavaScript's safe integer
 //! domain. Recovery tokens deliberately remain IEEE-754 numbers: using u64
@@ -166,7 +166,10 @@ impl StepMap {
                 let mapped = position(start + diff + if side < 0 { 0 } else { new })?;
                 let recover = (pos != if assoc < 0 { start } else { end })
                     .then(|| RecoveryToken(index as f64 + (pos - start) as f64 * FACTOR16));
-                let mut del = if pos == start {
+                // A pure insertion removes no token on either side.
+                let mut del = if old == 0 {
+                    0
+                } else if pos == start {
                     DEL_AFTER
                 } else if pos == end {
                     DEL_BEFORE

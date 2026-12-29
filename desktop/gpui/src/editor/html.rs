@@ -4,7 +4,7 @@ use html5ever::tokenizer::{
 use html5ever::{QualName, local_name, namespace_url, ns, parse_fragment, tendril::TendrilSink};
 use markup5ever_rcdom::{Handle, NodeData as DomNodeData, RcDom};
 
-use super::{EditorError, ElementShell, HtmlAttribute, Node, NodeData, RichDocument};
+use super::{EditorError, ElementShell, HtmlAttribute, Node, NodeData, NodeKind, RichDocument};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct HtmlLimits {
@@ -48,73 +48,22 @@ impl RichDocument {
     }
 
     pub fn import_html(html: &str) -> Result<HtmlImport, EditorError> {
-        Self::import_html_with_block_whitespace(html, true)
-    }
-
-    /// Native inline slices already have authored whitespace and no document
-    /// block context. Keep their root text exactly when decoding a rich copy.
-    pub(super) fn from_inline_fragment_html(html: &str) -> Result<Self, EditorError> {
-        Ok(Self::import_html_with_block_whitespace(html, false)?.document)
-    }
-
-    fn import_html_with_block_whitespace(
-        html: &str,
-        ignore_block_whitespace: bool,
-    ) -> Result<HtmlImport, EditorError> {
-        if html.len() > HTML_LIMITS.bytes {
-            return Err(EditorError::HtmlTooLarge);
-        }
-        preflight_tokens(html)?;
-        let dom = parse_fragment(
-            RcDom::default(),
-            Default::default(),
-            QualName::new(None, ns!(html), local_name!("body")),
-            Vec::new(),
-        )
-        .one(html);
-        let mut nodes = Vec::new();
-        for child in dom.document.children.borrow().iter() {
-            // RcDom's fragment root is an artificial HTML element, not part
-            // of the supplied fragment. Keep actual descendants, attributes
-            // and namespaces without adding a synthetic wrapper on export.
-            if matches!(&child.data, DomNodeData::Element { name, .. } if name.local.as_ref() == "html")
-            {
-                for node in child.children.borrow().iter() {
-                    if let Some(node) = convert_node(node, 0)? {
-                        nodes.push(node);
-                    }
-                }
-            } else if let Some(node) = convert_node(child, 0)? {
-                nodes.push(node);
-            }
-        }
+        let (mut nodes, errors) = parsed(html, true)?;
         // ProseMirror's document parser ignores whitespace-only DOM text
         // between top-level blocks. Retaining it as an editable text block
         // would manufacture an empty paragraph on the first visual edit.
         // Do not apply this to paragraphs/pre/code, NBSP or meaningful text.
-        if ignore_block_whitespace {
-            nodes.retain(|node| {
-                !node.as_text().is_some_and(|text| {
-                    text.chars()
-                        .all(|character| matches!(character, ' ' | '\t' | '\r' | '\n' | '\u{000c}'))
-                })
-            });
-        }
+        nodes.retain(|node| !is_layout_whitespace(node));
         if nodes.is_empty() {
             nodes.push(Node::paragraph(Vec::new()));
         }
         let document = Self::new(nodes);
         document.validate_html_limits()?;
-        let mut warnings: Vec<_> = dom
-            .errors
-            .iter()
-            .take(256)
-            .map(ToString::to_string)
-            .collect();
-        if dom.errors.len() > warnings.len() {
+        let mut warnings: Vec<_> = errors.iter().take(256).cloned().collect();
+        if errors.len() > warnings.len() {
             warnings.push(format!(
                 "{} further HTML5 recovery warnings omitted",
-                dom.errors.len() - warnings.len()
+                errors.len() - warnings.len()
             ));
         }
         Ok(HtmlImport { document, warnings })
@@ -131,7 +80,44 @@ impl RichDocument {
     }
 }
 
-fn convert_node(handle: &Handle, depth: usize) -> Result<Option<Node>, EditorError> {
+/// The page as its author wrote it, for the clipboard's own reader.
+pub(super) fn raw_nodes(html: &str) -> Result<Vec<Node>, EditorError> {
+    Ok(parsed(html, false)?.0)
+}
+
+/// The tree of a piece of HTML, and what the parser had to repair. `settle`
+/// brings containers into the form the manuscript keeps them in.
+fn parsed(html: &str, settle: bool) -> Result<(Vec<Node>, Vec<String>), EditorError> {
+    if html.len() > HTML_LIMITS.bytes {
+        return Err(EditorError::HtmlTooLarge);
+    }
+    preflight_tokens(html)?;
+    let dom = parse_fragment(
+        RcDom::default(),
+        Default::default(),
+        QualName::new(None, ns!(html), local_name!("body")),
+        Vec::new(),
+    )
+    .one(html);
+    let mut nodes = Vec::new();
+    for child in dom.document.children.borrow().iter() {
+        // RcDom's fragment root is an artificial HTML element, not part
+        // of the supplied fragment. Keep actual descendants, attributes
+        // and namespaces without adding a synthetic wrapper on export.
+        if matches!(&child.data, DomNodeData::Element { name, .. } if name.local.as_ref() == "html")
+        {
+            for node in child.children.borrow().iter() {
+                nodes.extend(convert_node(node, 0, settle)?);
+            }
+        } else {
+            nodes.extend(convert_node(child, 0, settle)?);
+        }
+    }
+    let errors = dom.errors.iter().map(ToString::to_string).collect();
+    Ok((nodes, errors))
+}
+
+fn convert_node(handle: &Handle, depth: usize, settle: bool) -> Result<Option<Node>, EditorError> {
     if depth > HTML_LIMITS.depth {
         return Err(EditorError::HtmlTooDeep);
     }
@@ -146,13 +132,13 @@ fn convert_node(handle: &Handle, depth: usize) -> Result<Option<Node>, EditorErr
         } => {
             let mut children = Vec::new();
             for child in handle.children.borrow().iter() {
-                if let Some(child) = convert_node(child, depth + 1)? {
+                if let Some(child) = convert_node(child, depth + 1, settle)? {
                     children.push(child);
                 }
             }
             if let Some(contents) = template_contents.borrow().as_ref() {
                 for child in contents.children.borrow().iter() {
-                    if let Some(child) = convert_node(child, depth + 1)? {
+                    if let Some(child) = convert_node(child, depth + 1, settle)? {
                         children.push(child);
                     }
                 }
@@ -177,6 +163,11 @@ fn convert_node(handle: &Handle, depth: usize) -> Result<Option<Node>, EditorErr
                 namespace: name.ns.to_string(),
                 attributes,
             };
+            let children = if settle {
+                settle_container(&shell, children)
+            } else {
+                children
+            };
             Ok(Some(Node::element(shell, children)))
         }
         // A fragment doctype has no visual-editor semantics. Browser fragment
@@ -185,6 +176,106 @@ fn convert_node(handle: &Handle, depth: usize) -> Result<Option<Node>, EditorErr
         | DomNodeData::Doctype { .. }
         | DomNodeData::ProcessingInstruction { .. } => Ok(None),
     }
+}
+
+/// White space a browser never draws between two blocks. A no-break space is
+/// the writer's.
+fn is_layout_whitespace(node: &Node) -> bool {
+    node.as_text().is_some_and(|text| {
+        text.chars()
+            .all(|character| matches!(character, ' ' | '\t' | '\r' | '\n' | '\u{000c}'))
+    })
+}
+
+/// Containers hold blocks. Written HTML also puts line breaks between list
+/// items, bare words beside a nested list, and a task's own checkbox in the
+/// item; the web's parser settles all three the same way before editing.
+fn settle_container(shell: &ElementShell, children: Vec<Node>) -> Vec<Node> {
+    let kind = shell.kind();
+    let holds_only_parts = matches!(
+        kind,
+        NodeKind::List(_) | NodeKind::Table | NodeKind::TableSection | NodeKind::TableRow
+    );
+    let is_block = |node: &Node| {
+        node.as_element()
+            .is_some_and(|element| element.kind.is_block())
+    };
+    if holds_only_parts {
+        return children
+            .into_iter()
+            .filter(|node| !is_layout_whitespace(node))
+            .collect();
+    }
+    let mut children = children;
+    if kind == (NodeKind::ListItem { task: true }) {
+        let mut settled = Vec::with_capacity(children.len());
+        for child in children {
+            match child.as_element() {
+                Some(element) if element.shell.tag == "label" && child.projection_len() == 0 => {}
+                Some(element)
+                    if element.shell.tag == "div"
+                        && element.shell.attributes.is_empty()
+                        && element.children.iter().any(is_block) =>
+                {
+                    settled.extend(element.children.iter().cloned());
+                }
+                _ => settled.push(child),
+            }
+        }
+        children = settled;
+    }
+    let mixed = match kind {
+        NodeKind::BlockQuote => true,
+        NodeKind::ListItem { .. } | NodeKind::TableCell { .. } | NodeKind::UnknownBlock => {
+            children.iter().any(is_block)
+        }
+        _ => false,
+    };
+    if !mixed {
+        return children;
+    }
+    let mut settled = Vec::with_capacity(children.len());
+    let mut words = Vec::new();
+    let close = |words: &mut Vec<Node>, settled: &mut Vec<Node>| {
+        if words.iter().all(is_layout_whitespace) {
+            words.clear();
+        } else {
+            settled.push(Node::paragraph(std::mem::take(words)));
+        }
+    };
+    for child in children {
+        let stands_alone = match child.data() {
+            NodeData::Text(_) => false,
+            NodeData::Comment(_) => true,
+            NodeData::Element(element) => {
+                element.kind.is_block()
+                    || element.kind == NodeKind::NonContent
+                    || (element.kind == NodeKind::Opaque
+                        && !matches!(
+                            element.shell.tag.as_str(),
+                            "a" | "b"
+                                | "code"
+                                | "em"
+                                | "i"
+                                | "mark"
+                                | "s"
+                                | "span"
+                                | "strong"
+                                | "sub"
+                                | "sup"
+                                | "u"
+                        ))
+            }
+        };
+        if stands_alone {
+            close(&mut words, &mut settled);
+            settled.push(child);
+        } else {
+            words.push(child);
+        }
+    }
+    close(&mut words, &mut settled);
+    settled
 }
 
 pub(crate) fn validate_usage(usage: HtmlUsage) -> Result<(), EditorError> {

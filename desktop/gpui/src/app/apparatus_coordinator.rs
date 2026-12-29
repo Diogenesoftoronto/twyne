@@ -483,7 +483,13 @@ mod tests {
                 .into_iter()
                 .find(|document| document.id == room.read(cx).active)
                 .unwrap();
-            assert_eq!(saved.workspace.as_deref().unwrap().content.html, html);
+            // The source files a note's kind and words. Its class and hover
+            // title are drawn from those, so they are not part of the copy.
+            let filed = editor.read(cx).note_references().iter().fold(
+                html.replace(" class=\"twyne-endnote\"", ""),
+                |html, note| html.replace(&format!(" title=\"{}\"", note.text), ""),
+            );
+            assert_eq!(saved.workspace.as_deref().unwrap().content.html, filed);
             editor.update(cx, |editor, cx| {
                 editor.execute(Command::Undo, window, cx).unwrap();
                 assert_eq!(editor.note_references().len(), 1);
@@ -983,7 +989,7 @@ impl WritingRoom {
         self.settings_route = false;
         self.dossier = None;
         self.dossier_subscription = None;
-        self.find_visible = false;
+        self.retire_find(cx);
         self.new_folio_form = false;
         self.source_go_to_line = false;
         if surface == ApparatusSurface::Board {

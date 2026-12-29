@@ -1,6 +1,7 @@
 use super::{
-    EditorError, ElementShell, HtmlAttribute, ListKind, Mark, MarkKind, MathDisplay, Node,
+    EditorError, Element, ElementShell, HtmlAttribute, ListKind, Mark, MarkKind, MathDisplay, Node,
     NodePath, NoteKind,
+    table_format::{CellChange, TableAlign, TableStyle, TableWidth},
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -192,6 +193,83 @@ impl Default for ImageAttributes {
 }
 
 impl ImageAttributes {
+    /// What the web editor reads from a figure, or from a picture without one.
+    pub fn of(element: &Element) -> Self {
+        fn find<'a>(element: &'a Element, tag: &str) -> Option<&'a Element> {
+            if element.shell.tag == tag {
+                return Some(element);
+            }
+            element
+                .children
+                .iter()
+                .filter_map(Node::as_element)
+                .find_map(|child| find(child, tag))
+        }
+        let picture = find(element, "img");
+        let figure = (element.shell.tag == "figure").then_some(&element.shell);
+        let own = |name: &str| figure.and_then(|shell| shell.attr(name));
+        let source = |name: &str| {
+            picture
+                .and_then(|image| image.shell.attr(name))
+                .unwrap_or_default()
+                .to_owned()
+        };
+        let mut caption = String::new();
+        if let Some(words) = find(element, "figcaption") {
+            for node in &words.children {
+                node.write_editing_text(&mut caption);
+            }
+        }
+        const KNOWN: [&str; 12] = [
+            "data-type",
+            "data-image-align",
+            "data-image-width",
+            "data-image-aspect-ratio",
+            "data-image-id",
+            "data-image-offline",
+            "data-upload-id",
+            "data-upload-status",
+            "data-upload-error",
+            "data-alt-text",
+            "data-aspect-ratio-locked",
+            "style",
+        ];
+        let extra = figure.map_or_else(Vec::new, |shell| {
+            shell
+                .attributes
+                .iter()
+                .filter(|attribute| !KNOWN.contains(&attribute.name.as_str()))
+                .cloned()
+                .collect()
+        });
+        Self {
+            src: source("src"),
+            alt: source("alt"),
+            caption,
+            alignment: match own("data-image-align") {
+                Some("left") => ImageAlignment::Left,
+                Some("right") => ImageAlignment::Right,
+                _ => ImageAlignment::Center,
+            },
+            width: own("data-image-width")
+                .and_then(|width| width.trim().parse::<f64>().ok())
+                .filter(|width| width.is_finite())
+                .map_or(100, |width| width.round().clamp(10., 100.) as u8),
+            aspect_ratio: own("data-image-aspect-ratio")
+                .and_then(|ratio| ratio.parse::<f64>().ok())
+                .filter(|ratio| ratio.is_finite() && *ratio > 0.),
+            image_id: own("data-image-id").map(str::to_owned),
+            offline: own("data-image-offline") == Some("true"),
+            upload_id: own("data-upload-id").map(str::to_owned),
+            upload_status: match own("data-upload-status") {
+                Some("failed") => "failed".into(),
+                _ => "ready".into(),
+            },
+            upload_error: own("data-upload-error").map(str::to_owned),
+            extra_attributes: extra,
+        }
+    }
+
     pub fn node(&self) -> Node {
         let mut shell = ElementShell::html("figure");
         shell.attributes = self.extra_attributes.clone();
@@ -253,9 +331,8 @@ impl ImageAttributes {
     }
 }
 
-/// Structural commands address a selected cell by its preserved node path.
-/// Merged-cell operations reject inconsistent geometry instead of flattening
-/// a table or silently losing unselected cell content.
+/// What the table tools do. Every command works on the table around the
+/// selection: on the caret's cell, or on all the chosen ones.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum TableCommand {
     AddRowBefore,
@@ -265,16 +342,36 @@ pub enum TableCommand {
     AddColumnAfter,
     DeleteColumn,
     DeleteTable,
-    MergeCells { from: NodePath, to: NodePath },
+    MergeCells,
     SplitCell,
     ToggleHeaderRow,
+    ToggleHeaderColumn,
+    /// Equal columns, over the width the table has on the page when known.
+    DistributeColumns {
+        width: Option<u16>,
+    },
+    Width(Option<TableWidth>),
+    Align(TableAlign),
+    Style(Option<TableStyle>),
+    Caption(Option<String>),
+    Cells(CellChange),
 }
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Command {
     InsertText(String),
     ReplaceSelection(String),
+    /// Replace several passages found beforehand, in document order. Each one
+    /// stays inside a text block; together they are a single undo step.
+    ReplaceRanges(Vec<(std::ops::Range<super::TextOffset>, String)>),
     PasteFragment(super::RichFragment),
+    /// Text from the keyboard or an input method. It may turn into a sign, a
+    /// mark, a list or a link, as `input_rules.rs` tells; inserted and pasted
+    /// text does not.
+    Type(String),
+    /// Plain pasted text. Addresses in it become links, and an address pasted
+    /// over words links those words.
+    PasteText(String),
     DeleteBackward,
     DeleteForward,
     SplitBlock,
@@ -292,6 +389,9 @@ pub enum Command {
     Recase(TextCase),
     SetParagraph,
     SetHeading(u8),
+    /// The compositor's and the shortcuts' heading keys: a second press on
+    /// the same level returns the paragraph.
+    ToggleHeading(u8),
     SetAlignment(Alignment),
     SetParagraphFormat(ParagraphFormat),
     Indent,
@@ -301,6 +401,8 @@ pub enum Command {
     ToggleCodeBlock,
     InsertInline(InlineObject),
     InsertBlock(BlockObject),
+    /// Several pictures, one after another.
+    InsertImages(Vec<ImageAttributes>),
     SetAttributes {
         path: NodePath,
         attributes: Vec<(String, Option<String>)>,
@@ -337,9 +439,28 @@ pub enum Command {
         source: std::ops::Range<usize>,
         insert_at: usize,
     },
-    Table {
-        cell: NodePath,
-        command: TableCommand,
+    /// Write a picture's source, words, place and width anew.
+    SetImage {
+        path: NodePath,
+        image: ImageAttributes,
+    },
+    Table(TableCommand),
+    /// Give a table a caption, or none, wherever the caret is by now.
+    CaptionTable {
+        table: NodePath,
+        caption: Option<String>,
+    },
+    /// Drag the edge of a column of any table.
+    ResizeColumn {
+        table: NodePath,
+        column: usize,
+        width: u16,
+    },
+    /// The Tab key. In a table it goes to the next cell, or back to the one
+    /// before, and chooses its words; after the last cell it adds a row.
+    /// Elsewhere it moves an item or a paragraph in or out.
+    Tab {
+        back: bool,
     },
     Undo,
     Redo,
@@ -362,13 +483,14 @@ impl Command {
             "format.italic" => Self::ToggleMark(Mark::Italic),
             "format.underline" => Self::ToggleMark(Mark::Underline),
             "format.strike" => Self::ToggleMark(Mark::Strike),
-            "format.highlight" => Self::ToggleMark(Mark::Highlight("#faf594".into())),
+            // The marker without a colour of its own.
+            "format.highlight" => Self::ToggleMark(Mark::Highlight(String::new())),
             "format.superscript" => Self::ToggleMark(Mark::Superscript),
             "format.subscript" => Self::ToggleMark(Mark::Subscript),
             "format.clear" => Self::ClearFormatting,
-            "paragraph.heading-1" => Self::SetHeading(1),
-            "paragraph.heading-2" => Self::SetHeading(2),
-            "paragraph.heading-3" => Self::SetHeading(3),
+            "paragraph.heading-1" => Self::ToggleHeading(1),
+            "paragraph.heading-2" => Self::ToggleHeading(2),
+            "paragraph.heading-3" => Self::ToggleHeading(3),
             "paragraph.bullet-list" => Self::ToggleList(ListKind::Bullet),
             "paragraph.numbered-list" => Self::ToggleList(ListKind::Ordered),
             "paragraph.task-list" => Self::ToggleList(ListKind::Task),

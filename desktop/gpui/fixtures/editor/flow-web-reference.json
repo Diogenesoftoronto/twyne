@@ -1,5 +1,5 @@
 {
-  "browser": "154.0.8037.57",
+  "browser": "159.0.8154.6",
   "blockedNetworkRequests": 0,
   "cases": [
     {
@@ -126,9 +126,9 @@
       "name": "list-backspace",
       "documentChanged": true,
       "focused": true,
-      "inserted": 0,
-      "deleted": 4,
-      "html": "<ul><li><p>A🦊B</p></li></ul><p></p>"
+      "inserted": 1,
+      "deleted": 3,
+      "html": "<ul><li><p>A🦊</p></li></ul><p>B</p><p></p>"
     },
     {
       "name": "code-enter",

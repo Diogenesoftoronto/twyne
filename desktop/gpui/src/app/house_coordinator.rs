@@ -194,7 +194,7 @@ impl WritingRoom {
         self.apparatus.route = false;
         self.dossier = None;
         self.dossier_subscription = None;
-        self.find_visible = false;
+        self.retire_find(cx);
         self.new_folio_form = false;
         self.source_go_to_line = false;
         let folio_id = self.active_document().id.to_string();
@@ -245,7 +245,7 @@ impl WritingRoom {
         self.apparatus.route = false;
         self.dossier = None;
         self.dossier_subscription = None;
-        self.find_visible = false;
+        self.retire_find(cx);
         self.new_folio_form = false;
         self.source_go_to_line = false;
         self.refresh_library(window, cx);

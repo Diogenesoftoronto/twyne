@@ -1,0 +1,1402 @@
+{
+ "addresses": [
+  {
+   "word": "example.com",
+   "parts": [
+    [
+     "example.com",
+     "http://example.com"
+    ]
+   ]
+  },
+  {
+   "word": "Example.COM",
+   "parts": [
+    [
+     "Example.COM",
+     "http://Example.COM"
+    ]
+   ]
+  },
+  {
+   "word": "www.example.com",
+   "parts": [
+    [
+     "www.example.com",
+     "http://www.example.com"
+    ]
+   ]
+  },
+  {
+   "word": "example.co.uk",
+   "parts": [
+    [
+     "example.co.uk",
+     "http://example.co.uk"
+    ]
+   ]
+  },
+  {
+   "word": "sub.example.org/path",
+   "parts": [
+    [
+     "sub.example.org/path",
+     "http://sub.example.org/path"
+    ]
+   ]
+  },
+  {
+   "word": "example.com/",
+   "parts": [
+    [
+     "example.com/",
+     "http://example.com/"
+    ]
+   ]
+  },
+  {
+   "word": "example.com/a/b.html",
+   "parts": [
+    [
+     "example.com/a/b.html",
+     "http://example.com/a/b.html"
+    ]
+   ]
+  },
+  {
+   "word": "example.com?q=1",
+   "parts": [
+    [
+     "example.com?q=1",
+     "http://example.com?q=1"
+    ]
+   ]
+  },
+  {
+   "word": "example.com?",
+   "parts": [
+    [
+     "example.com",
+     "http://example.com"
+    ],
+    [
+     "?",
+     ""
+    ]
+   ]
+  },
+  {
+   "word": "example.com#top",
+   "parts": [
+    [
+     "example.com#top",
+     "http://example.com#top"
+    ]
+   ]
+  },
+  {
+   "word": "example.com:8080",
+   "parts": [
+    [
+     "example.com:8080",
+     "http://example.com:8080"
+    ]
+   ]
+  },
+  {
+   "word": "example.com:8080/x",
+   "parts": [
+    [
+     "example.com:8080/x",
+     "http://example.com:8080/x"
+    ]
+   ]
+  },
+  {
+   "word": "example.com:",
+   "parts": [
+    [
+     "example.com",
+     "http://example.com"
+    ],
+    [
+     ":",
+     ""
+    ]
+   ]
+  },
+  {
+   "word": "example.com.",
+   "parts": [
+    [
+     "example.com",
+     "http://example.com"
+    ],
+    [
+     ".",
+     ""
+    ]
+   ]
+  },
+  {
+   "word": "example.com,",
+   "parts": [
+    [
+     "example.com",
+     "http://example.com"
+    ],
+    [
+     ",",
+     ""
+    ]
+   ]
+  },
+  {
+   "word": "example.com;",
+   "parts": [
+    [
+     "example.com",
+     "http://example.com"
+    ],
+    [
+     ";",
+     ""
+    ]
+   ]
+  },
+  {
+   "word": "example.com!",
+   "parts": [
+    [
+     "example.com",
+     "http://example.com"
+    ],
+    [
+     "!",
+     ""
+    ]
+   ]
+  },
+  {
+   "word": "example.com)",
+   "parts": [
+    [
+     "example.com",
+     "http://example.com"
+    ],
+    [
+     ")",
+     ""
+    ]
+   ]
+  },
+  {
+   "word": "(example.com)",
+   "parts": [
+    [
+     "(",
+     ""
+    ],
+    [
+     "example.com",
+     "http://example.com"
+    ],
+    [
+     ")",
+     ""
+    ]
+   ]
+  },
+  {
+   "word": "[example.com]",
+   "parts": [
+    [
+     "[",
+     ""
+    ],
+    [
+     "example.com",
+     "http://example.com"
+    ],
+    [
+     "]",
+     ""
+    ]
+   ]
+  },
+  {
+   "word": "{example.com}",
+   "parts": [
+    [
+     "{",
+     ""
+    ],
+    [
+     "example.com",
+     "http://example.com"
+    ],
+    [
+     "}",
+     ""
+    ]
+   ]
+  },
+  {
+   "word": "<example.com>",
+   "parts": [
+    [
+     "<",
+     ""
+    ],
+    [
+     "example.com",
+     "http://example.com"
+    ],
+    [
+     ">",
+     ""
+    ]
+   ]
+  },
+  {
+   "word": "\"example.com\"",
+   "parts": [
+    [
+     "\"",
+     ""
+    ],
+    [
+     "example.com",
+     "http://example.com"
+    ],
+    [
+     "\"",
+     ""
+    ]
+   ]
+  },
+  {
+   "word": "“example.com”",
+   "parts": [
+    [
+     "“",
+     ""
+    ],
+    [
+     "example.com",
+     "http://example.com"
+    ],
+    [
+     "”",
+     ""
+    ]
+   ]
+  },
+  {
+   "word": "‘example.com’",
+   "parts": [
+    [
+     "‘",
+     ""
+    ],
+    [
+     "example.com",
+     "http://example.com"
+    ],
+    [
+     "’",
+     ""
+    ]
+   ]
+  },
+  {
+   "word": "example.com’s",
+   "parts": [
+    [
+     "example.com",
+     "http://example.com"
+    ],
+    [
+     "’s",
+     ""
+    ]
+   ]
+  },
+  {
+   "word": "http://example.com",
+   "parts": [
+    [
+     "http://example.com",
+     "http://example.com"
+    ]
+   ]
+  },
+  {
+   "word": "https://example.com",
+   "parts": [
+    [
+     "https://example.com",
+     "https://example.com"
+    ]
+   ]
+  },
+  {
+   "word": "HTTPS://Example.com/A",
+   "parts": [
+    [
+     "HTTPS://Example.com/A",
+     "HTTPS://Example.com/A"
+    ]
+   ]
+  },
+  {
+   "word": "http://localhost:3000",
+   "parts": [
+    [
+     "http://localhost:3000",
+     "http://localhost:3000"
+    ]
+   ]
+  },
+  {
+   "word": "localhost",
+   "parts": [
+    [
+     "localhost",
+     "http://localhost"
+    ]
+   ]
+  },
+  {
+   "word": "localhost:3000",
+   "parts": [
+    [
+     "localhost:3000",
+     "http://localhost:3000"
+    ]
+   ]
+  },
+  {
+   "word": "http://a",
+   "parts": [
+    [
+     "http://a",
+     "http://a"
+    ]
+   ]
+  },
+  {
+   "word": "http://",
+   "parts": [
+    [
+     "http://",
+     ""
+    ]
+   ]
+  },
+  {
+   "word": "http:/a",
+   "parts": [
+    [
+     "http:/a",
+     ""
+    ]
+   ]
+  },
+  {
+   "word": "https://example.com/a(b)c",
+   "parts": [
+    [
+     "https://example.com/a(b)c",
+     "https://example.com/a(b)c"
+    ]
+   ]
+  },
+  {
+   "word": "https://example.com/a(b",
+   "parts": [
+    [
+     "https://example.com/a(b",
+     "https://example.com/a(b"
+    ]
+   ]
+  },
+  {
+   "word": "https://example.com/a)",
+   "parts": [
+    [
+     "https://example.com/a",
+     "https://example.com/a"
+    ],
+    [
+     ")",
+     ""
+    ]
+   ]
+  },
+  {
+   "word": "https://en.wikipedia.org/wiki/Rust_(programming_language)",
+   "parts": [
+    [
+     "https://en.wikipedia.org/wiki/Rust_(programming_language)",
+     "https://en.wikipedia.org/wiki/Rust_(programming_language)"
+    ]
+   ]
+  },
+  {
+   "word": "https://example.com/a,b",
+   "parts": [
+    [
+     "https://example.com/a,b",
+     "https://example.com/a,b"
+    ]
+   ]
+  },
+  {
+   "word": "https://example.com/a,",
+   "parts": [
+    [
+     "https://example.com/a",
+     "https://example.com/a"
+    ],
+    [
+     ",",
+     ""
+    ]
+   ]
+  },
+  {
+   "word": "https://example.com/a.b.",
+   "parts": [
+    [
+     "https://example.com/a.b",
+     "https://example.com/a.b"
+    ],
+    [
+     ".",
+     ""
+    ]
+   ]
+  },
+  {
+   "word": "https://example.com/?a=b&c=d#e",
+   "parts": [
+    [
+     "https://example.com/?a=b&c=d#e",
+     "https://example.com/?a=b&c=d#e"
+    ]
+   ]
+  },
+  {
+   "word": "https://example.com/ü",
+   "parts": [
+    [
+     "https://example.com/ü",
+     "https://example.com/ü"
+    ]
+   ]
+  },
+  {
+   "word": "https://münchen.de",
+   "parts": [
+    [
+     "https://münchen.de",
+     "https://münchen.de"
+    ]
+   ]
+  },
+  {
+   "word": "münchen.de",
+   "parts": [
+    [
+     "münchen.de",
+     "http://münchen.de"
+    ]
+   ]
+  },
+  {
+   "word": "ftp://example.com",
+   "parts": [
+    [
+     "ftp://example.com",
+     "ftp://example.com"
+    ]
+   ]
+  },
+  {
+   "word": "file:a",
+   "parts": [
+    [
+     "file:a",
+     "file:a"
+    ]
+   ]
+  },
+  {
+   "word": "file://a",
+   "parts": [
+    [
+     "file://a",
+     "file://a"
+    ]
+   ]
+  },
+  {
+   "word": "mailto:ada@example.com",
+   "parts": [
+    [
+     "mailto:ada@example.com",
+     "mailto:ada@example.com"
+    ]
+   ]
+  },
+  {
+   "word": "mailto:",
+   "parts": [
+    [
+     "mailto:",
+     ""
+    ]
+   ]
+  },
+  {
+   "word": "mailto",
+   "parts": [
+    [
+     "mailto",
+     ""
+    ]
+   ]
+  },
+  {
+   "word": "http",
+   "parts": [
+    [
+     "http",
+     ""
+    ]
+   ]
+  },
+  {
+   "word": "tel:123",
+   "parts": [
+    [
+     "tel:123",
+     ""
+    ]
+   ]
+  },
+  {
+   "word": "news:a",
+   "parts": [
+    [
+     "news:a",
+     ""
+    ]
+   ]
+  },
+  {
+   "word": "ada@example.com",
+   "parts": [
+    [
+     "ada@example.com",
+     "mailto:ada@example.com"
+    ]
+   ]
+  },
+  {
+   "word": "ada.lovelace@example.com",
+   "parts": [
+    [
+     "ada.lovelace@example.com",
+     "mailto:ada.lovelace@example.com"
+    ]
+   ]
+  },
+  {
+   "word": "ada+notes@example.co.uk",
+   "parts": [
+    [
+     "ada+notes@example.co.uk",
+     "mailto:ada+notes@example.co.uk"
+    ]
+   ]
+  },
+  {
+   "word": "ada@example",
+   "parts": [
+    [
+     "ada@example",
+     ""
+    ]
+   ]
+  },
+  {
+   "word": "ada@localhost",
+   "parts": [
+    [
+     "ada@localhost",
+     "mailto:ada@localhost"
+    ]
+   ]
+  },
+  {
+   "word": "@example.com",
+   "parts": [
+    [
+     "@",
+     ""
+    ],
+    [
+     "example.com",
+     "http://example.com"
+    ]
+   ]
+  },
+  {
+   "word": "ada@example.com.",
+   "parts": [
+    [
+     "ada@example.com",
+     "mailto:ada@example.com"
+    ],
+    [
+     ".",
+     ""
+    ]
+   ]
+  },
+  {
+   "word": "ada@example.com,",
+   "parts": [
+    [
+     "ada@example.com",
+     "mailto:ada@example.com"
+    ],
+    [
+     ",",
+     ""
+    ]
+   ]
+  },
+  {
+   "word": "~ada@example.com",
+   "parts": [
+    [
+     "~ada@example.com",
+     "mailto:~ada@example.com"
+    ]
+   ]
+  },
+  {
+   "word": "ada@@example.com",
+   "parts": [
+    [
+     "ada@@",
+     ""
+    ],
+    [
+     "example.com",
+     "http://example.com"
+    ]
+   ]
+  },
+  {
+   "word": "a.b",
+   "parts": [
+    [
+     "a.b",
+     ""
+    ]
+   ]
+  },
+  {
+   "word": "a.io",
+   "parts": [
+    [
+     "a.io",
+     "http://a.io"
+    ]
+   ]
+  },
+  {
+   "word": "end.Next",
+   "parts": [
+    [
+     "end.Next",
+     "http://end.Next"
+    ]
+   ]
+  },
+  {
+   "word": "end.The",
+   "parts": [
+    [
+     "end.The",
+     ""
+    ]
+   ]
+  },
+  {
+   "word": "etc.and",
+   "parts": [
+    [
+     "etc.and",
+     ""
+    ]
+   ]
+  },
+  {
+   "word": "i.e.",
+   "parts": [
+    [
+     "i.e.",
+     ""
+    ]
+   ]
+  },
+  {
+   "word": "e.g.",
+   "parts": [
+    [
+     "e.g.",
+     ""
+    ]
+   ]
+  },
+  {
+   "word": "U.S.A.",
+   "parts": [
+    [
+     "U.S.A.",
+     ""
+    ]
+   ]
+  },
+  {
+   "word": "node.js",
+   "parts": [
+    [
+     "node.js",
+     ""
+    ]
+   ]
+  },
+  {
+   "word": "main.rs",
+   "parts": [
+    [
+     "main.rs",
+     "http://main.rs"
+    ]
+   ]
+  },
+  {
+   "word": "readme.md",
+   "parts": [
+    [
+     "readme.md",
+     "http://readme.md"
+    ]
+   ]
+  },
+  {
+   "word": "script.py",
+   "parts": [
+    [
+     "script.py",
+     "http://script.py"
+    ]
+   ]
+  },
+  {
+   "word": "file.txt",
+   "parts": [
+    [
+     "file.txt",
+     ""
+    ]
+   ]
+  },
+  {
+   "word": "1.5",
+   "parts": [
+    [
+     "1.5",
+     ""
+    ]
+   ]
+  },
+  {
+   "word": "10.0.0.1",
+   "parts": [
+    [
+     "10.0.0.1",
+     ""
+    ]
+   ]
+  },
+  {
+   "word": "10.0.0.1/a",
+   "parts": [
+    [
+     "10.0.0.1/a",
+     ""
+    ]
+   ]
+  },
+  {
+   "word": "http://10.0.0.1",
+   "parts": [
+    [
+     "http://10.0.0.1",
+     "http://10.0.0.1"
+    ]
+   ]
+  },
+  {
+   "word": "3.com",
+   "parts": [
+    [
+     "3.com",
+     "http://3.com"
+    ]
+   ]
+  },
+  {
+   "word": "a-b.com",
+   "parts": [
+    [
+     "a-b.com",
+     "http://a-b.com"
+    ]
+   ]
+  },
+  {
+   "word": "a--b.com",
+   "parts": [
+    [
+     "a--b.com",
+     "http://a--b.com"
+    ]
+   ]
+  },
+  {
+   "word": "-a.com",
+   "parts": [
+    [
+     "-",
+     ""
+    ],
+    [
+     "a.com",
+     "http://a.com"
+    ]
+   ]
+  },
+  {
+   "word": "a-.com",
+   "parts": [
+    [
+     "a-.com",
+     ""
+    ]
+   ]
+  },
+  {
+   "word": "a_b.com",
+   "parts": [
+    [
+     "a_",
+     ""
+    ],
+    [
+     "b.com",
+     "http://b.com"
+    ]
+   ]
+  },
+  {
+   "word": "example.com-x",
+   "parts": [
+    [
+     "example.com",
+     "http://example.com"
+    ],
+    [
+     "-x",
+     ""
+    ]
+   ]
+  },
+  {
+   "word": "example.comx",
+   "parts": [
+    [
+     "example.comx",
+     ""
+    ]
+   ]
+  },
+  {
+   "word": "example.com1",
+   "parts": [
+    [
+     "example.com1",
+     ""
+    ]
+   ]
+  },
+  {
+   "word": "example.c",
+   "parts": [
+    [
+     "example.c",
+     ""
+    ]
+   ]
+  },
+  {
+   "word": "example..com",
+   "parts": [
+    [
+     "example..com",
+     ""
+    ]
+   ]
+  },
+  {
+   "word": ".com",
+   "parts": [
+    [
+     ".com",
+     ""
+    ]
+   ]
+  },
+  {
+   "word": "com",
+   "parts": [
+    [
+     "com",
+     ""
+    ]
+   ]
+  },
+  {
+   "word": "com.com",
+   "parts": [
+    [
+     "com.com",
+     "http://com.com"
+    ]
+   ]
+  },
+  {
+   "word": "example.museum",
+   "parts": [
+    [
+     "example.museum",
+     "http://example.museum"
+    ]
+   ]
+  },
+  {
+   "word": "example.photography",
+   "parts": [
+    [
+     "example.photography",
+     "http://example.photography"
+    ]
+   ]
+  },
+  {
+   "word": "пример.рф",
+   "parts": [
+    [
+     "пример.рф",
+     "http://пример.рф"
+    ]
+   ]
+  },
+  {
+   "word": "例え.みんな",
+   "parts": [
+    [
+     "例え.みんな",
+     "http://例え.みんな"
+    ]
+   ]
+  },
+  {
+   "word": "example.みんな",
+   "parts": [
+    [
+     "example.みんな",
+     "http://example.みんな"
+    ]
+   ]
+  },
+  {
+   "word": "a.b.c.d",
+   "parts": [
+    [
+     "a.b.c.d",
+     ""
+    ]
+   ]
+  },
+  {
+   "word": "example.com/a…",
+   "parts": [
+    [
+     "example.com/a…",
+     "http://example.com/a…"
+    ]
+   ]
+  },
+  {
+   "word": "example.com…",
+   "parts": [
+    [
+     "example.com",
+     "http://example.com"
+    ],
+    [
+     "…",
+     ""
+    ]
+   ]
+  },
+  {
+   "word": "example.com—and",
+   "parts": [
+    [
+     "example.com",
+     "http://example.com"
+    ],
+    [
+     "—and",
+     ""
+    ]
+   ]
+  },
+  {
+   "word": "well.done",
+   "parts": [
+    [
+     "well.done",
+     ""
+    ]
+   ]
+  },
+  {
+   "word": "hello.world",
+   "parts": [
+    [
+     "hello.world",
+     "http://hello.world"
+    ]
+   ]
+  },
+  {
+   "word": "This.is",
+   "parts": [
+    [
+     "This.is",
+     "http://This.is"
+    ]
+   ]
+  },
+  {
+   "word": "www.",
+   "parts": [
+    [
+     "www.",
+     ""
+    ]
+   ]
+  },
+  {
+   "word": "www.a",
+   "parts": [
+    [
+     "www.a",
+     ""
+    ]
+   ]
+  },
+  {
+   "word": "x.y.z.com/1",
+   "parts": [
+    [
+     "x.y.z.com/1",
+     "http://x.y.z.com/1"
+    ]
+   ]
+  },
+  {
+   "word": "example.com@home",
+   "parts": [
+    [
+     "example.com",
+     "http://example.com"
+    ],
+    [
+     "@home",
+     ""
+    ]
+   ]
+  },
+  {
+   "word": "example.com/@home",
+   "parts": [
+    [
+     "example.com/@home",
+     "http://example.com/@home"
+    ]
+   ]
+  },
+  {
+   "word": "a/b.com",
+   "parts": [
+    [
+     "a/",
+     ""
+    ],
+    [
+     "b.com",
+     "http://b.com"
+    ]
+   ]
+  },
+  {
+   "word": "a#b.com",
+   "parts": [
+    [
+     "a#",
+     ""
+    ],
+    [
+     "b.com",
+     "http://b.com"
+    ]
+   ]
+  },
+  {
+   "word": "a&b.com",
+   "parts": [
+    [
+     "a&",
+     ""
+    ],
+    [
+     "b.com",
+     "http://b.com"
+    ]
+   ]
+  },
+  {
+   "word": "a.com&b.com",
+   "parts": [
+    [
+     "a.com",
+     "http://a.com"
+    ],
+    [
+     "&",
+     ""
+    ],
+    [
+     "b.com",
+     "http://b.com"
+    ]
+   ]
+  },
+  {
+   "word": "a.com|b.com",
+   "parts": [
+    [
+     "a.com",
+     "http://a.com"
+    ],
+    [
+     "|",
+     ""
+    ],
+    [
+     "b.com",
+     "http://b.com"
+    ]
+   ]
+  },
+  {
+   "word": "https://a.com|https://b.com",
+   "parts": [
+    [
+     "https://a.com|https://b.com",
+     "https://a.com|https://b.com"
+    ]
+   ]
+  },
+  {
+   "word": "example.com%20",
+   "parts": [
+    [
+     "example.com",
+     "http://example.com"
+    ],
+    [
+     "%20",
+     ""
+    ]
+   ]
+  },
+  {
+   "word": "https://example.com/%20a",
+   "parts": [
+    [
+     "https://example.com/%20a",
+     "https://example.com/%20a"
+    ]
+   ]
+  },
+  {
+   "word": "https://example.com/a%",
+   "parts": [
+    [
+     "https://example.com/a",
+     "https://example.com/a"
+    ],
+    [
+     "%",
+     ""
+    ]
+   ]
+  },
+  {
+   "word": "👍.com",
+   "parts": [
+    [
+     "👍.com",
+     "http://👍.com"
+    ]
+   ]
+  },
+  {
+   "word": "a👍b.com",
+   "parts": [
+    [
+     "a👍b.com",
+     "http://a👍b.com"
+    ]
+   ]
+  },
+  {
+   "word": "https://example.com/「a」",
+   "parts": [
+    [
+     "https://example.com/「a」",
+     "https://example.com/「a」"
+    ]
+   ]
+  },
+  {
+   "word": "example.com、",
+   "parts": [
+    [
+     "example.com",
+     "http://example.com"
+    ],
+    [
+     "、",
+     ""
+    ]
+   ]
+  },
+  {
+   "word": "http://user:pass@example.com/",
+   "parts": [
+    [
+     "http://user:pass@example.com/",
+     "http://user:pass@example.com/"
+    ]
+   ]
+  },
+  {
+   "word": "user:pass@example.com",
+   "parts": [
+    [
+     "user:",
+     ""
+    ],
+    [
+     "pass@example.com",
+     "mailto:pass@example.com"
+    ]
+   ]
+  },
+  {
+   "word": "example.com:a",
+   "parts": [
+    [
+     "example.com",
+     "http://example.com"
+    ],
+    [
+     ":a",
+     ""
+    ]
+   ]
+  },
+  {
+   "word": "ada@example.com/a",
+   "parts": [
+    [
+     "ada@example.com",
+     "mailto:ada@example.com"
+    ],
+    [
+     "/a",
+     ""
+    ]
+   ]
+  }
+ ],
+ "passages": [
+  {
+   "text": "See https://example.com/a and example.org, or write to ada@example.com.",
+   "links": [
+    [
+     "https://example.com/a",
+     "https://example.com/a"
+    ],
+    [
+     "example.org",
+     "http://example.org"
+    ],
+    [
+     "ada@example.com",
+     "mailto:ada@example.com"
+    ]
+   ]
+  },
+  {
+   "text": "No address here. Only words, 1.5 metres, and etc.",
+   "links": []
+  },
+  {
+   "text": "https://example.com\nexample.com/b",
+   "links": [
+    [
+     "https://example.com",
+     "https://example.com"
+    ],
+    [
+     "example.com/b",
+     "http://example.com/b"
+    ]
+   ]
+  }
+ ]
+}

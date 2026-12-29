@@ -1,6 +1,6 @@
 {
-  "observedAt": "2026-10-04T18:48:25.925Z",
-  "browser": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/150.0.0.0 Safari/537.36",
+  "observedAt": "2026-12-25T18:52:41.807Z",
+  "browser": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.8154.6 Safari/537.36",
   "locale": {
     "locale": "en-US",
     "calendar": "gregory",
@@ -10,7 +10,7 @@
     "month": "numeric",
     "day": "numeric"
   },
-  "origin": "http://localhost:5180",
+  "origin": "about:blank",
   "detection": [
     {
       "name": "empty",
@@ -277,7 +277,7 @@
         "folioId": "folio/notes:café🌿",
         "citation": "Doe, Jane. \"A title.\" A Press, 14 February 2024, example.com · accessed 11/14/2023.",
         "footnote": "(Doe 18–20)",
-        "normalizedUrl": "example.com/paper"
+        "normalizedUrl": "example.com/paper?q=1"
       }
     },
     {
@@ -303,7 +303,7 @@
         "folioId": "folio/notes:café🌿",
         "citation": "Doe, Jane (14 February 2024). A title. A Press. Retrieved from https://www.Example.com/paper/?q=1#part",
         "footnote": "(Doe, 2024)",
-        "normalizedUrl": "example.com/paper"
+        "normalizedUrl": "example.com/paper?q=1"
       }
     },
     {
@@ -329,7 +329,7 @@
         "folioId": "folio/notes:café🌿",
         "citation": "Doe, Jane. \"A title.\" A Press. 14 February 2024. https://www.Example.com/paper/?q=1#part. Accessed 11/14/2023.",
         "footnote": "(Doe, 2024)",
-        "normalizedUrl": "example.com/paper"
+        "normalizedUrl": "example.com/paper?q=1"
       }
     },
     {
@@ -353,7 +353,7 @@
         "id": "cached",
         "folioId": "folio/notes:café🌿",
         "citation": "Roe, John. \"Other title.\" example.org · accessed 11/14/2023.",
-        "footnote": "(Roe )",
+        "footnote": "(Roe)",
         "normalizedUrl": "example.org/a"
       }
     },
@@ -426,7 +426,7 @@
         "id": "no-url",
         "folioId": "folio/notes:café🌿",
         "citation": "\"A source without a link.\"",
-        "footnote": "(Anonymous )",
+        "footnote": "(A source without a link)",
         "normalizedUrl": ""
       }
     },
@@ -449,7 +449,7 @@
         "id": "no-url",
         "folioId": "folio/notes:café🌿",
         "citation": "A source without a link.",
-        "footnote": "(Anonymous, n.d.)",
+        "footnote": "(A source without a link, n.d.)",
         "normalizedUrl": ""
       }
     },
@@ -472,7 +472,7 @@
         "id": "no-url",
         "folioId": "folio/notes:café🌿",
         "citation": "\"A source without a link.\" Accessed 12/31/1969.",
-        "footnote": "(Anonymous, n.d.)",
+        "footnote": "(A source without a link, n.d.)",
         "normalizedUrl": ""
       }
     },
@@ -492,7 +492,7 @@
         "id": "fractional",
         "folioId": "folio/notes:café🌿",
         "citation": "Smith, A.. \"Before epoch.\" not a valid url/ · accessed 12/31/1969.",
-        "footnote": "(Smith )",
+        "footnote": "(Smith)",
         "normalizedUrl": "not a valid url"
       }
     },
@@ -554,7 +554,7 @@
         "id": "empty-date",
         "folioId": "folio/notes:café🌿",
         "citation": "Doe, Jane; Roe, John. \"Sparse.\" xn--bcher-kva.example · accessed 12/31/1969.",
-        "footnote": "(Doe )",
+        "footnote": "(Doe)",
         "normalizedUrl": "xn--bcher-kva.example/Case"
       }
     },
@@ -617,8 +617,8 @@
         "id": "url-case",
         "folioId": "folio/notes:café🌿",
         "citation": "\"URL test.\" example.com · accessed Invalid Date.",
-        "footnote": "(Anonymous )",
-        "normalizedUrl": "example.com/Case"
+        "footnote": "(URL test)",
+        "normalizedUrl": "example.com/Case?q=one"
       }
     },
     {
@@ -636,8 +636,8 @@
         "id": "url-case",
         "folioId": "folio/notes:café🌿",
         "citation": "URL test. Retrieved from HTTP://WWW.Example.COM/Case///?q=one#two",
-        "footnote": "(Anonymous, n.d.)",
-        "normalizedUrl": "example.com/Case"
+        "footnote": "(URL test, n.d.)",
+        "normalizedUrl": "example.com/Case?q=one"
       }
     },
     {
@@ -655,8 +655,8 @@
         "id": "url-case",
         "folioId": "folio/notes:café🌿",
         "citation": "\"URL test.\" HTTP://WWW.Example.COM/Case///?q=one#two. Accessed Invalid Date.",
-        "footnote": "(Anonymous, n.d.)",
-        "normalizedUrl": "example.com/Case"
+        "footnote": "(URL test, n.d.)",
+        "normalizedUrl": "example.com/Case?q=one"
       }
     }
   ],
@@ -688,7 +688,7 @@
           "id": "keep-original-id",
           "folioId": "folio/notes:café🌿",
           "title": "Old title",
-          "url": "http://WWW.Example.COM/paper/?old=yes",
+          "url": "http://WWW.Example.COM/paper/#old",
           "accessedAt": 2,
           "author": "Old author",
           "publisher": "Old press",
@@ -746,7 +746,7 @@
             "id": "keep-original-id",
             "folioId": "folio/notes:café🌿",
             "title": "Old title",
-            "url": "http://WWW.Example.COM/paper/?old=yes",
+            "url": "http://WWW.Example.COM/paper/#old",
             "accessedAt": 2,
             "author": "Old author",
             "publisher": "Old press",
@@ -864,6 +864,40 @@
           "id": "ai-fmt-folio-notes-caf----url-0",
           "title": "https://example.com/Paper",
           "url": "https://example.com/Paper",
+          "folioId": "folio/notes:café🌿",
+          "provenance": "writer",
+          "accessedAt": 1700000000000,
+          "createdAt": 1700000000000
+        },
+        "mergeTarget": null
+      }
+    },
+    {
+      "name": "a different query is a different source",
+      "folioId": "folio/notes:café🌿",
+      "now": 1700000000000,
+      "citation": {
+        "id": "url-0",
+        "text": "https://example.com/lookup?isbn=2",
+        "from": 0,
+        "to": 33,
+        "type": "url",
+        "lookupUrl": "https://example.com/lookup?isbn=2"
+      },
+      "bibliography": [
+        {
+          "id": "first-query",
+          "folioId": "folio/notes:café🌿",
+          "title": "Prior",
+          "url": "https://example.com/lookup?isbn=1",
+          "accessedAt": 11
+        }
+      ],
+      "expected": {
+        "entry": {
+          "id": "ai-fmt-folio-notes-caf----url-0",
+          "title": "https://example.com/lookup?isbn=2",
+          "url": "https://example.com/lookup?isbn=2",
           "folioId": "folio/notes:café🌿",
           "provenance": "writer",
           "accessedAt": 1700000000000,

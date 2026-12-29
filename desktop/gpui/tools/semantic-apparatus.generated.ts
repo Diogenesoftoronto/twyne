@@ -75,24 +75,26 @@ function formatUrlAccessed(url: string, ts: number): string {
 }
 
 export function footnoteCite(e: BibEntry, style: CitationStyle): string {
-  const author = mlaEscape(e.author) || "Anonymous";
+  const author = mlaEscape(e.author);
+  const name = author
+    ? author.split(",")[0]
+    : mlaEscape(e.title) || e.url || "Anonymous";
   const year = e.year ?? e.date?.match(/\d{4}/)?.[0] ?? "n.d.";
   switch (style) {
     case "apa":
     case "chicago":
-      return `(${author.split(",")[0]}, ${year})`;
+      return `(${name}, ${year})`;
     case "mla":
-      return `(${author.split(",")[0]} ${e.pageHint ?? ""})`.trim();
+      return `(${[name, e.pageHint].filter(Boolean).join(" ")})`;
   }
 }
 
 export function normalizeUrl(u: string): string {
   try {
     const x = new URL(u);
-    return `${x.host.toLowerCase().replace(/^www\./, "")}${x.pathname}`.replace(
-      /\/+$/,
-      "",
-    );
+    // ISBN and author lookups differ only by their query string.
+    const path = x.pathname.replace(/\/+$/, "");
+    return `${x.host.toLowerCase().replace(/^www\./, "")}${path}${x.search}`;
   } catch {
     return u.replace(/\/+$/, "").toLowerCase();
   }
@@ -135,6 +137,9 @@ export function buildBibEntryFromFormattedCitation(
     year: result.year ?? date?.match(/\d{4}/)?.[0],
     date,
     url: result.url ?? citation.lookupUrl ?? "",
+    ...(result.url && citation.lookupUrl && result.url !== citation.lookupUrl
+      ? { lookupUrl: citation.lookupUrl }
+      : {}),
     doi: result.doi,
     publisher: result.publisher,
     folioId,

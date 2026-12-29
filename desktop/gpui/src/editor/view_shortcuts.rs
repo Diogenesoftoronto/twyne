@@ -1,7 +1,45 @@
 //! Registry keyboard bindings for the structural commands shown in slash hints.
 use super::*;
-use crate::editor::{BlockObject, ListKind};
-use gpui_kit::InteractiveElement;
+use crate::editor::{BlockObject, ListKind, TableCommand};
+use gpui_kit::{Action, InteractiveElement};
+
+/// A key that stands for one command.
+#[derive(Clone, PartialEq, Action)]
+#[action(namespace = twyne_editor_commands, no_json)]
+struct Run(&'static str);
+
+/// Chords the web editor has beside those of the slash hints. Its keys for
+/// words set left and in the middle, Mod-Shift-l and Mod-Shift-e, open the
+/// folios and the export here.
+const KEYS: [(&str, &str); 15] = [
+    ("shift-x", "format.strike"),
+    ("shift-s", "format.strike"),
+    ("e", "format.code"),
+    ("shift-h", "format.highlight"),
+    (".", "format.superscript"),
+    (",", "format.subscript"),
+    ("\\", "format.clear"),
+    ("alt-0", "paragraph.plain"),
+    ("shift-9", "paragraph.task-list"),
+    ("shift-r", "paragraph.align-right"),
+    ("shift-j", "paragraph.justify"),
+    ("alt-backspace", "table.delete-row"),
+    ("alt-delete", "table.delete-row"),
+    ("alt-shift-backspace", "table.delete-table"),
+    ("alt-shift-delete", "table.delete-table"),
+];
+
+impl Run {
+    fn command(&self) -> Option<Command> {
+        match self.0 {
+            "format.code" => Some(Command::ToggleMark(Mark::Code)),
+            "paragraph.plain" => Some(Command::SetParagraph),
+            "table.delete-row" => Some(Command::Table(TableCommand::DeleteRow)),
+            "table.delete-table" => Some(Command::Table(TableCommand::DeleteTable)),
+            id => Command::from_id(id),
+        }
+    }
+}
 
 gpui_kit::actions!(
     twyne_editor_commands,
@@ -22,6 +60,13 @@ pub(super) fn init(cx: &mut App) {
     let primary = "cmd";
     #[cfg(not(target_os = "macos"))]
     let primary = "ctrl";
+    cx.bind_keys(KEYS.map(|(chord, id)| {
+        KeyBinding::new(
+            &format!("{primary}-{chord}"),
+            Run(id),
+            Some(EDITOR_KEY_CONTEXT),
+        )
+    }));
     macro_rules! bind {
         ($id:literal, $action:ident) => {
             if let Some(chord) = crate::insert_menu::commands()
@@ -51,14 +96,20 @@ impl RichEditorView {
         cx: &mut Context<Self>,
     ) -> E {
         element
+            .on_action(
+                cx.listener(|this, run: &Run, window, cx| match run.command() {
+                    Some(command) => this.run_shortcut(command, window, cx),
+                    None => cx.propagate(),
+                }),
+            )
             .on_action(cx.listener(|this, _: &HeadingOne, window, cx| {
-                this.run_shortcut(Command::SetHeading(1), window, cx)
+                this.run_shortcut(Command::ToggleHeading(1), window, cx)
             }))
             .on_action(cx.listener(|this, _: &HeadingTwo, window, cx| {
-                this.run_shortcut(Command::SetHeading(2), window, cx)
+                this.run_shortcut(Command::ToggleHeading(2), window, cx)
             }))
             .on_action(cx.listener(|this, _: &HeadingThree, window, cx| {
-                this.run_shortcut(Command::SetHeading(3), window, cx)
+                this.run_shortcut(Command::ToggleHeading(3), window, cx)
             }))
             .on_action(cx.listener(|this, _: &BulletList, window, cx| {
                 this.run_shortcut(Command::ToggleList(ListKind::Bullet), window, cx)

@@ -230,16 +230,6 @@ fn prepare_with_matcher(
         }));
     };
     let insert_at = Selection::caret(target.range.end);
-    // Source's schema lifts an inline note out of a code block into paragraph
-    // structure. The generic native inline command does not yet perform that
-    // split. Refuse before candidate/history mutation instead of creating a
-    // source atom inside authored code.
-    ensure!(
-        document
-            .block_at_offset(insert_at.head)
-            .is_none_or(|block| block.kind != NodeKind::CodeBlock),
-        "Citation placement in a code block needs Source-compatible paragraph splitting. The draft was kept."
-    );
     let command = Command::InsertInline(InlineObject::Note {
         kind: NoteKind::Footnote,
         text: request.text.clone(),
@@ -270,7 +260,7 @@ fn prepare_with_matcher(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::editor::{EditorError, ElementShell, MathDisplay};
+    use crate::editor::{EditorError, ElementShell, MathDisplay, RunContent};
     use serde_json::{Value, json};
     use std::sync::OnceLock;
 
@@ -628,7 +618,7 @@ mod tests {
     }
 
     #[test]
-    fn unmarked_note_does_not_extend_comments_and_other_inline_objects_keep_context() {
+    fn objects_in_a_line_extend_neither_a_comment_nor_a_format() {
         let document = RichDocument::from_html("<p><span data-comment-id=\"writer\" data-future=\"opaque\"><strong>support</strong></span> remains.</p>").unwrap();
         for object in [
             InlineObject::Note {
@@ -659,29 +649,22 @@ mod tests {
                 .into_iter()
                 .find(|run| run.range == (7..8))
                 .unwrap();
-            if matches!(object, InlineObject::Note { .. }) {
-                assert!(inserted.marks.is_empty());
-                assert!(inserted.wrappers.is_empty());
-                assert_eq!(
-                    editor.document().comment_ranges(),
-                    document.comment_ranges()
-                );
-            } else {
-                assert!(inserted.marks.contains(&crate::editor::Mark::Bold));
-                assert!(
-                    inserted
-                        .wrappers
-                        .iter()
-                        .any(|shell| shell.attr("data-comment-id") == Some("writer"))
-                );
-                let kind = match object {
-                    InlineObject::Math { .. } => NodeKind::Math(MathDisplay::Inline),
-                    _ => NodeKind::RawTypst(MathDisplay::Inline),
-                };
-                assert!(
-                    matches!(&inserted.content,crate::editor::RunContent::Object(node) if node.as_element().unwrap().kind==kind)
-                );
-            }
+            // `insert-web-reference.json` has it so for each of them.
+            assert!(inserted.marks.is_empty());
+            assert!(inserted.wrappers.is_empty());
+            assert_eq!(
+                editor.document().comment_ranges(),
+                document.comment_ranges()
+            );
+            let kind = match object {
+                InlineObject::Math { .. } => NodeKind::Math(MathDisplay::Inline),
+                InlineObject::Note { kind, .. } => NodeKind::Note(kind),
+                _ => NodeKind::RawTypst(MathDisplay::Inline),
+            };
+            let RunContent::Object(node) = &inserted.content else {
+                panic!("an object at the caret");
+            };
+            assert_eq!(node.as_element().unwrap().kind, kind);
         }
     }
 
@@ -724,30 +707,40 @@ mod tests {
         assert_eq!(target, CitationUtf16Range { from: 0, to: 16 });
     }
 
+    /// Code holds no notes: the citation goes into a paragraph behind it.
     #[test]
-    fn original_code_block_placement_is_reported_as_pending_without_creating_an_inline_code_atom() {
+    fn a_citation_of_code_goes_behind_the_block_as_in_the_web_editor() {
         let source: Value = serde_json::from_slice(include_bytes!(
             "../fixtures/citation-anchor/source-command-edges.json"
         ))
         .unwrap();
         let case = &source["cases"][0];
         assert_eq!(case["inserted"], true);
-        assert!(case["after"].as_str().unwrap().contains("</pre><p><sup"));
         let document = RichDocument::from_html(case["before"].as_str().unwrap()).unwrap();
-        let before = document.clone();
-        let error = prepare_citation(
-            &document,
-            Selection::caret(0),
-            &detail(Some("Supporting code passage.")),
-            bridge(),
-        )
-        .unwrap_err();
-        assert!(
-            error
-                .to_string()
-                .contains("Source-compatible paragraph splitting")
-        );
-        assert_eq!(document, before);
+        let request = CitationPlacementRequest {
+            text: "Source edge note".into(),
+            ..detail(Some("Supporting code passage."))
+        };
+        let citation =
+            prepared(prepare_citation(&document, Selection::caret(0), &request, bridge()).unwrap());
+        let written = |document: &RichDocument| {
+            let blocks = document.blocks_in_range(0..document.text_len());
+            blocks
+                .iter()
+                .map(|block| {
+                    let element = block.node.as_element().unwrap();
+                    (element.kind.clone(), block.node.projection_len())
+                })
+                .collect::<Vec<_>>()
+        };
+        let expected = RichDocument::from_html(case["after"].as_str().unwrap()).unwrap();
+        assert_eq!(written(&citation.candidate), written(&expected));
+        assert_eq!(citation.candidate.editing_text(), expected.editing_text());
+        let mut editor = RichEditor::new(citation.candidate.clone());
+        editor.set_selection(citation.selection_after).unwrap();
+        editor.execute(Command::Type("X".into())).unwrap();
+        let typed = RichDocument::from_html(case["afterTyping"].as_str().unwrap()).unwrap();
+        assert_eq!(editor.document().editing_text(), typed.editing_text());
     }
 
     #[test]

@@ -27,10 +27,13 @@ use x11rb::{
     wrapper::ConnectionExt as _,
 };
 
-use super::{EditorError, HTML_LIMITS, RichFragment};
+use super::{CopiedPictures, EditorError, HTML_LIMITS, RichFragment};
 
 pub const NATIVE_MIME: &str = "application/x-twyne-rich-fragment+json";
 const MAX_BYTES: usize = 64 * 1024 * 1024;
+/// The largest picture the manuscript takes, and one byte more to tell.
+const PICTURE_LIMIT: usize = crate::image_import::MAX_IMAGE_UPLOAD_BYTES + 1;
+const FILES_LIMIT: usize = 1024 * 1024;
 const CHUNK_BYTES: usize = 64 * 1024;
 const MAX_TRANSFERS: usize = 8;
 const DEADLINE: Duration = Duration::from_secs(4);
@@ -47,6 +50,11 @@ x11rb::atom_manager! {
         HTML: b"text/html",
         HTML_UTF8: b"text/html;charset=utf-8",
         NATIVE: NATIVE_MIME.as_bytes(),
+        FILES: b"text/uri-list",
+        PNG: b"image/png",
+        JPEG: b"image/jpeg",
+        WEBP: b"image/webp",
+        GIF: b"image/gif",
         RTF: b"text/rtf",
         RTF_ALT: b"application/rtf",
         PROPERTY: b"TWYNE_CLIPBOARD_READ",
@@ -110,6 +118,9 @@ pub struct ClipboardSnapshot {
     pub html: Option<String>,
     pub native_metadata: Option<String>,
     pub rtf_offered: bool,
+    /// Pictures and files beside the words. Asked for only when no other
+    /// Twyne wrote this clipboard.
+    pub pictures: CopiedPictures,
     /// Explicit-boundary diagnostics: actual MIME conversions using INCR.
     pub incremental_transfers: usize,
 }
@@ -306,6 +317,7 @@ impl X11Clipboard {
                         .as_ref()
                         .map(|value| value.to_string()),
                     rtf_offered: false,
+                    pictures: CopiedPictures::default(),
                     incremental_transfers: 0,
                 }));
             }
@@ -378,6 +390,26 @@ impl X11Clipboard {
                 break;
             }
         }
+        let mut pictures = CopiedPictures::default();
+        if native_metadata.is_none() {
+            let atoms = &context.atoms;
+            // What fails here must not keep the words from being pasted.
+            let take = |target, limit| {
+                targets
+                    .contains(&target)
+                    .then(|| request(&context, window, target, limit, deadline).transpose())
+                    .flatten()
+            };
+            pictures.files = take(atoms.FILES, FILES_LIMIT)
+                .and_then(|data| decode_text(&data.ok()?.bytes, FILES_LIMIT).ok());
+            pictures.bytes = [atoms.PNG, atoms.JPEG, atoms.WEBP, atoms.GIF]
+                .into_iter()
+                .find_map(|target| take(target, PICTURE_LIMIT))
+                .map(|data| match data {
+                    Ok(data) => Ok(data.bytes.into()),
+                    Err(error) => Err(format!("The copied picture could not be read: {error:#}")),
+                });
+        }
         if text
             .len()
             .saturating_add(native_metadata.as_ref().map_or(0, String::len))
@@ -403,6 +435,7 @@ impl X11Clipboard {
             native_metadata,
             rtf_offered: targets.contains(&context.atoms.RTF)
                 || targets.contains(&context.atoms.RTF_ALT),
+            pictures,
             incremental_transfers,
         }))
     }

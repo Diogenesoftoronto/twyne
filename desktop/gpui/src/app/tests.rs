@@ -1165,7 +1165,15 @@ fn rich_startup_find_and_proof_focus_only_the_visible_view(cx: &mut TestAppConte
         assert!(!view.read(cx).proof_mode);
         assert!(window.find("body-field").visible());
         window.input("Original", cx);
+    })
+    .unwrap();
+    cx.run_until_parked();
+    cx.update_window(handle, |_, window, cx| {
+        // Enter walks the matches from the field; Escape goes back to the page.
         window.press("enter", cx);
+        let rich = view.read(cx).rich.clone().unwrap();
+        assert!(!rich.read(cx).focus_handle(cx).is_focused(window));
+        window.press("escape", cx);
     })
     .unwrap();
     cx.run_until_parked();
@@ -1597,7 +1605,7 @@ fn local_image_file_is_portable_and_one_native_undo_restores_the_prose(cx: &mut 
     cx.run_until_parked();
     assert!(cx.did_prompt_for_paths());
     cx.simulate_path_prompt_response(|options| {
-        assert!(options.files && !options.directories && !options.multiple);
+        assert!(options.files && !options.directories && options.multiple);
         Some(vec![plate])
     });
     cx.run_until_parked();
@@ -2001,15 +2009,15 @@ fn source_helper_fold_hides_the_marker_and_navigation_reveals_it_without_an_edit
     let path = store.root().join("Generated helpers.html");
     let html = "<p>Café 東京, retained.</p>";
     std::fs::write(&path, html).unwrap();
-    let document =
+    let mut document =
         twyne_desktop::document_edit::apply_html(import_file(&path).unwrap(), html).unwrap();
-    let canonical = document
-        .workspace
-        .as_ref()
-        .unwrap()
-        .canonical_source()
-        .unwrap()
-        .to_owned();
+    // Folios filed before Twyne wrote idiomatic Typst still carry the helper
+    // library at the top of their source.
+    let canonical = "// twyne-document:1\n#let twyne-node(tag, attributes, body) = {\n  body\n}\n// twyne-document:body\n#twyne-node(\"p\", \"{}\")[Café 東京, retained.]".to_owned();
+    document.body = canonical.clone();
+    Arc::make_mut(document.workspace.as_mut().unwrap())
+        .content
+        .typst_source = Some(canonical.clone());
     let marker_line = canonical
         .lines()
         .position(|line| line == "// twyne-document:body")
@@ -2473,6 +2481,37 @@ fn autosave_persists_native_typing_after_the_quiet_period(cx: &mut TestAppContex
         store.load().unwrap().documents[0].body,
         "Saved without pressing Save."
     );
+    cx.update(|cx| assert!(!view.read(cx).dirty));
+}
+
+/// A writer in full flow does not pause; the words go to the disk all the same.
+#[gpui_kit::test]
+fn a_draft_is_stored_while_the_writer_types_on(cx: &mut TestAppContext) {
+    let (handle, view, store, _directory) = expanded_room(cx);
+    cx.update_window(handle, |_, window, cx| {
+        window.render_frame(cx);
+        window.click("body-field", cx);
+    })
+    .unwrap();
+    let stored = || store.load().unwrap().documents[0].body.clone();
+    let mut written = String::new();
+    for letter in "abcdefghijklmnopqrstuvwxyz".chars() {
+        written.push(letter);
+        cx.update_window(handle, |_, window, cx| {
+            window.input(&letter.to_string(), cx)
+        })
+        .unwrap();
+        while cx.executor().tick() {}
+        cx.executor().advance_clock(Duration::from_millis(300));
+        while cx.executor().tick() {}
+        let behind = written.len() - stored().len();
+        assert!(behind <= 9, "{behind} letters wait after {written:?}");
+        cx.update(|cx| assert_eq!(view.read(cx).dirty, behind > 0));
+    }
+    assert!(stored().len() >= 17);
+    cx.executor().advance_clock(Duration::from_millis(701));
+    while cx.executor().tick() {}
+    assert_eq!(stored(), written);
     cx.update(|cx| assert!(!view.read(cx).dirty));
 }
 

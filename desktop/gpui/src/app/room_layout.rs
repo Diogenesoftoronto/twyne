@@ -93,7 +93,7 @@ impl Render for WritingRoom {
             .on_action(cx.listener(|this, _: &ToggleLibrary, _, cx| this.toggle_drawer(cx)))
             .on_action(cx.listener(|this, _: &ToggleCompositor, _, cx| this.toggle_compositor(cx)))
             .on_action(cx.listener(|this, _: &CloseCompositor, window, cx| {
-                if this.standalone_route() {
+                if this.close_slip(window, cx) || this.standalone_route() {
                     return;
                 }
                 if this.release_flow(cx) {
@@ -122,8 +122,25 @@ impl Render for WritingRoom {
                     this.toggle_notebook(window, cx)
                 }),
             )
+            .on_action(
+                cx.listener(|this, _: &OpenOutline, window, cx| this.open_outline(window, cx)),
+            )
+            .on_action(
+                cx.listener(|this, _: &OpenShortcuts, window, cx| this.open_shortcuts(window, cx)),
+            )
+            .on_action(
+                cx.listener(|this, _: &AddMarginNote, window, cx| this.add_margin_note(window, cx)),
+            )
+            .on_action(cx.listener(|this, _: &FocusSelectionSlip, window, cx| {
+                this.focus_selection_slip(window, cx)
+            }))
             .on_action(cx.listener(|this, _: &FindInDraft, window, cx| this.show_find(window, cx)))
-            .on_action(cx.listener(|this, _: &FindNext, window, cx| this.find_next(window, cx)))
+            .on_action(
+                cx.listener(|this, _: &FindNext, window, cx| this.step_find(true, window, cx)),
+            )
+            .on_action(
+                cx.listener(|this, _: &FindPrevious, window, cx| this.step_find(false, window, cx)),
+            )
             .on_action(cx.listener(|this, _: &WriteMode, window, cx| this.set_write(window, cx)))
             .on_action(cx.listener(|this, _: &ReadMode, _, cx| this.set_reading(true, cx)))
             .on_action(cx.listener(|this, _: &SourceComment, window, cx| {
@@ -322,10 +339,22 @@ impl Render for WritingRoom {
                     .when_some(self.gen_ui_overlay(window, cx), |this, tools| {
                         this.child(tools)
                     })
+                    .when_some(self.table_overlay(window, cx), |this, tools| {
+                        this.child(tools)
+                    })
+                    .when_some(self.selection_overlay(window, cx), |this, slip| {
+                        this.child(slip)
+                    })
+                    .when_some(self.image_overlay(window, cx), |this, inspector| {
+                        this.child(inspector)
+                    })
                     .when_some(self.insert_overlay(window, cx), |this, menu| {
                         this.child(menu)
                     })
+                    .when_some(self.outline_overlay(), |this, slip| this.child(slip))
+                    .when_some(self.find_overlay(cx), |this, slip| this.child(slip))
             })
+            .when_some(self.shortcuts_overlay(), |this, slip| this.child(slip))
             // Persistent, including after Dossier removal and on every route.
             .when_some(self.dossier_images.as_ref(), |this, lifecycle| {
                 this.child(lifecycle.marker())

@@ -338,6 +338,7 @@ pub(super) struct FramePlacement {
 struct Entry {
     node: Node,
     pos: usize,
+    margins: (f64, f64),
     block: Option<Arc<RichBlock>>,
     initial: bool,
 }
@@ -442,27 +443,16 @@ fn ordinary_text(node: &Node) -> bool {
     })
 }
 
-/// These are the current native outer styles from render_node_content, not
-/// character-count estimates. Border/padding/controls are measured natively.
-fn margins(node: &Node) -> (f64, f64) {
-    let Some(element) = node.as_element() else {
-        return (0., 0.);
-    };
-    if element.is_text_block {
-        let (after, before) = paragraph_margins(node);
-        return (f64::from(before), f64::from(after));
-    }
-    let value = match element.kind {
-        NodeKind::PageBreak => 0.,
-        NodeKind::Image => 25.2,
-        NodeKind::Math(_) | NodeKind::Mermaid => 16.,
-        NodeKind::HorizontalRule => 18.,
-        NodeKind::BlockQuote => 27.,
-        NodeKind::List(_) => 8.,
-        NodeKind::RawTypst(_) => 12.,
-        _ => 0.,
-    };
-    (value, value)
+/// The room above and below a block. The stack keeps the larger of two
+/// neighbours' margins, so the one above already counts what the block before
+/// it leaves.
+fn margins(nodes: &[Node], index: usize) -> (f64, f64) {
+    let below = |index: usize| objects::space(&nodes[index], Place::PAGE).below;
+    let before = index.checked_sub(1).map_or(0., below);
+    (
+        f64::from(before + objects::room_above(nodes, index)),
+        f64::from(below(index)),
+    )
 }
 
 pub(super) fn render_nodes(
@@ -480,9 +470,9 @@ pub(super) fn render_nodes(
     } else if config.layout.resolve_columns() != 1 {
         Some(PaginationFallback::UnsupportedColumns)
     } else if !enabled(config)
-        || nodes.iter().any(|node| {
-            let (before, after) = margins(node);
-            !before.is_finite() || !after.is_finite()
+        || (0..nodes.len()).any(|index| {
+            let (above, below) = margins(nodes, index);
+            !above.is_finite() || !below.is_finite()
         })
     {
         Some(PaginationFallback::InvalidMeasurement)
@@ -501,7 +491,7 @@ pub(super) fn render_nodes(
         let initial = first_paragraph == Some(index);
         let block = ordinary_text(node).then(|| renderer.state.cached_block(node, vec![index]));
         let child = if block.is_some() {
-            render_node_with_placement(
+            render_node(
                 node,
                 vec![index],
                 pos,
@@ -524,11 +514,12 @@ pub(super) fn render_nodes(
                 None,
             )
         } else {
-            render_node(node, vec![index], pos, renderer, initial)
+            render_node(node, vec![index], pos, renderer, initial, None)
         };
         entries.push(Entry {
             node: node.clone(),
             pos,
+            margins: margins(nodes, index),
             block,
             initial,
         });
@@ -645,7 +636,7 @@ impl PageFlowElement {
         let mut extra = 0.;
         let mut spacer = 0;
         for (index, (entry, child)) in self.entries.iter().zip(&mut self.children).enumerate() {
-            let (margin_top, margin_bottom) = margins(&entry.node);
+            let (margin_top, margin_bottom) = entry.margins;
             let forced_break = entry
                 .node
                 .as_element()
@@ -1861,7 +1852,7 @@ mod tests {
             window,
             cx,
         );
-        let gap = margins(&first.node).1.max(margins(&second.node).0);
+        let gap = margins(view.document().nodes(), 1).0;
         let top = f64::from(f32::from(opening.size.height)) + gap;
         let carry = OpeningFloat {
             top: 0.,

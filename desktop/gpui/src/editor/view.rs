@@ -10,22 +10,22 @@ use std::{
     time::{Duration, Instant},
 };
 
-use gpui_kit::component::{Disableable, Sizable, checkbox::Checkbox};
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, AvailableSpace, Bounds, ClipboardItem, Context, CursorStyle, ElementId,
     ElementInputHandler, Entity, EntityInputHandler, EventEmitter, FocusHandle, Focusable, Font,
     FontFeatures, FontStyle, FontWeight, Global, GlobalElementId, Hsla, ImageSource,
     InspectorElementId, IntoElement, KeyBinding, LayoutId, MouseButton, MouseDownEvent,
-    MouseMoveEvent, MouseUpEvent, Pixels, Point, Render, ShapedLine, SharedString, Size,
-    StrikethroughStyle, Style, Styled, StyledImage, Task, TestSupportExt, TextAlign, TextRun,
-    UTF16Selection, UnderlineStyle, Window, div, fill, font, img, point, px, relative, rgb, size,
+    MouseMoveEvent, MouseUpEvent, Pixels, Point, Render, ShapedLine, SharedString, Size, Style,
+    Styled, StyledImage, Task, TestSupportExt, TextAlign, TextRun, UTF16Selection, Window, div,
+    fill, font, img, point, px, relative, rgb, size,
 };
 use unicode_segmentation::UnicodeSegmentation;
 
 use super::{
     Command, CommandOutcome, EditDelta, EditorError, InlineObject, Mark, Node, NodeKind, NodePath,
-    NoteKind, RichBlock, RichDocument, RichEditor, RichFragment, RunContent, Selection,
+    NoteKind, OfferedPicture, RichBlock, RichDocument, RichEditor, RichFragment, RunContent,
+    Selection,
 };
 use crate::inline_proof::{
     AtomErrorKind, AtomKind, AtomRenderError, AtomRenderImage, AtomRenderKey, AtomRenderRequest,
@@ -41,6 +41,9 @@ mod citations;
 mod comments;
 #[path = "view_drag.rs"]
 mod dragging;
+#[path = "view_find.rs"]
+mod finding;
+pub use finding::FindSummary;
 #[path = "hyphenation.rs"]
 mod hyphenation;
 #[path = "images.rs"]
@@ -53,17 +56,33 @@ mod math_source_flow;
 #[path = "view_notes.rs"]
 mod notes;
 pub use notes::NoteReference;
+#[path = "view_wet_ink.rs"]
+mod fresh_ink;
+#[path = "view_ink.rs"]
+mod ink;
 #[path = "view_insert.rs"]
 mod insert;
+#[path = "view_objects.rs"]
+mod objects;
 #[path = "view_pagination.rs"]
 mod paginated;
 #[path = "paragraph_flow.rs"]
 mod paragraph_flow;
+#[path = "view_pictures.rs"]
+mod pictures;
+#[path = "view_pointer.rs"]
+mod pointer;
 #[path = "view_shortcuts.rs"]
 mod shortcuts;
+#[path = "view_tables.rs"]
+mod table_view;
 #[path = "view_flow.rs"]
 mod text_flow;
+#[path = "view_typing.rs"]
+mod typing;
 use hyphenation::Hyphenation;
+use ink::Ground;
+use objects::Place;
 pub use paginated::{PaginationFallback, PaginationInfo, PaginationScrollAnchor};
 use paragraph_flow::{FlowItem, StyledPiece};
 
@@ -96,8 +115,18 @@ gpui_kit::actions!(
         End,
         SelectHome,
         SelectEnd,
+        PageUp,
+        PageDown,
+        SelectPageUp,
+        SelectPageDown,
+        ParagraphUp,
+        ParagraphDown,
+        SelectParagraphUp,
+        SelectParagraphDown,
         DocumentStart,
         DocumentEnd,
+        SelectDocumentStart,
+        SelectDocumentEnd,
         SelectAll,
         Enter,
         HardBreak,
@@ -130,6 +159,7 @@ pub fn init(cx: &mut App) {
     shortcuts::init(cx);
     cx.bind_keys([
         KeyBinding::new("escape", CancelBlockDrag, Some("TwyneBlockHandle")),
+        KeyBinding::new("escape", CancelBlockDrag, Some("TwyneEdge")),
         KeyBinding::new("backspace", Backspace, Some(EDITOR_KEY_CONTEXT)),
         KeyBinding::new("delete", Delete, Some(EDITOR_KEY_CONTEXT)),
         KeyBinding::new("left", Left, Some(EDITOR_KEY_CONTEXT)),
@@ -144,6 +174,11 @@ pub fn init(cx: &mut App) {
         KeyBinding::new("end", End, Some(EDITOR_KEY_CONTEXT)),
         KeyBinding::new("shift-home", SelectHome, Some(EDITOR_KEY_CONTEXT)),
         KeyBinding::new("shift-end", SelectEnd, Some(EDITOR_KEY_CONTEXT)),
+        KeyBinding::new("pageup", PageUp, Some(EDITOR_KEY_CONTEXT)),
+        KeyBinding::new("pagedown", PageDown, Some(EDITOR_KEY_CONTEXT)),
+        KeyBinding::new("shift-pageup", SelectPageUp, Some(EDITOR_KEY_CONTEXT)),
+        KeyBinding::new("shift-pagedown", SelectPageDown, Some(EDITOR_KEY_CONTEXT)),
+        KeyBinding::new("shift-backspace", Backspace, Some(EDITOR_KEY_CONTEXT)),
         KeyBinding::new("enter", Enter, Some(EDITOR_KEY_CONTEXT)),
         KeyBinding::new("shift-enter", HardBreak, Some(EDITOR_KEY_CONTEXT)),
         KeyBinding::new("tab", Indent, Some(EDITOR_KEY_CONTEXT)),
@@ -184,6 +219,26 @@ pub fn init(cx: &mut App) {
             DeleteWordForward,
             Some(EDITOR_KEY_CONTEXT),
         ),
+        KeyBinding::new(
+            &format!("{word_modifier}-up"),
+            ParagraphUp,
+            Some(EDITOR_KEY_CONTEXT),
+        ),
+        KeyBinding::new(
+            &format!("{word_modifier}-down"),
+            ParagraphDown,
+            Some(EDITOR_KEY_CONTEXT),
+        ),
+        KeyBinding::new(
+            &format!("{word_modifier}-shift-up"),
+            SelectParagraphUp,
+            Some(EDITOR_KEY_CONTEXT),
+        ),
+        KeyBinding::new(
+            &format!("{word_modifier}-shift-down"),
+            SelectParagraphDown,
+            Some(EDITOR_KEY_CONTEXT),
+        ),
     ]);
     #[cfg(target_os = "macos")]
     let modifier = "cmd";
@@ -220,6 +275,16 @@ pub fn init(cx: &mut App) {
         KeyBinding::new(
             &format!("{modifier}-end"),
             DocumentEnd,
+            Some(EDITOR_KEY_CONTEXT),
+        ),
+        KeyBinding::new(
+            &format!("{modifier}-shift-home"),
+            SelectDocumentStart,
+            Some(EDITOR_KEY_CONTEXT),
+        ),
+        KeyBinding::new(
+            &format!("{modifier}-shift-end"),
+            SelectDocumentEnd,
             Some(EDITOR_KEY_CONTEXT),
         ),
     ]);
@@ -262,6 +327,16 @@ pub enum RichEditorEvent {
     DragAutoScrollRequested {
         position: Point<Pixels>,
     },
+    /// Pictures dropped on the page or pasted. The host reads their files and
+    /// puts them in the place of `selection`.
+    PicturesOffered {
+        pictures: Vec<OfferedPicture>,
+        selection: Selection,
+    },
+    /// A picture without a file asks for one.
+    PictureWanted {
+        path: NodePath,
+    },
     Error(EditorError),
 }
 
@@ -297,8 +372,21 @@ pub struct RichEditorView {
     marked_range: Option<Range<usize>>,
     tool_span: Option<Range<usize>>,
     tool_sentence: Option<Range<usize>>,
-    typing_group: Option<TypingGroup>,
-    selecting: bool,
+    find: finding::FindState,
+    typing_group: Option<typing::TypingGroup>,
+    press: Option<pointer::Press>,
+    column: Option<pointer::Column>,
+    over_link: Option<pointer::HoveredLink>,
+    /// The table cells the writer has chosen, as of this frame.
+    chosen_cells: Vec<NodePath>,
+    /// Where a line is broken, its end and the start of the next line are one
+    /// offset. The caret stands on the upper line when it came along it.
+    line_end: Option<usize>,
+    table_bounds: Rc<RefCell<table_view::TableBounds>>,
+    over_edge: Option<table_view::ColumnEdge>,
+    column_drag: Option<table_view::ColumnDrag>,
+    picture_drag: Option<pictures::PictureDrag>,
+    ink: fresh_ink::Ink,
     comments_quiet: bool,
     comment_geometry: RefCell<comments::MeasuredComments>,
     comment_hits: RefCell<Vec<comments::HoverTarget>>,
@@ -352,8 +440,18 @@ impl RichEditorView {
             marked_range: None,
             tool_span: None,
             tool_sentence: None,
+            find: finding::FindState::default(),
             typing_group: None,
-            selecting: false,
+            press: None,
+            column: None,
+            over_link: None,
+            chosen_cells: Vec::new(),
+            line_end: None,
+            table_bounds: Rc::default(),
+            over_edge: None,
+            column_drag: None,
+            picture_drag: None,
+            ink: fresh_ink::Ink::default(),
             comments_quiet: false,
             comment_geometry: RefCell::new(HashMap::new()),
             comment_hits: RefCell::new(Vec::new()),
@@ -388,6 +486,10 @@ impl RichEditorView {
             #[cfg(target_os = "linux")]
             clipboard_publication: 0,
         }
+    }
+    /// See `RichEditor::keep_last_paragraph`.
+    pub fn keep_last_paragraph(&mut self) {
+        self.editor.keep_last_paragraph();
     }
     pub fn document(&self) -> &RichDocument {
         self.editor.document()
@@ -569,18 +671,16 @@ impl RichEditorView {
         let before = self.snapshot();
         self.editor.replace_document(document, record_history);
         if &before != self.document() {
-            cx.emit(RichEditorEvent::Transacted {
-                before,
-                after: self.snapshot(),
-                revision: self.revision(),
-            });
+            self.transacted(before, None, cx);
         }
+        self.ink = fresh_ink::Ink::default();
         self.notes = notes::NotesState::default();
         self.blocks.borrow_mut().clear();
         self.images.borrow_mut().clear();
         self.layouts.borrow_mut().clear();
         self.hyphenation.borrow_mut().clear();
         self.placed.borrow_mut().clear();
+        *self.table_bounds.borrow_mut() = table_view::TableBounds::default();
         self.comment_geometry.borrow_mut().clear();
         self.comment_hits.borrow_mut().clear();
         self.comment_focus.borrow_mut().clear();
@@ -641,6 +741,7 @@ impl RichEditorView {
             self.editor.end_history_group();
         }
         self.editor.set_selection(selection)?;
+        self.line_end = None;
         self.sync_math_source_target(cx);
         cx.emit(RichEditorEvent::SelectionChanged);
         cx.notify();
@@ -673,23 +774,21 @@ impl RichEditorView {
         }
         #[cfg(target_os = "linux")]
         self.cancel_external_paste();
-        if !matches!(
-            &command,
-            Command::InsertText(_) | Command::ReplaceSelection(_)
-        ) {
+        if !self.is_in_burst(&command) {
             self.close_typing_group();
         }
         let before = self.snapshot();
+        let by_hand = matches!(
+            command,
+            Command::Type(_) | Command::InsertText(_) | Command::ReplaceSelection(_)
+        )
+        .then(|| self.selection().range().start);
         match self.editor.execute(command) {
             Ok(outcome) => {
                 self.sync_math_source_target(cx);
                 self.error = None;
                 if outcome.document_changed {
-                    cx.emit(RichEditorEvent::Transacted {
-                        before,
-                        after: self.snapshot(),
-                        revision: self.revision(),
-                    });
+                    self.transacted(before, by_hand, cx);
                     self.sync_note_popup(note_identity_changed, window, cx);
                     self.clear_comment_hover(cx);
                     self.comment_focus.borrow_mut().clear();
@@ -716,6 +815,26 @@ impl RichEditorView {
                 Err(error)
             }
         }
+    }
+    /// Several commands that the writer takes back in one step.
+    pub fn execute_together(
+        &mut self,
+        commands: impl IntoIterator<Item = Command>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Result<CommandOutcome, EditorError> {
+        self.close_typing_group();
+        self.close_note_edit_group();
+        self.editor.begin_history_group();
+        let mut answer = Ok(CommandOutcome::default());
+        for command in commands {
+            answer = self.execute(command, window, cx);
+            if answer.is_err() {
+                break;
+            }
+        }
+        self.editor.end_history_group();
+        answer
     }
     /// Source's insertContentAt replaces a sentence without first selecting it
     /// in a separate transaction. Preserve that original caret in Undo too.
@@ -755,11 +874,7 @@ impl RichEditorView {
             self.sync_note_popup(false, window, cx);
             self.clear_comment_hover(cx);
             self.comment_focus.borrow_mut().clear();
-            cx.emit(RichEditorEvent::Transacted {
-                before,
-                after: self.snapshot(),
-                revision: self.revision(),
-            });
+            self.transacted(before, None, cx);
             cx.emit(RichEditorEvent::Changed {
                 revision: self.revision(),
             });
@@ -789,44 +904,6 @@ impl RichEditorView {
         let _ = self.execute(command, window, cx);
     }
 
-    fn close_typing_group(&mut self) {
-        if self.typing_group.take().is_some() {
-            self.editor.end_history_group();
-        }
-    }
-
-    /// Expiration is checked at the next edit; no timer or full-document work
-    /// runs while the writer is idle. Formatting, movement, paste and IME
-    /// establish their own explicit history boundaries.
-    fn prepare_typing_group(&mut self, kind: TypingKind, before: Selection) {
-        let now = Instant::now();
-        let marks = self.editor.active_marks();
-        let adjacent = self.typing_group.as_ref().is_some_and(|group| {
-            group.kind == kind
-                && group.head == before.head
-                && before.is_empty()
-                && group.marks == marks
-                && now.duration_since(group.last_edit) <= Duration::from_millis(500)
-        });
-        if !adjacent {
-            self.close_typing_group();
-            self.editor.begin_history_group();
-        }
-        self.typing_group = Some(TypingGroup {
-            kind,
-            head: before.head,
-            marks,
-            last_edit: now,
-        });
-    }
-
-    fn finish_typing_edit(&mut self) {
-        let head = self.selection().head;
-        if let Some(group) = &mut self.typing_group {
-            group.head = head;
-        }
-    }
-
     fn move_to(&mut self, offset: usize, extend: bool, cx: &mut Context<Self>) {
         let offset = offset.min(self.document().text_len());
         let selection = if extend {
@@ -835,23 +912,6 @@ impl RichEditorView {
             Selection::caret(offset)
         };
         let _ = self.set_selection(selection, cx);
-    }
-
-    fn horizontal(&mut self, forward: bool, extend: bool, cx: &mut Context<Self>) {
-        let selection = self.selection();
-        if !extend && !selection.is_empty() {
-            self.move_to(
-                if forward {
-                    selection.range().end
-                } else {
-                    selection.range().start
-                },
-                false,
-                cx,
-            );
-            return;
-        }
-        self.move_to(self.grapheme_target(forward), extend, cx);
     }
 
     fn grapheme_target(&self, forward: bool) -> usize {
@@ -935,81 +995,6 @@ impl RichEditorView {
         self.move_to(self.word_target(forward), extend, cx);
     }
 
-    fn delete_word(&mut self, forward: bool, window: &mut Window, cx: &mut Context<Self>) {
-        let before = self.selection();
-        if before.is_empty() {
-            let target = self.word_target(forward);
-            if before.head == target {
-                return;
-            }
-            self.prepare_typing_group(
-                if forward {
-                    TypingKind::DeleteForward
-                } else {
-                    TypingKind::DeleteBackward
-                },
-                before,
-            );
-            let _ = self
-                .editor
-                .set_selection(Selection::new(before.head, target));
-        } else {
-            self.close_typing_group();
-        }
-        self.dispatch(Command::ReplaceSelection(String::new()), window, cx);
-        self.finish_typing_edit();
-    }
-
-    fn delete_grapheme(&mut self, forward: bool, window: &mut Window, cx: &mut Context<Self>) {
-        let before = self.selection();
-        if before.is_empty() {
-            let target = self.grapheme_target(forward);
-            if target == before.head {
-                return;
-            }
-            self.prepare_typing_group(
-                if forward {
-                    TypingKind::DeleteForward
-                } else {
-                    TypingKind::DeleteBackward
-                },
-                before,
-            );
-            let _ = self
-                .editor
-                .set_selection(Selection::new(before.head, target));
-        } else {
-            self.close_typing_group();
-        }
-        self.dispatch(Command::ReplaceSelection(String::new()), window, cx);
-        self.finish_typing_edit();
-    }
-
-    fn vertical(&mut self, forward: bool, extend: bool, cx: &mut Context<Self>) {
-        let Some((position, height)) = self.position_for_offset(self.selection().head) else {
-            return;
-        };
-        let target = point(
-            position.x,
-            position.y + if forward { height * 1.2 } else { -height * 0.8 },
-        );
-        if let Some(offset) = self.index_at_point(target) {
-            self.move_to(offset, extend, cx);
-        }
-    }
-    fn line_edge(&mut self, end: bool, extend: bool, cx: &mut Context<Self>) {
-        let Some((position, _)) = self.position_for_offset(self.selection().head) else {
-            return;
-        };
-        let target = point(
-            if end { px(100_000.) } else { px(-100_000.) },
-            position.y + px(1.),
-        );
-        if let Some(offset) = self.index_at_point(target) {
-            self.move_to(offset, extend, cx);
-        }
-    }
-
     fn copy(&mut self, _: &Copy, window: &mut Window, cx: &mut Context<Self>) {
         if self.selection().is_empty() {
             return;
@@ -1062,6 +1047,15 @@ impl RichEditorView {
         }
         if let Some(item) = cx.read_from_clipboard() {
             let text = item.text().unwrap_or_default();
+            let pictures: Vec<_> = item
+                .entries()
+                .iter()
+                .filter_map(pictures::offered_picture)
+                .collect();
+            if text.is_empty() && !pictures.is_empty() {
+                self.offer_pictures(pictures, self.selection(), cx);
+                return;
+            }
             let rich = item
                 .metadata()
                 .map(|metadata| RichFragment::from_clipboard_metadata(metadata, &text));
@@ -1070,7 +1064,7 @@ impl RichEditorView {
                     self.dispatch(Command::PasteFragment(fragment), window, cx)
                 }
                 Some(Err(error)) => self.clipboard_error(error, cx),
-                _ if !text.is_empty() => self.replace_text_in_range(None, &text, window, cx),
+                _ if !text.is_empty() => self.dispatch(Command::PasteText(text), window, cx),
                 _ => {}
             }
         }
@@ -1106,36 +1100,6 @@ impl RichEditorView {
         cx.notify();
     }
 
-    fn mouse_down(&mut self, event: &MouseDownEvent, window: &mut Window, cx: &mut Context<Self>) {
-        if self.drag.is_active() {
-            self.cancel_block_drag(window, cx);
-            return;
-        }
-        // Native child buttons claim focus/default handling before bubbling.
-        // Leave their click tracking intact and keep this passage's caret.
-        if window.default_prevented() && !self.focus.is_focused(window) {
-            return;
-        }
-        window.focus(&self.focus, cx);
-        self.selecting = true;
-        if let Some(offset) = self.index_at_point(event.position) {
-            self.move_to(offset, event.modifiers.shift, cx);
-        }
-    }
-    fn mouse_move(&mut self, event: &MouseMoveEvent, window: &mut Window, cx: &mut Context<Self>) {
-        self.sync_comment_hover(window, cx);
-        if !self.drag.is_active()
-            && self.selecting
-            && let Some(offset) = self.index_at_point(event.position)
-        {
-            self.move_to(offset, true, cx);
-        }
-    }
-    fn mouse_up(&mut self, _: &MouseUpEvent, window: &mut Window, cx: &mut Context<Self>) {
-        self.selecting = false;
-        self.drag_mouse_up(window, cx);
-    }
-
     fn utf16_range(&self, range: Range<usize>) -> Range<usize> {
         self.document().scalar_to_utf16(range.start).unwrap_or(0)
             ..self
@@ -1167,17 +1131,24 @@ impl RichEditorView {
         let relative = offset
             .saturating_sub(block.range.start)
             .min(block.range.end - block.range.start);
-        placed.layout.position(relative).map(|position| {
-            (
-                placed.bounds.origin + position,
-                placed.layout.line_height_at(relative),
-            )
-        })
+        let (position, height) = placed.layout.caret(relative, self.line_end == Some(offset));
+        Some((placed.bounds.origin + position, height))
     }
 
     fn index_at_point(&self, position: Point<Pixels>) -> Option<usize> {
+        self.place_at_point(position).map(|(offset, _)| offset)
+    }
+
+    /// The nearest place for a caret, and whether it is the end of a line that
+    /// goes on below.
+    fn place_at_point(&self, position: Point<Pixels>) -> Option<(usize, bool)> {
         let placed = self.placed.borrow();
-        let (path, block) = placed.iter().min_by(|(_, left), (_, right)| {
+        let cell = self.cell_at(position);
+        let near = placed.iter().filter(|(path, _)| {
+            cell.as_ref()
+                .is_none_or(|cell| path.starts_with(cell.as_slice()))
+        });
+        let (path, block) = near.min_by(|(_, left), (_, right)| {
             let distance = |block: &PlacedBlock| {
                 let y = if position.y < block.bounds.top() {
                     block.bounds.top() - position.y
@@ -1197,10 +1168,8 @@ impl RichEditorView {
             };
             distance(left).total_cmp(&distance(right))
         })?;
-        Some(
-            self.document().offset_of_node(path)?
-                + block.layout.index(position - block.bounds.origin),
-        )
+        let (index, above) = block.layout.place(position - block.bounds.origin);
+        Some((self.document().offset_of_node(path)? + index, above))
     }
 
     fn layout_block(
@@ -1228,6 +1197,13 @@ impl RichEditorView {
     ) -> Arc<ParagraphLayout> {
         let colors = *theme::palette(cx);
         let typography = self.typography_for_path(&block.path);
+        let cell_align = self.cell_align(&block.path);
+        let done = self.is_done(&block.path);
+        let near_link = self
+            .over_link
+            .as_ref()
+            .filter(|link| link.path == block.path)
+            .map(|link| link.range.clone());
         let language = self.language_for_path(&block.path);
         let note_counts = if block.node.note_counts() == [0; 2] {
             [0; 2]
@@ -1255,6 +1231,9 @@ impl RichEditorView {
                 && cached.math_form == math_form
                 && cached.carry == carry
                 && cached.typography == typography
+                && cached.cell_align == cell_align
+                && cached.done == done
+                && cached.near_link == near_link
                 && cached.note_counts == note_counts
                 && cached.language == language
         };
@@ -1280,6 +1259,9 @@ impl RichEditorView {
                 generation: self.atom_generation,
                 carry,
                 typography,
+                cell_align,
+                done,
+                near_link: near_link.clone(),
                 note_counts,
                 hyphenation: &hyphenation,
                 math_form: math_form.as_ref(),
@@ -1312,6 +1294,9 @@ impl RichEditorView {
                 math_form,
                 carry,
                 typography,
+                cell_align,
+                done,
+                near_link,
                 note_counts,
                 language,
                 layout: layout.clone(),
@@ -1386,31 +1371,13 @@ impl RichEditorView {
                 carry = layout.float_reservation;
             }
             carry.height -= layout.size.height;
-            let (after, _) = paragraph_margins(node);
-            let (_, before) = paragraph_margins(&self.document().nodes()[index + 1]);
-            carry.height -= px(after.max(before));
+            let next = &self.document().nodes()[index + 1];
+            carry.height -= px(objects::gap(node, next, Place::PAGE));
             if carry.height <= px(0.) {
                 return FloatReservation::default();
             }
         }
         carry
-    }
-
-    fn previous_margin(&self, path: &[usize]) -> f32 {
-        let Some((&index, parent)) = path.split_last() else {
-            return 0.;
-        };
-        if index == 0 {
-            return 0.;
-        }
-        let nodes = if parent.is_empty() {
-            self.document().nodes()
-        } else if let Some(element) = self.document().node(parent).and_then(Node::as_element) {
-            &element.children
-        } else {
-            return 0.;
-        };
-        paragraph_margins(&nodes[index - 1]).0
     }
 
     fn typography_for_path(&self, path: &[usize]) -> TypographyContext {
@@ -1430,6 +1397,37 @@ impl RichEditorView {
             }
         }
         TypographyContext::Body
+    }
+
+    /// The alignment a cell gives to the words in it.
+    fn cell_align(&self, path: &[usize]) -> Option<Alignment> {
+        use crate::editor::table_format::TableAlign;
+        (1..=path.len()).rev().find_map(|end| {
+            let element = self.document().node(&path[..end])?.as_element()?;
+            if !matches!(element.kind, NodeKind::TableCell { .. }) {
+                return None;
+            }
+            Some(
+                match crate::editor::table_format::CellFormat::of(&element.shell).align? {
+                    TableAlign::Left => Alignment::Left,
+                    TableAlign::Center => Alignment::Center,
+                    TableAlign::Right => Alignment::Right,
+                },
+            )
+        })
+    }
+
+    /// Whether a block belongs to a task that is ticked off.
+    fn is_done(&self, path: &[usize]) -> bool {
+        (1..=path.len()).any(|end| {
+            self.document()
+                .node(&path[..end])
+                .and_then(Node::as_element)
+                .is_some_and(|element| {
+                    element.kind == NodeKind::ListItem { task: true }
+                        && element.shell.attr("data-checked") == Some("true")
+                })
+        })
     }
 
     /// Runs use local offsets here so a change in an earlier paragraph does
@@ -1511,24 +1509,7 @@ impl EntityInputHandler for RichEditorView {
             .map(|range| self.scalar_range(range))
             .or_else(|| self.marked_range.clone())
             .unwrap_or_else(|| self.selection().range());
-        let composing = self.marked_range.take().is_some();
-        if composing || !scalar.is_empty() || text.is_empty() || text.contains(['\n', '\r']) {
-            self.close_typing_group();
-        } else {
-            self.prepare_typing_group(TypingKind::Insert, Selection::caret(scalar.start));
-        }
-        if self
-            .editor
-            .set_selection(Selection::new(scalar.start, scalar.end))
-            .is_ok()
-        {
-            self.dispatch(Command::ReplaceSelection(text.into()), window, cx);
-        }
-        if composing {
-            self.editor.end_history_group();
-        } else {
-            self.finish_typing_edit();
-        }
+        self.type_text(scalar, text, window, cx);
     }
     fn replace_and_mark_text_in_range(
         &mut self,
@@ -1625,20 +1606,6 @@ impl EntityInputHandler for RichEditorView {
     }
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum TypingKind {
-    Insert,
-    DeleteBackward,
-    DeleteForward,
-}
-
-struct TypingGroup {
-    kind: TypingKind,
-    head: usize,
-    marks: Vec<Mark>,
-    last_edit: Instant,
-}
-
 impl Render for RichEditorView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.sync_math_source_target(cx);
@@ -1647,6 +1614,8 @@ impl Render for RichEditorView {
         self.prepare_pagination_frame();
         self.prepare_drag_frame(window, cx);
         self.prepare_note_frame(window, cx);
+        self.refresh_find();
+        self.chosen_cells = self.document().chosen_cells(&self.selection().range());
         let first_paragraph = self.document().nodes().iter().position(|node| {
             node.as_element()
                 .is_some_and(|element| element.kind == NodeKind::Paragraph)
@@ -1670,127 +1639,172 @@ impl Render for RichEditorView {
         let children = paginated::render_nodes(&nodes, first_paragraph, &renderer);
         self.drag.finish_render();
         self.finish_pagination_frame(window, cx);
-        let element = div()
-            .id("twyne-rich-manuscript")
-            .test_support()
-            .w_full()
-            .min_h(self.pagination_min_height())
-            .flex()
-            .flex_col()
-            .key_context("TwyneRichEditor")
-            .track_focus(&self.focus)
-            .cursor(CursorStyle::IBeam)
-            .on_action(
-                cx.listener(|this, _: &math_source::EditMathSource, window, cx| {
-                    this.edit_selected_math_source(window, cx);
-                }),
-            )
-            .on_action(cx.listener(|this, _: &Backspace, window, cx| {
-                this.delete_grapheme(false, window, cx)
-            }))
-            .on_action(
-                cx.listener(|this, _: &Delete, window, cx| this.delete_grapheme(true, window, cx)),
-            )
-            .on_action(cx.listener(|this, _: &Left, _, cx| this.horizontal(false, false, cx)))
-            .on_action(cx.listener(|this, _: &Right, _, cx| this.horizontal(true, false, cx)))
-            .on_action(cx.listener(|this, _: &SelectLeft, _, cx| this.horizontal(false, true, cx)))
-            .on_action(cx.listener(|this, _: &SelectRight, _, cx| this.horizontal(true, true, cx)))
-            .on_action(
-                cx.listener(|this, _: &WordLeft, _, cx| this.word_horizontal(false, false, cx)),
-            )
-            .on_action(
-                cx.listener(|this, _: &WordRight, _, cx| this.word_horizontal(true, false, cx)),
-            )
-            .on_action(
-                cx.listener(|this, _: &SelectWordLeft, _, cx| {
+        let element =
+            div()
+                .id("twyne-rich-manuscript")
+                .test_support()
+                .w_full()
+                .min_h(self.pagination_min_height())
+                .flex()
+                .flex_col()
+                .key_context(
+                    if self.column_drag.is_some() || self.picture_drag.is_some() {
+                        "TwyneRichEditor TwyneEdge"
+                    } else {
+                        "TwyneRichEditor"
+                    },
+                )
+                .track_focus(&self.focus)
+                .cursor(if self.over_edge.is_some() || self.column_drag.is_some() {
+                    CursorStyle::ResizeColumn
+                } else if self.over_link.is_some() {
+                    CursorStyle::PointingHand
+                } else {
+                    CursorStyle::IBeam
+                })
+                .on_action(
+                    cx.listener(|this, _: &math_source::EditMathSource, window, cx| {
+                        this.edit_selected_math_source(window, cx);
+                    }),
+                )
+                .on_action(cx.listener(|this, _: &Backspace, window, cx| {
+                    this.delete(false, false, window, cx)
+                }))
+                .on_action(
+                    cx.listener(|this, _: &Delete, window, cx| {
+                        this.delete(true, false, window, cx)
+                    }),
+                )
+                .on_action(cx.listener(|this, _: &Left, _, cx| this.horizontal(false, false, cx)))
+                .on_action(cx.listener(|this, _: &Right, _, cx| this.horizontal(true, false, cx)))
+                .on_action(
+                    cx.listener(|this, _: &SelectLeft, _, cx| this.horizontal(false, true, cx)),
+                )
+                .on_action(
+                    cx.listener(|this, _: &SelectRight, _, cx| this.horizontal(true, true, cx)),
+                )
+                .on_action(
+                    cx.listener(|this, _: &WordLeft, _, cx| this.word_horizontal(false, false, cx)),
+                )
+                .on_action(
+                    cx.listener(|this, _: &WordRight, _, cx| this.word_horizontal(true, false, cx)),
+                )
+                .on_action(cx.listener(|this, _: &SelectWordLeft, _, cx| {
                     this.word_horizontal(false, true, cx)
-                }),
-            )
-            .on_action(
-                cx.listener(|this, _: &SelectWordRight, _, cx| {
+                }))
+                .on_action(cx.listener(|this, _: &SelectWordRight, _, cx| {
                     this.word_horizontal(true, true, cx)
-                }),
-            )
-            .on_action(cx.listener(|this, _: &DeleteWordBackward, window, cx| {
-                this.delete_word(false, window, cx)
-            }))
-            .on_action(cx.listener(|this, _: &DeleteWordForward, window, cx| {
-                this.delete_word(true, window, cx)
-            }))
-            .on_action(cx.listener(|this, _: &Up, _, cx| this.vertical(false, false, cx)))
-            .on_action(cx.listener(|this, _: &Down, _, cx| this.vertical(true, false, cx)))
-            .on_action(cx.listener(|this, _: &SelectUp, _, cx| this.vertical(false, true, cx)))
-            .on_action(cx.listener(|this, _: &SelectDown, _, cx| this.vertical(true, true, cx)))
-            .on_action(cx.listener(|this, _: &Home, _, cx| this.line_edge(false, false, cx)))
-            .on_action(cx.listener(|this, _: &End, _, cx| this.line_edge(true, false, cx)))
-            .on_action(cx.listener(|this, _: &SelectHome, _, cx| this.line_edge(false, true, cx)))
-            .on_action(cx.listener(|this, _: &SelectEnd, _, cx| this.line_edge(true, true, cx)))
-            .on_action(cx.listener(|this, _: &DocumentStart, _, cx| this.move_to(0, false, cx)))
-            .on_action(cx.listener(|this, _: &DocumentEnd, _, cx| {
-                this.move_to(this.document().text_len().saturating_sub(1), false, cx)
-            }))
-            .on_action(cx.listener(|this, _: &SelectAll, _, cx| {
-                let _ = this.set_selection(Selection::new(0, this.document().text_len()), cx);
-            }))
-            .on_action(cx.listener(|this, _: &Enter, window, cx| {
-                this.dispatch(Command::SplitBlock, window, cx)
-            }))
-            .on_action(cx.listener(|this, _: &HardBreak, window, cx| {
-                this.dispatch(Command::InsertInline(InlineObject::HardBreak), window, cx)
-            }))
-            .on_action(cx.listener(Self::copy))
-            .on_action(cx.listener(Self::cut))
-            .on_action(cx.listener(Self::paste))
-            .on_action(
-                cx.listener(|this, _: &Undo, window, cx| this.dispatch(Command::Undo, window, cx)),
-            )
-            .on_action(
-                cx.listener(|this, _: &Redo, window, cx| this.dispatch(Command::Redo, window, cx)),
-            )
-            .on_action(cx.listener(|this, _: &Bold, window, cx| {
-                this.dispatch(Command::ToggleMark(Mark::Bold), window, cx)
-            }))
-            .on_action(cx.listener(|this, _: &Italic, window, cx| {
-                this.dispatch(Command::ToggleMark(Mark::Italic), window, cx)
-            }))
-            .on_action(cx.listener(|this, _: &Underline, window, cx| {
-                this.dispatch(Command::ToggleMark(Mark::Underline), window, cx)
-            }))
-            .on_action(cx.listener(|this, _: &Indent, window, cx| {
-                this.dispatch(Command::Indent, window, cx)
-            }))
-            .on_action(cx.listener(|this, _: &Outdent, window, cx| {
-                this.dispatch(Command::Outdent, window, cx)
-            }))
-            .on_action(cx.listener(|this, _: &CancelBlockDrag, window, cx| {
-                this.cancel_block_drag(window, cx);
-            }))
-            .on_action(
-                cx.listener(|this, _: &notes::DismissNote, window, cx| {
+                }))
+                .on_action(cx.listener(|this, _: &DeleteWordBackward, window, cx| {
+                    this.delete(false, true, window, cx)
+                }))
+                .on_action(cx.listener(|this, _: &DeleteWordForward, window, cx| {
+                    this.delete(true, true, window, cx)
+                }))
+                .on_action(cx.listener(|this, _: &Up, _, cx| this.vertical(false, false, cx)))
+                .on_action(cx.listener(|this, _: &Down, _, cx| this.vertical(true, false, cx)))
+                .on_action(cx.listener(|this, _: &SelectUp, _, cx| this.vertical(false, true, cx)))
+                .on_action(cx.listener(|this, _: &SelectDown, _, cx| this.vertical(true, true, cx)))
+                .on_action(cx.listener(|this, _: &PageUp, _, cx| this.page(false, false, cx)))
+                .on_action(cx.listener(|this, _: &PageDown, _, cx| this.page(true, false, cx)))
+                .on_action(cx.listener(|this, _: &SelectPageUp, _, cx| this.page(false, true, cx)))
+                .on_action(cx.listener(|this, _: &SelectPageDown, _, cx| this.page(true, true, cx)))
+                .on_action(
+                    cx.listener(|this, _: &ParagraphUp, _, cx| this.by_paragraph(false, false, cx)),
+                )
+                .on_action(
+                    cx.listener(|this, _: &ParagraphDown, _, cx| {
+                        this.by_paragraph(true, false, cx)
+                    }),
+                )
+                .on_action(cx.listener(|this, _: &SelectParagraphUp, _, cx| {
+                    this.by_paragraph(false, true, cx)
+                }))
+                .on_action(cx.listener(|this, _: &SelectParagraphDown, _, cx| {
+                    this.by_paragraph(true, true, cx)
+                }))
+                .on_action(cx.listener(|this, _: &Home, _, cx| this.line_edge(false, false, cx)))
+                .on_action(cx.listener(|this, _: &End, _, cx| this.line_edge(true, false, cx)))
+                .on_action(
+                    cx.listener(|this, _: &SelectHome, _, cx| this.line_edge(false, true, cx)),
+                )
+                .on_action(cx.listener(|this, _: &SelectEnd, _, cx| this.line_edge(true, true, cx)))
+                .on_action(cx.listener(|this, _: &DocumentStart, _, cx| this.move_to(0, false, cx)))
+                .on_action(cx.listener(|this, _: &DocumentEnd, _, cx| {
+                    this.move_to(this.document().text_len().saturating_sub(1), false, cx)
+                }))
+                .on_action(
+                    cx.listener(|this, _: &SelectDocumentStart, _, cx| this.move_to(0, true, cx)),
+                )
+                .on_action(cx.listener(|this, _: &SelectDocumentEnd, _, cx| {
+                    this.move_to(this.document().text_len().saturating_sub(1), true, cx)
+                }))
+                .on_action(cx.listener(|this, _: &SelectAll, _, cx| {
+                    let _ = this.set_selection(Selection::new(0, this.document().text_len()), cx);
+                }))
+                .on_action(cx.listener(|this, _: &Enter, window, cx| {
+                    this.dispatch(Command::SplitBlock, window, cx)
+                }))
+                .on_action(cx.listener(|this, _: &HardBreak, window, cx| {
+                    this.dispatch(Command::InsertInline(InlineObject::HardBreak), window, cx)
+                }))
+                .on_action(cx.listener(Self::copy))
+                .on_action(cx.listener(Self::cut))
+                .on_action(cx.listener(Self::paste))
+                .on_action(cx.listener(|this, _: &Undo, window, cx| {
+                    this.dispatch(Command::Undo, window, cx)
+                }))
+                .on_action(cx.listener(|this, _: &Redo, window, cx| {
+                    this.dispatch(Command::Redo, window, cx)
+                }))
+                .on_action(cx.listener(|this, _: &Bold, window, cx| {
+                    this.dispatch(Command::ToggleMark(Mark::Bold), window, cx)
+                }))
+                .on_action(cx.listener(|this, _: &Italic, window, cx| {
+                    this.dispatch(Command::ToggleMark(Mark::Italic), window, cx)
+                }))
+                .on_action(cx.listener(|this, _: &Underline, window, cx| {
+                    this.dispatch(Command::ToggleMark(Mark::Underline), window, cx)
+                }))
+                .on_action(cx.listener(|this, _: &Indent, window, cx| {
+                    this.dispatch(Command::Tab { back: false }, window, cx)
+                }))
+                .on_action(cx.listener(|this, _: &Outdent, window, cx| {
+                    this.dispatch(Command::Tab { back: true }, window, cx)
+                }))
+                .on_action(cx.listener(|this, _: &CancelBlockDrag, window, cx| {
+                    if !this.cancel_edge(cx) && !this.cancel_corner(cx) {
+                        this.cancel_block_drag(window, cx);
+                    }
+                }))
+                .on_action(cx.listener(|this, _: &notes::DismissNote, window, cx| {
                     this.dismiss_note(window, cx)
-                }),
-            )
-            .on_action(cx.listener(|this, _: &notes::UndoNote, window, cx| {
-                this.note_history(Command::Undo, window, cx)
-            }))
-            .on_action(cx.listener(|this, _: &notes::RedoNote, window, cx| {
-                this.note_history(Command::Redo, window, cx)
-            }))
-            .on_mouse_down(MouseButton::Left, cx.listener(Self::mouse_down))
-            .on_mouse_move(cx.listener(Self::mouse_move))
-            .on_hover(cx.listener(|this, hovered: &bool, window, cx| {
-                if !hovered {
-                    this.sync_comment_hover(window, cx);
-                }
-            }))
-            .on_mouse_up(MouseButton::Left, cx.listener(Self::mouse_up))
-            .on_mouse_up_out(MouseButton::Left, cx.listener(Self::mouse_up))
-            .on_drag_move(cx.listener(Self::drag_move))
-            .on_drop(cx.listener(Self::drop_blocks))
-            .children(children)
-            .when(self.notes_has_popup(), |this| {
-                this.child(notes::popover(entity))
-            });
+                }))
+                .on_action(cx.listener(|this, _: &notes::UndoNote, window, cx| {
+                    this.note_history(Command::Undo, window, cx)
+                }))
+                .on_action(cx.listener(|this, _: &notes::RedoNote, window, cx| {
+                    this.note_history(Command::Redo, window, cx)
+                }))
+                .on_mouse_down(MouseButton::Left, cx.listener(Self::mouse_down))
+                .on_mouse_move(cx.listener(Self::mouse_move))
+                .on_hover(cx.listener(|this, hovered: &bool, window, cx| {
+                    if !hovered {
+                        this.sync_comment_hover(window, cx);
+                    }
+                }))
+                .on_mouse_up(MouseButton::Left, cx.listener(Self::mouse_up))
+                .on_mouse_up_out(MouseButton::Left, cx.listener(Self::mouse_up))
+                .on_drag_move(cx.listener(Self::drag_move))
+                .on_drop(cx.listener(Self::drop_blocks))
+                .on_drop(cx.listener(Self::drop_files))
+                .children(children)
+                .when(self.is_pressed(), |this| {
+                    this.child(self.press_listener(cx))
+                })
+                .when(self.notes_has_popup(), |this| {
+                    this.child(notes::popover(entity))
+                });
         self.shortcut_handlers(element, cx)
     }
 }
@@ -1805,6 +1819,9 @@ struct CachedLayout {
     math_form: Option<math_source_flow::BlockFormReservation>,
     carry: FloatReservation,
     typography: TypographyContext,
+    cell_align: Option<Alignment>,
+    done: bool,
+    near_link: Option<Range<usize>>,
     note_counts: [usize; 2],
     language: Arc<str>,
     layout: Arc<ParagraphLayout>,
@@ -1847,7 +1864,12 @@ struct Piece {
     /// Original scalar boundaries in the shaped, view-only display string.
     display_boundaries: Option<Arc<[usize]>>,
     tracking: Option<Arc<TrackedText>>,
+    /// Room before and after the letters that belongs to the piece.
     inset: Pixels,
+    trail: Pixels,
+    grounds: Arc<[Ground]>,
+    /// The color of the letters.
+    ink: Hsla,
     discretionary_hyphen: bool,
     comment_ink: Arc<[Hsla]>,
     comment_ids: Arc<[Arc<str>]>,
@@ -1859,16 +1881,19 @@ impl Piece {
     fn width(&self) -> Pixels {
         self.visual_width.unwrap_or(self.shape.width)
     }
+    /// Where a character begins among the letters as they are shown.
+    fn byte_at(&self, offset: usize) -> usize {
+        self.display_boundaries
+            .as_ref()
+            .and_then(|boundaries| boundaries.get(offset).copied())
+            .or_else(|| super::utf8_offset_for_scalar(&self.shape.text, offset))
+            .unwrap_or(self.shape.text.len())
+    }
     fn x_for_offset(&self, offset: usize) -> Pixels {
         if self.object {
             return if offset == 0 { px(0.) } else { self.width() };
         }
-        let byte = self
-            .display_boundaries
-            .as_ref()
-            .and_then(|boundaries| boundaries.get(offset).copied())
-            .or_else(|| super::utf8_offset_for_scalar(&self.shape.text, offset))
-            .unwrap_or(self.shape.text.len());
+        let byte = self.byte_at(offset);
         let position = self.inset
             + self.shape.x_for_index(byte)
             + self
@@ -1877,7 +1902,8 @@ impl Piece {
                 .map_or(px(0.), |tracking| tracking.shift_at(byte));
         if self.whitespace && self.visual_width.is_some() {
             let unexpanded = self.shape.width
-                + self.inset * 2.
+                + self.inset
+                + self.trail
                 + self
                     .tracking
                     .as_ref()
@@ -1990,13 +2016,27 @@ struct ParagraphLayout {
 }
 
 impl ParagraphLayout {
-    fn index(&self, position: Point<Pixels>) -> usize {
-        let Some(line) = self
+    fn text_len(&self) -> usize {
+        self.lines.last().map_or(0, |line| line.range.end)
+    }
+    /// The nearest place for a caret, and whether it is the end of a line that
+    /// goes on below.
+    fn place(&self, position: Point<Pixels>) -> (usize, bool) {
+        let line = self
             .lines
             .iter()
-            .find(|line| position.y < line.y + line.height)
-            .or_else(|| self.lines.last())
-        else {
+            .position(|line| position.y < line.y + line.height)
+            .unwrap_or(self.lines.len().saturating_sub(1));
+        let index = self.index_on(line, position);
+        let broken = line + 1 < self.lines.len() && index == self.lines[line].range.end;
+        (index, broken)
+    }
+    #[cfg(test)]
+    fn index(&self, position: Point<Pixels>) -> usize {
+        self.place(position).0
+    }
+    fn index_on(&self, line: usize, position: Point<Pixels>) -> usize {
+        let Some(line) = self.lines.get(line) else {
             return 0;
         };
         let pieces = &self.pieces[line.first..line.last];
@@ -2026,26 +2066,50 @@ impl ParagraphLayout {
         }
         line.range.end
     }
-    fn position(&self, offset: usize) -> Option<Point<Pixels>> {
-        for piece in &self.pieces {
-            if offset >= piece.range.start && offset <= piece.range.end {
-                let x = piece.x_for_offset(offset - piece.range.start);
-                let (y, _) = math_source_flow::caret_y_height(piece, &self.lines[piece.line]);
-                return Some(point(piece.origin.x + x, y));
-            }
+    /// Where the caret stands and how tall it is. Where a line is broken,
+    /// `above` keeps it at the end of the upper line.
+    fn caret(&self, offset: usize, above: bool) -> (Point<Pixels>, Pixels) {
+        let mut pieces = self
+            .pieces
+            .iter()
+            .filter(|piece| offset >= piece.range.start && offset <= piece.range.end);
+        let mut stands = pieces.next();
+        if let Some(first) = stands
+            && !above
+        {
+            stands = pieces
+                .find(|piece| piece.line > first.line && piece.range.start == offset)
+                .or(stands);
         }
-        self.lines.last().map(|line| point(px(0.), line.y))
+        let Some(piece) = stands else {
+            let line = self
+                .lines
+                .iter()
+                .rfind(|line| offset >= line.range.start && offset <= line.range.end)
+                .or(self.lines.last());
+            return line.map_or((Point::default(), px(32.4)), |line| {
+                (point(px(0.), line.y), line.height)
+            });
+        };
+        let x = piece.x_for_offset(offset - piece.range.start);
+        let (y, height) = math_source_flow::caret_y_height(piece, &self.lines[piece.line]);
+        (point(piece.origin.x + x, y), height)
     }
+    #[cfg(test)]
+    fn position(&self, offset: usize) -> Option<Point<Pixels>> {
+        Some(self.caret(offset, false).0)
+    }
+    #[cfg(test)]
     fn line_height_at(&self, offset: usize) -> Pixels {
-        if let Some(piece) = self.pieces.iter().find(|piece| {
-            !piece.range.is_empty() && offset >= piece.range.start && offset <= piece.range.end
-        }) {
-            return math_source_flow::caret_y_height(piece, &self.lines[piece.line]).1;
-        }
+        self.caret(offset, false).1
+    }
+    /// The line the caret stands on.
+    fn line_at(&self, offset: usize, above: bool) -> usize {
+        let (at, _) = self.caret(offset, above);
         self.lines
             .iter()
-            .find(|line| offset >= line.range.start && offset <= line.range.end)
-            .map_or(px(32.4), |line| line.height)
+            .position(|line| at.y < line.y + line.height)
+            .unwrap_or(self.lines.len().saturating_sub(1))
     }
 }
 
@@ -2336,12 +2400,26 @@ impl gpui_kit::Element for BlockElement {
         let tool_sentence = view.tool_sentence.clone();
         let read_only = view.is_read_only();
         let comments_quiet = view.comments_quiet;
+        // Chosen cells are coloured whole, not by their words.
+        let by_cell = !view.chosen_cells.is_empty();
         let colors = *theme::palette(cx);
         let note_paint = view.note_paint_state(colors);
+        let page = self.global_start..self.global_start + state.layout.text_len();
+        let matches = view.matches_in(&page);
+        let fresh = fresh_ink::on(view, &page, cx);
         window.handle_input(
             &focus,
             ElementInputHandler::new(bounds, self.view.clone()),
             cx,
+        );
+        ink::paint_grounds(&state.layout, bounds.origin, &colors, window);
+        finding::paint_matches(
+            &matches,
+            &state.layout,
+            self.global_start,
+            bounds.origin,
+            colors.dark,
+            window,
         );
         for piece in &state.layout.pieces {
             let global =
@@ -2390,6 +2468,7 @@ impl gpui_kit::Element for BlockElement {
                 );
             }
             if (piece.note.is_none() || selected != global)
+                && !by_cell
                 && !piece.range.is_empty()
                 && selected.start < global.end
                 && selected.end > global.start
@@ -2401,8 +2480,7 @@ impl gpui_kit::Element for BlockElement {
                     .min(global.end - global.start);
                 let x = |offset| piece.x_for_offset(offset);
                 let line = &state.layout.lines[piece.line];
-                let mut color: Hsla = rgb(colors.vermilion).into();
-                color.a = 0.18;
+                let color = ink::selection(&colors);
                 let ink = math_source_flow::selection_bounds(piece, line);
                 window.paint_quad(fill(
                     Bounds::new(
@@ -2440,9 +2518,16 @@ impl gpui_kit::Element for BlockElement {
             // The real child paints an open form. Its placeholder carries
             // inherited font metrics, never manuscript or preview text.
             if piece.math_form.is_none() {
+                let fresh = fresh
+                    .as_ref()
+                    .map(|fresh| fresh.on_piece(piece, self.global_start))
+                    .unwrap_or_default();
                 if let Some(tracking) = tracking {
+                    let mut first = 0;
                     for part in &tracking.parts {
                         let part_origin = origin + point(part.x, px(0.));
+                        let inked = fresh_ink::inked(&part.shape, first, &fresh, piece.ink, window);
+                        first += part.shape.text.len();
                         let _ = part.shape.paint_background(
                             part_origin,
                             paint_height,
@@ -2451,7 +2536,7 @@ impl gpui_kit::Element for BlockElement {
                             window,
                             cx,
                         );
-                        let _ = part.shape.paint(
+                        let _ = inked.as_ref().unwrap_or(&part.shape).paint(
                             part_origin,
                             paint_height,
                             TextAlign::Left,
@@ -2469,7 +2554,15 @@ impl gpui_kit::Element for BlockElement {
                         window,
                         cx,
                     );
-                    let _ = shape.paint(origin, paint_height, TextAlign::Left, None, window, cx);
+                    let inked = fresh_ink::inked(shape, 0, &fresh, piece.ink, window);
+                    let _ = inked.as_ref().unwrap_or(shape).paint(
+                        origin,
+                        paint_height,
+                        TextAlign::Left,
+                        None,
+                        window,
+                        cx,
+                    );
                 }
             }
             if marked.as_ref().is_some_and(|range| {
@@ -2488,6 +2581,7 @@ impl gpui_kit::Element for BlockElement {
                 ));
             }
         }
+        ink::paint_strikes(&state.layout, bounds.origin, window);
         for image in &mut state.images {
             image.paint(window, cx);
         }
@@ -2508,18 +2602,13 @@ impl gpui_kit::Element for BlockElement {
             && selection.is_empty()
             && selection.head >= self.global_start
             && selection.head <= self.global_start + self.block.range.end
-            && let Some(position) = state.layout.position(selection.head - self.global_start)
         {
+            let above = self.view.read(cx).line_end == Some(selection.head);
+            let (position, height) = state
+                .layout
+                .caret(selection.head - self.global_start, above);
             window.paint_quad(fill(
-                Bounds::new(
-                    bounds.origin + position,
-                    size(
-                        px(1.4),
-                        state
-                            .layout
-                            .line_height_at(selection.head - self.global_start),
-                    ),
-                ),
+                Bounds::new(bounds.origin + position, size(px(1.4), height)),
                 rgb(colors.vermilion),
             ));
         }
@@ -2532,43 +2621,54 @@ struct RichRender<'a> {
     cx: &'a App,
 }
 
+/// A block of the page without the room around it. Its first paragraph may
+/// open with a large initial.
 fn render_node(
     node: &Node,
     path: NodePath,
-    global_start: usize,
-    renderer: &RichRender<'_>,
-    initial: bool,
-) -> gpui_kit::AnyElement {
-    render_node_with_placement(node, path, global_start, renderer, initial, None)
-}
-
-fn render_node_with_placement(
-    node: &Node,
-    path: NodePath,
-    global_start: usize,
+    start: usize,
     renderer: &RichRender<'_>,
     initial: bool,
     placement: Option<paginated::BlockPlacement>,
-) -> gpui_kit::AnyElement {
-    let inner = render_node_content(
-        node,
-        path.clone(),
-        global_start,
-        renderer,
-        initial,
-        placement.clone(),
-    );
+) -> AnyElement {
+    let inner = if node
+        .as_element()
+        .is_some_and(|element| element.is_text_block)
+    {
+        render_words(node, &path, start, renderer, initial, placement.clone())
+    } else {
+        objects::render(node, path.clone(), start, Place::PAGE, renderer)
+    };
     dragging::measure(node, path, inner, renderer, placement)
 }
 
-fn render_node_content(
+/// A block inside another one, without the room around it.
+fn render_node_in(
     node: &Node,
     path: NodePath,
+    start: usize,
+    place: Place,
+    renderer: &RichRender<'_>,
+) -> AnyElement {
+    let inner = if node
+        .as_element()
+        .is_some_and(|element| element.is_text_block)
+    {
+        render_words(node, &path, start, renderer, false, None)
+    } else {
+        objects::render(node, path.clone(), start, place, renderer)
+    };
+    dragging::measure(node, path, inner, renderer, None)
+}
+
+fn render_words(
+    node: &Node,
+    path: &NodePath,
     global_start: usize,
     renderer: &RichRender<'_>,
     initial: bool,
     placement: Option<paginated::BlockPlacement>,
-) -> gpui_kit::AnyElement {
+) -> AnyElement {
     let colors = *theme::palette(renderer.cx);
     let Some(element) = node.as_element() else {
         return div().into_any_element();
@@ -2576,381 +2676,119 @@ fn render_node_content(
     if element.kind == NodeKind::NonContent {
         return div().into_any_element();
     }
-    if element.is_text_block {
-        let block = renderer.state.cached_block(node, path.clone());
-        let shell = &element.shell;
-        let (bottom, top) = paragraph_margins(node);
-        let indent = shell
-            .attr("data-indent")
-            .and_then(|value| value.parse::<f32>().ok())
-            .unwrap_or(0.)
-            * 32.;
-        let mut container = div().w_full().ml(px(indent)).relative();
-        if placement.is_none() {
-            container = container
-                .mt(px((top - renderer.state.previous_margin(&path)).max(0.)))
-                .mb(px(bottom));
-        }
-        container = container.child(BlockElement {
-            view: renderer.entity.clone(),
-            block: block.clone(),
-            global_start,
-            initial,
-            placement: placement.clone(),
-        });
-        if matches!(element.kind, NodeKind::Heading(_)) && path.len() == 1 {
-            container = container.child(dragging::heading_handle(
-                node,
-                &path,
-                (top - renderer.state.previous_margin(&path)).max(0.),
-                renderer,
-            ));
-        }
-        if element.kind == NodeKind::Heading(1) && placement.is_none() {
+    let block = renderer.state.cached_block(node, path.clone());
+    let indent = element
+        .shell
+        .attr("data-indent")
+        .and_then(|value| value.parse::<f32>().ok())
+        .unwrap_or(0.)
+        * 32.;
+    let mut container = div().w_full().relative().child(BlockElement {
+        view: renderer.entity.clone(),
+        block: block.clone(),
+        global_start,
+        initial,
+        placement: placement.clone(),
+    });
+    if matches!(element.kind, NodeKind::Heading(_)) && path.len() == 1 {
+        let group = dragging::heading_group(path);
+        container = container.group(group).child(dragging::heading_handle(
+            node,
+            path,
+            objects::room_above(renderer.state.document().nodes(), path[0]),
+            renderer,
+        ));
+    }
+    if element.kind == NodeKind::Heading(1) && placement.is_none() {
+        container = container.child(
+            div()
+                .w_full()
+                .text_center()
+                .text_size(px(16.))
+                .line_height(px(17.6))
+                .mt(px(4.8))
+                .text_color(rgb(colors.vermilion))
+                .child("✦"),
+        );
+    }
+    if element.kind == NodeKind::CodeBlock {
+        container = container
+            .bg(rgb(colors.ink))
+            .px(px(22.5))
+            .py(px(18.))
+            .border_l(px(4.))
+            .border_color(rgb(colors.mustard))
+            .rounded(px(2.));
+    }
+    if initial
+        && let Some((glyph, _, _)) = initial_glyph(&block)
+        && glyph.len() == 1
+        && glyph.as_bytes()[0].is_ascii_alphabetic()
+    {
+        let opening = renderer.state.opening;
+        if opening.mode == InitialMode::Illuminated {
+            let path = format!(
+                "assets/illuminated-initials/{}{}.avif",
+                glyph.to_ascii_lowercase(),
+                if opening.alternate { "-alt" } else { "" }
+            );
+            let bound = px(opening.size * 1.16);
             container = container.child(
                 div()
-                    .w_full()
-                    .text_center()
-                    .text_size(px(16.))
-                    .line_height(px(17.6))
-                    .mt(px(4.8))
-                    .text_color(rgb(colors.vermilion))
-                    .child("✦"),
+                    .absolute()
+                    .left(px(0.))
+                    .top(px(opening.size * 0.035))
+                    .w(bound)
+                    .h(bound)
+                    .child(img(path).size_full()),
             );
         }
-        if element.kind == NodeKind::CodeBlock {
-            container = container
-                .bg(rgb(colors.ink))
-                .px(px(22.5))
-                .py(px(18.))
-                .border_l(px(4.))
-                .border_color(rgb(colors.mustard))
-                .rounded(px(2.));
-        }
-        if initial
-            && let Some((glyph, _, _)) = initial_glyph(&block)
-            && glyph.len() == 1
-            && glyph.as_bytes()[0].is_ascii_alphabetic()
-        {
-            let opening = renderer.state.opening;
-            if opening.mode == InitialMode::Illuminated {
-                let path = format!(
-                    "assets/illuminated-initials/{}{}.avif",
-                    glyph.to_ascii_lowercase(),
-                    if opening.alternate { "-alt" } else { "" }
-                );
-                let bound = px(opening.size * 1.16);
-                container = container.child(
-                    div()
-                        .absolute()
-                        .left(px(0.))
-                        .top(px(opening.size * 0.035))
-                        .w(bound)
-                        .h(bound)
-                        .child(img(path).size_full()),
-                );
-            }
-        }
+    }
+    if indent == 0. {
         return container.into_any_element();
     }
-    if element.kind.is_atom() {
-        if element.kind == NodeKind::Math(crate::editor::MathDisplay::Block)
-            && let Some(form) = renderer.state.math_form_at(&path)
-        {
-            // Same equation container and retained form child; no detached
-            // overlay, source token, or saved renderer drawn under the form.
-            return div()
-                .w_full()
-                .my(px(16.))
-                .py(px(12.))
-                .px(px(16.))
-                .child(form)
-                .into_any_element();
-        }
-        if matches!(element.kind, NodeKind::Math(_) | NodeKind::Mermaid) {
-            return div()
-                .w_full()
-                .my(px(16.))
-                .py(px(12.))
-                .px(px(16.))
-                .child(BlockElement {
-                    view: renderer.entity.clone(),
-                    block: renderer.state.cached_block(node, path),
-                    global_start,
-                    initial: false,
-                    placement: None,
-                })
-                .into_any_element();
-        }
-        if element.kind == NodeKind::Image {
-            let image = element.children.iter().find_map(|node| {
-                node.as_element()
-                    .filter(|element| element.shell.tag == "img")
-            });
-            let src = element
-                .shell
-                .attr("src")
-                .or_else(|| image.and_then(|image| image.shell.attr("src")))
-                .unwrap_or("");
-            let width = element
-                .shell
-                .attr("data-image-width")
-                .and_then(|value| value.parse::<f32>().ok())
-                .unwrap_or(100.)
-                .clamp(10., 100.)
-                / 100.;
-            let mut figure = div()
-                .w(relative(width))
-                .my(px(25.2))
-                .mx_auto()
-                .flex()
-                .flex_col();
-            if !src.is_empty() {
-                let image_id = SharedString::from(format!(
-                    "twyne-rich-image-{}",
-                    path.iter()
-                        .map(usize::to_string)
-                        .collect::<Vec<_>>()
-                        .join(".")
-                ));
-                let alt = image
-                    .and_then(|image| image.shell.attr("alt"))
-                    .unwrap_or("Image")
-                    .to_owned();
-                match renderer.state.image_source(node, path, src) {
-                    Ok(source) => {
-                        figure = figure.child(
-                            img(source)
-                                .w_full()
-                                .when_some(
-                                    renderer.state.pagination_image_max_height(),
-                                    |image, height| {
-                                        image
-                                            .max_h(px(height))
-                                            .object_fit(gpui_kit::ObjectFit::Contain)
-                                    },
-                                )
-                                .with_fallback(move || {
-                                    div()
-                                        .w_full()
-                                        .p(px(12.))
-                                        .text_size(px(13.))
-                                        .child(format!("{alt} — image unavailable"))
-                                        .into_any_element()
-                                })
-                                .id(image_id)
-                                .test_support(),
-                        );
-                    }
-                    Err(error) => {
-                        figure = figure.child(
-                            div()
-                                .w_full()
-                                .p(px(12.))
-                                .text_size(px(13.))
-                                .child(format!("{alt} — {error}")),
-                        )
-                    }
-                }
-            }
-            if let Some(caption) = element.children.iter().find_map(|node| {
-                node.as_element()
-                    .filter(|element| element.shell.tag == "figcaption")
-            }) {
-                let mut text = String::new();
-                for node in &caption.children {
-                    node.write_editing_text(&mut text);
-                }
-                figure = figure.child(
-                    div()
-                        .text_center()
-                        .font_family(SANS_FONT)
-                        .text_size(px(12.))
-                        .text_color(rgb(colors.ink_muted))
-                        .child(text),
-                );
-            }
-            return figure.into_any_element();
-        }
-        if element.kind == NodeKind::HorizontalRule {
-            return div()
-                .w_full()
-                .my(px(18.))
-                .h(px(1.))
-                .bg(rgb(colors.rule))
-                .into_any_element();
-        }
-        if element.kind == NodeKind::PageBreak {
-            // Source page-break nodes are invisible in both modes.
-            // The active pagination frame paints the inert spacer label.
-            return div().w_full().h(px(0.)).into_any_element();
-        }
-        let source = element
-            .shell
-            .attr("data-typst-source")
-            .or_else(|| element.shell.attr("data-latex"))
-            .or_else(|| element.shell.attr("data-mermaid-source"))
-            .unwrap_or("");
-        return div()
-            .w_full()
-            .my(px(12.))
-            .p(px(12.))
-            .border_1()
-            .border_color(rgb(colors.rule))
-            .bg(rgb(colors.paper_soft))
-            .font_family(MONO_FONT)
-            .text_size(px(13.))
-            .text_color(rgb(colors.ink_muted))
-            .child(source.to_string())
-            .into_any_element();
-    }
-    let mut container = div().w_full().flex().flex_col();
-    if element.kind == NodeKind::BlockQuote {
-        container = container
-            .border_l(px(3.))
-            .border_color(rgb(colors.vermilion))
-            .px(px(28.125))
-            .py(px(9.))
-            .my(px(27.));
-    }
-    if matches!(element.kind, NodeKind::List(_)) {
-        container = container.pl(px(26.)).my(px(8.));
-    }
-    if element.kind == NodeKind::TableRow {
-        container = div().w_full().flex().flex_row();
-    }
-    if matches!(element.kind, NodeKind::TableCell { .. }) {
-        container = div()
-            .flex_1()
-            .min_w(px(40.))
-            .flex()
-            .flex_col()
-            .p(px(8.))
-            .border_1()
-            .border_color(rgb(colors.rule));
-        if let Some(color) = element
-            .shell
-            .attr("data-cell-background")
-            .and_then(parse_color)
-        {
-            container = container.bg(color);
-        }
-    }
-    let mut child_start = global_start;
-    for (index, child) in element.children.iter().enumerate() {
-        let mut child_path = path.clone();
-        child_path.push(index);
-        if matches!(element.kind, NodeKind::List(_))
-            && child
-                .as_element()
-                .is_some_and(|element| matches!(element.kind, NodeKind::ListItem { .. }))
-        {
-            let item = child.as_element().expect("list item");
-            let marker = match element.kind {
-                NodeKind::List(super::ListKind::Ordered) => format!(
-                    "{}.",
-                    index
-                        + element
-                            .shell
-                            .attr("start")
-                            .and_then(|value| value.parse::<usize>().ok())
-                            .unwrap_or(1)
-                ),
-                NodeKind::List(super::ListKind::Task) => {
-                    if item.shell.attr("data-checked") == Some("true") {
-                        "☑".into()
-                    } else {
-                        "☐".into()
-                    }
-                }
-                _ => "•".into(),
-            };
-            let marker = if element.kind == NodeKind::List(super::ListKind::Task) {
-                let view = renderer.entity.clone();
-                let item_path = child_path.clone();
-                let checked = item.shell.attr("data-checked") == Some("true");
-                let id = SharedString::from(format!(
-                    "twyne-task-{}",
-                    child_path
-                        .iter()
-                        .map(usize::to_string)
-                        .collect::<Vec<_>>()
-                        .join(".")
-                ));
-                div()
-                    .w(px(20.))
-                    .pt(px(7.))
-                    .child(
-                        Checkbox::new(id)
-                            .small()
-                            .checked(checked)
-                            .disabled(renderer.state.is_read_only())
-                            .accessibility_label("Mark task complete")
-                            .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-                            .on_click(move |checked, window, cx| {
-                                view.update(cx, |this, cx| {
-                                    this.dispatch(
-                                        Command::SetAttributes {
-                                            path: item_path.clone(),
-                                            attributes: vec![(
-                                                "data-checked".into(),
-                                                Some(checked.to_string()),
-                                            )],
-                                        },
-                                        window,
-                                        cx,
-                                    );
-                                    window.focus(&this.focus, cx);
-                                });
-                            }),
-                    )
-                    .into_any_element()
-            } else {
-                div()
-                    .w(px(20.))
-                    .pt(px(2.))
-                    .text_size(px(18.))
-                    .text_color(rgb(colors.vermilion))
-                    .child(marker)
-                    .into_any_element()
-            };
-            container = container.child(
-                div()
-                    .w_full()
-                    .flex()
-                    .flex_row()
-                    .gap(px(10.))
-                    .child(marker)
-                    .child(div().flex_1().min_w(px(0.)).child(render_node(
-                        child,
-                        child_path,
-                        child_start,
-                        renderer,
-                        false,
-                    ))),
-            );
-        } else {
-            container =
-                container.child(render_node(child, child_path, child_start, renderer, false));
-        }
-        child_start += child.projection_len();
-    }
-    container.into_any_element()
+    div()
+        .w_full()
+        .pl(px(indent))
+        .child(container)
+        .into_any_element()
 }
 
+/// `#rgb`, `#rrggbb`, `#rrggbbaa`, `rgb(…)` and `rgba(…)`, as the web keeps them.
 fn parse_color(value: &str) -> Option<Hsla> {
-    let value = value.trim().strip_prefix('#')?;
-    let value = if value.len() == 3 {
-        value
+    let value = value.trim();
+    if let Some(hex) = value.strip_prefix('#') {
+        let digits: Vec<u32> = hex
             .chars()
-            .flat_map(|character| [character, character])
-            .collect::<String>()
-    } else {
-        value.to_string()
+            .map(|character| character.to_digit(16))
+            .collect::<Option<_>>()?;
+        let part = |index: usize| match digits.len() {
+            3 | 4 => digits.get(index).map(|digit| digit * 17),
+            6 | 8 => Some(digits.get(index * 2)? * 16 + digits.get(index * 2 + 1)?),
+            _ => None,
+        };
+        let color: Hsla = rgb(part(0)? << 16 | part(1)? << 8 | part(2)?).into();
+        return Some(color.opacity(part(3).unwrap_or(255) as f32 / 255.));
+    }
+    let inside = value
+        .strip_prefix("rgba(")
+        .or_else(|| value.strip_prefix("rgb("))?
+        .strip_suffix(')')?;
+    let numbers: Vec<f32> = inside
+        .split([',', '/', ' '])
+        .filter(|part| !part.is_empty())
+        .map(|part| match part.strip_suffix('%') {
+            Some(share) => share.parse::<f32>().map(|share| share / 100.),
+            None => part.parse(),
+        })
+        .collect::<Result<_, _>>()
+        .ok()?;
+    let [red, green, blue, rest @ ..] = numbers.as_slice() else {
+        return None;
     };
-    u32::from_str_radix(&value, 16)
-        .ok()
-        .map(|value| rgb(value).into())
+    let byte = |value: &f32| value.round().clamp(0., 255.) as u32;
+    let color: Hsla = rgb(byte(red) << 16 | byte(green) << 8 | byte(blue)).into();
+    Some(color.opacity(rest.first().map_or(1., |share| share.clamp(0., 1.))))
 }
 
 fn initial_glyph(block: &RichBlock) -> Option<(String, usize, usize)> {
@@ -2975,35 +2813,6 @@ fn initial_glyph(block: &RichBlock) -> Option<(String, usize, usize)> {
     None
 }
 
-fn paragraph_margins(node: &Node) -> (f32, f32) {
-    let Some(element) = node.as_element() else {
-        return (0., 0.);
-    };
-    if !element.is_text_block {
-        return (0., 0.);
-    }
-    let (before, after) = match element.kind {
-        NodeKind::Heading(1) => (48., 18.),
-        NodeKind::Heading(2) => (36., 9.6),
-        NodeKind::Heading(3) => (19.2, 4.8),
-        // Tailwind preflight resets H4–H6; Twyne adds no rules for them.
-        NodeKind::Heading(4..=6) => (0., 0.),
-        _ => (0., 8.1),
-    };
-    (
-        element
-            .shell
-            .attr("data-space-after")
-            .and_then(|value| value.parse::<f32>().ok())
-            .map_or(after, |points| points * 4. / 3.),
-        element
-            .shell
-            .attr("data-space-before")
-            .and_then(|value| value.parse::<f32>().ok())
-            .map_or(before, |points| points * 4. / 3.),
-    )
-}
-
 #[derive(Clone, Copy, Default, PartialEq)]
 struct FloatReservation {
     width: Pixels,
@@ -3024,6 +2833,12 @@ struct ShapeOptions<'a> {
     generation: u64,
     carry: FloatReservation,
     typography: TypographyContext,
+    /// How the cell around the block aligns its words.
+    cell_align: Option<Alignment>,
+    /// The words of a task that is ticked off.
+    done: bool,
+    /// The link under the pointer.
+    near_link: Option<Range<usize>>,
     note_counts: [usize; 2],
     hyphenation: &'a Arc<Hyphenation>,
     math_form: Option<&'a math_source_flow::BlockFormReservation>,
@@ -3042,6 +2857,9 @@ fn shape_block(
         generation,
         carry,
         typography,
+        cell_align,
+        done,
+        near_link,
         mut note_counts,
         hyphenation,
         math_form: reserved_form,
@@ -3058,43 +2876,33 @@ fn shape_block(
             Alignment::Left,
         ),
         NodeKind::Heading(3) => (SANS_FONT, 12., 21.6, FontWeight::BOLD, Alignment::Left),
-        NodeKind::CodeBlock => (MONO_FONT, 14., 25.2, FontWeight::NORMAL, Alignment::Left),
+        NodeKind::CodeBlock => (MONO_FONT, 14., 32.4, FontWeight::NORMAL, Alignment::Left),
         NodeKind::Math(_) | NodeKind::Mermaid => {
             (SERIF_FONT, 18., 32.4, FontWeight::NORMAL, Alignment::Center)
         }
-        _ => match typography {
-            TypographyContext::Body => (
-                SERIF_FONT,
-                18.,
-                32.4,
-                FontWeight::NORMAL,
+        _ => {
+            let (size, height) = typography.measure();
+            let weight = if typography == TypographyContext::TableHeader {
+                FontWeight::BOLD
+            } else {
+                FontWeight::NORMAL
+            };
+            (
+                typography.family(),
+                size,
+                height,
+                weight,
                 Alignment::Justify,
-            ),
-            TypographyContext::Quote => (
-                DISPLAY_FONT,
-                22.5,
-                34.875,
-                FontWeight::NORMAL,
-                Alignment::Justify,
-            ),
-            TypographyContext::TableBody => (
-                SANS_FONT,
-                15.2,
-                27.36,
-                FontWeight::NORMAL,
-                Alignment::Justify,
-            ),
-            TypographyContext::TableHeader => (
-                TYPEWRITER_FONT,
-                11.2,
-                20.16,
-                FontWeight::BOLD,
-                Alignment::Justify,
-            ),
-        },
+            )
+        }
     };
     if matches!(block.kind, NodeKind::Heading(4..=6)) {
         default_align = Alignment::Left;
+    }
+    if let Some(align) = cell_align
+        && block.kind != NodeKind::CodeBlock
+    {
+        default_align = align;
     }
     let uppercase = block.kind == NodeKind::Heading(3)
         || (typography == TypographyContext::TableHeader && block.kind != NodeKind::CodeBlock);
@@ -3155,6 +2963,8 @@ fn shape_block(
         let mut font_size = base_size;
         let mut color: Hsla = rgb(if block.kind == NodeKind::CodeBlock {
             colors.paper
+        } else if done {
+            colors.ink_muted
         } else if block.kind == NodeKind::Heading(3) {
             colors.vermilion
         } else if typography == TypographyContext::Quote
@@ -3165,9 +2975,12 @@ fn shape_block(
             colors.ink
         })
         .into();
+        let own_color = run
+            .marks
+            .iter()
+            .any(|mark| matches!(mark, Mark::Color(value) if parse_color(value).is_some()));
         let mut background = None;
-        let mut underline = None;
-        let mut strike = None;
+        let mut grounds = Vec::new();
         let mut shift = px(0.);
         let comment_ink = comments::ink(&run.wrappers, &colors);
         let comment_ids = comments::ids(&run.wrappers);
@@ -3198,20 +3011,24 @@ fn shape_block(
                         color = value;
                     }
                 }
-                Mark::Highlight(value) => background = parse_color(value),
-                Mark::Underline | Mark::Link { .. } => {
-                    underline = Some(UnderlineStyle {
-                        thickness: px(1.),
-                        color: Some(color),
-                        wavy: false,
-                    })
+                Mark::Highlight(value) => {
+                    grounds.push(parse_color(value).map_or(Ground::Marker, Ground::Color));
                 }
-                Mark::Strike => {
-                    strike = Some(StrikethroughStyle {
-                        thickness: px(1.),
-                        color: Some(color),
-                    })
+                Mark::Link { .. } => {
+                    let near = near_link
+                        .as_ref()
+                        .is_some_and(|range| range.contains(&cursor));
+                    grounds.push(Ground::Link { near });
+                    if !own_color {
+                        color = rgb(if near {
+                            colors.vermilion
+                        } else {
+                            colors.cobalt
+                        })
+                        .into();
+                    }
                 }
+                Mark::Underline | Mark::Strike => {}
                 Mark::Subscript => {
                     font_size *= 0.72;
                     shift = px(font_size * 0.22);
@@ -3220,14 +3037,30 @@ fn shape_block(
                     font_size *= 0.72;
                     shift = px(-font_size * 0.45);
                 }
-                Mark::Code => face.family = MONO_FONT.into(),
+                // The words of a code block are code already.
+                Mark::Code if block.kind == NodeKind::CodeBlock => {}
+                Mark::Code => {
+                    face.family = MONO_FONT.into();
+                    font_size *= 0.88;
+                    grounds.push(Ground::Code);
+                }
             }
         }
+        if run.marks.contains(&Mark::Underline) {
+            grounds.push(Ground::Underline(color));
+        }
+        if run.marks.contains(&Mark::Strike) {
+            grounds.push(Ground::Strike(color));
+        } else if done {
+            grounds.push(Ground::Strike(rgb(colors.ink_muted).into()));
+        }
+        let grounds: Arc<[Ground]> = grounds.into();
+        let is_code = grounds.contains(&Ground::Code);
         let mut image = None;
         let mut math_form = None;
         let mut note = false;
         let mut note_reference = None;
-        let mut inset = px(0.);
+        let mut room = px(0.);
         let (display, object) = match &run.content {
             RunContent::Text(text) => (text.to_string(), false),
             RunContent::HardBreak => ("\n".to_string(), false),
@@ -3254,7 +3087,7 @@ fn shape_block(
                     // class: 0.72em with a -0.45em relative top offset.
                     font_size *= 0.72;
                     shift = px(-font_size * 0.45);
-                    inset = px(font_size * 0.1);
+                    room = px(font_size * 0.1);
                     let index = usize::from(kind == NoteKind::Footnote);
                     note_counts[index] += 1;
                     note_reference = Some((kind, note_counts[index], node.clone()));
@@ -3312,11 +3145,11 @@ fn shape_block(
                                 Some(Err(error)) => {
                                     color = rgb(0x742718).into();
                                     background = Some(rgb(0xfff2ee).into());
-                                    fallback = format!("{source} — {}", error.message);
+                                    fallback = format!("{source}: {}", error.message);
                                 }
                                 None => atom_requests.push(request),
                             },
-                            Err(error) => fallback = format!("{source} — {}", error.message),
+                            Err(error) => fallback = format!("{source}: {}", error.message),
                         }
                     }
                     (fallback.replace(['\n', '\r'], " "), true)
@@ -3403,8 +3236,8 @@ fn shape_block(
                     font: face.clone(),
                     color,
                     background_color: background,
-                    underline,
-                    strikethrough: strike,
+                    underline: None,
+                    strikethrough: None,
                 },
                 px(font_size),
                 window,
@@ -3412,7 +3245,15 @@ fn shape_block(
         } else {
             Vec::new()
         };
+        let last_token = tokens.len().saturating_sub(1);
         for (token_index, token) in tokens.into_iter().enumerate() {
+            // Code keeps its paper around the whole run, not each word.
+            let (inset, trail) = if is_code && !object {
+                let edge = |at_edge: bool| px(if at_edge { font_size * 0.4 } else { 0. });
+                (edge(token_index == 0), edge(token_index == last_token))
+            } else {
+                (room, room)
+            };
             let length = if object { 1 } else { token.chars().count() };
             if token == "\n" && !object {
                 items.push(FlowItem::Break(cursor));
@@ -3441,8 +3282,8 @@ fn shape_block(
                 font: face.clone(),
                 color,
                 background_color: background,
-                underline,
-                strikethrough: strike,
+                underline: None,
+                strikethrough: None,
             };
             let shape = if math_form.is_some() {
                 let mut strut_run = text_run.clone();
@@ -3476,7 +3317,7 @@ fn shape_block(
                 || {
                     image
                         .as_ref()
-                        .map_or(text_width + inset * 2., |image| px(image.width_px))
+                        .map_or(text_width + inset + trail, |image| px(image.width_px))
                 },
                 |form| form.size.width,
             );
@@ -3547,7 +3388,11 @@ fn shape_block(
                     float_initial,
                     visual_width: if hidden_initial {
                         Some(reserve)
-                    } else if tracking.is_some() || note || image.is_some() || math_form.is_some() {
+                    } else if tracking.is_some()
+                        || inset + trail > px(0.)
+                        || image.is_some()
+                        || math_form.is_some()
+                    {
                         Some(piece_width)
                     } else {
                         None
@@ -3569,6 +3414,9 @@ fn shape_block(
                     display_boundaries,
                     tracking,
                     inset,
+                    trail,
+                    grounds: grounds.clone(),
+                    ink: color,
                     discretionary_hyphen: false,
                     comment_ink: comment_ink.clone(),
                     comment_ids: comment_ids.clone(),
@@ -3611,12 +3459,34 @@ fn shape_block(
             cursor += length;
         }
     }
+    let strut = {
+        let mut face = font(theme::resolve_ui_font_family(base_family));
+        face.weight = base_weight;
+        let run = TextRun {
+            len: 1,
+            font: face,
+            ..Default::default()
+        };
+        let size = if block.kind == NodeKind::CodeBlock {
+            18.
+        } else {
+            base_size
+        };
+        let shape = window
+            .text_system()
+            .shape_line(" ".into(), px(size), &[run], None);
+        Strut {
+            ascent: shape.ascent,
+            descent: shape.descent,
+        }
+    };
     let flow = paragraph_flow::layout(
         items,
         hyphenation,
         width,
         align,
         px(base_height),
+        strut,
         reserve,
         reserve_height,
         cursor,
@@ -3648,6 +3518,14 @@ enum Alignment {
     Justify,
 }
 
+/// The block's own letters, which every line leaves room for and stands on,
+/// whatever is written in it.
+#[derive(Clone, Copy)]
+struct Strut {
+    ascent: Pixels,
+    descent: Pixels,
+}
+
 #[allow(clippy::too_many_arguments)]
 fn finish_line(
     pieces: &mut [Piece],
@@ -3661,16 +3539,33 @@ fn finish_line(
     wrapped: bool,
     reserve: Pixels,
     reserve_height: Pixels,
+    strut: Strut,
     math_baseline: Option<math_source_flow::RowBaseline>,
 ) {
     let last = pieces.len();
     let indentation = if y < reserve_height { reserve } else { px(0.) };
     let line = &mut pieces[first..last];
-    let text_width = line
-        .last()
-        .map_or(px(0.), |piece| piece.origin.x + piece.width() - indentation);
-    let extra = (width - indentation - text_width).max(px(0.));
-    let spaces = line.iter().filter(|piece| piece.whitespace).count();
+    let words = line
+        .iter()
+        .rposition(|piece| !piece.whitespace)
+        .map_or(0, |last| last + 1);
+    let available = width - indentation;
+    let filled = |pieces: &[Piece]| {
+        pieces
+            .last()
+            .map_or(px(0.), |piece| piece.origin.x + piece.width() - indentation)
+    };
+    // The space at the end of a line keeps its width where it fits. Otherwise
+    // it hangs over the edge, and the last word stands at the edge itself.
+    let mut extra = available - filled(line);
+    if extra < px(0.) {
+        extra = (available - filled(&line[..words])).max(px(0.));
+    }
+    // Only the spaces between words grow; the one at the end keeps its width.
+    let spaces = line[..words]
+        .iter()
+        .filter(|piece| piece.whitespace)
+        .count();
     let mut distributed = px(0.);
     let ascent = line
         .iter()
@@ -3681,8 +3576,7 @@ fn finish_line(
                 .as_ref()
                 .map_or(piece.shape.ascent, |image| px(image.baseline_px))
         })
-        .max()
-        .unwrap_or(px(0.));
+        .fold(strut.ascent, Pixels::max);
     let descent = line
         .iter()
         .filter(|piece| !piece.float_initial)
@@ -3691,9 +3585,8 @@ fn finish_line(
                 px(image.height_px - image.baseline_px)
             })
         })
-        .max()
-        .unwrap_or(px(0.));
-    for piece in line {
+        .fold(strut.descent, Pixels::max);
+    for (index, piece) in line.iter_mut().enumerate() {
         if piece.float_initial {
             continue;
         }
@@ -3723,7 +3616,8 @@ fn finish_line(
             piece.origin.y += (ascent - descent - piece.shape.ascent + piece.shape.descent) / 2.
                 + piece.baseline_shift;
         }
-        if piece.whitespace && align == Alignment::Justify && wrapped && spaces > 0 {
+        if piece.whitespace && index < words && align == Alignment::Justify && wrapped && spaces > 0
+        {
             let added = extra / spaces as f32;
             piece.visual_width = Some(piece.width() + added);
             distributed += added;
@@ -3745,3 +3639,17 @@ mod tests;
 #[cfg(all(test, feature = "ui-tests"))]
 #[path = "view_flow_tests.rs"]
 mod flow_tests;
+
+#[cfg(all(test, feature = "ui-tests"))]
+#[path = "view_geometry_tests.rs"]
+mod geometry_tests;
+
+#[cfg(all(test, feature = "ui-tests"))]
+#[path = "view_pictures_tests.rs"]
+mod picture_tests;
+#[cfg(all(test, feature = "ui-tests"))]
+#[path = "view_pointer_tests.rs"]
+mod pointer_tests;
+#[cfg(test)]
+#[path = "view_wet_ink_tests.rs"]
+mod wet_ink_tests;

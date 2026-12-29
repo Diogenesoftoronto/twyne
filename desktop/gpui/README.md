@@ -6,6 +6,8 @@ assets and behavior. The working offline slice includes the rich editor, Dossier
 local editorial panels and native Typst proof/PDF.
 
 The full Electrobun application remains the reference. The port is unfinished;
+[docs/changes/native-app.md](../../docs/changes/native-app.md) says what works
+today and what does not, and
 [PORT_PLAN.md](PORT_PLAN.md) separates implemented behavior, retained checks,
 unmounted foundations and remaining work.
 
@@ -143,14 +145,24 @@ automatic updates remain pending.
   and a separate local rhythm profile.
   Review, live margin tools, cover lookup, and contextual amendments need their
   connected adapters.
-- **Save:** autosave follows 700 ms of quiet. Explicit Save, switches, mode
+- **Find and replace:** a slip over the page with match case, whole word and
+  regular expression, a count, and stepping. Replace all is one undo step.
+- **Tables:** cells are chosen by dragging or with Shift and the arrow keys. Tools
+  beside the table add, delete, merge and split; set headers, colours, borders and
+  alignment; column edges are dragged.
+- **Pictures:** a chosen picture has handles for its width and an inspector for
+  its description, caption and place. Files are dropped where they should stand.
+- **Outline, keys and the selection slip:** the outline follows the headings; the
+  list of keys shows only keys that answer; the slip beside chosen words offers
+  only what works on this desk.
+- **Save:** autosave follows 700 ms of quiet, and at the latest 2.5 s after the
+  first word that is not stored yet. Explicit Save, switches, mode
   transitions, and closing capture controls immediately. Serialization and
   conversion stay off the per-keystroke path.
 
 Zen and compositor choices persist locally. Drawer, Board and its selected
 panel remain part of the current desk visit.
-Archive/restore preserves documents; archived text is read-only. Find selects
-literal matches in the active editor.
+Archive/restore preserves documents; archived text is read-only.
 
 Rich copy/paste preserves formatting and Twyne object metadata. Linux X11
 exchanges HTML and UTF-8 text with other applications, and preserves the full
@@ -231,7 +243,11 @@ Use Cmd on macOS and Ctrl on Linux/Windows.
 | Cmd/Ctrl + N                         | New draft and Dossier                             |
 | Cmd/Ctrl + O / S                     | Import / Save                                     |
 | Cmd/Ctrl + Shift + E                 | Export                                            |
-| Cmd/Ctrl + F / G                     | Find / next occurrence                            |
+| Cmd/Ctrl + F / H                     | Find / find and replace                           |
+| Cmd/Ctrl + G / Shift + G             | Next / previous match                             |
+| Cmd/Ctrl + Shift + O                 | Outline                                           |
+| Cmd/Ctrl + /, in Write               | List of every key                                 |
+| Alt + F10                            | Into the slip beside the chosen words             |
 | Cmd/Ctrl + Shift + F                 | Enter/leave Zen                                   |
 | Cmd/Ctrl + Shift + L                 | Drawer                                            |
 | Cmd/Ctrl + Shift + M                 | Editorial board                                   |

@@ -11,7 +11,7 @@ use gpui_linux::{
     current_rich_clipboard,
 };
 
-use super::{EditorError, HTML_LIMITS, RichFragment};
+use super::{CopiedPictures, EditorError, HTML_LIMITS, RichFragment};
 
 pub const NATIVE_MIME: &str = "application/x-twyne-rich-fragment+json";
 const MAX_BYTES: usize = 64 * 1024 * 1024;
@@ -59,6 +59,8 @@ pub struct ClipboardSnapshot {
     pub html: Option<String>,
     pub native_metadata: Option<String>,
     pub rtf_offered: bool,
+    /// Pictures and files beside the words.
+    pub pictures: CopiedPictures,
 }
 
 #[derive(Clone, Debug)]
@@ -194,7 +196,7 @@ mod tests {
             panic!("Actual HTML fallback missing");
         };
         assert!(paste.to_html().contains("<strong>new</strong>"));
-        let future = metadata.replace("\"version\":1", "\"version\":2");
+        let future = metadata.replace("\"version\":2", "\"version\":3");
         assert!(
             matches!(decode_paste("old", None, Some(&future), false).unwrap(), ClipboardPaste::Plain(text) if text == "old")
         );
@@ -202,7 +204,7 @@ mod tests {
 
     #[test]
     fn recognized_malformed_slice_is_rejected_before_editing() {
-        let malformed = r#"{"format":"twyne.rich-fragment","version":1,"html":"<p>block</p>","text":"block","inline":true,"open_start":true,"open_end":true}"#;
+        let malformed = r#"{"format":"twyne.rich-fragment","version":2,"html":"<p>block</p>","text":"block","open_start":4,"open_end":1}"#;
         assert!(decode_paste("block", Some("<p>fallback</p>"), Some(malformed), false).is_err());
     }
 
@@ -264,6 +266,14 @@ impl WaylandClipboard {
                 html: received.html,
                 native_metadata: received.native_metadata,
                 rtf_offered: received.rtf_offered,
+                pictures: CopiedPictures {
+                    bytes: received.picture.map(|bytes| {
+                        bytes.map(Into::into).map_err(|error| {
+                            format!("The copied picture could not be read: {error:#}")
+                        })
+                    }),
+                    files: received.files,
+                },
             }))
     }
 

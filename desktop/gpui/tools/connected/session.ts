@@ -9,6 +9,10 @@ import { makeFunctionReference } from "convex/server";
 import { ConvexError } from "convex/values";
 import { randomUUID } from "node:crypto";
 import { validateCatalog } from "./catalog";
+import {
+  decodeMcpObject,
+  encodeMcpObject,
+} from "../../../../convex/lib/knowledgeWire";
 import { accountDisplayName } from "../../../../src/utils/account-display";
 
 export interface ConnectedProfile {
@@ -470,6 +474,11 @@ export class ConnectedSession {
       }
     }
     const [kind, path] = routes[operation as keyof typeof routes];
+    // Convex reserves some field names an MCP schema or argument may use.
+    const wireArgs =
+      operation === "knowledge.call"
+        ? { ...args, arguments: encodeMcpObject(args.arguments) }
+        : args;
     const epoch = this.#epoch;
     let confirmed: {
       client: ConvexHttpClient;
@@ -505,22 +514,25 @@ export class ConnectedSession {
     let sent = false;
     try {
       sent = true;
-      const result =
+      const response =
         kind === "query"
           ? await confirmed.client.query(
               makeFunctionReference<"query">(path),
-              args,
+              wireArgs,
             )
           : kind === "mutation"
             ? await confirmed.client.mutation(
                 makeFunctionReference<"mutation">(path),
-                args,
+                wireArgs,
               )
             : await confirmed.client.action(
                 makeFunctionReference<"action">(path),
-                args,
+                wireArgs,
               );
       this.#requireEpoch(epoch);
+      const result = operation.startsWith("knowledge.")
+        ? decodeMcpObject(response)
+        : response;
       if (operation === "knowledge.sources") validateCatalog(result);
       return result;
     } catch (error) {

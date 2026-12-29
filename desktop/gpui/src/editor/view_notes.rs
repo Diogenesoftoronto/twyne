@@ -5,7 +5,7 @@
 use super::*;
 use gpui_kit::base::input::{InputEvent, TextareaState};
 use gpui_kit::component::{
-    IndexPath,
+    IndexPath, Sizable,
     input::Textarea,
     searchable_list::SearchableVec,
     select::{Select, SelectEvent, SelectItem, SelectState},
@@ -410,7 +410,7 @@ pub(super) fn marker_button(
             window.focus(&pointer_focus, cx);
             window.prevent_default();
             cx.stop_propagation();
-            pointer_view.update(cx, |view, _| view.selecting = false);
+            pointer_view.update(cx, |view, _| view.press = None);
         })
         .on_click(move |_, window, cx| {
             cx.stop_propagation();
@@ -502,7 +502,7 @@ pub(super) fn paint_marker(
 }
 
 impl RichEditorView {
-    pub(super) fn notes_has_popup(&self) -> bool {
+    pub fn notes_has_popup(&self) -> bool {
         self.notes.popup.is_some()
     }
     pub(super) fn note_edit_group_open(&self) -> bool {
@@ -636,7 +636,7 @@ impl RichEditorView {
         self.cancel_block_drag(window, cx);
         self.close_typing_group();
         self.close_note_popup(false, window, cx);
-        self.selecting = false;
+        self.press = None;
         self.clear_comment_hover(cx);
         let input =
             cx.new(|cx| TextareaState::new(window, cx).default_value(reference.text.to_string()));
@@ -823,11 +823,7 @@ impl RichEditorView {
         let before = self.snapshot();
         let outcome = self.editor.execute(command)?;
         if outcome.document_changed {
-            cx.emit(RichEditorEvent::Transacted {
-                before,
-                after: self.snapshot(),
-                revision: self.revision(),
-            });
+            self.transacted(before, None, cx);
             let current = self
                 .notes
                 .popup

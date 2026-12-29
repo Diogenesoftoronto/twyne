@@ -408,6 +408,11 @@ impl Global for NativePalette {}
 struct FontsRegistered;
 impl Global for FontsRegistered {}
 
+/// `share` of one colour in another, as the web mixes them.
+pub fn mix(color: gpui_kit::Rgba, into: gpui_kit::Rgba, share: f32) -> gpui_kit::Rgba {
+    into.blend(gpui_kit::Rgba { a: share, ..color })
+}
+
 pub fn palette(cx: &App) -> &Palette {
     cx.try_global::<NativePalette>()
         .map(|global| &global.0)

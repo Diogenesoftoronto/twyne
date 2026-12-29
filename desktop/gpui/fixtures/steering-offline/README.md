@@ -1,8 +1,8 @@
 The local steering adapter executes only the original failure guards from
 `src/utils/background-research.ts:381`, with the original `MIN_DRAFT_CHARS = 120`
 and `ResearchCommandResult` interface. The text supplied by the native host is
-normalized with the exact editor route expression
-`text.replace(/\s+/g, " ").trim()`. It is not parsed as HTML.
+normalized with the exact expression of the editor's research handle
+(`src/utils/background-work.ts`), `text.replace(/\s+/g, " ").trim()`. It is not parsed as HTML.
 
 `build-helper.ts` locates these declarations and the `await runOnce(...)`
 boundary with the TypeScript AST. It checks the function/interface/constant,

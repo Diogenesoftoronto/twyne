@@ -1,0 +1,974 @@
+[
+ {
+  "name": "enter splits a paragraph",
+  "before": "<p>ab¦cd</p><p>end</p>",
+  "action": "enter",
+  "after": "p\"ab\" p\"¦cd\" p\"end\""
+ },
+ {
+  "name": "enter after a heading starts a paragraph",
+  "before": "<h2>Title¦</h2><p>end</p>",
+  "action": "enter",
+  "after": "h2\"Title\" p\"¦\" p\"end\""
+ },
+ {
+  "name": "enter inside a heading keeps both halves headings",
+  "before": "<h2>Ti¦tle</h2><p>end</p>",
+  "action": "enter",
+  "after": "h2\"Ti\" h2\"¦tle\" p\"end\""
+ },
+ {
+  "name": "enter before a heading opens a paragraph above it",
+  "before": "<h2>¦Title</h2><p>end</p>",
+  "action": "enter",
+  "after": "p\"\" h2\"¦Title\" p\"end\""
+ },
+ {
+  "name": "enter splits an item",
+  "before": "<ul><li><p>on¦e</p></li><li><p>two</p></li></ul><p>end</p>",
+  "action": "enter",
+  "after": "ul(li(p\"on\") li(p\"¦e\") li(p\"two\")) p\"end\""
+ },
+ {
+  "name": "enter at the end of an item",
+  "before": "<ul><li><p>one¦</p></li><li><p>two</p></li></ul><p>end</p>",
+  "action": "enter",
+  "after": "ul(li(p\"one\") li(p\"¦\") li(p\"two\")) p\"end\""
+ },
+ {
+  "name": "enter at the start of an item",
+  "before": "<ul><li><p>¦one</p></li><li><p>two</p></li></ul><p>end</p>",
+  "action": "enter",
+  "after": "ul(li(p\"\") li(p\"¦one\") li(p\"two\")) p\"end\""
+ },
+ {
+  "name": "enter splits an item with a nested list",
+  "before": "<ul><li><p>on¦e</p><ul><li><p>in</p></li></ul></li><li><p>two</p></li></ul><p>end</p>",
+  "action": "enter",
+  "after": "ul(li(p\"on\") li(p\"¦e\" ul(li(p\"in\"))) li(p\"two\")) p\"end\""
+ },
+ {
+  "name": "enter after a parent item's text",
+  "before": "<ul><li><p>one¦</p><ul><li><p>in</p></li></ul></li><li><p>two</p></li></ul><p>end</p>",
+  "action": "enter",
+  "after": "ul(li(p\"one\") li(p\"¦\" ul(li(p\"in\"))) li(p\"two\")) p\"end\""
+ },
+ {
+  "name": "enter in an empty last item leaves the list",
+  "before": "<ul><li><p>one</p></li><li><p>¦</p></li></ul><p>end</p>",
+  "action": "enter",
+  "after": "ul(li(p\"one\")) p\"¦\" p\"end\""
+ },
+ {
+  "name": "enter in an empty middle item splits the list",
+  "before": "<ul><li><p>one</p></li><li><p>¦</p></li><li><p>three</p></li></ul><p>end</p>",
+  "action": "enter",
+  "after": "ul(li(p\"one\")) p\"¦\" ul(li(p\"three\")) p\"end\""
+ },
+ {
+  "name": "enter in the only empty item",
+  "before": "<ul><li><p>¦</p></li></ul><p>end</p>",
+  "action": "enter",
+  "after": "p\"¦\" p\"end\""
+ },
+ {
+  "name": "enter in an empty first item",
+  "before": "<ul><li><p>¦</p></li><li><p>two</p></li></ul><p>end</p>",
+  "action": "enter",
+  "after": "p\"¦\" ul(li(p\"two\")) p\"end\""
+ },
+ {
+  "name": "enter in an empty last nested item",
+  "before": "<ul><li><p>one</p><ul><li><p>in</p></li><li><p>¦</p></li></ul></li><li><p>two</p></li></ul><p>end</p>",
+  "action": "enter",
+  "after": "ul(li(p\"one\" ul(li(p\"in\"))) li(p\"¦\") li(p\"two\")) p\"end\""
+ },
+ {
+  "name": "enter in the only empty nested item",
+  "before": "<ul><li><p>one</p><ul><li><p>¦</p></li></ul></li><li><p>two</p></li></ul><p>end</p>",
+  "action": "enter",
+  "after": "ul(li(p\"one\") li(p\"¦\") li(p\"two\")) p\"end\""
+ },
+ {
+  "name": "enter in an empty middle nested item",
+  "before": "<ul><li><p>one</p><ul><li><p>in</p></li><li><p>¦</p></li><li><p>more</p></li></ul></li></ul><p>end</p>",
+  "action": "enter",
+  "after": "ul(li(p\"one\" ul(li(p\"in\")) p\"¦\" ul(li(p\"more\")))) p\"end\""
+ },
+ {
+  "name": "enter in an item's empty second paragraph",
+  "before": "<ul><li><p>one</p><p>¦</p></li><li><p>two</p></li></ul><p>end</p>",
+  "action": "enter",
+  "after": "ul(li(p\"one\")) p\"¦\" ul(li(p\"two\")) p\"end\""
+ },
+ {
+  "name": "enter splits an item at its second paragraph",
+  "before": "<ul><li><p>one</p><p>tw¦o</p></li><li><p>three</p></li></ul><p>end</p>",
+  "action": "enter",
+  "after": "ul(li(p\"one\" p\"tw\") li(p\"¦o\") li(p\"three\")) p\"end\""
+ },
+ {
+  "name": "enter splits a numbered item",
+  "before": "<ol><li><p>on¦e</p></li><li><p>two</p></li></ol><p>end</p>",
+  "action": "enter",
+  "after": "ol(li(p\"on\") li(p\"¦e\") li(p\"two\")) p\"end\""
+ },
+ {
+  "name": "enter splits a done task",
+  "before": "<ul data-type=\"taskList\"><li data-type=\"taskItem\" data-checked=\"true\"><p>on¦e</p></li><li data-type=\"taskItem\" data-checked=\"false\"><p>two</p></li></ul><p>end</p>",
+  "action": "enter",
+  "after": "tasks(li[x](p\"on\") li[ ](p\"¦e\") li[ ](p\"two\")) p\"end\""
+ },
+ {
+  "name": "enter in an empty task leaves the list",
+  "before": "<ul data-type=\"taskList\"><li data-type=\"taskItem\" data-checked=\"false\"><p>one</p></li><li data-type=\"taskItem\" data-checked=\"false\"><p>¦</p></li></ul><p>end</p>",
+  "action": "enter",
+  "after": "tasks(li[ ](p\"one\")) p\"¦\" p\"end\""
+ },
+ {
+  "name": "enter splits a quoted paragraph",
+  "before": "<blockquote><p>on¦e</p></blockquote><p>end</p>",
+  "action": "enter",
+  "after": "quote(p\"on\" p\"¦e\") p\"end\""
+ },
+ {
+  "name": "enter in a quote's empty last paragraph leaves it",
+  "before": "<blockquote><p>one</p><p>¦</p></blockquote><p>end</p>",
+  "action": "enter",
+  "after": "quote(p\"one\") p\"¦\" p\"end\""
+ },
+ {
+  "name": "enter in a quote's empty middle paragraph divides it",
+  "before": "<blockquote><p>one</p><p>¦</p><p>two</p></blockquote><p>end</p>",
+  "action": "enter",
+  "after": "quote(p\"one\") quote(p\"¦\" p\"two\") p\"end\""
+ },
+ {
+  "name": "enter in a quote's empty first paragraph",
+  "before": "<blockquote><p>¦</p><p>two</p></blockquote><p>end</p>",
+  "action": "enter",
+  "after": "p\"¦\" quote(p\"two\") p\"end\""
+ },
+ {
+  "name": "enter in the only empty quoted paragraph",
+  "before": "<blockquote><p>¦</p></blockquote><p>end</p>",
+  "action": "enter",
+  "after": "p\"¦\" p\"end\""
+ },
+ {
+  "name": "enter in a quoted list's empty last item",
+  "before": "<blockquote><ul><li><p>one</p></li><li><p>¦</p></li></ul></blockquote><p>end</p>",
+  "action": "enter",
+  "after": "quote(ul(li(p\"one\")) p\"¦\") p\"end\""
+ },
+ {
+  "name": "enter in code adds a line",
+  "before": "<pre><code>one¦</code></pre><p>end</p>",
+  "action": "enter",
+  "after": "pre\"one\\n¦\" p\"end\""
+ },
+ {
+  "name": "a third enter at the end of code leaves it",
+  "before": "<pre><code>one\n\n¦</code></pre><p>end</p>",
+  "action": "enter",
+  "after": "pre\"one\" p\"¦\" p\"end\""
+ },
+ {
+  "name": "enter on empty lines inside code stays",
+  "before": "<pre><code>one\n\n¦two</code></pre><p>end</p>",
+  "action": "enter",
+  "after": "pre\"one\\n\\n\\n¦two\" p\"end\""
+ },
+ {
+  "name": "enter in a cell splits its paragraph",
+  "before": "<table><tbody><tr><td><p>on¦e</p></td><td><p>two</p></td></tr></tbody></table><p>end</p>",
+  "action": "enter",
+  "after": "table(row(cell(p\"on\" p\"¦e\") cell(p\"two\"))) p\"end\""
+ },
+ {
+  "name": "enter in an empty cell",
+  "before": "<table><tbody><tr><td><p>¦</p></td><td><p>two</p></td></tr></tbody></table><p>end</p>",
+  "action": "enter",
+  "after": "table(row(cell(p\"\" p\"¦\") cell(p\"two\"))) p\"end\""
+ },
+ {
+  "name": "enter over a selection across items",
+  "before": "<ul><li><p>o‹ne</p></li><li><p>tw›o</p></li></ul><p>end</p>",
+  "action": "enter",
+  "after": "ul(li(p\"o\" p\"¦o\")) p\"end\""
+ },
+ {
+  "name": "enter over a selection across paragraphs",
+  "before": "<p>o‹ne</p><p>tw›o</p><p>end</p>",
+  "action": "enter",
+  "after": "p\"o\" p\"¦o\" p\"end\""
+ },
+ {
+  "name": "backspace joins paragraphs",
+  "before": "<p>one</p><p>¦two</p><p>end</p>",
+  "action": "backspace",
+  "after": "p\"one¦two\" p\"end\""
+ },
+ {
+  "name": "backspace joins a paragraph into a heading",
+  "before": "<h2>one</h2><p>¦two</p><p>end</p>",
+  "action": "backspace",
+  "after": "h2\"one¦two\" p\"end\""
+ },
+ {
+  "name": "backspace under an empty paragraph keeps the heading",
+  "before": "<p></p><h2>¦two</h2><p>end</p>",
+  "action": "backspace",
+  "after": "h2\"¦two\" p\"end\""
+ },
+ {
+  "name": "backspace in an empty paragraph",
+  "before": "<p>one</p><p>¦</p><p>end</p>",
+  "action": "backspace",
+  "after": "p\"one¦\" p\"end\""
+ },
+ {
+  "name": "backspace turns an empty first heading into text",
+  "before": "<h2>¦</h2><p>end</p>",
+  "action": "backspace",
+  "after": "p\"¦\" p\"end\""
+ },
+ {
+  "name": "backspace leaves a first heading with text alone",
+  "before": "<h2>¦one</h2><p>end</p>",
+  "action": "backspace",
+  "after": "h2\"¦one\" p\"end\" unchanged"
+ },
+ {
+  "name": "backspace at the start of the manuscript",
+  "before": "<p>¦one</p><p>end</p>",
+  "action": "backspace",
+  "after": "p\"¦one\" p\"end\" unchanged"
+ },
+ {
+  "name": "backspace lifts the first item",
+  "before": "<ul><li><p>¦one</p></li><li><p>two</p></li></ul><p>end</p>",
+  "action": "backspace",
+  "after": "p\"¦one\" ul(li(p\"two\")) p\"end\""
+ },
+ {
+  "name": "backspace lifts a middle item",
+  "before": "<ul><li><p>one</p></li><li><p>¦two</p></li><li><p>three</p></li></ul><p>end</p>",
+  "action": "backspace",
+  "after": "ul(li(p\"one\")) p\"¦two\" ul(li(p\"three\")) p\"end\""
+ },
+ {
+  "name": "backspace lifts a last item",
+  "before": "<ul><li><p>one</p></li><li><p>¦two</p></li></ul><p>end</p>",
+  "action": "backspace",
+  "after": "ul(li(p\"one\")) p\"¦two\" p\"end\""
+ },
+ {
+  "name": "backspace lifts an only item",
+  "before": "<ul><li><p>¦one</p></li></ul><p>end</p>",
+  "action": "backspace",
+  "after": "p\"¦one\" p\"end\""
+ },
+ {
+  "name": "backspace lifts an item with a nested list",
+  "before": "<ul><li><p>one</p></li><li><p>¦two</p><ul><li><p>in</p></li></ul></li><li><p>three</p></li></ul><p>end</p>",
+  "action": "backspace",
+  "after": "ul(li(p\"one\")) p\"¦two\" ul(li(p\"in\")) ul(li(p\"three\")) p\"end\""
+ },
+ {
+  "name": "backspace lifts a nested item",
+  "before": "<ul><li><p>one</p><ul><li><p>a</p></li><li><p>¦b</p></li><li><p>c</p></li></ul></li><li><p>two</p></li></ul><p>end</p>",
+  "action": "backspace",
+  "after": "ul(li(p\"one\" ul(li(p\"a\"))) li(p\"¦b\" ul(li(p\"c\"))) li(p\"two\")) p\"end\""
+ },
+ {
+  "name": "backspace lifts a first nested item",
+  "before": "<ul><li><p>one</p><ul><li><p>¦a</p></li><li><p>b</p></li></ul></li></ul><p>end</p>",
+  "action": "backspace",
+  "after": "ul(li(p\"one\") li(p\"¦a\" ul(li(p\"b\")))) p\"end\""
+ },
+ {
+  "name": "backspace lifts a task",
+  "before": "<ul data-type=\"taskList\"><li data-type=\"taskItem\" data-checked=\"false\"><p>one</p></li><li data-type=\"taskItem\" data-checked=\"false\"><p>¦two</p></li></ul><p>end</p>",
+  "action": "backspace",
+  "after": "tasks(li[ ](p\"one\")) p\"¦two\" p\"end\""
+ },
+ {
+  "name": "backspace joins an item's second paragraph",
+  "before": "<ul><li><p>one</p><p>¦two</p></li></ul><p>end</p>",
+  "action": "backspace",
+  "after": "ul(li(p\"one¦two\")) p\"end\""
+ },
+ {
+  "name": "backspace after a list joins its last item",
+  "before": "<ul><li><p>one</p></li><li><p>two</p></li></ul><p>¦three</p><p>end</p>",
+  "action": "backspace",
+  "after": "ul(li(p\"one\") li(p\"two¦three\")) p\"end\""
+ },
+ {
+  "name": "backspace after a list with an empty last item",
+  "before": "<ul><li><p>one</p></li><li><p></p></li></ul><p>¦three</p><p>end</p>",
+  "action": "backspace",
+  "after": "ul(li(p\"one\") li(p\"¦three\")) p\"end\""
+ },
+ {
+  "name": "backspace after a nested list joins its deepest last item",
+  "before": "<ul><li><p>one</p><ul><li><p>in</p></li></ul></li></ul><p>¦three</p><p>end</p>",
+  "action": "backspace",
+  "after": "ul(li(p\"one\" ul(li(p\"in¦three\")))) p\"end\""
+ },
+ {
+  "name": "backspace in an empty paragraph after a list",
+  "before": "<ul><li><p>one</p></li><li><p>two</p></li></ul><p>¦</p><p>end</p>",
+  "action": "backspace",
+  "after": "ul(li(p\"one\") li(p\"two¦\")) p\"end\""
+ },
+ {
+  "name": "backspace lifts a quote's first paragraph",
+  "before": "<p>one</p><blockquote><p>¦two</p><p>three</p></blockquote><p>end</p>",
+  "action": "backspace",
+  "after": "p\"one\" p\"¦two\" quote(p\"three\") p\"end\""
+ },
+ {
+  "name": "backspace lifts an only quoted paragraph",
+  "before": "<blockquote><p>¦two</p></blockquote><p>end</p>",
+  "action": "backspace",
+  "after": "p\"¦two\" p\"end\""
+ },
+ {
+  "name": "backspace joins inside a quote",
+  "before": "<blockquote><p>one</p><p>¦two</p></blockquote><p>end</p>",
+  "action": "backspace",
+  "after": "quote(p\"one\") p\"¦two\" p\"end\""
+ },
+ {
+  "name": "backspace after a quote enters it",
+  "before": "<blockquote><p>one</p></blockquote><p>¦two</p><p>end</p>",
+  "action": "backspace",
+  "after": "quote(p\"one¦two\") p\"end\""
+ },
+ {
+  "name": "backspace between two quotes joins them",
+  "before": "<blockquote><p>one</p></blockquote><p>¦two</p><blockquote><p>three</p></blockquote><p>end</p>",
+  "action": "backspace",
+  "after": "quote(p\"one¦two\") quote(p\"three\") p\"end\""
+ },
+ {
+  "name": "backspace under an empty quote",
+  "before": "<blockquote><p></p></blockquote><p>¦two</p><p>end</p>",
+  "action": "backspace",
+  "after": "quote(p\"¦two\") p\"end\""
+ },
+ {
+  "name": "backspace after a rule removes it",
+  "before": "<p>one</p><hr><p>¦two</p><p>end</p>",
+  "action": "backspace",
+  "after": "p\"one\" p\"¦two\" p\"end\""
+ },
+ {
+  "name": "backspace in an empty paragraph after a rule",
+  "before": "<p>one</p><hr><p>¦</p><p>end</p>",
+  "action": "backspace",
+  "after": "p\"one\" hr p\"end\" selected:horizontalRule"
+ },
+ {
+  "name": "backspace after a table with text",
+  "before": "<table><tbody><tr><td><p>one</p></td><td><p>two</p></td></tr></tbody></table><p>¦three</p><p>end</p>",
+  "action": "backspace",
+  "after": "table(row(cell(p\"one\") cell(p\"‹\" p\"two\" p\"›\"))) p\"three\" p\"end\" unchanged"
+ },
+ {
+  "name": "backspace in an empty paragraph after a table",
+  "before": "<table><tbody><tr><td><p>one</p></td><td><p>two</p></td></tr></tbody></table><p>¦</p><p>end</p>",
+  "action": "backspace",
+  "after": "table(row(cell(p\"one\") cell(p\"two¦\"))) p\"end\""
+ },
+ {
+  "name": "backspace at the start of a cell",
+  "before": "<table><tbody><tr><td><p>one</p></td><td><p>¦two</p></td></tr></tbody></table><p>end</p>",
+  "action": "backspace",
+  "after": "table(row(cell(p\"one\") cell(p\"¦two\"))) p\"end\" unchanged"
+ },
+ {
+  "name": "backspace joins inside a cell",
+  "before": "<table><tbody><tr><td><p>one</p></td><td><p>two</p><p>¦three</p></td></tr></tbody></table><p>end</p>",
+  "action": "backspace",
+  "after": "table(row(cell(p\"one\") cell(p\"two¦three\"))) p\"end\""
+ },
+ {
+  "name": "backspace at the start of first code",
+  "before": "<pre><code>¦one</code></pre><p>end</p>",
+  "action": "backspace",
+  "after": "p\"¦one\" p\"end\""
+ },
+ {
+  "name": "backspace in empty code",
+  "before": "<p>one</p><pre><code>¦</code></pre><p>end</p>",
+  "action": "backspace",
+  "after": "p\"one\" p\"¦\" p\"end\""
+ },
+ {
+  "name": "backspace at the start of later code",
+  "before": "<p>one</p><pre><code>¦two</code></pre><p>end</p>",
+  "action": "backspace",
+  "after": "p\"one¦two\" p\"end\""
+ },
+ {
+  "name": "backspace after code joins it",
+  "before": "<pre><code>one</code></pre><p>¦two</p><p>end</p>",
+  "action": "backspace",
+  "after": "pre\"one¦two\" p\"end\""
+ },
+ {
+  "name": "backspace joins formatted words into code",
+  "before": "<pre><code>one</code></pre><p>¦t<strong>w</strong>o<br>three</p><p>end</p>",
+  "action": "backspace",
+  "after": "pre\"one¦two\\nthree\" p\"end\""
+ },
+ {
+  "name": "backspace joins lines of code into a paragraph",
+  "before": "<p>one</p><pre><code>¦two\n\nthree</code></pre><p>end</p>",
+  "action": "backspace",
+  "after": "p\"one¦two{hardBreak}{hardBreak}three\" p\"end\""
+ },
+ {
+  "name": "delete joins paragraphs",
+  "before": "<p>one¦</p><p>two</p><p>end</p>",
+  "action": "delete",
+  "after": "p\"one¦two\" p\"end\""
+ },
+ {
+  "name": "delete joins a heading into a paragraph",
+  "before": "<p>one¦</p><h2>two</h2><p>end</p>",
+  "action": "delete",
+  "after": "p\"one¦two\" p\"end\""
+ },
+ {
+  "name": "delete in an empty paragraph keeps the next block",
+  "before": "<p>¦</p><h2>two</h2><p>end</p>",
+  "action": "delete",
+  "after": "h2\"¦two\" p\"end\""
+ },
+ {
+  "name": "delete joins the next item",
+  "before": "<ul><li><p>one¦</p></li><li><p>two</p></li><li><p>three</p></li></ul><p>end</p>",
+  "action": "delete",
+  "after": "ul(li(p\"one¦two\") li(p\"three\")) p\"end\""
+ },
+ {
+  "name": "delete before a rule removes it",
+  "before": "<p>one¦</p><hr><p>two</p><p>end</p>",
+  "action": "delete",
+  "after": "p\"one¦\" p\"two\" p\"end\""
+ },
+ {
+  "name": "delete in an empty paragraph before a rule",
+  "before": "<p>¦</p><hr><p>two</p><p>end</p>",
+  "action": "delete",
+  "after": "hr p\"two\" p\"end\" selected:horizontalRule"
+ },
+ {
+  "name": "delete at the end of a cell",
+  "before": "<table><tbody><tr><td><p>one¦</p></td><td><p>two</p></td></tr></tbody></table><p>end</p>",
+  "action": "delete",
+  "after": "table(row(cell(p\"one¦\") cell(p\"two\"))) p\"end\" unchanged"
+ },
+ {
+  "name": "delete before a table",
+  "before": "<p>one¦</p><table><tbody><tr><td><p>a</p></td><td><p>b</p></td></tr></tbody></table><p>end</p>",
+  "action": "delete",
+  "after": "p\"one\" table(row(cell(p\"a\") cell(p\"‹\" p\"b\" p\"›\"))) p\"end\" unchanged"
+ },
+ {
+  "name": "delete inside a quote",
+  "before": "<blockquote><p>one¦</p><p>two</p></blockquote><p>end</p>",
+  "action": "delete",
+  "after": "quote(p\"one¦two\") p\"end\""
+ },
+ {
+  "name": "delete from words into code",
+  "before": "<p>o‹ne</p><pre><code>two\nth›ree\nfour</code></pre><p>end</p>",
+  "action": "delete",
+  "after": "p\"o¦ree\\nfour\" p\"end\""
+ },
+ {
+  "name": "delete from code into words",
+  "before": "<pre><code>one\nt‹wo</code></pre><p>th›r<em>ee</em></p><p>end</p>",
+  "action": "delete",
+  "after": "pre\"one\\nt¦\" p\"r[i:ee]\" p\"end\""
+ },
+ {
+  "name": "tab sinks an item",
+  "before": "<ul><li><p>one</p></li><li><p>¦two</p></li><li><p>three</p></li></ul><p>end</p>",
+  "action": "tab",
+  "after": "ul(li(p\"one\" ul(li(p\"¦two\"))) li(p\"three\")) p\"end\""
+ },
+ {
+  "name": "tab on a first item does nothing",
+  "before": "<ul><li><p>¦one</p></li><li><p>two</p></li></ul><p>end</p>",
+  "action": "tab",
+  "after": "ul(li(p\"¦one\") li(p\"two\")) p\"end\" unchanged"
+ },
+ {
+  "name": "tab joins the previous item's nested list",
+  "before": "<ul><li><p>one</p><ul><li><p>in</p></li></ul></li><li><p>¦two</p></li></ul><p>end</p>",
+  "action": "tab",
+  "after": "ul(li(p\"one\" ul(li(p\"in\") li(p\"¦two\")))) p\"end\""
+ },
+ {
+  "name": "tab carries an item's own nested list",
+  "before": "<ul><li><p>one</p></li><li><p>¦two</p><ul><li><p>in</p></li></ul></li></ul><p>end</p>",
+  "action": "tab",
+  "after": "ul(li(p\"one\" ul(li(p\"¦two\" ul(li(p\"in\")))))) p\"end\""
+ },
+ {
+  "name": "tab sinks several items",
+  "before": "<ul><li><p>one</p></li><li><p>t‹wo</p></li><li><p>thr›ee</p></li><li><p>four</p></li></ul><p>end</p>",
+  "action": "tab",
+  "after": "ul(li(p\"one\" ul(li(p\"t‹wo\") li(p\"thr›ee\"))) li(p\"four\")) p\"end\""
+ },
+ {
+  "name": "tab sinks a numbered item",
+  "before": "<ol><li><p>one</p></li><li><p>¦two</p></li></ol><p>end</p>",
+  "action": "tab",
+  "after": "ol(li(p\"one\" ol(li(p\"¦two\")))) p\"end\""
+ },
+ {
+  "name": "tab sinks a task",
+  "before": "<ul data-type=\"taskList\"><li data-type=\"taskItem\" data-checked=\"false\"><p>one</p></li><li data-type=\"taskItem\" data-checked=\"false\"><p>¦two</p></li></ul><p>end</p>",
+  "action": "tab",
+  "after": "tasks(li[ ](p\"one\" tasks(li[ ](p\"¦two\")))) p\"end\""
+ },
+ {
+  "name": "shift-tab lifts a nested item",
+  "before": "<ul><li><p>one</p><ul><li><p>a</p></li><li><p>¦b</p></li><li><p>c</p></li></ul></li><li><p>two</p></li></ul><p>end</p>",
+  "action": "shift-tab",
+  "after": "ul(li(p\"one\" ul(li(p\"a\"))) li(p\"¦b\" ul(li(p\"c\"))) li(p\"two\")) p\"end\""
+ },
+ {
+  "name": "shift-tab lifts a last nested item",
+  "before": "<ul><li><p>one</p><ul><li><p>a</p></li><li><p>¦b</p></li></ul></li><li><p>two</p></li></ul><p>end</p>",
+  "action": "shift-tab",
+  "after": "ul(li(p\"one\" ul(li(p\"a\"))) li(p\"¦b\") li(p\"two\")) p\"end\""
+ },
+ {
+  "name": "shift-tab lifts an item with its nested list",
+  "before": "<ul><li><p>one</p><ul><li><p>¦a</p><ul><li><p>deep</p></li></ul></li><li><p>b</p></li></ul></li></ul><p>end</p>",
+  "action": "shift-tab",
+  "after": "ul(li(p\"one\") li(p\"¦a\" ul(li(p\"deep\") li(p\"b\")))) p\"end\""
+ },
+ {
+  "name": "shift-tab lifts a top item out",
+  "before": "<ul><li><p>one</p></li><li><p>¦two</p></li><li><p>three</p></li></ul><p>end</p>",
+  "action": "shift-tab",
+  "after": "ul(li(p\"one\")) p\"¦two\" ul(li(p\"three\")) p\"end\""
+ },
+ {
+  "name": "shift-tab lifts several items",
+  "before": "<ul><li><p>one</p><ul><li><p>a</p></li><li><p>‹b</p></li><li><p>c›</p></li><li><p>d</p></li></ul></li></ul><p>end</p>",
+  "action": "shift-tab",
+  "after": "ul(li(p\"one\" ul(li(p\"a\"))) li(p\"‹b\") li(p\"c›\" ul(li(p\"d\")))) p\"end\""
+ },
+ {
+  "name": "shift-tab lifts a task",
+  "before": "<ul data-type=\"taskList\"><li data-type=\"taskItem\" data-checked=\"false\"><p>one</p><ul data-type=\"taskList\"><li data-type=\"taskItem\" data-checked=\"false\"><p>¦a</p></li></ul></li></ul><p>end</p>",
+  "action": "shift-tab",
+  "after": "tasks(li[ ](p\"one\") li[ ](p\"¦a\")) p\"end\""
+ },
+ {
+  "name": "tab indents a paragraph",
+  "before": "<p>¦one</p><p>end</p>",
+  "action": "tab",
+  "after": "p+1\"¦one\" p\"end\""
+ },
+ {
+  "name": "typing over a paragraph and items",
+  "before": "<p>o‹ne</p><ul><li><p>two</p></li><li><p>th›ree</p></li><li><p>four</p></li></ul><p>end</p>",
+  "action": "type",
+  "after": "p\"oX¦ree\" ul(li(p\"four\")) p\"end\""
+ },
+ {
+  "name": "typing over items and a paragraph",
+  "before": "<ul><li><p>one</p></li><li><p>t‹wo</p></li></ul><p>th›ree</p><p>end</p>",
+  "action": "type",
+  "after": "ul(li(p\"one\") li(p\"tX¦ree\")) p\"end\""
+ },
+ {
+  "name": "typing over two lists",
+  "before": "<ul><li><p>one</p></li><li><p>t‹wo</p></li></ul><p>mid</p><ul><li><p>th›ree</p></li><li><p>four</p></li></ul><p>end</p>",
+  "action": "type",
+  "after": "ul(li(p\"one\") li(p\"tX¦ree\") li(p\"four\")) p\"end\""
+ },
+ {
+  "name": "typing over a list and a numbered list",
+  "before": "<ul><li><p>one</p></li><li><p>t‹wo</p></li></ul><p>mid</p><ol><li><p>th›ree</p></li><li><p>four</p></li></ol><p>end</p>",
+  "action": "type",
+  "after": "ul(li(p\"one\") li(p\"tX¦ree\") li(p\"four\")) p\"end\""
+ },
+ {
+  "name": "typing over a list and tasks",
+  "before": "<ul><li><p>one</p></li><li><p>t‹wo</p></li></ul><p>mid</p><ul data-type=\"taskList\"><li data-type=\"taskItem\" data-checked=\"false\"><p>th›ree</p></li><li data-type=\"taskItem\" data-checked=\"false\"><p>four</p></li></ul><p>end</p>",
+  "action": "type",
+  "after": "ul(li(p\"one\") li(p\"tX¦ree\")) tasks(li[ ](p\"four\")) p\"end\""
+ },
+ {
+  "name": "typing into a nested item from above",
+  "before": "<p>o‹ne</p><ul><li><p>two</p><ul><li><p>th›ree</p></li><li><p>four</p></li></ul></li><li><p>five</p></li></ul><p>end</p>",
+  "action": "type",
+  "after": "p\"oX¦ree\" ul(li(p\"\" ul(li(p\"four\"))) li(p\"five\")) p\"end\""
+ },
+ {
+  "name": "typing into a parent item from above",
+  "before": "<p>o‹ne</p><ul><li><p>tw›o</p><ul><li><p>three</p></li></ul></li><li><p>four</p></li></ul><p>end</p>",
+  "action": "type",
+  "after": "p\"oX¦o\" ul(li(p\"\" ul(li(p\"three\"))) li(p\"four\")) p\"end\""
+ },
+ {
+  "name": "typing over items at different depths",
+  "before": "<ul><li><p>o‹ne</p><ul><li><p>in</p></li></ul></li><li><p>tw›o</p></li><li><p>three</p></li></ul><p>end</p>",
+  "action": "type",
+  "after": "ul(li(p\"oX¦o\") li(p\"three\")) p\"end\""
+ },
+ {
+  "name": "typing out of a nested item",
+  "before": "<ul><li><p>one</p><ul><li><p>i‹n</p></li><li><p>deep</p></li></ul></li><li><p>tw›o</p></li><li><p>three</p></li></ul><p>end</p>",
+  "action": "type",
+  "after": "ul(li(p\"one\" ul(li(p\"iX¦o\"))) li(p\"three\")) p\"end\""
+ },
+ {
+  "name": "typing over a quote and a paragraph",
+  "before": "<blockquote><p>o‹ne</p><p>two</p></blockquote><p>th›ree</p><p>end</p>",
+  "action": "type",
+  "after": "quote(p\"oX¦ree\") p\"end\""
+ },
+ {
+  "name": "typing over a paragraph and a quote",
+  "before": "<p>o‹ne</p><blockquote><p>tw›o</p><p>three</p></blockquote><p>end</p>",
+  "action": "type",
+  "after": "p\"oX¦o\" quote(p\"three\") p\"end\""
+ },
+ {
+  "name": "typing over a rule between paragraphs",
+  "before": "<p>o‹ne</p><hr><p>tw›o</p><p>end</p>",
+  "action": "type",
+  "after": "p\"oX¦o\" p\"end\""
+ },
+ {
+  "name": "typing over a table between paragraphs",
+  "before": "<p>o‹ne</p><table><tbody><tr><td><p>a</p></td><td><p>b</p></td></tr></tbody></table><p>tw›o</p><p>end</p>",
+  "action": "type",
+  "after": "p\"oX¦o\" p\"end\""
+ },
+ {
+  "name": "typing over whole items",
+  "before": "<ul><li><p>‹one</p></li><li><p>two›</p></li><li><p>three</p></li></ul><p>end</p>",
+  "action": "type",
+  "after": "ul(li(p\"X¦\") li(p\"three\")) p\"end\""
+ },
+ {
+  "name": "deleting from the start keeps the last block's kind",
+  "before": "<h2>‹one</h2><p>tw›o</p><p>end</p>",
+  "action": "backspace",
+  "after": "p\"¦o\" p\"end\""
+ },
+ {
+  "name": "deleting whole blocks leaves the first kind empty",
+  "before": "<h2>‹one</h2><p>two›</p><p>end</p>",
+  "action": "backspace",
+  "after": "h2\"¦\" p\"end\""
+ },
+ {
+  "name": "deleting to a block's start removes the first",
+  "before": "<h2>‹one</h2><p>›two</p><p>end</p>",
+  "action": "backspace",
+  "after": "p\"¦two\" p\"end\""
+ },
+ {
+  "name": "deleting into a list from a block's start",
+  "before": "<p>‹one</p><ul><li><p>two</p></li><li><p>th›ree</p></li><li><p>four</p></li></ul><p>end</p>",
+  "action": "backspace",
+  "after": "ul(li(p\"¦ree\") li(p\"four\")) p\"end\""
+ },
+ {
+  "name": "deleting from an item's start into the next",
+  "before": "<ul><li><p>one</p></li><li><p>‹two</p></li><li><p>th›ree</p></li><li><p>four</p></li></ul><p>end</p>",
+  "action": "backspace",
+  "after": "ul(li(p\"one\") li(p\"¦ree\") li(p\"four\")) p\"end\""
+ },
+ {
+  "name": "deleting part of two items",
+  "before": "<ul><li><p>o‹ne</p></li><li><p>tw›o</p></li><li><p>three</p></li></ul><p>end</p>",
+  "action": "backspace",
+  "after": "ul(li(p\"o¦o\") li(p\"three\")) p\"end\""
+ },
+ {
+  "name": "deleting whole items",
+  "before": "<ul><li><p>one</p></li><li><p>‹two</p></li><li><p>three›</p></li><li><p>four</p></li></ul><p>end</p>",
+  "action": "backspace",
+  "after": "ul(li(p\"one\") li(p\"¦\") li(p\"four\")) p\"end\""
+ },
+ {
+  "name": "deleting a whole list",
+  "before": "<ul><li><p>‹one</p></li><li><p>two›</p></li></ul><p>end</p>",
+  "action": "backspace",
+  "after": "p\"¦end\""
+ },
+ {
+  "name": "deleting a paragraph and part of a quote",
+  "before": "<p>o‹ne</p><blockquote><p>tw›o</p><p>three</p></blockquote><p>end</p>",
+  "action": "backspace",
+  "after": "p\"o¦o\" quote(p\"three\") p\"end\""
+ },
+ {
+  "name": "deleting everything",
+  "before": "<h2>‹one</h2><ul><li><p>two</p></li></ul><p>end›</p>",
+  "action": "backspace",
+  "after": "p\"¦\" p\"\""
+ },
+ {
+  "name": "bullets on a paragraph",
+  "before": "<p>¦one</p><p>end</p>",
+  "action": "bullets",
+  "after": "ul(li(p\"¦one\")) p\"end\""
+ },
+ {
+  "name": "bullets on several paragraphs",
+  "before": "<p>o‹ne</p><p>tw›o</p><p>end</p>",
+  "action": "bullets",
+  "after": "ul(li(p\"o‹ne\") li(p\"tw›o\")) p\"end\""
+ },
+ {
+  "name": "bullets on a heading",
+  "before": "<h2>¦one</h2><p>end</p>",
+  "action": "bullets",
+  "after": "ul(li(p\"¦one\")) p\"end\""
+ },
+ {
+  "name": "bullets on a paragraph and a heading",
+  "before": "<h2>o‹ne</h2><p>tw›o</p><p>end</p>",
+  "action": "bullets",
+  "after": "ul(li(p\"o‹ne\") li(p\"tw›o\")) p\"end\""
+ },
+ {
+  "name": "bullets off for one item",
+  "before": "<ul><li><p>one</p></li><li><p>¦two</p></li><li><p>three</p></li></ul><p>end</p>",
+  "action": "bullets",
+  "after": "ul(li(p\"one\")) p\"¦two\" ul(li(p\"three\")) p\"end\""
+ },
+ {
+  "name": "bullets off for several items",
+  "before": "<ul><li><p>one</p></li><li><p>t‹wo</p></li><li><p>thr›ee</p></li><li><p>four</p></li></ul><p>end</p>",
+  "action": "bullets",
+  "after": "ul(li(p\"one\")) p\"t‹wo\" p\"thr›ee\" ul(li(p\"four\")) p\"end\""
+ },
+ {
+  "name": "bullets off for a nested item",
+  "before": "<ul><li><p>one</p><ul><li><p>¦in</p></li></ul></li><li><p>two</p></li></ul><p>end</p>",
+  "action": "bullets",
+  "after": "ul(li(p\"one\") li(p\"¦in\") li(p\"two\")) p\"end\""
+ },
+ {
+  "name": "bullets to numbers changes the whole list",
+  "before": "<ul><li><p>one</p></li><li><p>¦two</p></li></ul><p>end</p>",
+  "action": "numbers",
+  "after": "ol(li(p\"one\") li(p\"¦two\")) p\"end\""
+ },
+ {
+  "name": "numbers to bullets changes the whole list",
+  "before": "<ol><li><p>one</p></li><li><p>¦two</p></li></ol><p>end</p>",
+  "action": "bullets",
+  "after": "ul(li(p\"one\") li(p\"¦two\")) p\"end\""
+ },
+ {
+  "name": "bullets to tasks changes the selected item",
+  "before": "<ul><li><p>one</p></li><li><p>¦two</p></li><li><p>three</p></li></ul><p>end</p>",
+  "action": "tasks",
+  "after": "tasks(li[ ](p\"one\") li[ ](p\"¦two\") li[ ](p\"three\")) p\"end\""
+ },
+ {
+  "name": "tasks to bullets changes the selected item",
+  "before": "<ul data-type=\"taskList\"><li data-type=\"taskItem\" data-checked=\"false\"><p>one</p></li><li data-type=\"taskItem\" data-checked=\"false\"><p>¦two</p></li><li data-type=\"taskItem\" data-checked=\"false\"><p>three</p></li></ul><p>end</p>",
+  "action": "bullets",
+  "after": "ul(li(p\"one\") li(p\"¦two\") li(p\"three\")) p\"end\""
+ },
+ {
+  "name": "bullets between two lists join them",
+  "before": "<ul><li><p>one</p></li></ul><p>¦two</p><ul><li><p>three</p></li></ul><p>end</p>",
+  "action": "bullets",
+  "after": "ul(li(p\"one\") li(p\"¦two\") li(p\"three\")) p\"end\""
+ },
+ {
+  "name": "numbers below bullets do not join",
+  "before": "<ul><li><p>one</p></li></ul><p>¦two</p><p>end</p>",
+  "action": "numbers",
+  "after": "ul(li(p\"one\")) ol(li(p\"¦two\")) p\"end\""
+ },
+ {
+  "name": "bullets inside a quote",
+  "before": "<blockquote><p>¦one</p><p>two</p></blockquote><p>end</p>",
+  "action": "bullets",
+  "after": "quote(ul(li(p\"¦one\")) p\"two\") p\"end\""
+ },
+ {
+  "name": "bullets inside a cell",
+  "before": "<table><tbody><tr><td><p>¦one</p></td><td><p>two</p></td></tr></tbody></table><p>end</p>",
+  "action": "bullets",
+  "after": "table(row(cell(ul(li(p\"¦one\"))) cell(p\"two\"))) p\"end\""
+ },
+ {
+  "name": "tasks on a paragraph",
+  "before": "<p>¦one</p><p>end</p>",
+  "action": "tasks",
+  "after": "tasks(li[ ](p\"¦one\")) p\"end\""
+ },
+ {
+  "name": "quote on a paragraph",
+  "before": "<p>¦one</p><p>end</p>",
+  "action": "quote",
+  "after": "quote(p\"¦one\") p\"end\""
+ },
+ {
+  "name": "quote on several blocks",
+  "before": "<h2>o‹ne</h2><p>tw›o</p><p>end</p>",
+  "action": "quote",
+  "after": "quote(h2\"o‹ne\" p\"tw›o\") p\"end\""
+ },
+ {
+  "name": "quote on a paragraph and a list",
+  "before": "<p>o‹ne</p><ul><li><p>tw›o</p></li><li><p>three</p></li></ul><p>end</p>",
+  "action": "quote",
+  "after": "quote(p\"o‹ne\" ul(li(p\"tw›o\") li(p\"three\"))) p\"end\""
+ },
+ {
+  "name": "quote off for one paragraph",
+  "before": "<blockquote><p>one</p><p>¦two</p><p>three</p></blockquote><p>end</p>",
+  "action": "quote",
+  "after": "quote(p\"one\") p\"¦two\" quote(p\"three\") p\"end\""
+ },
+ {
+  "name": "quote off for a whole quote",
+  "before": "<blockquote><p>‹one</p><p>two›</p></blockquote><p>end</p>",
+  "action": "quote",
+  "after": "p\"‹one\" p\"two›\" p\"end\""
+ },
+ {
+  "name": "heading on an item leaves the list",
+  "before": "<ul><li><p>one</p></li><li><p>¦two</p></li><li><p>three</p></li></ul><p>end</p>",
+  "action": "heading",
+  "after": "ul(li(p\"one\")) h2\"¦two\" ul(li(p\"three\")) p\"end\""
+ },
+ {
+  "name": "heading on a quoted paragraph stays quoted",
+  "before": "<blockquote><p>¦one</p></blockquote><p>end</p>",
+  "action": "heading",
+  "after": "quote(h2\"¦one\") p\"end\""
+ },
+ {
+  "name": "code on an item leaves the list",
+  "before": "<ul><li><p>one</p></li><li><p>¦two</p></li></ul><p>end</p>",
+  "action": "code",
+  "after": "ul(li(p\"one\")) pre\"¦two\" p\"end\""
+ },
+ {
+  "name": "code on formatted text keeps only the text",
+  "before": "<p>a<strong>b</strong>¦c</p><p>end</p>",
+  "action": "code",
+  "after": "pre\"ab¦c\" p\"end\""
+ },
+ {
+  "name": "code on a line break makes a new line",
+  "before": "<p>a¦b<br>c</p><p>end</p>",
+  "action": "code",
+  "after": "pre\"a¦b\\nc\" p\"end\""
+ },
+ {
+  "name": "code off turns new lines into line breaks",
+  "before": "<pre><code class=\"language-rust\">a¦b\nc</code></pre><p>end</p>",
+  "action": "code",
+  "after": "p\"a¦b{hardBreak}c\" p\"end\""
+ },
+ {
+  "name": "typing in empty code",
+  "before": "<pre><code>¦</code></pre><p>end</p>",
+  "action": "type",
+  "after": "pre\"X¦\" p\"end\""
+ },
+ {
+  "name": "typing over words in code",
+  "before": "<pre><code>a‹b›c</code></pre><p>end</p>",
+  "action": "type",
+  "after": "pre\"aX¦c\" p\"end\""
+ },
+ {
+  "name": "bold does nothing in code",
+  "before": "<pre><code>a‹b›c</code></pre><p>end</p>",
+  "action": "bold",
+  "after": "pre\"a‹b›c\" p\"end\" unchanged"
+ },
+ {
+  "name": "bold skips the code in a selection",
+  "before": "<p>a‹b</p><pre><code>c›d</code></pre><p>end</p>",
+  "action": "bold",
+  "after": "p\"a‹[b:b]\" pre\"c›d\" p\"end\""
+ },
+ {
+  "name": "inline code does nothing in code",
+  "before": "<pre><code>a‹b›c</code></pre><p>end</p>",
+  "action": "inline-code",
+  "after": "pre\"a‹b›c\" p\"end\" unchanged"
+ },
+ {
+  "name": "clearing an item leaves the list",
+  "before": "<ul><li><p>one</p></li><li><p>¦two</p></li><li><p>three</p></li></ul><p>end</p>",
+  "action": "clear",
+  "after": "ul(li(p\"one\")) p\"¦two\" ul(li(p\"three\")) p\"end\""
+ },
+ {
+  "name": "clearing a nested item leaves both lists",
+  "before": "<ul><li><p>one</p><ul><li><p>a</p></li><li><p>¦b</p></li><li><p>c</p></li></ul></li><li><p>two</p></li></ul><p>end</p>",
+  "action": "clear",
+  "after": "ul(li(p\"one\")) ul(li(p\"a\")) p\"¦b\" ul(li(p\"c\")) ul(li(p\"two\")) p\"end\""
+ },
+ {
+  "name": "clearing several items",
+  "before": "<ul><li><p>o‹ne</p></li><li><p>tw›o</p></li><li><p>three</p></li></ul><p>end</p>",
+  "action": "clear",
+  "after": "p\"o‹ne\" p\"tw›o\" ul(li(p\"three\")) p\"end\""
+ },
+ {
+  "name": "clearing a quote",
+  "before": "<blockquote><p>‹one</p><p>two›</p></blockquote><p>end</p>",
+  "action": "clear",
+  "after": "p\"‹one\" p\"two›\" p\"end\""
+ },
+ {
+  "name": "clearing a heading",
+  "before": "<h2 style=\"text-align: center\">‹one›</h2><p>end</p>",
+  "action": "clear",
+  "after": "p\"‹one›\" p\"end\""
+ },
+ {
+  "name": "clearing inside a cell stays in the cell",
+  "before": "<table><tbody><tr><td><ul><li><p>¦one</p></li></ul></td><td><p>two</p></td></tr></tbody></table><p>end</p>",
+  "action": "clear",
+  "after": "table(row(cell(p\"¦one\") cell(p\"two\"))) p\"end\""
+ },
+ {
+  "name": "a list at the very end is followed by a paragraph",
+  "before": "<ul><li><p>on¦e</p></li></ul>",
+  "action": "type",
+  "after": "ul(li(p\"onX¦e\")) p\"\""
+ },
+ {
+  "name": "a rule at the very end is followed by a paragraph",
+  "before": "<p>on¦e</p><hr>",
+  "action": "type",
+  "after": "p\"onX¦e\" hr p\"\""
+ },
+ {
+  "name": "text at the very end needs no paragraph",
+  "before": "<p>on¦e</p>",
+  "action": "type",
+  "after": "p\"onX¦e\""
+ }
+]

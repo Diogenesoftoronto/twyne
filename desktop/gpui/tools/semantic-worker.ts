@@ -12,8 +12,8 @@ import type { ExportPayload } from "../../../src/utils/exchange";
 import {
   buildStarterDocument,
   buildImportedMaterialDocument,
-  htmlToPlainText,
 } from "./semantic-starter.generated";
+import { htmlToPlainText } from "../../../src/utils/html-to-plain-text";
 import { rubricDraftFingerprint } from "./semantic-rubric.generated";
 import { detectCitations } from "../../../src/utils/citations";
 import { findTextRange } from "./semantic-citation-anchor.generated";
@@ -23,6 +23,7 @@ import {
   findBibliographyEntryByUrl,
   formatCitation,
   footnoteCite,
+  hasResolvableUrl,
   normalizeUrl,
 } from "./semantic-apparatus.generated";
 import type { BibEntry, CitationStyle } from "../../../src/utils/bibliography";
@@ -360,7 +361,22 @@ export async function execute(request: Request) {
         incoming.url,
         request.folioId,
       );
-      if (!existing) return { entry: incoming, mergeTarget: null };
+      if (!existing) {
+        // A new URL can sit at the exact offset of an earlier detection. The
+        // web gives it a fresh id: reusing the old one would silently point
+        // every footnote of that source at another source.
+        const taken =
+          hasResolvableUrl(incoming.url) &&
+          request.bibliography.some(
+            (row) =>
+              (row as { folioId?: unknown } | null)?.folioId ===
+                request.folioId && (row as { id?: unknown }).id === incoming.id,
+          );
+        return {
+          entry: taken ? { ...incoming, id: crypto.randomUUID() } : incoming,
+          mergeTarget: null,
+        };
+      }
       const index = request.bibliography.indexOf(existing);
       // Spread before serialization: builder properties whose value is
       // undefined clear prior formatted/provider fields exactly as Source.

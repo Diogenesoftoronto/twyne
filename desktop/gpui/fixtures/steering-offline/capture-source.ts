@@ -7,7 +7,8 @@ import ts from "typescript";
 
 const project = resolve(import.meta.dir, "../../../..");
 const researchPath = "src/utils/background-research.ts";
-const routePath = "src/routes/editor/index.tsx";
+// The editor hands its text to this facade, which flattens it for research.
+const routePath = "src/utils/background-work.ts";
 const hash = (value: string) =>
   createHash("sha256").update(value).digest("hex");
 
@@ -201,14 +202,15 @@ export async function observeSourceSteering() {
     route,
     ts.ScriptTarget.Latest,
     true,
-    ts.ScriptKind.TSX,
+    ts.ScriptKind.TS,
   );
   const normalizers: ts.Expression[] = [];
   function visit(node: ts.Node) {
     if (
       ts.isCallExpression(node) &&
-      ts.isIdentifier(node.expression) &&
-      node.expression.text === "onDraftChanged"
+      ts.isPropertyAccessExpression(node.expression) &&
+      node.expression.expression.getText(routeAst) === "research" &&
+      node.expression.name.text === "onDraftChanged"
     ) {
       if (node.arguments.length !== 1)
         throw new Error("Invalid original draft normalization.");

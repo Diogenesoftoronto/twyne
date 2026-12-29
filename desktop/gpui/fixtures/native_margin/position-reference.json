@@ -1,6 +1,6 @@
 {
   "source": "src/components/editor/popover-positioning.ts",
-  "sourceSha256": "295bf7a9d747ff3a3b6e85b6b048cd017972bc3789b09cb2946f761b0b67324d",
+  "sourceSha256": "a12cf3ebfc31485a035bc00c03d54ced71aa1c7c556cd0408f71168eb7b0819c",
   "cases": [
     {
       "name": "desk-beginning-idle",
