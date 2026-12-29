@@ -1,0 +1,125 @@
+# Names as their owners write them: brands, bodies, places, feasts, works and
+# people. Authored by hand. Several to a line, with `;` between them.
+#
+# `fit/names.py` adds the names of several words in WordNet, counts how edited
+# texts write each one, and keeps those that are nearly always written one way.
+
+# Software, sites and machines
+YouTube; GitHub; GitLab; Bitbucket; LinkedIn; WhatsApp; PayPal; TikTok; WordPress; SoundCloud; DeviantArt; eBay; iTunes; iPhone; iPad
+iPod; iMac; iCloud; iOS; macOS; watchOS; MacBook; MacBook Pro; MacBook Air; Mac mini; Mac OS X; AirPods; FaceTime; QuickTime; GarageBand
+AppleScript; Apple Watch; Apple Music; Apple TV; Apple Pay; App Store; Google Maps; Google Docs; Google Drive; Google Play; Google Chrome
+Google Earth; Google Translate; Google Analytics; Google Ads; Google Sheets; Google Scholar; Google Books; Google Assistant; Google Calendar
+Google Cloud; Google Play Store; Gmail; ChatGPT; OpenAI; DeepMind; Microsoft Word; Microsoft Excel; Microsoft Office; Microsoft Windows
+Microsoft Teams; Microsoft Edge; Microsoft Outlook; Microsoft Azure; PowerPoint; PowerShell; OneDrive; OneNote; SharePoint; Visual Studio
+Visual Basic; Internet Explorer; Windows Vista; Windows Explorer; Windows Server; Windows Media Player; Office 365; Xbox; Xbox One; Xbox Live
+Xbox Series X; PlayStation; Nintendo Switch; Nintendo DS; Game Boy; Game Boy Advance; Game Boy Color; GameCube; Super Nintendo; JavaScript
+TypeScript; CoffeeScript; ActionScript; PostScript; Objective-C; jQuery; MySQL; PostgreSQL; SQLite; MongoDB; NoSQL; LaTeX; BibTeX; OpenOffice
+LibreOffice; OpenGL; OpenCL; DirectX; VMware; VirtualBox; QuickBooks; InDesign; Adobe Photoshop; Adobe Acrobat; Adobe Illustrator
+Adobe Reader; Adobe Flash; Dropbox; Evernote; Facebook; Facebook Messenger; Instagram; Snapchat; Pinterest; Tumblr; Wikipedia; Wiktionary
+Wikimedia Commons; Wikimedia Foundation; BitTorrent; Red Hat; Raspberry Pi; Stack Overflow; Hacker News; Airbnb; OkCupid; SurveyMonkey
+HubSpot; GoDaddy; Bitcoin; Ethereum; Bluetooth; Blu-ray; Wi-Fi; Kickstarter; DuckDuckGo; StarCraft; Minecraft; World of Warcraft
+Call of Duty; Grand Theft Auto; Final Fantasy; Super Mario; Donkey Kong; Pac-Man; Sonic the Hedgehog; Legend of Zelda; Angry Birds
+Dungeons and Dragons; Kindle Fire; Amazon Web Services; Amazon Prime; ThinkPad; BlackBerry; Android Studio; Mozilla Firefox; Mozilla Foundation
+FileMaker; AutoCAD; MATLAB; FreeBSD; OpenBSD; NetBSD; OpenSSL; GeForce; Radeon; CrossFit; FitBit; GoPro; PageRank; AdSense; AdWords; CentOS
+Debian; Ubuntu; Final Cut Pro; Logic Pro; After Effects; Creative Commons; Project Gutenberg; Internet Archive; Wayback Machine; Netflix
+Spotify; Skype; Zoom; Slack; Trello; Vimeo; Myspace; Flickr; Instagram Stories; Second Life; The Sims; Tomb Raider; Assassin's Creed
+
+# Companies, shops and things that carry their names
+Coca-Cola; Diet Coke; Pepsi-Cola; Dr Pepper; Mountain Dew; Red Bull; McDonald's; Wendy's; Domino's Pizza; Papa John's; Pizza Hut; Burger King
+Taco Bell; Dunkin' Donuts; Krispy Kreme; Kentucky Fried Chicken; Tim Hortons; Kellogg's; Rice Krispies; Corn Flakes; Häagen-Dazs; Nestlé
+Cadbury; Kit Kat; Jell-O; Kool-Aid; Levi's; Macy's; Bloomingdale's; Sainsbury's; Marks and Spencer; Best Buy; Home Depot; Whole Foods
+Trader Joe's; Victoria's Secret; Calvin Klein; Ralph Lauren; Louis Vuitton; Christian Dior; Yves Saint Laurent; Hugo Boss; Coco Chanel
+Tiffany; Estée Lauder; L'Oréal; Mary Kay; Rolls-Royce; Mercedes-Benz; Harley-Davidson; Aston Martin; Alfa Romeo; Land Rover; Range Rover
+General Motors; General Electric; Hewlett-Packard; Texas Instruments; Sony Ericsson; Merriam-Webster; Encyclopaedia Britannica; Goldman Sachs
+Morgan Stanley; Merrill Lynch; Lehman Brothers; Wells Fargo; Bank of America; Bank of England; American Express; Western Union; FedEx
+Royal Mail; British Airways; American Airlines; United Airlines; Air France; Virgin Atlantic; Pan Am; Lockheed Martin; Rio Tinto
+Union Carbide; Time Warner; Walt Disney; Disney World; Disneyland; Universal Studios; Paramount Pictures; Warner Bros; Columbia Pictures; DreamWorks
+Industrial Light and Magic; Marvel Comics; Rolling Stone; Harper's Bazaar; Vanity Fair; Reader's Digest; National Geographic; Scientific American
+New York Times; Washington Post; Wall Street Journal; Financial Times; Los Angeles Times; Daily Mail; Daily Telegraph; Daily Mirror; Sunday Times; USA Today
+BuzzFeed; Huffington Post; Fox News; Sky News; BBC News; NBC News; Al Jazeera; Associated Press; Random House; HarperCollins
+Oxford University Press; Cambridge University Press; Oxford English Dictionary; Post-it; Band-Aid; Q-tip; Rubik's Cube; Jack Daniel's
+Johnnie Walker; Jim Beam; Captain Morgan; Bloody Mary; Earl Grey; Dom Pérignon; Swiss Army; Madame Tussauds; Lloyd's of London; Christie's
+Sotheby's; Sesame Street; Lego; Play-Doh; Hot Wheels; Barbie; Mr Potato Head; Rolodex; Tupperware; Styrofoam; Velcro; Xerox; Kleenex; Polaroid
+Ferrari; Lamborghini; Volkswagen; Hyundai; Mitsubishi; Suzuki; Yamaha; Toyota; Porsche; Chevrolet; Cadillac; Samsung; Panasonic; Microsoft; Adidas; Reebok
+
+# Prizes, games and clubs
+Nobel Prize; Nobel Peace Prize; Pulitzer Prize; Booker Prize; Academy Award; Academy Awards; Golden Globe; Golden Globes; Emmy Award; Grammy Award; Tony Award
+World Cup; Super Bowl; Olympic Games; Winter Olympics; Summer Olympics; World Series; Champions League; Premier League; Grand Prix; Formula One
+Tour de France; Ryder Cup; Davis Cup; Stanley Cup; Rose Bowl; Real Madrid; Manchester United; Manchester City; New York Yankees; Boston Red Sox
+Chicago Bulls; Los Angeles Lakers; Dallas Cowboys; Green Bay Packers; Guinness World Records; Harlem Globetrotters; Boy Scouts; Girl Scouts; Rotary Club
+
+# States, bodies and offices
+White House; Oval Office; Capitol Hill; House of Commons; House of Lords; House of Representatives; Supreme Court; Federal Reserve; Library of Congress
+Smithsonian Institution; United Nations; United States; United States of America; United Kingdom; United Arab Emirates; Great Britain; Northern Ireland; Soviet Union
+Russian Federation; European Union; European Commission; European Parliament; European Central Bank; Council of Europe; Security Council
+World Bank; World Health Organization; World Trade Organization; International Monetary Fund; Red Cross; Salvation Army; Amnesty International
+Human Rights Watch; World Wildlife Fund; Doctors Without Borders; Wall Street; Downing Street; Scotland Yard; Fleet Street; Buckingham Palace; Windsor Castle
+Westminster Abbey; Labour Party; Conservative Party; Liberal Democrats; Democratic Party; Republican Party; Communist Party; Green Party; Tea Party
+Black Lives Matter; Ku Klux Klan; Islamic State; Al Qaeda; Red Army; Royal Navy; Royal Air Force; Air Force One; Secret Service
+National Guard; Coast Guard; Marine Corps; Peace Corps; Homeland Security; Social Security; National Health Service; Roman Catholic Church; Catholic Church; Holy See
+Church of England; Orthodox Church; Jehovah's Witnesses; Johns Hopkins University; Harvard University; Yale University; Princeton University; Stanford University; Oxford University
+Cambridge University; Columbia University; Ivy League; King's College; Trinity College; Royal Society; Royal Academy; British Museum; British Library; National Gallery
+Metropolitan Museum of Art; Museum of Modern Art; Carnegie Hall; Carnegie Mellon; Lincoln Center; Royal Albert Hall; Madison Square Garden; Rockefeller Center
+
+# Times and events
+World War I; World War II; World War One; World War Two; First World War; Second World War; Cold War; Vietnam War; Korean War; Gulf War; American Civil War; Boer War
+Middle Ages; Dark Ages; Stone Age; Bronze Age; Iron Age; Ice Age; Industrial Revolution; French Revolution; Russian Revolution; American Revolution
+Great Depression; Great War; Third Reich; Berlin Wall; Iron Curtain; Big Bang; Black Death; Pearl Harbor; Arab Spring; Prague Spring; Boston Tea Party
+Watergate; Magna Carta; Bill of Rights; Declaration of Independence; Treaty of Versailles; Geneva Convention; Geneva Conventions; Kyoto Protocol; Paris Agreement; Brexit
+New Year's Day; New Year's Eve; Christmas Eve; Christmas Day; Boxing Day; Easter Sunday; Easter Monday; Good Friday; Palm Sunday; Ash Wednesday; Maundy Thursday
+Mardi Gras; Shrove Tuesday; April Fools' Day; Valentine's Day; Saint Patrick's Day; St Patrick's Day; Mother's Day; Father's Day; Labor Day; Labour Day; Memorial Day
+Independence Day; Veterans Day; Thanksgiving Day; Columbus Day; Groundhog Day; Halloween; Black Friday; Cyber Monday; Bonfire Night; Burns Night; Guy Fawkes
+Chinese New Year; Lunar New Year; Ramadan; Eid al-Fitr; Yom Kippur; Rosh Hashanah; Passover; Hanukkah; Pentecost; Earth Day; Armistice Day; Remembrance Day; Anzac Day; Bastille Day
+Super Tuesday; Bloody Sunday; Black Tuesday; Day of the Dead; Cinco de Mayo
+
+# Places with more to them than one word
+New York; New York City; New Jersey; New Orleans; New Mexico; New Hampshire; New England; New Zealand; New Zealander; New Delhi; New Guinea; Papua New Guinea; New South Wales
+Los Angeles; Las Vegas; San Francisco; San Diego; San Antonio; San Jose; San Juan; Santa Barbara; Santa Fe; Santa Monica; Santa Cruz; Salt Lake City; Kansas City
+Oklahoma City; Mexico City; Fort Worth; Saint Louis; St Louis; Saint Petersburg; St Petersburg; Baton Rouge; Long Island; Long Beach; Staten Island; Rhode Island; Coney Island
+Cape Cod; Cape Town; Cape Horn; Cape of Good Hope; Cape Canaveral; Palm Beach; Palm Springs; Beverly Hills; Silicon Valley; Napa Valley; Death Valley; Grand Canyon
+Niagara Falls; Yellowstone National Park; Mount Rushmore; Mount Everest; Mount Fuji; Rocky Mountains; Appalachian Mountains; Blue Ridge Mountains; Great Lakes; Great Plains
+Great Barrier Reef; Great Wall of China; Golden Gate Bridge; Brooklyn Bridge; Tower Bridge; London Bridge; Empire State Building; Statue of Liberty; Eiffel Tower
+Times Square; Trafalgar Square; Piccadilly Circus; Leicester Square; Covent Garden; Hyde Park; Central Park; Fifth Avenue; Oxford Street; Hudson River; Mississippi River; East River
+Lake Michigan; Lake Superior; Lake Erie; Lake Ontario; Lake Tahoe; West Coast; East Coast; Bay Area; Middle West; Deep South; Middle East; Far East; Near East; Third World
+North America; South America; Central America; Latin America; North Africa; South Africa; West Africa; East Africa; Southeast Asia; Central Asia; Eastern Europe; Western Europe; Northern Europe
+North Korea; South Korea; East Germany; West Germany; East Berlin; West Berlin; North Carolina; South Carolina; North Dakota; South Dakota; West Virginia; Washington State
+Puerto Rico; Costa Rica; El Salvador; Dominican Republic; Czech Republic; Sri Lanka; Saudi Arabia; Hong Kong; Sierra Leone; Burkina Faso; Ivory Coast; Cape Verde
+Buenos Aires; Rio de Janeiro; São Paulo; La Paz; Machu Picchu; Tel Aviv; Abu Dhabi; Kuala Lumpur; Phnom Penh; Ho Chi Minh City; Addis Ababa; Dar es Salaam; Tierra del Fuego
+Isle of Man; Isle of Wight; Channel Islands; Canary Islands; Falkland Islands; Virgin Islands; Cayman Islands; British Columbia; Nova Scotia; Prince Edward Island; British Isles
+Stratford-upon-Avon; Milton Keynes; Canary Wharf; Notting Hill; Loch Ness; Ben Nevis; Snowdonia National Park; Lake District; Peak District; Home Counties; West Midlands
+Black Sea; Red Sea; Dead Sea; North Sea; Baltic Sea; Caspian Sea; Mediterranean Sea; Caribbean Sea; South China Sea; Sea of Japan; Persian Gulf; Gulf of Mexico; English Channel
+Atlantic Ocean; Pacific Ocean; Indian Ocean; Arctic Ocean; Southern Ocean; Panama Canal; Suez Canal; Bermuda Triangle; Milky Way; North Pole; South Pole; Arctic Circle
+West Bank; Gaza Strip; Golan Heights; Red Square; Vatican City; Monte Carlo; Côte d'Azur; Mont Blanc; Notre Dame; Champs-Élysées; Mona Lisa; Sistine Chapel; Big Ben; Easter Island
+
+# Books, films, songs and those who live in them
+Harry Potter; Star Wars; Star Trek; Lord of the Rings; Game of Thrones; Breaking Bad; Doctor Who; Sherlock Holmes; James Bond; Indiana Jones; Darth Vader; Luke Skywalker
+Spider-Man; Superman; Batman; Captain America; Wonder Woman; X-Men; Mickey Mouse; Minnie Mouse; Donald Duck; Bugs Bunny; Daffy Duck; Homer Simpson; Santa Claus; Father Christmas; Robin Hood; King Arthur
+Peter Pan; Snow White; Sleeping Beauty; Little Red Riding Hood; Romeo and Juliet; King Lear; Don Quixote; Huckleberry Finn; Tom Sawyer; Uncle Tom's Cabin; Robinson Crusoe; Gulliver's Travels
+Alice in Wonderland; Pride and Prejudice; Wuthering Heights; Jane Eyre; Great Gatsby; To Kill a Mockingbird; War and Peace; Finnegans Wake; Grey's Anatomy; Downton Abbey; Saturday Night Live
+Uncle Sam; John Doe; Humpty Dumpty; Old Testament; New Testament; Ten Commandments; Holy Grail; Holy Ghost; Holy Spirit; Garden of Eden; Virgin Mary; Jesus Christ; King James Bible; Book of Mormon
+Led Zeppelin; Pink Floyd; Rolling Stones; Grateful Dead; Guns N' Roses; Black Sabbath; Deep Purple; Bon Jovi; Def Leppard; Lynyrd Skynyrd; Beach Boys; Backstreet Boys; Spice Girls; Red Hot Chili Peppers
+Forrest Gump; Pulp Fiction; Jurassic Park; Citizen Kane; Gone with the Wind; Wizard of Oz; Blade Runner; Dark Knight; Hunger Games; Toy Story; Lion King; Monty Python
+
+# People everybody has heard of
+Barack Obama; Michelle Obama; Donald Trump; Joe Biden; Kamala Harris; Hillary Clinton; Bill Clinton; George Washington; Thomas Jefferson; Abraham Lincoln; Theodore Roosevelt; Franklin Roosevelt
+Dwight Eisenhower; John Kennedy; Lyndon Johnson; Richard Nixon; Gerald Ford; Jimmy Carter; Ronald Reagan; George Bush; Al Gore; Bernie Sanders; Vladimir Putin; Mikhail Gorbachev; Boris Yeltsin; Joseph Stalin; Vladimir Lenin
+Leon Trotsky; Angela Merkel; Emmanuel Macron; Nicolas Sarkozy; Charles de Gaulle; Tony Blair; Gordon Brown; David Cameron; Theresa May; Boris Johnson; Margaret Thatcher; Winston Churchill; Neville Chamberlain; Queen Elizabeth; Queen Victoria
+Prince Charles; Princess Diana; Nelson Mandela; Desmond Tutu; Mahatma Gandhi; Indira Gandhi; Dalai Lama; Mother Teresa; Pope Francis; Martin Luther King; Malcolm X; Rosa Parks; Adolf Hitler; Heinrich Himmler; Benito Mussolini; Francisco Franco
+Saddam Hussein; Osama bin Laden; Yasser Arafat; Benjamin Netanyahu; Fidel Castro; Che Guevara; Hugo Chávez; Mao Zedong; Xi Jinping; Kim Jong-un; Kim Jong-il; Genghis Khan; Julius Caesar; Mark Antony; Alexander the Great; Marcus Aurelius
+Napoleon Bonaparte; Marie Antoinette; Joan of Arc; Christopher Columbus; Vasco da Gama; Ferdinand Magellan; Marco Polo; Neil Armstrong; Buzz Aldrin; Yuri Gagarin; Amelia Earhart; Benjamin Franklin; Alexander Hamilton; Florence Nightingale
+Albert Einstein; Isaac Newton; Galileo Galilei; Johannes Kepler; Charles Darwin; Louis Pasteur; Marie Curie; Niels Bohr; Werner Heisenberg; Max Planck; Erwin Schrödinger; Enrico Fermi; Richard Feynman; Stephen Hawking; Carl Sagan; Richard Dawkins
+Alan Turing; Ada Lovelace; Nikola Tesla; Thomas Edison; Alexander Graham Bell; Alexander Fleming; Sigmund Freud; Carl Jung; Karl Marx; Friedrich Engels; Friedrich Nietzsche; Immanuel Kant; Ludwig Wittgenstein; Bertrand Russell; Jean-Paul Sartre
+Jean-Jacques Rousseau; Simone de Beauvoir; Michel Foucault; Noam Chomsky; Adam Smith; John Maynard Keynes; Milton Friedman; Thomas Aquinas; Martin Luther; John Calvin; Leonardo da Vinci; Vincent van Gogh; Pablo Picasso; Claude Monet
+Salvador Dalí; Paul Cézanne; Paul Gauguin; Henri Matisse; Andy Warhol; Frida Kahlo; Jackson Pollock; Frank Lloyd Wright; Johann Sebastian Bach; Wolfgang Amadeus Mozart; Ludwig van Beethoven; Franz Schubert; Johannes Brahms
+Richard Wagner; Giuseppe Verdi; Igor Stravinsky; Sergei Rachmaninoff; Frédéric Chopin; William Shakespeare; Christopher Marlowe; John Milton; Geoffrey Chaucer; Jane Austen; Charles Dickens; Charlotte Brontë; Emily Brontë; Emily Dickinson
+Virginia Woolf; James Joyce; George Orwell; Aldous Huxley; Oscar Wilde; Mark Twain; Edgar Allan Poe; Walt Whitman; Herman Melville; Ernest Hemingway; Scott Fitzgerald; William Faulkner; John Steinbeck; Sylvia Plath; Toni Morrison; Maya Angelou
+Kurt Vonnegut; Stephen King; Agatha Christie; Arthur Conan Doyle; Roald Dahl; Dan Brown; Neil Gaiman; Terry Pratchett; Margaret Atwood; Salman Rushdie; Leo Tolstoy; Fyodor Dostoevsky; Anton Chekhov; Victor Hugo; Alexandre Dumas; Jules Verne; Marcel Proust
+Albert Camus; Franz Kafka; Thomas Mann; Hermann Hesse; Gabriel García Márquez; Jorge Luis Borges; Pablo Neruda; Umberto Eco; Dante Alighieri; Michael Jackson; Elvis Presley; John Lennon; Paul McCartney; Ringo Starr; George Harrison
+Yoko Ono; Mick Jagger; Keith Richards; Eric Clapton; Jimi Hendrix; Jimmy Page; Jim Morrison; Janis Joplin; Kurt Cobain; Freddie Mercury; David Bowie; Elton John; Bob Dylan; Bob Marley; Leonard Cohen; Bruce Springsteen; Stevie Wonder; Ray Charles
+Louis Armstrong; Duke Ellington; Ella Fitzgerald; Billie Holiday; Miles Davis; John Coltrane; Frank Sinatra; Johnny Cash; Dolly Parton; Whitney Houston; Aretha Franklin; Mariah Carey; Celine Dion; Britney Spears; Lady Gaga; Katy Perry
+Taylor Swift; Justin Bieber; Justin Timberlake; Kanye West; Snoop Dogg; Marilyn Monroe; Audrey Hepburn; Katharine Hepburn; Humphrey Bogart; Marlon Brando; James Dean; Charlie Chaplin; Alfred Hitchcock; Stanley Kubrick; Steven Spielberg
+George Lucas; Quentin Tarantino; Martin Scorsese; Woody Allen; Clint Eastwood; Sean Connery; Harrison Ford; Tom Cruise; Tom Hanks; Brad Pitt; Angelina Jolie; Jennifer Aniston; Jennifer Lopez; Jennifer Lawrence; Julia Roberts; Nicole Kidman
+Meryl Streep; Scarlett Johansson; Leonardo DiCaprio; Matt Damon; Ben Affleck; George Clooney; Johnny Depp; Will Smith; Morgan Freeman; Denzel Washington; Samuel Jackson; Robert De Niro; Al Pacino; Arnold Schwarzenegger; Sylvester Stallone; Bruce Willis
+Bruce Lee; Jackie Chan; Emma Watson; Daniel Radcliffe; Oprah Winfrey; Ellen DeGeneres; Jon Stewart; Stephen Colbert; Conan O'Brien; Rush Limbaugh; Muhammad Ali; Mike Tyson; Michael Jordan; Magic Johnson; LeBron James; Kobe Bryant; Tiger Woods
+Roger Federer; Rafael Nadal; Novak Djokovic; Serena Williams; Venus Williams; Andre Agassi; Usain Bolt; Lance Armstrong; Babe Ruth; David Beckham; Cristiano Ronaldo; Lionel Messi; Diego Maradona; Michael Schumacher; Lewis Hamilton; Ayrton Senna
+Bill Gates; Steve Jobs; Steve Wozniak; Mark Zuckerberg; Jeff Bezos; Elon Musk; Warren Buffett; Tim Berners-Lee; Linus Torvalds; Richard Branson; Rupert Murdoch; Henry Ford; Andrew Carnegie; Anne Frank; Helen Keller; Jimmy Buffett; Walter Reed; Betty White

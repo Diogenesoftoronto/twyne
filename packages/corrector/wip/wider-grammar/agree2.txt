@@ -1,0 +1,147 @@
+# an adverb between the subject and its verb
++ My neighbour always park in front of our gate.
++ The baby still wake at five every morning.
++ This machine often stop without warning.
++ That hardly seem fair to the others.
++ Time also pass slowly in a hospital.
++ It only matter to the people who live there.
++ The old lift never work on Sundays.
++ This probably hold true for most of us.
+- The dogs always bark at the postman.
+- She will always park in front of the gate.
+- It never rains but it pours.
+- He watched the baby still asleep in its cot.
+- They let the boy always sleep late.
+- The two of them often stop at the inn.
+# need
++ He need a new pair of shoes.
++ This door need to be painted.
++ The front brakes needs to be replaced.
++ She need to rest for a while.
+- He need not come tomorrow.
+- She need only ask.
+- There was no need to be rude.
+- He need never know about it.
+- The need to be loved is a strong one.
+# something said in between
++ The twins, for example, wants to be engineers.
++ The windows, however, was still open.
++ The keys to the cellar, of course, was on the hook.
++ My neighbour, who has two dogs, walk past every morning.
++ The boxes, which came last week, is still in the hall.
+- The twins, for example, want to be engineers.
+- The captain, for instance, was late.
+- My neighbour, who has two dogs, walks past every morning.
+- The men, women and children were all on deck.
+- The cook, the maid and the driver are here.
+- His friends, however, were at home.
+# there and here
++ There really is many ways to cook an egg.
++ There has been several attempts to climb it.
++ Is there a lot of children at your school?
++ Is there too many chairs in this room?
++ But is there any apples in the bowl?
++ There exist a law against it.
++ Here is some good examples of his work.
++ Here is five reasons to stay.
++ For more than a year there was letters every week.
+- There has been a storm in the night.
+- Is there a lot of water in the boat?
+- Is there any bread left?
+- There exist many laws against it.
+- Here is some good advice for you.
+- Here is five pounds for your trouble.
+- There is bread and there are apples.
+- There was a man and two women at the bar.
+- Here is the news from London.
+# who and what at the start
++ Who want to come with us?
++ What make you so sure?
++ What happen next is a mystery.
++ Who need a ticket?
+- What say you to a walk?
+- Who are they?
+- What have you done?
+- Who let the dogs out?
+- What matters most is time.
+- Who put this here?
+# and a second verb
++ She opens the window and look at the street.
++ He takes the letter and read it aloud.
++ It checks the oil and send a warning to the driver.
+- She likes to sit by the window and look at the street.
+- He helps her wash and dry the plates.
+- He does not stop and look at the street.
+- She sees the boys and girls play in the yard.
+- He makes them stand and read it aloud.
+- He can open the door and look in.
+- Open the window and look at the street.
+# questions
++ Does you like tea?
++ Do that mean we can go?
++ But does you have the tickets?
++ Does these belong to you?
++ Have this been paid for?
++ What do that mean?
++ Do anybody know the way?
+- Do that again and I shall scream.
+- Do you like tea?
+- Do these belong to you?
+- Has this been paid for?
+- Do this for me, will you?
+- Does that mean we can go?
+# like this one
++ Books like these teaches us nothing.
++ A house like this one cost more than I have.   ## maybe
++ People like that makes me angry.
++ A storm such as this one do great harm.
++ Problems such as this one takes time.
+- A house like this costs more than I have.
+- People like that make me angry.
+- Nothing like that happens here.
+# they all
++ They all wants the same thing.
++ We all knows how it ends.
+- They all want the same thing.
+- We both know how it ends.
+# after a small word
++ I think the boys is asleep.
++ I hope the children likes it.
++ As the captain say, we sail at dawn.
++ Once the rain stop, we can go out.
++ I know the answer lie in the past.
+- I think the boys are asleep.
+- I know the men work hard.
+- I saw the children play in the yard.
+- Once the rain stopped, we went out.
+- As the crow flies, it is five miles.
+# after a phrase of place
++ For me it make no difference.
++ In winter it snow a lot here.
++ At home he sleep until ten.
+- In the film he lets her win.
+- For him it made no difference.
+- Of the house he built nothing remains.
+# the number of
++ The number of visitors have doubled since May.
++ The number of accidents are falling.
+- A number of visitors have complained.
+- The number of visitors has doubled.
+- The number of people who are ill has doubled.
+# since and after
++ The letters after Easter was much shorter.
++ The results since March has been poor.
+- The results since March have been poor.
+- The week after Easter was cold.
+- The years after the war were hard.
+# compounds
++ The studies of land-use change is still going on.
++ The effects of long-term care is well known.
+- The studies of land-use change are still going on.
+- The state-of-the-art system is down.
+# and it
++ I changed the fuse and it work again.
++ They sat down but he stand by the door.
+- I made him stop and it hurt.
+- Let the dough rise and it will double in size.
+- Let him go and he will thank you.
