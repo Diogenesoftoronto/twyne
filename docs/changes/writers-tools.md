@@ -45,12 +45,13 @@ the web each have a chapter in the app's Manual.
 
 - **Build:** `bun run build` passes: client, server, types, and lint without errors.
 - **Unit tests,** as CI runs them: 3,754 pass, 214 are skipped, 4 fail. The same 4
-  fail on the last commit without this work. With today's `main` two of them are
-  left (`byok-feature-coverage` and `personas-markdown-wiring`); both look for lines
-  of source that were rewritten earlier. When the machine is very busy, three more can
-  run out of time (`draft-sheet`, and the setting-up of `typst/serialize`).
-- **With today's `main`** (`35b030c0`): merges without a conflict, and the types of
-  the two together are right.
+  fail on the last commit without this work. Three look for lines of source that were
+  rewritten earlier (`ai-settings-routing-wiring`, `byok-feature-coverage`,
+  `personas-markdown-wiring`); `background-research` passes by itself and trips over
+  something another test file leaves behind. When the machine is very busy, three more
+  can run out of time (`draft-sheet`, and the setting-up of `typst/serialize`).
+- **With today's `main`** (`35b030c0`): merges without a conflict, the types of the two
+  together are right, and of the tests 3,821 pass and the same 4 fail.
 - **The built app in a browser:** a paragraph typed and corrected, a correction taken
   back, and each room opened. The landing page and an empty manuscript load none of
   the heavy parts. The corrector comes with the first words, compressed; the
@@ -83,3 +84,6 @@ machine. Each note says what was checked in its own part, and what was not.
    device they were made on.
 6. **The native app,** in the order its note gives. The corrector's Rust version is
    ready to be linked in.
+7. **CI and the four old failures.** The last run on `main` (9 December) never reached
+   the tests, because its Dagger engine did not start. Until that is mended, nothing
+   checks a merge but us.
