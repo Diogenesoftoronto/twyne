@@ -1,0 +1,499 @@
+// Verbs in a form that the words before them do not allow: can goes, have went,
+// I seen, good at sing.
+namespace corrector
+
+/// Its past or its participle.
+fn Desk.is_past(desk: Desk, word: u32) -> bool { desk.is_form(word, form.PAST) || desk.is_form(word, form.DONE) }
+
+/// A past form that is not also the participle: went, saw, ate.
+fn Desk.is_past_only(desk: Desk, word: u32) -> bool {
+    desk.is_form(word, form.PAST) && !desk.is_form(word, form.DONE) && !desk.is_form(word, form.PLAIN)
+}
+
+/// A participle that is not also the past form: gone, seen, eaten.
+fn Desk.is_done_only(desk: Desk, word: u32) -> bool {
+    desk.is_form(word, form.DONE) && !desk.is_form(word, form.PAST) && !desk.is_form(word, form.PLAIN)
+}
+
+const SUBJECT_PRONOUNS: str = " he she it they we you i "
+/// What makes a clause of its own out of the words that follow: what he does helps.
+const CLAUSE_OPENERS: str = " what whatever all everything anything something nothing that which who how way as best than whoever whichever "
+/// Participles that start a phrase of their own: do what you can given the time.
+const LOOSE_PARTICIPLES: str = " speaking given granted provided providing considering including regarding concerning excluding following depending according assuming supposing judging barring using starting beginning during "
+
+// ---- can goes, didn't went ----
+
+const DO_NOT: str = " don't doesn't didn't "
+/// Words that go on with `to` and a plain verb.
+const BEFORE_TO: str = " want wants wanted wanting like likes liked have has had need needs needed try tries tried trying begin begins began seem seems seemed happen happens happened decide decides decided learn learned manage manages managed fail fails failed refuse refuses refused expect expects expected continue continues continued tend tends tended intend intends intended forget forgets forgot able unable supposed ready willing eager about allowed forced asked hoping how "
+
+/// A word after which a verb is plain.
+@derive(Copy, Eq)
+enum Caller {
+    To,
+    Do,
+    DoNot,
+    /// Will, can, they'll.
+    Modal,
+}
+
+/// Does the word at `i` call for a plain verb?
+fn Sheet.caller(sheet: Sheet, desk: Desk, i: u64) -> Option<Caller> {
+    let key = sheet.key(desk, i)
+    let tag = sheet.tag(i)
+    if tag == MD && (sheet.r.sure[i] < 60 || sheet.is_name(i)) {
+        return .None
+    }
+    if tag == TO && key == b"to" {
+        return .Some(.To)
+    }
+    if listed(DO_NOT, key) {
+        return .Some(.DoNot)
+    }
+    if listed(" do does did ", key) {
+        return .Some(.Do)
+    }
+    if tag == MD || (tag == PRV && std.bytes.ends_with(key, b"'ll")) { .Some(.Modal) } else { .None }
+}
+
+/// Where the verb of a question may begin, past the one it asks about: did he went,
+/// what can I doing, what does this means. The next word when it is not a question.
+fn Sheet.past_asked(sheet: Sheet, desk: Desk, from: u64, i: u64, to: u64, caller: Caller) -> u64 {
+    let j = i + 1
+    let opens = i == from || !sheet.t.is_word(i - 1) || sheet.tag(i - 1) is WRB | WP | WDT | CC
+    if !opens || caller is .To || i + 2 >= to {
+        return j
+    }
+    if sheet.one_of(desk, j, SUBJECT_PRONOUNS) {
+        return j + 1
+    }
+    if caller is .Modal {
+        return j
+    }
+    if sheet.one_of(desk, j, " this that these those ") && sheet.tag(j + 1) is VBZ | VBD {
+        return j + 1
+    }
+    if i > from && sheet.one_of(desk, i - 1, " that which who whoever whatever whichever ") {
+        return j
+    }
+    if sheet.thing(desk, j, to) is .Some(who) { who.to } else { j }
+}
+
+/// Could a noun not be what stands at `j`, going by what comes next?
+fn Sheet.acts(sheet: Sheet, desk: Desk, j: u64, to: u64) -> bool {
+    j + 1 >= to || sheet.tag(j + 1) is DT | PRP | PRPS | TO | RB | STOP | COMMA | CD || sheet.one_of(desk, j + 1, " me him her us them it ")
+}
+
+/// They will left, he didn't went, tried to laughs.
+fn Desk.mark_after_modal(desk: Desk, sheet: Sheet, from: u64, i: u64, to: u64, mut out: Vec<Finding>) {
+    let .Some(caller) = sheet.caller(desk, i) else { return }
+    let start = sheet.past_asked(desk, from, i, to, caller)
+    let asks = start > i + 1
+    // would he had stayed: an old wish, and not a question
+    if asks && sheet.one_of(desk, i, " would ") && sheet.one_of(desk, start, " had were ") {
+        return
+    }
+    let subject = asks || (i > from && sheet.tag(i - 1) is PRP | NN | NNS | NNP | EX)
+    if caller is .Do && !subject {
+        return
+    }
+    let j = start
+    while j < std.num.min(to, start + 3) && sheet.is_adverb(desk, j) {
+        // he did so; than you would by going; could of won
+        if sheet.one_of(desk, j, " so by of ") {
+            return
+        }
+        j += 1
+    }
+    if !sheet.follows(j, to) || sheet.t.has(j, flag.CAP) {
+        return
+    }
+    let w = sheet.word(desk, j)
+    if w == NONE {
+        return
+    }
+    let lexicon = desk.book.lexicon
+    let plain = lexicon.plain(w)
+    if plain == w || !lexicon.is_verb(plain) || lexicon.is_verb(w) {
+        return
+    }
+    // he must needs go; what he refers to is; a will is
+    let verb = sheet.key(desk, j)
+    if verb == b"needs" || (caller is .To | .Do && listed(" is was were are has had did does ", verb)) {
+        return
+    }
+    if listed(" is was has ", verb) && (i == from || sheet.tag(i - 1) is DT | PRPS | JJ | NPS | IN) {
+        return
+    }
+    let wrong = match caller {
+        .To => desk.is_wrong_after_to(sheet, from, i, j, to),
+        .Do => desk.is_wrong_after_do(sheet, from, i, j, to, asks),
+        .DoNot | .Modal => desk.is_wrong_after_modal(sheet, from, i, j, to, caller, subject),
+    }
+    if !wrong {
+        return
+    }
+    let sure = if caller is .To || sheet.tag(j) is VBG | NNS { LIKELY } else { SURE }
+    out.push(sheet.corrected(note.AFTER_MODAL, j, sure, sheet.bytes(i), sheet.dressed(j, lexicon.show(plain)), verb))
+}
+
+/// To went, to has; tried to laughs, used to lived, able to doing.
+fn Desk.is_wrong_after_to(desk: Desk, sheet: Sheet, from: u64, i: u64, j: u64, to: u64) -> bool {
+    let w = sheet.word(desk, j)
+    let tries = i > from && sheet.one_of(desk, i - 1, BEFORE_TO) && !is_noun(sheet.tag(i - 1))
+    let used = i > from
+        && sheet.one_of(desk, i - 1, " used ")
+        && !sheet.lately(desk, from, i - 1, 2, " be been being is are was were am get gets got getting i'm he's she's it's we're you're they're become became ")
+    match sheet.tag(j) {
+        // never to works, to broken
+        VBD => (sheet.r.sure[j] > 64 && !sheet.can_be(desk, j, JJ) && !sheet.can_be(desk, j, NN)) || ((tries || used) && desk.is_past(w)),
+        VBN => (tries || used) && desk.is_past(w),
+        VBZ => !sheet.can_be(desk, j, NNS) || (tries && desk.is_form(w, form.S) && sheet.acts(desk, j, to)),
+        NNS => tries && desk.is_form(w, form.S) && sheet.acts(desk, j, to),
+        VBG => tries && !sheet.one_of(desk, i - 1, " like likes liked how about "),
+        _ => false,
+    }
+}
+
+/// Did he went, what does this means.
+fn Desk.is_wrong_after_do(desk: Desk, sheet: Sheet, from: u64, i: u64, j: u64, to: u64, asks: bool) -> bool {
+    if !asks {
+        // what he does works, the work she does helps
+        let named = i >= from + 2 && sheet.tag(i - 1) == PRP && is_noun(sheet.tag(i - 2))
+        if named || sheet.lately(desk, from, i, 10, CLAUSE_OPENERS) {
+            return false
+        }
+        // she does exercises
+        if sheet.can_be(desk, j, NNS) && !(j + 1 < to && sheet.tag(j + 1) is JJ | PRP) {
+            return false
+        }
+    }
+    // the verb it goes with is still to come
+    for k in j + 1..to {
+        if sheet.tag(k) == VB && sheet.tag(k - 1) != TO {
+            return false
+        }
+    }
+    match sheet.tag(j) {
+        VBZ => true,
+        VBD => sheet.r.sure[j] > 150 || desk.is_past_only(sheet.word(desk, j)),
+        VBN => asks && desk.is_done_only(sheet.word(desk, j)),
+        _ => false,
+    }
+}
+
+/// They will left, you can seen; but not: the will left by him, do what you can
+/// given the time.
+fn Desk.is_wrong_after_modal(desk: Desk, sheet: Sheet, from: u64, i: u64, j: u64, to: u64, caller: Caller, subject: bool) -> bool {
+    let negative = caller is .DoNot
+    let w = sheet.word(desk, j)
+    let loose = listed(LOOSE_PARTICIPLES, sheet.key(desk, j))
+    let sure = sheet.r.sure[i] > 160
+    let firm = negative || (subject && sure && !loose && !sheet.lately(desk, from, i, 6, CLAUSE_OPENERS))
+    match sheet.tag(j) {
+        VBD | VBZ => !loose,
+        VBN => !loose && (negative || (sure && (j + 1 >= to || !is_noun(sheet.tag(j + 1))))),
+        VBG => firm,
+        // the place calls for a plain form
+        VB | VBP => desk.is_past(w),
+        NNS => firm && desk.is_form(w, form.S) && sheet.acts(desk, j, to),
+        _ => false,
+    }
+}
+
+// ---- have went, was wrote ----
+
+const HAVE_WORDS: str = " have has had having haven't hasn't hadn't i've you've we've they've could've would've should've might've must've who've "
+/// Only ever a helper here.
+const HAVE_HELPERS: str = " haven't hasn't hadn't i've you've we've they've could've would've should've might've must've who've "
+const BE_WORDS: str = " was were is are be been being isn't aren't wasn't weren't "
+const IS_WORDS: str = " is are was were am isn't aren't wasn't weren't i'm "
+
+/// Have went, was wrote, I am agree, it is seems.
+fn Desk.mark_participle(desk: Desk, sheet: Sheet, from: u64, i: u64, to: u64, mut out: Vec<Finding>) {
+    let key = sheet.key(desk, i)
+    let have = listed(HAVE_WORDS, key)
+    if !have && !listed(BE_WORDS, key) && !listed(" am i'm ", key) {
+        return
+    }
+    let j = i + 1
+    while j < std.num.min(to, i + 4) && (sheet.is_adverb(desk, j) || (have && j == i + 1 && sheet.one_of(desk, j, SUBJECT_PRONOUNS))) {
+        j += 1
+    }
+    if !sheet.follows(j, to) || sheet.t.has(j, flag.CAP) {
+        return
+    }
+    let w = sheet.word(desk, j)
+    if w == NONE || !sheet.is_helper(desk, from, i, have) {
+        return
+    }
+    let lexicon = desk.book.lexicon
+    let tag = sheet.tag(j)
+    let verb = sheet.key(desk, j)
+    // have saw: also a plain verb of its own
+    let past = (have && tag == VBD && verb == b"saw") || (tag is VBD | VBN | VB | VBP && desk.is_past_only(w))
+    // has proved, had showed: right for many, whatever the lists say
+    if listed(" was were proved showed swelled mowed sewed sowed shaved sheared strewed hewed ", verb) {
+        return
+    }
+    // he was broke
+    if past && !have && listed(" broke woke shook wore bore ", verb) {
+        return
+    }
+    let plain = if verb == b"saw" { lexicon.find(b"see") } else { lexicon.plain(w) }
+    let done = lexicon.verb(plain, form.DONE, desk.dialect)
+    let fixes: Vec<Vec<u8>> = if past {
+        if done == NONE || done == w { [] } else { [lexicon.show(done)] }
+    } else if tag is VB | VBP && lexicon.is_verb(w) && desk.is_form(w, form.PLAIN) && !desk.is_form(w, form.DONE) {
+        if done == NONE { [] } else { desk.fixes_for_plain(sheet, from, i, j, to) }
+    } else if have && tag == VBG && lexicon.is_verb(plain) && !listed(LOOSE_PARTICIPLES, verb) {
+        if done == NONE { [] } else { desk.fixes_for_ing(sheet, from, i, j, to, done) }
+    } else {
+        desk.fixes_for_second(sheet, from, i, j, done)
+    }
+    if fixes.is_empty() || fixes[0].is_empty() {
+        return
+    }
+    // the helper goes too: I am agree, it is seems
+    let both = !past && listed(IS_WORDS, key)
+    let first = if both { i } else { j }
+    for fix in mut fixes {
+        like(sheet, first, j + 1, mut fix)
+    }
+    let f = sheet.finding(if both { note.WORD_FORM } else { note.PARTICIPLE }, first, j + 1, if past && have { SURE } else { LIKELY })
+    f.args = [sheet.bytes(i).to_vec(), fixes[0].clone()]
+    f.fixes = move fixes
+    f.group = verb.to_vec()
+    out.push(move f)
+}
+
+/// Is the word at `i`, a form of have or be, a helper of the verb that follows?
+fn Sheet.is_helper(sheet: Sheet, desk: Desk, from: u64, i: u64, have: bool) -> bool {
+    // the money she had went
+    if have && i >= from + 2 && sheet.tag(i - 1) == PRP && is_noun(sheet.tag(i - 2)) {
+        return false
+    }
+    // all that he had went to her; what it was became clear
+    if sheet.lately(desk, from, i, 4, CLAUSE_OPENERS) {
+        return false
+    }
+    // a being, the must have toy
+    !(sheet.key(desk, i) == b"being" && is_noun(sheet.tag(i))) && !(i >= from + 2 && sheet.one_of(desk, i - 1, " must ") && sheet.tag(i - 2) == DT)
+}
+
+/// Is there one before the helper at `i` whom the verb is about?
+fn Sheet.has_subject(sheet: Sheet, desk: Desk, from: u64, i: u64) -> bool {
+    (i > from && sheet.tag(i - 1) is PRP | NN | NNS | NNP | WP) || listed(" i'm i've we've they've you've ", sheet.key(desk, i))
+}
+
+/// Does the verb at `j` act on what comes next?
+fn Sheet.has_object(sheet: Sheet, j: u64, to: u64) -> bool { j + 1 < to && sheet.tag(j + 1) is DT | PRP | PRPS }
+
+/// Two words, the first as it is written.
+fn paired_words(first: [u8], second: [u8]) -> Vec<u8> {
+    let out = first.to_vec()
+    out.push(' ')
+    out.push_bytes(second)
+    out
+}
+
+/// Have see, been give, I am agree.
+fn Desk.fixes_for_plain(desk: Desk, sheet: Sheet, from: u64, i: u64, j: u64, to: u64) -> Vec<Vec<u8>> {
+    let lexicon = desk.book.lexicon
+    let key = sheet.key(desk, i)
+    let w = sheet.word(desk, j)
+    // had better go; do you have see it; all they do is ask
+    if sheet.lately(desk, from, j, 5, " better best rather sooner to do does did done let make made help than don't doesn't didn't and or ") {
+        return []
+    }
+    if listed(" do be have let need help make ", sheet.key(desk, j)) {
+        return []
+    }
+    let done = desk.show(lexicon.verb(w, form.DONE, desk.dialect))
+    if listed(HAVE_WORDS, key) {
+        // the ones they have work fine
+        return if sheet.r.sure[j] < 60 || (!listed(HAVE_HELPERS, key) && !sheet.has_object(j, to)) { [] } else { [move done] }
+    }
+    let noun = sheet.usual(desk, j, NN)
+    if listed(" been being ", key) {
+        return if sheet.usual(desk, j, JJ) || (noun && !(j + 1 < to && sheet.one_of(desk, j + 1, " by "))) { [] } else { [move done] }
+    }
+    if !listed(IS_WORDS, key) || !sheet.has_subject(desk, from, i) || sheet.r.sure[j] < 90 {
+        return []
+    }
+    if noun || sheet.usual(desk, j, JJ) || sheet.one_of(desk, j - 1, " out in up down off here there over on back away ") {
+        return []
+    }
+    // I am agree
+    let helper = sheet.slice(i, j)
+    let fixes: Vec<Vec<u8>> = []
+    if key != b"i'm" && j == i + 1 {
+        fixes.push(desk.show(if listed(" is isn't ", key) { lexicon.verb(w, form.S, desk.dialect) } else { w }))
+    }
+    fixes.push(paired_words(helper, done))
+    fixes.push(paired_words(helper, desk.show(lexicon.verb(w, form.ING, desk.dialect))))
+    fixes
+}
+
+/// Has making the.
+fn Desk.fixes_for_ing(desk: Desk, sheet: Sheet, from: u64, i: u64, j: u64, to: u64, done: u32) -> Vec<Vec<u8>> {
+    // she has making the; but where have can be the verb itself, we must be sure
+    let helps = i > from && sheet.tag(i - 1) is PRP | NNP | NN | NNS && sheet.has_object(j, to)
+    if !listed(HAVE_HELPERS, sheet.key(desk, i)) && (!helps || sheet.lately(desk, from, i, 12, " how what which who that do does did ")) {
+        return []
+    }
+    [paired_words(b"been", desk.show(sheet.word(desk, j))), desk.show(done)]
+}
+
+/// It is seems: one verb with a tense, and then another.
+fn Desk.fixes_for_second(desk: Desk, sheet: Sheet, from: u64, i: u64, j: u64, done: u32) -> Vec<Vec<u8>> {
+    if sheet.tag(j) != VBZ || sheet.r.sure[j] < 90 || !listed(" is are was were ", sheet.key(desk, i)) || !sheet.has_subject(desk, from, i) {
+        return []
+    }
+    let w = sheet.word(desk, j)
+    if listed(" is was has does ", sheet.key(desk, j)) || !desk.is_form(w, form.S) || desk.is_form(w, form.PLAIN) {
+        return []
+    }
+    // such as is needed; what it is seems clear
+    if sheet.one_of(desk, j - 1, " as ") || sheet.lately(desk, from, i, 12, " what whatever that which who where wherever how when whoever why ") {
+        return []
+    }
+    [desk.show(w), paired_words(sheet.slice(i, j), desk.show(done))]
+}
+
+// ---- I seen, he go ----
+
+const HELPER_VERBS: str = " have has had having haven't hasn't hadn't be is are was were been being am isn't aren't wasn't weren't do does did don't doesn't didn't can could will would shall should may might must can't couldn't cannot won't wouldn't shouldn't mustn't let lets make makes made help helps helped see saw watch watched hear heard feel felt i've you've we've they've he's she's it's i'd he'd she'd we'd they'd you'd that's there's who's who've to "
+/// Verbs whose past looks like their plain form.
+const TROUBLED_VERBS: str = " bid cast cost cut hit hurt let put quit read rid set shed shut slit split spread thrust wed wet beat burst bust knit rent lay lie "
+
+/// Is `i` the subject of what follows, and not what an earlier verb acts on?
+fn Sheet.opens_clause(sheet: Sheet, desk: Desk, from: u64, i: u64) -> bool {
+    if i == from || sheet.t.has(i, flag.START) || sheet.point(i - 1) {
+        return true
+    }
+    // he and she go
+    if sheet.one_of(desk, i - 1, " and or nor than as ") {
+        return false
+    }
+    // the last few words must not call for a plain form: did he go, let it fall
+    if sheet.lately(desk, from, i, 3, HELPER_VERBS) {
+        return false
+    }
+    sheet.tag(i - 1) is IN | CC | WRB | WDT | WP | RB && !sheet.one_of(desk, i - 1, " of to for with from by at on in about into like ")
+}
+
+/// This mean that: only at the start, with something to act on.
+fn Sheet.is_pointing(sheet: Sheet, desk: Desk, from: u64, i: u64, to: u64) -> bool {
+    listed(" this that ", sheet.key(desk, i))
+        && i == first_word(sheet, from, to)
+        && i + 2 < to
+        && sheet.tag(i + 1) is VB | VBP
+        && sheet.r.sure[i + 1] > 120
+        && (sheet.tag(i + 2) is DT | PRP | PRPS | TO || sheet.one_of(desk, i + 2, " that "))
+}
+
+/// I seen, he done; he go, they goes.
+fn Desk.mark_pronoun_verb(desk: Desk, sheet: Sheet, from: u64, i: u64, to: u64, mut out: Vec<Finding>) {
+    let key = sheet.key(desk, i)
+    let one = listed(" he she it ", key) || sheet.is_pointing(desk, from, i, to)
+    if !one && !listed(" we they you i ", key) {
+        return
+    }
+    if i > from && sheet.t.is_glued(i) && !(sheet.tag(i - 1) is OPEN | BRACKET | DASH | COMMA | STOP) {
+        return
+    }
+    let j = i + 1
+    while j < std.num.min(to, i + 3) && sheet.is_adverb(desk, j) && !sheet.one_of(desk, j, " not ") {
+        j += 1
+    }
+    if !sheet.follows(j, to) || !sheet.opens_clause(desk, from, i) {
+        return
+    }
+    let w = sheet.word(desk, j)
+    if w == NONE {
+        return
+    }
+    let lexicon = desk.book.lexicon
+    let verb = sheet.key(desk, j)
+    let sure = if key == b"it" || key == b"you" { LIKELY } else { SURE }
+    let hangs = i > from && sheet.one_of(desk, i - 1, " before after behind beneath around above below beyond over under near past than with ")
+    if sheet.tag(j) is VBN | VBD && !hangs && !listed(" born worn ", verb) && desk.is_done_only(w) {
+        // I seen, he done
+        let past = desk.show(lexicon.verb(lexicon.plain(w), form.PAST, desk.dialect))
+        let f = sheet.corrected(note.PARTICIPLE, j, sure, sheet.bytes(i), move past, verb)
+        f.fixes.push(if one { paired_words(b"has", verb) } else { paired_words(b"have", verb) })
+        out.push(move f)
+        return
+    }
+    // the patterns see to these
+    if listed(" was were is are am be been don't doesn't isn't aren't wasn't weren't hasn't haven't ", verb) {
+        return
+    }
+    let fix = desk.other_person(sheet, from, i, j, to, one)
+    if !fix.is_empty() {
+        out.push(sheet.corrected(note.AGREEMENT, j, sure, sheet.bytes(i), move fix, verb))
+    }
+}
+
+/// The verb at `j` as its subject at `i` wants it; nothing when it is right.
+fn Desk.other_person(desk: Desk, sheet: Sheet, from: u64, i: u64, j: u64, to: u64, one: bool) -> Vec<u8> {
+    let lexicon = desk.book.lexicon
+    let w = sheet.word(desk, j)
+    let verb = sheet.key(desk, j)
+    if sheet.r.sure[j] <= 40 {
+        return []
+    }
+    if !one {
+        // they goes
+        return if sheet.tag(j) == VBZ && desk.is_form(w, form.S) && !desk.is_form(w, form.PLAIN) { desk.show(lexicon.plain(w)) } else { [] }
+    }
+    if !(sheet.tag(j) is VBP | VB) || !desk.is_form(w, form.PLAIN) {
+        return []
+    }
+    // he put, he read: the past looks the same
+    if desk.is_form(w, form.PAST) || listed(TROUBLED_VERBS, verb) || sheet.is_wished(desk, from, i) {
+        return []
+    }
+    if listed(" need dare ", verb) || sheet.can_be(desk, j, RB) || (j + 1 < to && sheet.one_of(desk, j + 1, " not ")) {
+        return []
+    }
+    desk.show(lexicon.verb(w, form.S, desk.dialect))
+}
+
+// ---- good at sing ----
+
+/// Good at sing, instead of go: after these words a verb takes -ing.
+fn Desk.mark_after_small(desk: Desk, sheet: Sheet, i: u64, to: u64, mut out: Vec<Finding>) {
+    if i == 0 || sheet.tag(i - 1) != IN || !sheet.one_of(desk, i - 1, " of at in without by about ") {
+        return
+    }
+    if !(sheet.tag(i) is VB | VBP | NN) || sheet.t.gap[i] != gap.SPACE || sheet.t.has(i, flag.CAP) || sheet.speech(i) != sheet.speech(i - 1) {
+        return
+    }
+    let lexicon = desk.book.lexicon
+    let w = sheet.word(desk, i)
+    if w == NONE || lexicon.frequency(w) < 100 || !lexicon.is_verb(w) || !desk.is_form(w, form.PLAIN) {
+        return
+    }
+    if sheet.one_of(desk, i, " will might must can may need dare ") {
+        return
+    }
+    // of help, in need, by hand; by and by, in absentia
+    for tag in [NN, NNS, NNP, JJ, RB, IN, UH, CD, DT] {
+        if sheet.usual(desk, i, tag) {
+            return
+        }
+    }
+    let next = sheet.tag(i + 1)
+    if i + 1 < to && !(next is STOP | COMMA | DT | PRP | PRPS | TO | IN | RB | NNS | RP | JJ) {
+        return
+    }
+    if sheet.one_of(desk, i, " let go come say do ") && !(next is DT | PRP | PRPS | TO) {
+        return
+    }
+    let fix = desk.show(lexicon.verb(w, form.ING, desk.dialect))
+    if !fix.is_empty() {
+        out.push(sheet.corrected(note.WORD_FORM, i, LIKELY, sheet.bytes(i), move fix, sheet.key(desk, i)))
+    }
+}

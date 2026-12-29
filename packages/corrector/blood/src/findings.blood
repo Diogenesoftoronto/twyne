@@ -1,0 +1,238 @@
+// What was found, and how it is told.
+
+/// The notes, in the order of `data/notes.txt`. The build checks they agree.
+namespace note
+
+pub const SPELLING: u64 = 0
+pub const UNKNOWN: u64 = 1
+pub const TWICE: u64 = 2
+pub const CAPITAL: u64 = 3
+pub const CAPITAL_I: u64 = 4
+pub const SENTENCE_CAPITAL: u64 = 5
+pub const ONE_WORD: u64 = 6
+pub const TWO_WORDS: u64 = 7
+pub const APOSTROPHE: u64 = 8
+pub const CONFUSED: u64 = 9
+pub const SLIP: u64 = 10
+pub const EGGCORN: u64 = 11
+pub const ARTICLE: u64 = 12
+pub const AGREEMENT: u64 = 13
+pub const NUMBER: u64 = 14
+pub const AFTER_MODAL: u64 = 15
+pub const PARTICIPLE: u64 = 16
+pub const COULD_OF: u64 = 17
+pub const USED_TO: u64 = 18
+pub const PRONOUN: u64 = 19
+pub const COMPARE: u64 = 20
+pub const FEWER: u64 = 21
+pub const NEGATIVE: u64 = 22
+pub const PREPOSITION: u64 = 23
+pub const ADVERB: u64 = 24
+pub const MISSING_WORD: u64 = 25
+pub const WORD_FORM: u64 = 26
+pub const SPLICE: u64 = 27
+pub const OPENING_COMMA: u64 = 28
+pub const JOINING_COMMA: u64 = 29
+pub const SAID_COMMA: u64 = 30
+pub const SAID_MISSING: u64 = 31
+pub const SAID_CAPITAL: u64 = 32
+pub const SPACE_BEFORE: u64 = 33
+pub const SPACE_AFTER: u64 = 34
+pub const SPACES: u64 = 35
+pub const UNCLOSED: u64 = 36
+pub const UNOPENED: u64 = 37
+pub const QUESTION: u64 = 38
+pub const FULL_STOP: u64 = 39
+pub const DOUBLED_POINT: u64 = 40
+pub const HYPHEN: u64 = 41
+pub const HYPHEN_NUMBER: u64 = 42
+pub const NO_HYPHEN: u64 = 43
+pub const PLURAL_APOSTROPHE: u64 = 44
+pub const WORDY: u64 = 45
+pub const REDUNDANT: u64 = 46
+pub const FILLER: u64 = 47
+pub const PASSIVE: u64 = 48
+pub const HIDDEN_VERB: u64 = 49
+pub const THERE_IS: u64 = 50
+pub const LONG: u64 = 51
+pub const FILTER: u64 = 52
+pub const ECHO: u64 = 53
+pub const CLICHE: u64 = 54
+pub const VAGUE: u64 = 55
+pub const JARGON: u64 = 56
+pub const OVERUSED: u64 = 57
+pub const SAME_START: u64 = 58
+pub const SAME_MEANING: u64 = 59
+pub const REGISTER: u64 = 60
+pub const RHYTHM: u64 = 61
+pub const TENSE: u64 = 62
+pub const HEDGES: u64 = 63
+pub const EXCLAIMS: u64 = 64
+pub const OTHER_SPELLING: u64 = 65
+pub const MIXED_SPELLING: u64 = 66
+pub const MIXED_HYPHEN: u64 = 67
+pub const MIXED_CAPITAL: u64 = 68
+pub const NEAR_NAME: u64 = 69
+pub const MIXED_QUOTES: u64 = 70
+pub const MIXED_DASH: u64 = 71
+pub const DIGITS: u64 = 72
+pub const INCLUSIVE: u64 = 73
+pub const STRONGER: u64 = 74
+pub const BELONGING: u64 = 75
+pub const COLLOCATION: u64 = 76
+pub const CALENDAR: u64 = 77
+pub const COUNT: u64 = 78
+
+/// The passes, in the order an editor makes them.
+namespace pass
+
+pub const SLIPS: u8 = 0
+pub const GRAMMAR: u8 = 1
+pub const POINTS: u8 = 2
+pub const TIGHTEN: u8 = 3
+pub const WORDS: u8 = 4
+pub const VOICE: u8 = 5
+pub const HOUSE: u8 = 6
+
+namespace corrector
+
+/// How sure we are.
+pub const PERHAPS: u8 = 1
+pub const LIKELY: u8 = 2
+pub const SURE: u8 = 3
+
+pub struct Finding {
+    pub note: u64
+    pub block: u32 = 0
+    /// Bytes of the block.
+    pub from: u32 = 0
+    pub to: u32 = 0
+    /// Fill the gaps in the note.
+    pub args: Vec<Vec<u8>> = []
+    /// What could stand there instead, best first. An empty one takes it out.
+    pub fixes: Vec<Vec<u8>> = []
+    pub sure: u8 = 0
+    /// Findings with the same group are the same matter.
+    pub group: Vec<u8> = []
+}
+
+/// `count`, then for each note where it starts, then its five parts, each with a
+/// two-byte length: code, pass, title, line, why.
+@derive(Copy)
+pub struct Notes { bytes: [u8] }
+
+pub fn Notes.new(pack: [u8]) -> Notes { Notes { bytes: section(pack, b"NOTE") } }
+
+pub fn Notes.count(n: Notes) -> u64 { if n.bytes.len() < 4 { 0 } else { u32_at(n.bytes, 0).to_u64() } }
+
+/// One part of a note: 0 its code, 1 its pass, 2 its title, 3 its line, 4 why.
+pub fn Notes.part(n: Notes, which: u64, part: u64) -> [u8] {
+    if which >= n.count() {
+        return b""
+    }
+    let at = u32_at(n.bytes, 4 + which * 4).to_u64()
+    for _ in 0..part {
+        at += 2 + u16_at(n.bytes, at).to_u64()
+    }
+    n.bytes[at + 2..at + 2 + u16_at(n.bytes, at).to_u64()]
+}
+
+pub fn Notes.pass(n: Notes, which: u64) -> u8 {
+    let name = n.part(which, 1)
+    if name == b"grammar" {
+        pass.GRAMMAR
+    } else if name == b"points" {
+        pass.POINTS
+    } else if name == b"tighten" {
+        pass.TIGHTEN
+    } else if name == b"words" {
+        pass.WORDS
+    } else if name == b"voice" {
+        pass.VOICE
+    } else if name == b"house" {
+        pass.HOUSE
+    } else {
+        pass.SLIPS
+    }
+}
+
+/// Text for JSON, without the quotation marks round it.
+pub fn escape(text: [u8], mut out: Vec<u8>) {
+    for b in text {
+        if b == '"' {
+            out.push_bytes(b"\\\"")
+        } else if b == '\\' {
+            out.push_bytes(b"\\\\")
+        } else if b < 0x20 {
+            out.push_bytes(b"\\u00")
+            out.push_hex(b.to_u64(), 2, .Lower)
+        } else {
+            out.push(b)
+        }
+    }
+}
+
+/// A note's line with its gaps filled.
+pub fn fill(line: [u8], args: Vec<Vec<u8>>, mut out: Vec<u8>) {
+    let i: u64 = 0
+    while i < line.len() {
+        if line[i] == '{' && i + 2 < line.len() && line[i + 2] == '}' {
+            let n = (line[i + 1] - '0').to_u64()
+            if n < args.len() {
+                escape(args[n], mut out)
+            }
+            i += 3
+        } else {
+            escape(line[i..i + 1], mut out)
+            i += 1
+        }
+    }
+}
+
+/// A number in figures.
+pub fn digits(n: u64) -> Vec<u8> {
+    let out: Vec<u8> = []
+    out.push_u64(n)
+    out
+}
+
+/// One finding as JSON.
+pub fn Finding.write_json(f: Finding, notes: Notes, mut out: Vec<u8>) {
+    out.push_str("{\"block\":")
+    out.push_u64(f.block.to_u64())
+    out.push_str(",\"from\":")
+    out.push_u64(f.from.to_u64())
+    out.push_str(",\"to\":")
+    out.push_u64(f.to.to_u64())
+    out.push_str(",\"code\":\"")
+    out.push_bytes(notes.part(f.note, 0))
+    out.push_str("\",\"pass\":\"")
+    out.push_bytes(notes.part(f.note, 1))
+    out.push_str("\",\"title\":\"")
+    escape(notes.part(f.note, 2), mut out)
+    out.push_str("\",\"say\":\"")
+    fill(notes.part(f.note, 3), f.args, mut out)
+    out.push_str("\",\"why\":\"")
+    fill(notes.part(f.note, 4), f.args, mut out)
+    out.push_str("\",\"sure\":")
+    out.push_u64(f.sure.to_u64())
+    out.push_str(",\"group\":\"")
+    out.push_bytes(notes.part(f.note, 0))
+    if !f.group.is_empty() {
+        out.push(':')
+        escape(f.group, mut out)
+    }
+    out.push_str("\",\"fixes\":[")
+    for i in 0..f.fixes.len() {
+        out.push_str(if i > 0 { ",\"" } else { "\"" })
+        escape(f.fixes[i], mut out)
+        out.push('"')
+    }
+    out.push_str("]}")
+}
+
+test "json is escaped and filled" {
+    let out: Vec<u8> = []
+    fill("*{0}* or \"{1}\"", [b"a\\b".to_vec(), b"\x01".to_vec()], mut out)
+    assert out == b"*a\\\\b* or \\\"\\u0001\\\""
+}

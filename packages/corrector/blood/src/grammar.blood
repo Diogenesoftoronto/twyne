@@ -1,0 +1,102 @@
+// The second pass: what the shape of a sentence gives away.
+//
+// This file walks through the sentences and holds what the whole pass asks of
+// them. The marking is parted by subject: `grammar_phrases` for the words before a
+// noun, `grammar_verbs` for the form a verb takes, `grammar_agreement` for a verb
+// and its subject, `grammar_owning` for *its* and *it's*.
+namespace corrector
+
+pub fn Desk.mark_grammar(desk: Desk, sheet: Sheet, mut out: Vec<Finding>) {
+    for s in 0..sheet.t.sentence_count() {
+        let from = sheet.t.sentences[s].to_u64()
+        let to = sheet.t.sentences[s + 1].to_u64()
+        for i in from..to {
+            if !sheet.t.is_word(i) {
+                if sheet.bytes(i) == b"1" {
+                    desk.mark_number(sheet, from, i, to, mut out)
+                }
+                continue
+            }
+            desk.mark_article(sheet, i, to, mut out)
+            desk.mark_number(sheet, from, i, to, mut out)
+            desk.mark_one_of(sheet, from, i, to, mut out)
+            desk.mark_after_modal(sheet, from, i, to, mut out)
+            desk.mark_participle(sheet, from, i, to, mut out)
+            desk.mark_pronoun_verb(sheet, from, i, to, mut out)
+            desk.mark_belonging(sheet, from, i, to, mut out)
+            desk.mark_owning(sheet, from, i, to, mut out)
+            desk.mark_yours(sheet, from, i, to, mut out)
+            desk.mark_after_small(sheet, i, to, mut out)
+        }
+        desk.mark_agreement(sheet, from, to, mut out)
+        desk.mark_asked(sheet, from, to, mut out)
+    }
+}
+
+// ---- small helpers ----
+
+/// A correction, dressed as the word at `at` is.
+fn Sheet.dressed(sheet: Sheet, at: u64, move word: Vec<u8>) -> Vec<u8> {
+    like(sheet, at, at + 1, mut word)
+    word
+}
+
+/// The words `from..to`, with the one at `at` changed.
+fn Sheet.changed(sheet: Sheet, from: u64, to: u64, at: u64, move word: Vec<u8>) -> Vec<u8> {
+    let out = sheet.text[sheet.t.start[from].to_u64()..sheet.t.start[at].to_u64()].to_vec()
+    out.push_bytes(sheet.dressed(at, move word))
+    out.push_bytes(sheet.text[sheet.t.end[at].to_u64()..sheet.t.end[to - 1].to_u64()])
+    out
+}
+
+/// One word with one correction. The note names the word that calls for it, and
+/// then the correction.
+fn Sheet.corrected(sheet: Sheet, what: u64, at: u64, sure: u8, cause: [u8], move fix: Vec<u8>, group: [u8]) -> Finding {
+    let f = sheet.finding(what, at, at + 1, sure)
+    f.args = [cause.to_vec(), fix.clone()]
+    f.fixes = [move fix]
+    f.group = group.to_vec()
+    f
+}
+
+/// Is there a word at `i`, in the same sentence, one space after the last?
+fn Sheet.follows(sheet: Sheet, i: u64, to: u64) -> bool { i < to && sheet.t.is_word(i) && sheet.t.gap[i] == gap.SPACE }
+
+/// Is there a word or a number at `i`, in the same sentence, one space after the last?
+fn Sheet.continues(sheet: Sheet, i: u64, to: u64) -> bool {
+    i < to && sheet.t.kind[i] is kind.WORD | kind.NUMBER && sheet.t.gap[i] == gap.SPACE
+}
+
+/// Can the word at `i` stand between a verb and what it belongs to?
+fn Sheet.is_adverb(sheet: Sheet, desk: Desk, i: u64) -> bool {
+    sheet.t.is_word(i) && (sheet.tag(i) is RB | RBR || sheet.one_of(desk, i, " not never always also just even still only often ever already "))
+}
+
+/// Does one of these words stand among the `back` before `i`?
+fn Sheet.lately(sheet: Sheet, desk: Desk, from: u64, i: u64, back: u64, list: str) -> bool {
+    for k in std.num.max(i.saturating_sub(back), from)..i {
+        if sheet.one_of(desk, k, list) {
+            return true
+        }
+    }
+    false
+}
+
+/// Is this a noun whose plural is another word?
+fn Desk.is_counted(desk: Desk, word: u32) -> bool {
+    let many = desk.book.lexicon.plural(word)
+    many != NONE && many != word && !desk.book.lexicon.has(word, kinds.MASS)
+}
+
+const WISH_WORDS: str = " if though although wish wished wishes whether lest unless suggest suggested suggests recommend recommended demand demanded insist insisted request requested require required requires ask asked propose proposed urge urged order ordered important essential necessary vital crucial imperative rather prefer that until before till "
+
+/// Does the sentence wish, ask or doubt before `i`? Then a verb may stay plain:
+/// I suggest he go.
+fn Sheet.is_wished(sheet: Sheet, desk: Desk, from: u64, i: u64) -> bool {
+    for k in from..i {
+        if listed(WISH_WORDS, sheet.key(desk, k)) {
+            return true
+        }
+    }
+    false
+}

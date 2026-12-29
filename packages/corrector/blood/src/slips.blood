@@ -1,0 +1,579 @@
+// The first pass: spelling, words written twice, capitals, and words written for
+// one another.
+namespace corrector
+
+/// Words that may well stand twice.
+const AGAIN: str = " so ha he hee hey now there many really far long great bye tut knock blah la na da ho hip hush yes oh ah wow well come wait never too much please etc "
+/// Words that stand twice without a thought: he had had enough; she gave her her coat.
+const ALWAYS_AGAIN: str = " that had her very no "
+/// Small words that can end one part of a sentence and open the next.
+const MEETING: str = " in on to for up out at by of about "
+const PREFIXES: str = " un re non over under out mis pre anti counter super sub inter fore semi micro mega multi post mid co self ex pro neo pseudo quasi ultra hyper bi tri "
+const SUFFIXES: str = " like less ness ish wise hood ship able fold ward wards most ful ism isms ist ists "
+/// Small words that only English has.
+const ENGLISH: str = " the and of my his her with for from that this these those have had has your you she they them their its it were are been which would could should not but what when who how there than then our "
+/// Names and initials of two or three letters that hardly mean anything else.
+const SHORT_NAMES: str = " uk tv dvd cd usa eu fbi cia pdf url bbc nhs gps dna rna css xml sql faq hiv tom bob ben sam tim jim joe dan ann ian amy eve leo mia zoe kim ron ted meg liz sue "
+/// Words that lead to a thing, so never to *you're*.
+const LEADS_TO_A_THING: str = " of in on with from by at into under over through upon within against between inside across beneath behind above around beyond near toward towards "
+
+pub fn Desk.mark_slips(mut desk: Desk, sheet: Sheet, mut out: Vec<Finding>, mut names: Vec<Vec<u8>>) {
+    for s in 0..sheet.t.sentence_count() {
+        let from = sheet.t.sentences[s].to_u64()
+        let to = sheet.t.sentences[s + 1].to_u64()
+        for i in from..to {
+            if !sheet.t.is_word(i) {
+                sheet.mark_ordinal(i, mut out)
+            } else if sheet.found(desk, i).base == NONE || desk.slips.find(sheet.key(desk, i)) != NONE {
+                desk.mark_unknown(sheet, from, to, i, mut out, mut names)
+            } else {
+                desk.mark_capital(sheet, i, mut out)
+                if !desk.mark_twice(sheet, i, mut out) {
+                    desk.mark_confused(sheet, from, to, i, mut out)
+                }
+            }
+        }
+    }
+    desk.mark_sentence_capitals(sheet, mut out)
+}
+
+// ---- numbers ----
+
+/// 2th, 21th, 112nd.
+fn Sheet.mark_ordinal(sheet: Sheet, i: u64, mut out: Vec<Finding>) {
+    let text = sheet.bytes(i)
+    let n = text.len()
+    if sheet.t.kind[i] != kind.NUMBER || n < 3 || !is_ordinal_end(text[n - 2..]) {
+        return
+    }
+    for b in text[..n - 2] {
+        if !is_ascii_digit(b) && b != ',' {
+            return
+        }
+    }
+    let teen = n >= 4 && text[n - 4] == '1'
+    let end: [u8] = match text[n - 3] {
+        '1' if !teen => b"st",
+        '2' if !teen => b"nd",
+        '3' if !teen => b"rd",
+        _ => b"th",
+    }
+    if text[n - 2..] == end {
+        return
+    }
+    let fix = text[..n - 2].to_vec()
+    fix.push_bytes(end)
+    let f = sheet.finding(note.WORD_FORM, i, i + 1, SURE)
+    f.args = [text.to_vec(), fix.clone()]
+    f.fixes = [move fix]
+    f.group = text.to_vec()
+    out.push(move f)
+}
+
+/// 1st, 2nd, 3rd, 4th.
+pub fn is_ordinal_end(end: [u8]) -> bool { end == b"st" || end == b"nd" || end == b"rd" || end == b"th" }
+
+// ---- words nobody listed ----
+
+/// Is this a word somebody made by the usual rules?
+fn Lexicon.is_made(lexicon: Lexicon, key: [u8]) -> bool {
+    let n = key.len()
+    // at least two letters before a cut, and four after it
+    for cut in 2..n.saturating_sub(3) {
+        if cut <= 7 && listed(PREFIXES, key[..cut]) && lexicon.is_common(key[cut..]) {
+            return true
+        }
+        if n - cut <= 5 && listed(SUFFIXES, key[cut..]) && lexicon.is_common(key[..cut]) {
+            return true
+        }
+    }
+    // knoweth, goest, seemest
+    if n > 5 && (std.bytes.ends_with(key, b"eth") || std.bytes.ends_with(key, b"est")) {
+        let stem = key[..n - 3].to_vec()
+        if lexicon.is_plain_verb(stem) {
+            return true
+        }
+        stem.push('e')
+        return lexicon.is_plain_verb(stem)
+    }
+    false
+}
+
+/// Is it a word of four letters or more that people use in small letters?
+fn Lexicon.is_common(lexicon: Lexicon, key: [u8]) -> bool {
+    let word = lexicon.find(key)
+    word != NONE && key.len() >= 4 && lexicon.frequency(word) >= 62 && lexicon.has(word, kinds.WORD)
+}
+
+fn Lexicon.is_plain_verb(lexicon: Lexicon, key: [u8]) -> bool {
+    let word = lexicon.find(key)
+    word != NONE && lexicon.is_verb(word)
+}
+
+/// t'kettle: how the North says the, before a word we know.
+fn Lexicon.has_short_the(lexicon: Lexicon, key: [u8]) -> bool {
+    std.bytes.starts_with(key, b"t'") && lexicon.look_up(key[2..]).base != NONE
+}
+
+/// Is token `i` a word that English hardly has? A well-known misspelling is not.
+fn Desk.is_odd(desk: Desk, sheet: Sheet, i: u64) -> bool {
+    if !sheet.t.is_word(i) {
+        return sheet.t.kind[i] == kind.FOREIGN
+    }
+    let f = sheet.found(desk, i)
+    if f.base == NONE { desk.slips.find(sheet.key(desk, i)) == NONE } else { desk.book.lexicon.frequency(f.base) < 72 }
+}
+
+/// Is token `i` in a run of words from some other language?
+fn Desk.in_foreign_run(desk: Desk, sheet: Sheet, i: u64) -> bool {
+    let all: u64 = 0
+    let odd: u64 = 0
+    let english = false
+    for j in i.saturating_sub(3)..std.num.min(i + 4, sheet.len()) {
+        if sheet.t.kind[j] is kind.WORD | kind.FOREIGN {
+            all += 1
+            if desk.is_odd(sheet, j) {
+                odd += 1
+            }
+            english = english || sheet.one_of(desk, j, ENGLISH)
+        }
+    }
+    if odd < 3 || odd * 2 <= all {
+        return false
+    }
+    // three misspelled words are not a language, unless they stand together
+    let first = i
+    let end = i + 1
+    while first > 0 && desk.is_odd(sheet, first - 1) {
+        first -= 1
+    }
+    while end < sheet.len() && desk.is_odd(sheet, end) {
+        end += 1
+    }
+    !english || end - first >= 3
+}
+
+/// Is token `i` a hyphen that touches what stands before it?
+fn Sheet.is_joint(sheet: Sheet, i: u64) -> bool { sheet.t.is_glued(i) && sheet.is_point(i, 0x2D) }
+
+/// Does token `i` touch a hyphen on either side?
+fn Sheet.is_hyphened(sheet: Sheet, i: u64) -> bool {
+    (i > 0 && sheet.t.is_glued(i) && sheet.is_point(i - 1, 0x2D)) || sheet.is_joint(i + 1)
+}
+
+/// Is token `i` joined by a hyphen to a word on either side? In `the -its` it is not.
+fn Sheet.is_joined(sheet: Sheet, i: u64) -> bool {
+    (i > 0 && sheet.t.is_glued(i) && sheet.is_joint(i - 1)) || sheet.is_joint(i + 1)
+}
+
+/// Words that are not in the list, and still no slip: names from the story,
+/// abbreviations, letters left out on purpose.
+fn Desk.leaves(desk: Desk, sheet: Sheet, i: u64, key: [u8], letters: u64) -> bool {
+    if desk.is_kept(key) || desk.is_kept(key[..split_ending(key).0]) || sheet.t.has(i, flag.DOTTED | flag.INNER) {
+        return true
+    }
+    // an', 'em, th': the apostrophe says that the letters were left out on purpose
+    if key[0] == '\'' || key[key.len() - 1] == '\'' {
+        return true
+    }
+    if sheet.speech(i) && desk.book.lexicon.has_short_the(key) {
+        return true
+    }
+    if letters < 2 || letters > 38 {
+        return true
+    }
+    if sheet.is_hyphened(i) && (letters <= 3 || listed(PREFIXES, key)) {
+        return true
+    }
+    sheet.t.has(i, flag.CAPS) && letters <= 5
+}
+
+fn Desk.mark_unknown(mut desk: Desk, sheet: Sheet, from: u64, to: u64, i: u64, mut out: Vec<Finding>, mut names: Vec<Vec<u8>>) {
+    let key = sheet.key(desk, i).to_vec()
+    let letters = count_letters(key)
+    if desk.leaves(sheet, i, key, letters) {
+        return
+    }
+    // a capital in the middle of a sentence: a name, unless it is a slip for one
+    // we know
+    if sheet.is_name(i) && !sheet.t.has(i, flag.CAPS) {
+        desk.mark_name(sheet, i, key, letters, mut out, mut names)
+        return
+    }
+    if desk.book.lexicon.is_made(key) || desk.in_foreign_run(sheet, i) {
+        return
+    }
+    let (fixes, sure) = desk.corrections(sheet, from, to, i, key)
+    if sheet.speech(i) {
+        sure = std.num.min(sure, LIKELY)
+    }
+    if fixes.is_empty() {
+        // in speech people say what they like, and a capital that opens the
+        // sentence may be a name's
+        if !sheet.speech(i) && !sheet.t.has(i, flag.CAP) {
+            let f = sheet.finding(note.UNKNOWN, i, i + 1, PERHAPS)
+            f.args.push(sheet.bytes(i).to_vec())
+            f.group = move key
+            out.push(move f)
+        }
+        return
+    }
+    let f = sheet.finding(note.SPELLING, i, i + 1, sure)
+    f.args.push(sheet.bytes(i).to_vec())
+    for fix in mut fixes {
+        like(sheet, i, i + 1, mut fix)
+    }
+    if fixes[0].contains(' ') {
+        f.note = note.TWO_WORDS
+    }
+    // didnt: nothing is wrong but the mark
+    if fixes[0].len() > key.len() && only_letters(fixes[0]) == key {
+        f.note = note.APOSTROPHE
+    }
+    f.fixes = move fixes
+    f.group = move key
+    out.push(move f)
+}
+
+fn count_letters(key: [u8]) -> u64 {
+    let n: u64 = 0
+    let k: u64 = 0
+    while k < key.len() {
+        k += decode(key, k).1
+        n += 1
+    }
+    n
+}
+
+/// A word in small letters without its apostrophes.
+fn only_letters(word: [u8]) -> Vec<u8> {
+    let key = key_of(word)
+    key.retain { b => b != '\'' }
+    key
+}
+
+/// A name nobody listed: a slip for one we know, or one to remember.
+fn Desk.mark_name(desk: Desk, sheet: Sheet, i: u64, key: [u8], letters: u64, mut out: Vec<Finding>, mut names: Vec<Vec<u8>>) {
+    let stem = key[..split_ending(key).0]
+    if letters >= 5 && std.bytes.is_ascii(key) {
+        let word = desk.name_near(stem)
+        if word != NONE {
+            let fix = desk.show(word)
+            fix.push_bytes(key[stem.len()..])
+            curl(sheet, mut fix)
+            let f = sheet.finding(note.SPELLING, i, i + 1, PERHAPS)
+            f.args.push(sheet.bytes(i).to_vec())
+            f.fixes.push(move fix)
+            f.group = key.to_vec()
+            out.push(move f)
+            return
+        }
+    }
+    for name in names {
+        if name == stem {
+            return
+        }
+    }
+    names.push(stem.to_vec())
+}
+
+/// The well-known name that is all but the one typed, or NONE.
+fn Desk.name_near(desk: Desk, typed: [u8]) -> u32 {
+    let lexicon = desk.book.lexicon
+    let best = Near { word: NONE, cost: 99 }
+    for n in desk.near(typed, 22) {
+        let known = lexicon.kinds(n.word)
+        if (known & (kinds.NAME | kinds.SEEN | kinds.QUIET)) == kinds.NAME && lexicon.frequency(n.word) >= 105 && n.cost < best.cost {
+            best = n
+        }
+    }
+    best.word
+}
+
+/// What the unknown word at `i` may have been, best first, and how sure of that.
+fn Desk.corrections(mut desk: Desk, sheet: Sheet, from: u64, to: u64, i: u64, key: [u8]) -> (Vec<Vec<u8>>, u8) {
+    let fixes: Vec<Vec<u8>> = []
+    let slip = desk.slips.find(key)
+    if slip != NONE {
+        // a size and the right spelling
+        let at = u32_at(desk.slip_fixes, slip.to_u64() * 4).to_u64()
+        fixes.push(desk.slip_fixes[at + 1..at + 1 + desk.slip_fixes[at].to_u64()].to_vec())
+        return (move fixes, SURE)
+    }
+    let list = desk.guess(sheet, from, to, i, key, 5)
+    let far_ahead = !list.is_empty() && list[0].score > 330 && (list.len() == 1 || list[1].score < list[0].score - 60)
+    let clipped = desk.book.lexicon.has_short_the(key)
+    if clipped {
+        fixes.push(key[2..].to_vec())
+    }
+    for g in move list {
+        if fixes.len() < 5 && !std.slice.any(fixes, { f => f == g.text }) {
+            fixes.push(g.text)
+        }
+    }
+    (move fixes, if far_ahead && !clipped { SURE } else { LIKELY })
+}
+
+// ---- capitals ----
+
+fn Desk.mark_capital(desk: Desk, sheet: Sheet, i: u64, mut out: Vec<Finding>) {
+    if sheet.t.has(i, flag.CAP | flag.INNER | flag.DOTTED) || sheet.sort == sort.VERSE {
+        return
+    }
+    let key = sheet.key(desk, i)
+    if listed(" i i'm i'll i've i'd ", key) {
+        desk.mark_capital_i(sheet, i, mut out)
+        return
+    }
+    let lexicon = desk.book.lexicon
+    let f = sheet.found(desk, i)
+    let known = lexicon.kinds(f.base)
+    if (known & (kinds.WORD | kinds.NAME | kinds.SEEN | kinds.RARE | kinds.QUIET)) != kinds.NAME || lexicon.frequency(f.base) < 88 {
+        return
+    }
+    if desk.is_kept(key) || desk.in_foreign_run(sheet, i) {
+        return
+    }
+    let fix = desk.show(f.base)
+    if !std.slice.any(fix, { b => b >= 'A' && b <= 'Z' }) {
+        return
+    }
+    // et al, le foie, ab workouts: short ones are too often something else
+    if key.len() < 4 && !listed(SHORT_NAMES, key) {
+        return
+    }
+    if f.whole == NONE {
+        fix.push_bytes(key[split_ending(key).0..])
+    }
+    curl(sheet, mut fix)
+    let x = sheet.finding(note.CAPITAL, i, i + 1, LIKELY)
+    x.args.push(fix.clone())
+    x.fixes.push(move fix)
+    x.group = key.to_vec()
+    out.push(move x)
+}
+
+/// i, i'm and the like. i) and i. are ways to count.
+fn Desk.mark_capital_i(desk: Desk, sheet: Sheet, i: u64, mut out: Vec<Finding>) {
+    let glued = sheet.t.is_glued(i) && i > 0 && !sheet.t.has(i, flag.START)
+    if glued || (i >= 2 && desk.is_lone_letter(sheet, i - 2)) || desk.is_lone_letter(sheet, i + 2) {
+        return
+    }
+    let counted = sheet.t.is_glued(i + 1) && (sheet.is_point(i + 1, 0x29) || (sheet.is_point(i + 1, 0x2E) && i == 0))
+    if counted || desk.in_foreign_run(sheet, i) {
+        return
+    }
+    let fix = sheet.bytes(i).to_vec()
+    fix[0] = 'I'
+    let f = sheet.finding(note.CAPITAL_I, i, i + 1, SURE)
+    f.fixes.push(move fix)
+    out.push(move f)
+}
+
+/// One letter by itself, and not the word a.
+fn Desk.is_lone_letter(desk: Desk, sheet: Sheet, i: u64) -> bool {
+    let key = sheet.key(desk, i)
+    sheet.t.is_word(i) && key.len() == 1 && key[0] != 'a'
+}
+
+fn Desk.mark_sentence_capitals(desk: Desk, sheet: Sheet, mut out: Vec<Finding>) {
+    if !(sheet.sort is sort.PARAGRAPH | sort.QUOTATION) {
+        return
+    }
+    for i in 2..sheet.len() {
+        if !sheet.t.is_word(i) || sheet.t.has(i, flag.CAP | flag.INNER) || sheet.t.is_glued(i) || !desk.ends_before(sheet, i) {
+            continue
+        }
+        // words such as iPhone are as they should be
+        if desk.book.lexicon.has(sheet.found(desk, i).whole, kinds.SHOWN) {
+            continue
+        }
+        let fix = sheet.bytes(i).to_vec()
+        raise(mut fix)
+        let f = sheet.finding(note.SENTENCE_CAPITAL, i, i + 1, LIKELY)
+        f.fixes.push(move fix)
+        out.push(move f)
+    }
+}
+
+/// Do a word and a stop before the word at `i` end the sentence before it?
+fn Desk.ends_before(desk: Desk, sheet: Sheet, i: u64) -> bool {
+    let t = sheet.t
+    let word = i - 2
+    let stop = i - 1
+    if !t.is_word(word) || t.has(word, flag.DOTTED) {
+        return false
+    }
+    if !sheet.point(stop) || !(t.point[stop] is 0x2E | 0x3F | 0x21) || t.size(stop) != 1 || !t.is_glued(stop) {
+        return false
+    }
+    // Henry III. was dead.
+    if t.has(word, flag.CAPS) {
+        return false
+    }
+    if t.point[stop] == 0x2E {
+        let last = sheet.key(desk, word)
+        return last.len() >= 3 && !is_clipped(last) && sheet.found(desk, word).base != NONE
+    }
+    // Oh! what a morning. “Stop!” she said.
+    sheet.tag(word) != UH && i >= 5 && sheet.speech(word) && sheet.speech(i)
+}
+
+// ---- words written twice ----
+
+/// Do two parts of a sentence meet between the same words? The town he lived in in
+/// 1990; when I saw it it was gone; what it is is a mess.
+fn Desk.parts_meet(desk: Desk, sheet: Sheet, i: u64) -> bool {
+    if i < 2 {
+        return false
+    }
+    let number = sheet.t.kind[i - 2] == kind.NUMBER
+    if !number && !sheet.t.is_word(i - 2) {
+        return false
+    }
+    let key = sheet.key(desk, i)
+    let after_verb = is_verb(sheet.tag(i - 2))
+    if listed(MEETING, key) {
+        // 29 in in circumference
+        return after_verb || number
+    }
+    if listed(" it you ", key) {
+        return after_verb || listed(MEETING, sheet.key(desk, i - 2))
+    }
+    if !listed(" is was do does did ", key) {
+        return false
+    }
+    for j in sheet.sentence(i).0..i - 1 {
+        if sheet.tag(j) is WP | WRB | WDT {
+            return true
+        }
+    }
+    false
+}
+
+/// Marks the word at `i` when it is the one before it again.
+fn Desk.mark_twice(desk: Desk, sheet: Sheet, i: u64, mut out: Vec<Finding>) -> bool {
+    let t = sheet.t
+    if i == 0 || !t.is_word(i - 1) || t.is_glued(i) || (sheet.r.row[i] == sheet.r.row[i - 1] && sheet.is_name(i) && sheet.is_name(i - 1)) {
+        return false
+    }
+    let key = sheet.key(desk, i)
+    if key != sheet.key(desk, i - 1) || (key.len() == 1 && !listed(" a i ", key)) || listed(ALWAYS_AGAIN, key) {
+        return false
+    }
+    // the The Nation; Vulpes vulpes; OR or NOT
+    let names = if t.has(i, flag.CAP) { !t.has(i - 1, flag.CAP) } else { sheet.is_name(i - 1) }
+    if names || t.has(i, flag.CAPS) != t.has(i - 1, flag.CAPS) {
+        return false
+    }
+    let again = listed(AGAIN, key)
+    let small = again || listed(MEETING, key) || sheet.tag(i) == CD
+    // a sit-in in April; in in-depth talks; one one-hundredth
+    if small && (sheet.is_hyphened(i - 1) || sheet.is_hyphened(i)) {
+        return false
+    }
+    if desk.in_foreign_run(sheet, i) || (again && sheet.speech(i)) {
+        return false
+    }
+    let sure = if again || desk.parts_meet(sheet, i) { PERHAPS } else { SURE }
+    let f = sheet.finding(note.TWICE, i - 1, i + 1, sure)
+    f.args.push(sheet.bytes(i).to_vec())
+    f.fixes.push(sheet.bytes(i - 1).to_vec())
+    f.group = key.to_vec()
+    out.push(move f)
+    true
+}
+
+// ---- one word written for another ----
+
+/// Another word of a set, and how far it is ahead of the lead it needs.
+@derive(Copy)
+struct Rival { ahead: i32, word: u32, set: u32 }
+
+fn Desk.mark_confused(mut desk: Desk, sheet: Sheet, from: u64, to: u64, i: u64, mut out: Vec<Finding>) {
+    let written = sheet.found(desk, i).whole
+    if written == NONE || to - from < 3 || sheet.is_name(i) || sheet.t.has(i, flag.CAPS) {
+        return
+    }
+    if desk.confusables.first(written) == NONE || desk.is_kept(sheet.key(desk, i)) || sheet.is_joined(i) {
+        return
+    }
+    let .Some(rival) = desk.rival(sheet, from, to, i, written) else { return }
+    let fix = desk.show(rival.word)
+    if !desk.still_reads(sheet, from, to, i, fix) {
+        return
+    }
+    // of you're is never right; as you're meeting them is
+    if fix.contains('\'') && i > from && sheet.one_of(desk, i - 1, LEADS_TO_A_THING) {
+        return
+    }
+    let key = sheet.key(desk, i).to_vec()
+    if key.contains('\'') && sheet.tag(i + 1) is VBG | VBN | DT | IN | TO | PRP | PRPS {
+        return
+    }
+    like(sheet, i, i + 1, mut fix)
+    let why = desk.set_note(rival.set)
+    let f = sheet.finding(if why.is_empty() { note.SLIP } else { note.CONFUSED }, i, i + 1, if rival.ahead > 160 { SURE } else { LIKELY })
+    f.args = [sheet.bytes(i).to_vec(), fix.clone(), why.to_vec()]
+    f.fixes.push(move fix)
+    f.group = move key
+    out.push(move f)
+}
+
+/// The word that suits the place of `written` best, if one does better by more
+/// than the lead it needs.
+fn Desk.rival(desk: Desk, sheet: Sheet, from: u64, to: u64, i: u64, written: u32) -> Option<Rival> {
+    let c = desk.confusables
+    let near = neighbours(sheet.r, from, to, i)
+    let about = mean(desk.words, sheet.r, from, to, i)
+    let ahead: i32 = 0
+    let row = NONE
+    let set: u32 = 0
+    let at = c.first(written).to_u64()
+    while at < c.count() && c.field(at, 0) == written {
+        let member = c.field(at, 2)
+        let base = c.field(at, 4) - member
+        let own = c.score(base + member, desk.words, near, about)
+        for other in 0..c.field(at, 3) {
+            if other == member {
+                continue
+            }
+            let margin = c.margin(c.field(at, 1), member, other)
+            if margin >= 32767 {
+                continue
+            }
+            let lead = c.score(base + other, desk.words, near, about) - own
+            if lead - margin > ahead {
+                ahead = lead - margin
+                row = base + other
+                set = c.field(at, 1)
+            }
+        }
+        at += 1
+    }
+    if row == NONE { .None } else { .Some(Rival { ahead, word: c.word_of(row), set }) }
+}
+
+/// The sentence must read at least as well with the other word in it: the two
+/// words either side of it, and the kind of word each could be.
+fn Desk.still_reads(mut desk: Desk, sheet: Sheet, from: u64, to: u64, i: u64, other: [u8]) -> bool {
+    let calls = desk.gap.calls_for(desk.words, sheet.r, from, to, i)
+    let theirs = desk.words.row_for(desk.book, key_of(other))
+    let ours = sheet.r.row[i].to_u64()
+    desk.gap.suits(desk.words, calls, theirs) > desk.gap.suits(desk.words, calls, ours) - 40
+}
+
+test "numbers end as they are said" {
+    let text: [u8] = "2th, 21th, 112nd, 11st, 1,003th, 4th, 3rd"
+    let sheet = Sheet { text: text.to_vec(), t: tokenize(text), r: Reading {}, sort: sort.PARAGRAPH, number: 0 }
+    let found: Vec<Finding> = []
+    for i in 0..sheet.len() {
+        sheet.mark_ordinal(i, mut found)
+    }
+    let fixes: Vec<Vec<u8>> = [f.fixes[0].clone() for f in found]
+    assert fixes == [b"2nd".to_vec(), b"21st".to_vec(), b"112th".to_vec(), b"11th".to_vec(), b"1,003rd".to_vec()]
+}
+
+test "only its apostrophes are left out" {
+    assert only_letters(b"Didn\xE2\x80\x99t") == b"didnt"
+}

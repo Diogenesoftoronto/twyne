@@ -1,0 +1,111 @@
+// Words written for one another: their, there; form, from; affect, effect.
+//
+// Each word of a set has weights over what the three words on either side mean
+// and can be, and over what the whole sentence is about. When another word of the
+// set suits the place much better than the one written, it is a finding.
+namespace corrector
+
+@derive(Copy)
+pub struct Confusables {
+    /// Sorted by word: word, set, member, how many members, first weight row.
+    index: [u8]
+    /// For each member: a scale, an offset, then the weights, a byte each.
+    weights: [u8]
+    /// How far ahead another word must be, for each pair of members.
+    margins: [u8]
+}
+
+pub fn Confusables.new(pack: [u8]) -> Confusables {
+    Confusables { index: section(pack, b"CNFI"), weights: section(pack, b"CNFW"), margins: section(pack, b"CNFM") }
+}
+
+/// Words looked at on each side.
+const REACH: u64 = 3
+const PLACES: u64 = REACH * 2
+/// Numbers for each neighbour, and altogether.
+const NEAR: u64 = DIM + ALL_TAGS
+const NUMBERS: u64 = PLACES * NEAR + DIM
+/// Bytes of one word's place in a set, and of one member's weights.
+const RECORD: u64 = 20
+const ROW: u64 = 8 + NUMBERS
+
+/// The rows of the three words before `i` and the three after, in the sentence
+/// `from..to`.
+pub fn neighbours(r: Reading, from: u64, to: u64, i: u64) -> [u64; 6] {
+    let out: [u64; 6] = [EDGE; 6]
+    for k in 0..REACH {
+        if i >= from + k + 1 {
+            out[REACH - 1 - k] = r.row[i - k - 1].to_u64()
+        }
+        if i + k + 1 < to {
+            out[REACH + k] = r.row[i + k + 1].to_u64()
+        }
+    }
+    out
+}
+
+/// What the rest of the sentence is about: the mean of its vectors.
+pub fn mean(words: Words, r: Reading, from: u64, to: u64, i: u64) -> [i32; 96] {
+    let m = no_vector()
+    for j in from..to {
+        let row = r.row[j].to_u64()
+        if j == i || row < FIRST_WORD {
+            continue
+        }
+        for k in 0..DIM {
+            m[k] += words.vectors[row * DIM + k]
+        }
+    }
+    scale(mut m, LENGTH)
+    bound(mut m)
+    m
+}
+
+/// The first record for a word, or NONE.
+pub fn Confusables.first(c: Confusables, word: u32) -> u32 { search(c.index, RECORD, word) }
+
+pub fn Confusables.count(c: Confusables) -> u64 { c.index.len() / RECORD }
+
+/// 0 the word, 1 its set, 2 which member it is, 3 how many there are, 4 its row.
+pub fn Confusables.field(c: Confusables, record: u64, field: u64) -> u32 { u32_at(c.index, record * RECORD + field * 4) }
+
+/// Which word a weight row belongs to.
+pub fn Confusables.word_of(c: Confusables, row: u32) -> u32 {
+    for at in 0..c.count() {
+        if c.field(at, 4) == row {
+            return c.field(at, 0)
+        }
+    }
+    NONE
+}
+
+/// How well a member suits the place, in 64ths of a bit.
+pub fn Confusables.score(c: Confusables, row: u32, words: Words, near: [u64; 6], about: [i32; 96]) -> i32 {
+    let at = row.to_u64() * ROW
+    let grain = u32_at(c.weights, at).to_i64()
+    let offset = u32_at(c.weights, at + 4).to_i32()
+    let w = c.weights[at + 8..at + ROW]
+    let sum: i32 = 0
+    for p in 0..PLACES {
+        let v = words.vectors[near[p] * DIM..near[p] * DIM + DIM]
+        let meaning = w[p * NEAR..p * NEAR + DIM]
+        for k in 0..DIM {
+            sum += meaning[k].to_i8().to_i32() * v[k]
+        }
+        let share = words.share[near[p] * ALL_TAGS..near[p] * ALL_TAGS + ALL_TAGS]
+        for k in 0..ALL_TAGS {
+            if share[k] != 0 {
+                sum += i8_at(w, p * NEAR + DIM + k) * share[k].to_i32()
+            }
+        }
+    }
+    for k in 0..DIM {
+        sum += i8_at(w, PLACES * NEAR + k) * about[k]
+    }
+    ((sum.to_i64() * grain) >> 20).to_i32() + offset
+}
+
+/// The lead `other` needs over the word written.
+pub fn Confusables.margin(c: Confusables, set: u32, written: u32, other: u32) -> i32 {
+    u16_at(c.margins, (set * 16 + written * 4 + other).to_u64() * 2).to_i32()
+}

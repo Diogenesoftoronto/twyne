@@ -3,6 +3,8 @@
 packages/*/dist
 !packages/lix-plugin-json/dist/
 !packages/lix-plugin-json/dist/**
+!packages/corrector/dist/
+!packages/corrector/dist/**
 /lib
 /lib-types
 /release

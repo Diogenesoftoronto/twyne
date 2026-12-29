@@ -1,0 +1,200 @@
+// The type case: words that could stand where this one stands.
+//
+// The pack holds, for each word, the few that WordNet and the vectors put beside
+// it. Here they are bent to the form the sentence needs, set in order by how well
+// they suit what the sentence speaks of, and placed on the scales.
+
+/// How a word stands to the one it could replace.
+namespace kin
+
+pub const SAME: u32 = 0
+pub const NEAR: u32 = 1
+/// A particular kind of it.
+pub const KIND: u32 = 2
+/// Something wider.
+pub const WIDER: u32 = 3
+
+namespace corrector
+
+pub struct Choice {
+    pub word: Vec<u8>
+    /// What to put in place of the text from `from` on: with its article, when
+    /// that must change too.
+    pub from: u32
+    pub fix: Vec<u8>
+    /// One of `kin`.
+    pub kin: u32
+    pub manner: i32
+    pub warmth: i32
+    pub sight: i32
+    /// How much better than the word itself it suits the sentence.
+    pub suits: i32
+    /// How near it lies to the word itself, in thousandths.
+    pub near: i32
+    /// How often it is used, as the lexicon counts.
+    pub often: i32
+}
+
+/// A word from the case, weighed but not yet dressed for the sentence.
+@derive(Copy)
+struct Candidate {
+    word: u32
+    kin: u32
+    /// Its row of `Words`.
+    row: u64
+    suits: i32
+    rank: i32
+}
+
+/// The form of a word that keeps the one it is listed in.
+const AS_LISTED: u8 = 255
+
+/// The part of speech a word is filed under, and the form the sentence needs, as
+/// `inflect` counts them.
+fn filed_under(tag: u8) -> Option<(u32, u8)> {
+    .Some(match tag {
+        NN => (0, 5),
+        NNS => (0, 6),
+        VB | VBP => (1, 0),
+        VBZ => (1, 1),
+        VBD => (1, 2),
+        VBN => (1, 3),
+        VBG => (1, 4),
+        JJ => (2, AS_LISTED),
+        JJR => (2, 7),
+        JJS => (2, 8),
+        RB => (3, AS_LISTED),
+        _ => return .None,
+    })
+}
+
+/// The words filed with this one, three bytes each, or nothing. The case is a
+/// `count`, then (word x 4 + part, where its list is) pairs, then the lists: how
+/// many, then the words.
+fn Desk.filed_with(desk: Desk, word: u32, part: u32) -> [u8] {
+    let case = desk.case
+    if case.len() < 4 {
+        return b""
+    }
+    let lists = 4 + u32_at(case, 0).to_u64() * 8
+    let at = search(case[4..lists], 8, word * 4 + part)
+    if at == NONE {
+        return b""
+    }
+    let from = lists + u32_at(case, 8 + at.to_u64() * 8).to_u64()
+    case[from + 1..from + 1 + case[from].to_u64() * 3]
+}
+
+/// The word a list is filed under: the singular of a noun, the plain form of the
+/// rest.
+fn Desk.filed_as(desk: Desk, word: u32, part: u32) -> u32 {
+    let one = if part == 0 { desk.book.lexicon.singular(word) } else { NONE }
+    if one != NONE { one } else { desk.book.lexicon.plain(word) }
+}
+
+/// A word from the case, bent to fit and spelled as this house spells, or NONE.
+fn Desk.bent(desk: Desk, word: u32, part: u32, which: u8) -> u32 {
+    let lexicon = desk.book.lexicon
+    // bigger is no word for big
+    if part >= 2 && lexicon.plain(word) != word {
+        return NONE
+    }
+    let bent = if which == AS_LISTED { word } else { desk.inflect(word, which) }
+    if bent == NONE || lexicon.at_home(bent, desk.dialect) != 0 { bent } else { lexicon.spelled(bent, desk.dialect) }
+}
+
+/// What the sentence speaks of, without the word at `but`.
+fn Sheet.speaks_of(sheet: Sheet, desk: Desk, but: u64) -> [i32; 96] {
+    let (from, to) = sheet.sentence(but)
+    let sum = no_vector()
+    for i in from..to {
+        if i != but && sheet.carries(desk, i) {
+            let v = desk.words.vector(sheet.r.row[i].to_u64())
+            for k in 0..DIM {
+                sum[k] += v[k]
+            }
+        }
+    }
+    scale(mut sum, LENGTH)
+    sum
+}
+
+/// Up to `most` words that could stand for token `i`, best first.
+pub fn Desk.choices(mut desk: Desk, sheet: Sheet, i: u64, most: u64) -> Vec<Choice> {
+    let whole = sheet.found(desk, i).whole
+    if whole == NONE {
+        return []
+    }
+    let .Some((part, which)) = filed_under(sheet.tag(i)) else { return [] }
+    let filed = desk.filed_with(desk.filed_as(whole, part), part).to_vec()
+    if filed.is_empty() {
+        return []
+    }
+    let about = sheet.speaks_of(desk, i)
+    let ours = alike(about, desk.words.vector(sheet.r.row[i].to_u64()))
+    let best: Vec<Candidate> = []
+    // no word twice, and never the word itself: enquiry and inquiry are one here
+    let met: Vec<u32> = [whole]
+    for k in 0..filed.len() / 3 {
+        // how it is kin, in the last two bits
+        let both = std.bytes.load_u24_le(filed, k * 3)
+        let word = desk.bent(both >> 2, part, which)
+        if word == NONE || met.contains(word) {
+            continue
+        }
+        met.push(word)
+        let row = desk.words.row_for(desk.book, desk.book.lexicon.words.word(word))
+        let suits = alike(about, desk.words.vector(row)) - ours
+        // the list is in order already; the sentence may move a word a few places
+        let rank = suits / 3 - k.to_i32() * 30
+        best.insert_top_k(Candidate { word, kin: both & 3, row, suits, rank }, most) { a, b => a.rank > b.rank }
+    }
+    [desk.dress(sheet, i, c) for c in best]
+}
+
+/// The candidate for token `i` in the capitals of the word it replaces, with its
+/// place on the scales.
+fn Desk.dress(desk: Desk, sheet: Sheet, i: u64, c: Candidate) -> Choice {
+    let word = desk.show(c.word)
+    like(sheet, i, i + 1, mut word)
+    let from = sheet.t.start[i]
+    let fix = word.clone()
+    if desk.other_article(sheet, i, c.word) is .Some(article) {
+        from = sheet.t.start[i - 1]
+        fix = article.clone()
+        fix.push(' ')
+        fix.push_bytes(word)
+    }
+    let v = desk.words.vector(c.row)
+    Choice {
+        word: move word
+        from
+        fix: move fix
+        kin: c.kin
+        manner: desk.scales.place(MANNER, v)
+        warmth: desk.scales.place(WARMTH, v)
+        sight: desk.scales.place(SIGHT, v)
+        suits: c.suits
+        near: nearness(desk.words, sheet.r.row[i].to_u64(), c.row)
+        often: desk.book.lexicon.frequency(c.word)
+    }
+}
+
+/// When the word before token `i` is a or an, and `word` in its place would need
+/// the other, that other, as it would stand there.
+fn Desk.other_article(desk: Desk, sheet: Sheet, i: u64, word: u32) -> Option<Vec<u8>> {
+    if i == 0 || !sheet.one_of(desk, i - 1, " a an ") {
+        return .None
+    }
+    let sound = desk.opening_of(word)
+    if sound == 0 || (sound == VOWEL) == sheet.one_of(desk, i - 1, " an ") {
+        return .None
+    }
+    let article = if sound == VOWEL { b"an".to_vec() } else { b"a".to_vec() }
+    like(sheet, i - 1, i, mut article)
+    // An at the start is a capital; A alone is not all capitals
+    if sheet.t.has(i - 1, flag.CAP) {
+        raise(mut article)
+    }
+    .Some(move article)
+}

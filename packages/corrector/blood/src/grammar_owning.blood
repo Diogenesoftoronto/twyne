@@ -1,0 +1,426 @@
+// What belongs to whom: my parents house, its or it's, your or you're.
+namespace corrector
+
+// ---- my parents house ----
+
+/// People and animals, whose plurals so often want an apostrophe.
+const OWNER_NOUNS: str = " mothers fathers parents brothers sisters sons daughters friends neighbours neighbors teachers students doctors nurses kings queens princes girls boys childs mans womans mens womens childrens peoples dogs cats horses birds players writers authors readers owners workers drivers ladies babies wives husbands uncles aunts cousins grandmothers grandfathers grandparents soldiers sailors farmers bosses lawyers clients customers patients artists singers visitors guests kids "
+/// Verbs that take someone and then something: he sent the workers food.
+const GIVING_VERBS: str = " give send tell show bring buy offer pay teach lend owe hand feed serve make read ask cost save get pass grant deny earn win write sell sing cook pour promise throw toss assign award allow charge envy forgive spare wish deal "
+const OWNER_TIMES: str = " todays yesterdays tomorrows tonights mondays tuesdays wednesdays thursdays fridays saturdays sundays "
+
+/// Is the word at `i` some form of one of these verbs?
+fn Sheet.does(sheet: Sheet, desk: Desk, i: u64, verbs: str) -> bool {
+    let w = sheet.word(desk, i)
+    w != NONE && is_verb(sheet.tag(i)) && listed(verbs, desk.show(desk.book.lexicon.plain(w)))
+}
+
+/// Can the word after the owner at `i` be no thing of theirs?
+fn Sheet.owns_no_more(sheet: Sheet, desk: Desk, from: u64, i: u64) -> bool {
+    // the girls love, the boys play, his guests diving: could it be what they do?
+    for tag in [VBP, VB, VBD, IN, RB] {
+        if sheet.usual(desk, i + 1, tag) {
+            return true
+        }
+    }
+    if desk.is_form(sheet.word(desk, i + 1), form.ING) && !sheet.one_of(desk, i + 1, " wedding clothing building meeting ") {
+        return true
+    }
+    // I saw my parents yesterday
+    if sheet.is_name(i + 1) || sheet.one_of(desk, i + 1, " yesterday today tonight tomorrow downtown ") {
+        return true
+    }
+    if i == 0 || !(sheet.tag(i - 1) is DT | PRPS | JJ | NPS | IN | VB | VBD | VBG | VBN | VBP | VBZ) {
+        return true
+    }
+    // he sent the workers food
+    let a = i
+    while a > from && a + 4 > i && sheet.tag(a - 1) is DT | PRPS | JJ | CD | VBN {
+        a -= 1
+    }
+    a > from && sheet.does(desk, a - 1, GIVING_VERBS)
+}
+
+/// My parents house, todays paper.
+fn Desk.mark_belonging(desk: Desk, sheet: Sheet, from: u64, i: u64, to: u64, mut out: Vec<Finding>) {
+    let key = sheet.key(desk, i)
+    let time = listed(OWNER_TIMES, key)
+    if (!time && !listed(OWNER_NOUNS, key)) || !sheet.follows(i + 1, to) || !is_noun(sheet.tag(i + 1)) {
+        return
+    }
+    if (sheet.r.sure[i + 1] < 64 && !time) || sheet.one_of(desk, i + 1, " anything something nothing everything everyone rea ") {
+        return
+    }
+    if !time && sheet.owns_no_more(desk, from, i) {
+        return
+    }
+    let written = sheet.bytes(i)
+    let one = written[0..written.len() - 1].to_vec()
+    one.push_bytes(b"'s")
+    curl(sheet, mut one)
+    let many = written.to_vec()
+    many.push('\'')
+    curl(sheet, mut many)
+    let fixes: Vec<Vec<u8>> = []
+    // ladies': the plural only
+    if time || desk.book.lexicon.has(desk.book.lexicon.find(key[0..key.len() - 1]), kinds.WORD | kinds.NAME) {
+        fixes.push(move one)
+    }
+    if !time && !listed(" mans womans mens womens childrens peoples childs ", key) {
+        fixes.push(move many)
+    }
+    if fixes.is_empty() {
+        return
+    }
+    let f = sheet.finding(note.BELONGING, i, i + 1, LIKELY)
+    f.args = [written.to_vec(), fixes[0].clone()]
+    f.fixes = move fixes
+    f.group = key.to_vec()
+    out.push(move f)
+}
+
+// ---- its or it's, your or you're ----
+
+/// The word that owns, and the one with a verb in it.
+const OWNING_PAIRS: [([u8], [u8]); 4] = [(b"its", b"it's"), (b"your", b"you're"), (b"their", b"they're"), (b"whose", b"who's")]
+/// Words after which a clause begins, and a clause wants a verb.
+const BEFORE_CLAUSE: str = " if that when because think thinks thought know knows knew hope hopes but so and since until unless maybe perhaps while though although whether says said sure glad sorry mean means guess wow oh yes no hey what why how where once plus even trust believe believes afraid bet wish suppose assume confirm say tell ok okay well now like as than ah yeah imagine notice soon then "
+/// Doing words that are hardly ever a thing one has.
+const ACTING_WORDS: str = " going working coming getting doing making happening saying raining snowing looking trying using having being showing asking taking giving moving telling thinking kidding joking talking sending starting sitting waiting wondering killing driving leaving behaving enjoying eating selling suggesting staying planning running turning becoming acting freezing bothering missing lying standing "
+/// Words that can stand for a thing by themselves: its own, your best, their dead.
+const STAND_ALONE: str = " own best worst first last next other others former latter only elder eldest youngest dear beloved favourite favorite equal opposite very same rich poor dead living wounded young old elderly sick blind faithful all "
+/// Verbs that go on with a clause: I think it's summer.
+const SAYING_VERBS: str = " think thinks thought thinking know knows knew knowing known believe believes believed believing hope hopes hoped hoping guess guessed suppose supposed assume assumed imagine imagined feel feels felt hear heard mean means meant say says said saying suggest suggests suggested claim claims claimed argue argued insist insisted swear swears swore bet wish wished pretend pretended fear feared worry worried doubt doubted realise realised realize realized discover discovered learn learned learnt understand understood forget forgot admit admitted agree agreed explain explained tell tells told promise promised reckon reckoned figure figured decide decided conclude concluded note noted mention mentioned add adds added reply replied answer answered warn warned confirm confirmed deny denied complain complained declare declared ensure see sees saw seen find finds found show shows showed shown prove proves proved proven remember remembers remembered notice noticed check be is are was were been being isn't aren't wasn't weren't seem seems seemed look looks looked appear appears appeared become became "
+/// Nouns that stand bare after *it's*: it's time, it's part of the plan.
+const BARE_NOUNS: str = " time day night morning evening noon midnight dawn dusk bedtime lunchtime dinnertime summer winter spring autumn fall christmas easter game part kind sort type proof home church school work love war lunch dinner breakfast tea tradition fact law plan step number way fun business luck fate karma history nonsense rubbish crap bullshit common mission case man woman king boss family toast party show crunch closing opening standard page chapter level phase stage round week year month season hunting something nothing anything everything anybody somebody nobody everybody anyone someone everyone people things hours days weeks months years minutes seconds ages centuries decades cause "
+/// Words that judge what comes after: it's good people are here.
+const JUDGING_WORDS: str = " good nice great bad sad true funny possible likely odd strange clear obvious important lucky better best amazing weird sure unlikely wonderful terrible normal rare "
+/// Things that belong to something.
+const PART_NOUNS: str = " name names eyes eye tail face head shape size colour color wings origin origins meaning value purpose contents effects effect nest nature owner surface state title position roof "
+const PLACING_WORDS: str = " of in on with from by for at into under over through upon within without against between inside across beneath behind above around beyond near to toward towards during alongside amid amidst among amongst onto via per despite throughout about "
+
+/// As sure as we can be of a guess, or not at all.
+fn likely_if(yes: bool) -> u8 { if yes { LIKELY } else { 0 } }
+
+/// Its raining, it's tail.
+fn Desk.mark_owning(desk: Desk, sheet: Sheet, from: u64, i: u64, to: u64, mut out: Vec<Finding>) {
+    let key = sheet.key(desk, i)
+    let other: [u8] = b""
+    let owns = false
+    for (owner, joined) in OWNING_PAIRS {
+        if key == owner {
+            other = joined
+            owns = true
+        } else if key == joined {
+            other = owner
+        }
+    }
+    if other.is_empty() || !sheet.continues(i + 1, to) || sheet.t.has(i, flag.CAPS) {
+        return
+    }
+    let sure = if owns { sheet.wants_verb(desk, from, i, to) } else { sheet.wants_owner(desk, from, i, to) }
+    if sure == 0 {
+        return
+    }
+    // I was their to help
+    if key == b"their" && i > from && sheet.one_of(desk, i - 1, " is are was were be been isn't aren't wasn't weren't over right out up down in ") {
+        other = b"there"
+    }
+    let why = desk.told_apart(sheet.word(desk, i), desk.book.lexicon.find(other))
+    let what = if why.is_empty() { note.SLIP } else { note.CONFUSED }
+    let f = sheet.corrected(what, i, sure, sheet.bytes(i), sheet.dressed(i, other.to_vec()), key)
+    f.args.push(why.to_vec())
+    out.push(move f)
+}
+
+/// Does a clause begin at `i`, going by what stands before it?
+fn Sheet.begins_clause(sheet: Sheet, desk: Desk, from: u64, i: u64) -> bool {
+    i == from || sheet.t.has(i, flag.START) || sheet.point(i - 1) || sheet.one_of(desk, i - 1, BEFORE_CLAUSE) || is_noun(sheet.tag(i - 1))
+}
+
+/// Does a verb with a tense come before the clause is out?
+fn Sheet.goes_on(sheet: Sheet, desk: Desk, p: u64, to: u64) -> bool {
+    for k in p..to {
+        let tag = sheet.tag(k)
+        if tag >= STOP || tag is WRB | WP | WDT {
+            return false
+        }
+        if sheet.one_of(desk, k, " because if when that than while as before after since though although but and or so until unless ") {
+            return false
+        }
+        if is_finite(tag) {
+            return true
+        }
+    }
+    false
+}
+
+/// What a run of words comes to.
+@derive(Copy, Eq)
+enum Outcome {
+    /// There is no noun in it.
+    Bare,
+    /// A noun ends it.
+    Noun,
+    /// We cannot say.
+    Unsure,
+}
+
+/// Words that hang together, up to and without `to`.
+@derive(Copy)
+struct Run { outcome: Outcome, to: u64 }
+
+/// The words from `i` that could hang together before a noun, and the noun.
+fn Sheet.run_from(sheet: Sheet, desk: Desk, i: u64, to: u64) -> Run {
+    let j = i
+    while sheet.continues(j, to) {
+        let tag = sheet.tag(j)
+        if sheet.one_of(desk, j, " not been got gone become ") {
+            return Run { outcome: .Bare, to: j }
+        }
+        if tag is NN | VBG && !is_noun(sheet.tag(j + 1)) && sheet.one_of(desk, j, ACTING_WORDS) {
+            return Run { outcome: .Bare, to: j + 1 }
+        }
+        if is_noun(tag) {
+            while is_noun(sheet.tag(j + 1)) && sheet.follows(j + 1, to) {
+                j += 1
+            }
+            // its half-hearted, its Mary's
+            let glued = j + 1 < to && sheet.t.is_glued(j + 1) && !(sheet.tag(j + 1) is STOP | COMMA | CLOSE | COLON | BRACKET)
+            return Run { outcome: if glued { .Unsure } else { .Noun }, to: j + 1 }
+        }
+        if !(tag is JJ | JJR | JJS | RB | RBR | RBS | CD | VBN | VBG) {
+            break
+        }
+        j += 1
+        // big, bold, and bright; big, bold letters
+        let comma = sheet.tag(j) == COMMA
+        let and = if comma { j + 1 } else { j }
+        let next = if sheet.tag(and) == CC { and + 1 } else { and }
+        if next > j && sheet.tag(next) is JJ | JJR | JJS | VBN | VBG | RB | RBR {
+            j = next
+        } else if comma && (is_noun(sheet.tag(j + 1)) || sheet.tag(j + 1) is CD | FW | DASH | OTHER) {
+            return Run { outcome: .Unsure, to: j }
+        }
+    }
+    if j >= to {
+        return Run { outcome: .Bare, to: j }
+    }
+    // your local IT support
+    let short = sheet.t.has(j, flag.CAPS)
+    // its powerful outside lawyers
+    let placed = is_noun(sheet.tag(j + 1)) && sheet.one_of(desk, j, " outside inside above below after off over under down up near then ")
+    let ends = sheet.tag(j) is STOP | COMMA | IN | TO | DT | PRP | PRPS | CC | WRB | WP | WDT | MD | RP | VB | VBP | VBZ | VBD | UH | EX
+    Run { outcome: if ends && !short && !placed { .Bare } else { .Unsure }, to: j }
+}
+
+/// How sure we are that *its* wants to be *it's*: nothing follows for it to own.
+fn Sheet.wants_verb(sheet: Sheet, desk: Desk, from: u64, i: u64, to: u64) -> u8 {
+    let next = sheet.tag(i + 1)
+    // its no-nonsense style
+    if i + 2 < to && sheet.t.is_glued(i + 2) && sheet.is_point(i + 2, 0x2D) {
+        return 0
+    }
+    let begins = sheet.begins_clause(desk, from, i)
+    let its = sheet.one_of(desk, i, " its ")
+    let whose = sheet.one_of(desk, i, " whose ")
+    if sheet.one_of(desk, i + 1, " all both half each ") {
+        return likely_if(begins && !(sheet.tag(i + 2) is STOP | COMMA) && !sheet.goes_on(desk, i + 2, to))
+    }
+    if next is DT | PRP | PRPS | EX {
+        // its every corner; I wonder whose these are; your A record
+        let fits = sheet.one_of(desk, i + 1, " every either neither ") || (whose && sheet.one_of(desk, i + 1, " this that these those "))
+        return if fits || sheet.is_name(i + 1) { 0 } else { SURE }
+    }
+    if sheet.one_of(desk, i + 1, " not ") {
+        if !(sheet.tag(i + 2) is VBG | VBN) {
+            return SURE
+        }
+        // your not knowing is a pity
+        let joined = i > from && sheet.one_of(desk, i - 1, " and ")
+        return likely_if(begins && !joined && sheet.one_of(desk, i + 2, ACTING_WORDS) && !sheet.goes_on(desk, i + 2, to))
+    }
+    if its && next is WRB | WP | WDT {
+        return LIKELY
+    }
+    if (its || whose) && sheet.one_of(desk, i + 1, " been had got ") {
+        return LIKELY
+    }
+    if next is IN | RP | TO || sheet.one_of(desk, i + 1, " like ") {
+        if sheet.tag(i + 2) is DT | PRP | PRPS {
+            return LIKELY
+        }
+        // your in and out breaths
+        if sheet.tag(i + 2) == CC {
+            return 0
+        }
+        let place = sheet.one_of(desk, i + 1, " in on at under out of with from for about because off up like by over down back ")
+        return likely_if(place && begins && !sheet.goes_on(desk, i + 1, to))
+    }
+    let run = sheet.run_from(desk, i + 1, to)
+    if run.outcome != .Bare || run.to == i + 1 {
+        return 0
+    }
+    likely_if(begins && sheet.owns_nothing(desk, from, i, run.to, to))
+}
+
+/// Do the words from *its* at `i` to `end` hold nothing that it could own? None of
+/// them is a noun for sure.
+fn Sheet.owns_nothing(sheet: Sheet, desk: Desk, from: u64, i: u64, end: u64, to: u64) -> bool {
+    for k in i + 1..end {
+        // at its finest, its own
+        if sheet.tag(k) == JJS || sheet.one_of(desk, k, STAND_ALONE) {
+            return false
+        }
+        // its second, its fourth
+        if sheet.one_of(desk, k, " second third ") || (sheet.tag(k) == JJ && std.bytes.ends_with(sheet.key(desk, k), b"th")) {
+            return false
+        }
+    }
+    // its more than forty members
+    if sheet.one_of(desk, end, " than ") && sheet.tag(end + 1) == CD {
+        return false
+    }
+    let last = end - 1
+    if sheet.word(desk, last) == NONE || sheet.tag(last) == CD || sheet.is_name(last) {
+        return false
+    }
+    // its being, he says, is to be perceived
+    if sheet.one_of(desk, last, " being ") && sheet.tag(end) == COMMA {
+        return false
+    }
+    // its being late annoyed me; the engine and its working
+    let acting = sheet.tag(last) is VBG | NN
+    if acting || sheet.usual(desk, last, NN) || sheet.usual(desk, last, NNS) || sheet.one_of(desk, last, " due ") {
+        let joined = acting && i > from && sheet.one_of(desk, i - 1, " and or ")
+        return !joined && !sheet.goes_on(desk, end, to)
+    }
+    true
+}
+
+/// How sure we are that *it's* wants to be *its*: a thing follows with nothing before it.
+fn Sheet.wants_owner(sheet: Sheet, desk: Desk, from: u64, i: u64, to: u64) -> u8 {
+    let run = sheet.run_from(desk, i + 1, to)
+    let after = sheet.tag(run.to)
+    if run.outcome != .Noun || after is WP | WDT | WPS || sheet.one_of(desk, run.to, " that who which ") {
+        return 0
+    }
+    let head = run.to - 1
+    let w = sheet.word(desk, head)
+    if !(sheet.tag(head) is NN | NNS) || w == NONE || sheet.r.sure[head] < 60 {
+        return 0
+    }
+    let bare = listed(BARE_NOUNS, sheet.key(desk, head))
+    let judging = false
+    for k in i + 1..head {
+        let tag = sheet.tag(k)
+        if tag == COMMA {
+            return 0
+        }
+        bare = bare || tag == CD || (is_noun(tag) && sheet.is_name(k)) || listed(BARE_NOUNS, sheet.key(desk, k))
+        judging = judging || listed(JUDGING_WORDS, sheet.key(desk, k))
+    }
+    // it's money you're after: the verb has its own subject
+    let done = is_finite(after)
+        && !(after is PRV | NVC)
+        && (after != VBD
+            || sheet.one_of(desk, run.to, " was were had did ")
+            || (sheet.r.sure[run.to] > 150 && !(sheet.tag(run.to + 1) is IN | TO | RP | STOP | COMMA)))
+    // who's turn is it, who's banana this is
+    if sheet.one_of(desk, i, " who's ") {
+        return likely_if(!bare && (done || after is PRP | DT))
+    }
+    // it's tail is long; but not: it's good people care
+    if done && !bare && !judging && sheet.begins_clause(desk, from, i) {
+        return LIKELY
+    }
+    if i == from || sheet.point(i - 1) {
+        return 0
+    }
+    let one = !bare && sheet.tag(head) == NN && desk.is_counted(w)
+    let ends = run.to >= to || after is STOP | COMMA
+    if sheet.one_of(desk, i - 1, " as than like ") {
+        // such as it's title; as good as it's worst part; but not: as soon as it's light
+        let such = i > from + 1 && sheet.one_of(desk, i - 2, " such ")
+        let plain = !sheet.one_of(desk, i - 1, " as ") || sheet.tag(i + 1) == JJS
+        return likely_if(!judging && ((such && !bare) || (one && ends && plain)))
+    }
+    if sheet.tag(i - 1) is IN | TO | RP && sheet.one_of(desk, i - 1, PLACING_WORDS) {
+        return likely_if(!(sheet.one_of(desk, i - 1, " for about ") && (bare || judging)))
+    }
+    // wears out it's welcome
+    let verb = if i > from + 1 && sheet.tag(i - 1) == RP { i - 2 } else { i - 1 }
+    if !is_verb(sheet.tag(verb)) {
+        return 0
+    }
+    if sheet.one_of(desk, verb, SAYING_VERBS) {
+        // I saw it's tail; but not: I think it's summer
+        let sees = sheet.one_of(desk, verb, " see sees saw seen remember forget forgot know notice show shows find found is are was were ")
+        return likely_if(sees && one && ends && !judging && sheet.one_of(desk, head, PART_NOUNS))
+    }
+    // calm down it's just rain
+    likely_if(!bare && !judging && sheet.tag(i + 1) != RB)
+}
+
+// ---- for you help ----
+
+/// Whom we speak to, and when: you guys, for you today.
+const FOLK_WORDS: str = " guys guy people folks folk boys boy girls girl men man women woman kids kid students friends friend ladies gentlemen children fellows fellow lot bunch two all both one sir madam mate bastard bastards idiot idiots fool fools dear darling love mom mum mama dad daddy honey sweetie baby bro buddy doctor doc professor captain boss today tonight tomorrow yesterday monday tuesday wednesday thursday friday saturday sunday morning evening night noon afternoon week year month day end part half first something nothing anything everything someone somebody way bit much more most thing things time times till "
+
+/// For you help, on you desk; you friend will know.
+fn Desk.mark_yours(desk: Desk, sheet: Sheet, from: u64, i: u64, to: u64, mut out: Vec<Finding>) {
+    if !sheet.one_of(desk, i, " you ") || sheet.t.has(i, flag.CAPS) {
+        return
+    }
+    if !(sheet.tag(i + 1) is NN | NNS | JJ | JJR) || sheet.is_name(i + 1) || sheet.t.gap[i + 1] != gap.SPACE {
+        return
+    }
+    let run = sheet.run_from(desk, i + 1, to)
+    if run.outcome != .Noun {
+        return
+    }
+    let head = run.to - 1
+    let w = sheet.word(desk, head)
+    if !(sheet.tag(head) is NN | NNS) || sheet.r.sure[head] < 100 || w == NONE {
+        return
+    }
+    for k in i + 1..run.to {
+        if sheet.one_of(desk, k, FOLK_WORDS) || sheet.t.has(k, flag.CAPS) {
+            return
+        }
+    }
+    // you work; you clean houses
+    if sheet.can_be(desk, i + 1, VB) || sheet.can_be(desk, i + 1, VBP) || sheet.can_be(desk, i + 1, RB) {
+        return
+    }
+    // you teachers, you men
+    if sheet.tag(head) == NNS && names_people(sheet.key(desk, head)) {
+        return
+    }
+    let after = sheet.tag(run.to)
+    let wrong = if i == from || sheet.t.has(i, flag.START) {
+        after is MD | VBZ
+    } else {
+        // I am sending to you copies; I share with you information
+        let one = sheet.tag(head) == NN && desk.is_counted(w)
+        let placed = sheet.one_of(desk, i - 1, " of for on from in at about by into near under over through behind against ")
+            || (one && sheet.one_of(desk, i - 1, " to with "))
+        let ends = run.to >= to || after is STOP | COMMA | CC | IN | TO
+        // did you friend know
+        let asks = (i - 1 == from || sheet.t.has(i - 1, flag.START))
+            && sheet.one_of(desk, i - 1, " did does do didn't doesn't don't will would can could should has have is are was were ")
+        (placed && ends) || (asks && after is VB | VBP | VBN | VBG)
+    }
+    if wrong {
+        out.push(sheet.corrected(note.SLIP, i, LIKELY, sheet.bytes(i), sheet.dressed(i, b"your".to_vec()), b"you"))
+    }
+}
+
+/// Does a plural end as words for people do: teachers, actors, artists, musicians?
+fn names_people(key: [u8]) -> bool {
+    std.bytes.ends_with(key, b"ers")
+        || std.bytes.ends_with(key, b"ors")
+        || std.bytes.ends_with(key, b"ists")
+        || std.bytes.ends_with(key, b"ians")
+        || std.bytes.ends_with(key, b"men")
+}

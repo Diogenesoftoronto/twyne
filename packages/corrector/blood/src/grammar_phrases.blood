@@ -1,0 +1,355 @@
+// The words before a noun: a or an, these book, one of the best book.
+namespace corrector
+
+// ---- a or an ----
+
+/// How a number begins when said aloud: an 8, an 11, an 1800, but a 110. With four
+/// figures, 1100 can be *eleven hundred* or *one thousand one hundred*.
+fn number_sound(text: [u8]) -> u8 {
+    let size: u64 = 0
+    while size < text.len() && is_ascii_digit(text[size]) {
+        size += 1
+    }
+    if size == 0 {
+        return 0
+    }
+    if text[0] == '8' {
+        return VOWEL
+    }
+    let teen = size >= 2 && text[0] == '1' && text[1] is '1' | '8'
+    if !teen || size == 3 || size > 5 {
+        return CONSONANT
+    }
+    if size is 2 | 5 || text[1] == '8' { VOWEL } else { 0 }
+}
+
+/// How the name of a letter begins: an F, a B. Letters in a run may be read as one
+/// word, a FIFA rule, so there some are in doubt.
+fn letter_sound(letter: u8, by_name: bool) -> u8 {
+    match letter {
+        'a' | 'e' | 'i' | 'o' => VOWEL,
+        'f' | 'h' | 'l' | 'm' | 'n' | 'r' | 's' | 'x' => if by_name { VOWEL } else { 0 },
+        'u' => 0,
+        _ => CONSONANT,
+    }
+}
+
+/// How a word nobody listed begins, going by its letters.
+fn spelling_sound(key: [u8]) -> u8 {
+    match key[0] {
+        'a' | 'i' => VOWEL,
+        // Europe, ewe
+        'e' => if key.len() > 1 && key[1] is 'u' | 'w' { CONSONANT } else { VOWEL },
+        'o' => if std.bytes.starts_with(key, b"one") || std.bytes.starts_with(key, b"oui") { 0 } else { VOWEL },
+        'u' | 'h' => 0,
+        _ => if is_ascii_small(key[0]) { CONSONANT } else { 0 },
+    }
+}
+
+/// How token `i` begins when said aloud; 0 when we cannot be sure.
+pub fn Sheet.opening_sound(sheet: Sheet, desk: Desk, i: u64) -> u8 {
+    if sheet.t.kind[i] == kind.NUMBER {
+        return number_sound(sheet.bytes(i))
+    }
+    if !sheet.t.is_word(i) {
+        return 0
+    }
+    let lexicon = desk.book.lexicon
+    let key = sheet.key(desk, i)
+    let base = sheet.found(desk, i).base
+    let dotted = sheet.t.has(i, flag.DOTTED)
+    if dotted || key.len() == 1 || sheet.t.has(i, flag.CAPS) {
+        // a word in capitals is still a word
+        if key.len() <= 4 || !lexicon.has(base, kinds.WORD) {
+            return letter_sound(key[0], dotted || key.len() == 1)
+        }
+    }
+    let known = lexicon.opening(base)
+    if known != 0 { known } else { spelling_sound(key) }
+}
+
+/// Words with an h that some say and some do not: both are right.
+const SOFT_H: str = " historic historical historically historian historians hotel hotels horrific habitual habitually heroic hallucination hysterical hereditary hypothesis hilarious herb herbal herbs homage humble hundred "
+
+/// A apple, an pear.
+fn Desk.mark_article(desk: Desk, sheet: Sheet, i: u64, to: u64, mut out: Vec<Finding>) {
+    let key = sheet.key(desk, i)
+    let has = if key == b"a" { CONSONANT } else if key == b"an" { VOWEL } else { return }
+    let t = sheet.t
+    if sheet.tag(i) != DT || sheet.is_name(i) || t.has(i, flag.DOTTED) {
+        return
+    }
+    let j = if i + 1 < to && t.has(i + 1, flag.OPENS) { i + 2 } else { i + 1 }
+    if j >= to || t.is_glued(i + 1) || (i > 0 && t.is_glued(i)) || !(t.kind[j] is kind.WORD | kind.NUMBER) {
+        return
+    }
+    // the letter a, not the word
+    if sheet.tag(j) is VBZ | VBD | VBP | MD | CC | IN | TO | PRP | WDT | WP | PRV {
+        return
+    }
+    let next = sheet.key(desk, j)
+    let wants = sheet.opening_sound(desk, j)
+    if wants == 0 || wants == has || listed(SOFT_H, next) {
+        return
+    }
+    // an a, an e: letters in a list, or a word the writer talks about
+    if t.is_word(j) && next.len() == 1 {
+        return
+    }
+    let fix = sheet.dressed(i, if wants == VOWEL { b"an".to_vec() } else { b"a".to_vec() })
+    let f = sheet.corrected(note.ARTICLE, i, SURE, sheet.bytes(i), move fix, next)
+    f.args.push(if wants == VOWEL { b"a vowel".to_vec() } else { b"a consonant".to_vec() })
+    out.push(move f)
+}
+
+// ---- these book, a cars ----
+
+const CALL_FOR_MANY: str = " these those several many various numerous countless multiple two three four five six seven eight nine ten eleven twelve fifteen twenty "
+const CALL_FOR_ONE: str = " a an this each every another one "
+/// Words for many that no *a* goes with: several reasons, not a several reasons.
+const NO_ARTICLE: str = " several various numerous multiple countless "
+/// Things that are counted by name: season one, level 1.
+const LABEL_NOUNS: str = " season part day chapter act book level phase step round week year number volume episode section stage game set room page scene line verse unit module lesson version grade class platform gate track plan option point item article rule question problem figure table leg half wave group team division zone area route type period month hour minute quarter tier exhibit category channel card match column row floor block cell world priority series "
+/// Nouns that measure: two foot tall, six year old, five dozen eggs.
+const MEASURE_NOUNS: str = " gazillion degree extent foot pound dozen hundred thousand million billion trillion zillion percent score head stone quid grand kind sort type inch mile year month week day hour minute metre meter dollar bit per half quarter gross ton tonne grade way "
+const COUNT_WORDS: str = " half few many hundred dozen couple thousand million billion two three four five six seven eight nine ten lot great good "
+/// Stretches of time and other nouns that start a phrase of their own.
+const SPAN_NOUNS: str = " seconds minutes moments hours days nights weeks months years decades centuries generations miles feet inches yards metres meters steps things people dollars pounds euros cents degrees "
+
+/// These book, a cars.
+fn Desk.mark_number(desk: Desk, sheet: Sheet, from: u64, i: u64, to: u64, mut out: Vec<Finding>) {
+    let key = sheet.key(desk, i)
+    let single = key == b"one" || sheet.bytes(i) == b"1"
+    let many = listed(CALL_FOR_MANY, key)
+    if !many && !single && !listed(CALL_FOR_ONE, key) {
+        return
+    }
+    if !(sheet.tag(i) is DT | CD | JJ) || sheet.is_name(i) || (single && !sheet.counts_one(desk, from, i)) {
+        return
+    }
+    let .Some(j) = sheet.counted_noun(desk, i, to) else { return }
+    if sheet.means_else(desk, i, j, many) || !sheet.ends_phrase(desk, i, j, to) {
+        return
+    }
+    let w = sheet.word(desk, j)
+    if w == NONE {
+        return
+    }
+    let fixes = if many { desk.fixes_for_many(sheet, i, j, w) } else { desk.fixes_for_one(sheet, i, j, w) }
+    if fixes.is_empty() {
+        return
+    }
+    let f = sheet.finding(note.NUMBER, i, j + 1, LIKELY)
+    f.args = [sheet.bytes(i).to_vec(), sheet.bytes(j).to_vec()]
+    f.fixes = move fixes
+    f.group = sheet.key(desk, j).to_vec()
+    out.push(move f)
+}
+
+/// Does the *one* or 1 at `i` count what follows? Not so: level 1 students, one hopes,
+/// one on one classes, one hundred and one dollars.
+fn Sheet.counts_one(sheet: Sheet, desk: Desk, from: u64, i: u64) -> bool {
+    if i == from {
+        return true
+    }
+    let before = sheet.tag(i - 1)
+    if !(is_verb(before) || before is IN | TO | CC | RB) || sheet.one_of(desk, i - 1, " and ") {
+        return false
+    }
+    i == from + 1 || !(sheet.one_of(desk, i - 2, " one ") || sheet.bytes(i - 2) == b"1")
+}
+
+/// Is this *a* or *an*?
+fn is_article(key: [u8]) -> bool { key == b"a" || key == b"an" }
+
+/// Where the noun should be that the word at `i` counts. It may be past the end.
+fn Sheet.counted_noun(sheet: Sheet, desk: Desk, i: u64, to: u64) -> Option<u64> {
+    let j = i + 1
+    while j < i + 4 && sheet.follows(j, to) && sheet.tag(j) is JJ | JJR | JJS | VBN {
+        if listed(COUNT_WORDS, sheet.key(desk, j)) {
+            return .None
+        }
+        j += 1
+    }
+    if !is_article(sheet.key(desk, i)) || !sheet.is_noun_pair(desk, j, to) {
+        return .Some(j)
+    }
+    // a tax problems, but not: a mistake students make, a stroke days later
+    let last = j + 1
+    let stands = j == i + 1 && sheet.tag(last + 1) is STOP | COMMA | WDT | PRP
+    if stands && !listed(SPAN_NOUNS, sheet.key(desk, last)) && !desk.is_form(sheet.word(desk, last), form.S) { .Some(last) } else { .None }
+}
+
+/// One noun and then many: tax problems.
+fn Sheet.is_noun_pair(sheet: Sheet, desk: Desk, j: u64, to: u64) -> bool {
+    if j + 1 >= to || sheet.tag(j) != NN || sheet.tag(j + 1) != NNS || sheet.t.gap[j + 1] != gap.SPACE || sheet.r.sure[j] < 128 {
+        return false
+    }
+    let key = sheet.key(desk, j)
+    !listed(COUNT_WORDS, key) && !listed(EITHER, key) && !listed(MEASURE_NOUNS, key)
+}
+
+/// Can the word at `i` have to do with something other than the noun at `j`?
+fn Sheet.means_else(sheet: Sheet, desk: Desk, i: u64, j: u64, many: bool) -> bool {
+    let key = sheet.key(desk, i)
+    let second = sheet.key(desk, i + 1)
+    // a priori reasons
+    if (!many && sheet.one_of(desk, i + 1, " priori posteriori la cappella capella ")) || (key == b"each" && sheet.tag(i + 1) == VBN) {
+        return true
+    }
+    let verb = sheet.can_be(desk, j, VB) || sheet.can_be(desk, j, VBD)
+    if sheet.tag(j + 1) == CLOSE {
+        return true
+    }
+    if sheet.tag(i) == CD {
+        // the two fight; two hundredth anniversary; the top ten list
+        let whole = verb && i + 1 == j && i > 0 && sheet.tag(i - 1) is DT | PRPS
+        if whole || std.bytes.ends_with(second, b"th") || (i > 0 && sheet.one_of(desk, i - 1, " top ")) {
+            return true
+        }
+        // a five pointed star
+        if many && j > i + 1 && std.bytes.ends_with(second, b"ed") {
+            return true
+        }
+    }
+    let next = sheet.tag(j + 1)
+    if key == b"many" {
+        // many elderly experience
+        verb = sheet.usual(desk, j, VB) || sheet.usual(desk, j, VBP) || sheet.usual(desk, j, VBD)
+        if verb && !(next is STOP | IN | VBP | VBZ | MD) {
+            return true
+        }
+    }
+    // many claim, many to many; and many wine and food fairs
+    many
+        && !listed(" these those ", key)
+        && ((i + 1 == j && verb) || next is CC | COMMA || (i > 0 && sheet.one_of(desk, i - 1, " to ")))
+        && !listed(" two three four five six seven eight nine ten several ", key)
+}
+
+/// Is there a noun at `j`, and does the phrase end with it?
+fn Sheet.ends_phrase(sheet: Sheet, desk: Desk, i: u64, j: u64, to: u64) -> bool {
+    if !sheet.follows(j, to) || sheet.r.sure[j] < 128 {
+        return false
+    }
+    if j + 1 >= to {
+        return true
+    }
+    let next = sheet.tag(j + 1)
+    if is_noun(next) || next is JJ | CD | NPS | VBG | VBN | DASH | FW {
+        return false
+    }
+    if sheet.t.is_word(j + 1) && (sheet.t.is_glued(j + 1) || sheet.usual(desk, j + 1, NN) || sheet.usual(desk, j + 1, NNS)) {
+        return false
+    }
+    // these lead to the hall
+    !listed(" these those ", sheet.key(desk, i)) || !sheet.usual(desk, j, VBP) || is_finite(next) || next == STOP
+}
+
+/// These book: these books, or this book.
+fn Desk.fixes_for_many(desk: Desk, sheet: Sheet, i: u64, j: u64, w: u32) -> Vec<Vec<u8>> {
+    let lexicon = desk.book.lexicon
+    let head = sheet.key(desk, j)
+    if sheet.tag(j) != NN || listed(MEASURE_NOUNS, head) || listed(EITHER, head) || lexicon.singular(w) != NONE {
+        return []
+    }
+    let fixes: Vec<Vec<u8>> = []
+    // these advice: there is no such thing as many of it
+    if !lexicon.has(w, kinds.MASS) {
+        let plural = lexicon.plural(w)
+        if !desk.is_counted(w) || lexicon.frequency(plural) < 60 {
+            return []
+        }
+        fixes.push(sheet.changed(i, j + 1, j, lexicon.show(plural)))
+    }
+    let key = sheet.key(desk, i)
+    if key == b"these" {
+        fixes.push(sheet.changed(i, j + 1, i, b"this".to_vec()))
+    } else if key == b"those" {
+        fixes.push(sheet.changed(i, j + 1, i, b"that".to_vec()))
+    }
+    fixes
+}
+
+/// A cars: a car, or cars. This cars: these cars, or this car.
+fn Desk.fixes_for_one(desk: Desk, sheet: Sheet, i: u64, j: u64, w: u32) -> Vec<Vec<u8>> {
+    let lexicon = desk.book.lexicon
+    let one = lexicon.singular(w)
+    if sheet.tag(j) != NNS || one == NONE || one == w || listed(EITHER, sheet.key(desk, j)) || lexicon.frequency(one) < 90 {
+        return []
+    }
+    let key = sheet.key(desk, i)
+    // this means, each works: more likely a verb; and a glasses case
+    let acts = ((key == b"this" || key == b"each") && sheet.can_be(desk, j, VBZ)) || (key == b"one" && sheet.usual(desk, j, VBZ))
+    if acts || sheet.cost(desk, j, NN) < 48 {
+        return []
+    }
+    let fixes: Vec<Vec<u8>> = []
+    if key == b"this" {
+        fixes.push(sheet.changed(i, j + 1, i, b"these".to_vec()))
+    }
+    // a several reasons: the words without *a* are all it can be
+    let several = false
+    for k in i + 1..j {
+        several = several || sheet.one_of(desk, k, NO_ARTICLE)
+    }
+    if !several {
+        fixes.push(sheet.changed(i, j + 1, j, lexicon.show(one)))
+    }
+    if is_article(key) && !sheet.t.has(i, flag.START) {
+        fixes.push(sheet.slice(i + 1, j + 1).to_vec())
+    }
+    fixes
+}
+
+/// One of the best book.
+fn Desk.mark_one_of(desk: Desk, sheet: Sheet, from: u64, i: u64, to: u64, mut out: Vec<Finding>) {
+    if i + 3 >= to || !sheet.one_of(desk, i, " one ") || !sheet.one_of(desk, i + 1, " of ") {
+        return
+    }
+    // season one of the show
+    if i > from && sheet.one_of(desk, i - 1, LABEL_NOUNS) {
+        return
+    }
+    if !sheet.one_of(desk, i + 2, " the my your his her its our their these those ") {
+        return
+    }
+    let j = i + 3
+    while j < std.num.min(to, i + 7) && sheet.t.is_word(j) && sheet.tag(j) is JJ | JJR | JJS | RB | RBS | VBN {
+        j += 1
+    }
+    if j >= to || sheet.tag(j) != NN || sheet.r.sure[j] < 128 || sheet.t.gap[j] != gap.SPACE {
+        return
+    }
+    if j + 1 < to {
+        let next = sheet.tag(j + 1)
+        if is_noun(next) || next is NPS | JJ | VBG | DASH | CC || (sheet.t.is_glued(j + 1) && !(next is STOP | COMMA)) {
+            return
+        }
+    }
+    let lexicon = desk.book.lexicon
+    let key = sheet.key(desk, j)
+    let w = sheet.word(desk, j)
+    if w == NONE || !desk.is_counted(w) || listed(EITHER, key) || listed(MEASURE_NOUNS, key) || lexicon.singular(w) != NONE {
+        return
+    }
+    let f = sheet.finding(note.NUMBER, j, j + 1, LIKELY)
+    f.args = [b"one of".to_vec(), sheet.bytes(j).to_vec()]
+    f.fixes = [sheet.dressed(j, lexicon.show(lexicon.plural(w)))]
+    f.group = key.to_vec()
+    out.push(move f)
+}
+
+test "numbers said aloud" {
+    assert number_sound(b"8") == VOWEL && number_sound(b"80") == VOWEL && number_sound(b"8th") == VOWEL
+    assert number_sound(b"11") == VOWEL && number_sound(b"18") == VOWEL && number_sound(b"11,000") == VOWEL
+    assert number_sound(b"1") == CONSONANT && number_sound(b"12") == CONSONANT && number_sound(b"110") == CONSONANT
+    assert number_sound(b"1800") == VOWEL && number_sound(b"11000") == VOWEL && number_sound(b"110000") == CONSONANT
+    assert number_sound(b"1100") == 0 && number_sound(b"'90s") == 0
+}
+
+test "letters said aloud" {
+    assert letter_sound('f', true) == VOWEL && letter_sound('f', false) == 0
+    assert letter_sound('u', true) == 0 && letter_sound('b', false) == CONSONANT
+    assert spelling_sound(b"ewe") == CONSONANT && spelling_sound(b"egg") == VOWEL && spelling_sound(b"one-off") == 0
+}

@@ -1,0 +1,497 @@
+// Patterns: a line of `data/rules.txt`, matched against the words and tags of a
+// sentence.
+//
+// Each rule hangs from its rarest word, so a sentence is only ever tried against
+// the rules it could possibly meet.
+
+/// What a step asks of a token.
+namespace ask
+
+/// One of a run of words.
+pub const WORDS: u8 = 0
+/// One of some tags.
+pub const TAGS: u8 = 1
+/// A word of a run, with one of some tags.
+pub const BOTH: u8 = 2
+/// This very mark.
+pub const POINT: u8 = 3
+/// Any word.
+pub const ANY: u8 = 4
+/// A word near in meaning to a given one.
+pub const NEAR: u8 = 5
+/// One of some tags, but no word of a run.
+pub const BUT: u8 = 6
+
+/// What else a rule asks for: one bit each.
+namespace mark
+
+/// Only at the start of a sentence.
+pub const START: u32 = 1
+/// Only at the end of one.
+pub const END: u32 = 2
+/// Not in speech.
+pub const QUIET: u32 = 4
+/// The shown fix is only a thought.
+pub const PERHAPS: u32 = 8
+pub const SURE: u32 = 16
+/// The words must be in small letters, or start the sentence.
+pub const NOT_NAMES: u32 = 32
+
+namespace corrector
+
+/// Bytes kept for each step: what it asks, whether it asks for the opposite, how
+/// often at least and at most, one each; two numbers, four each; and a set of
+/// tags, eight.
+const STEP_BYTES: u64 = 20
+
+/// Bytes kept for each rule, two for each number: note, how many steps, the first
+/// of them (four), the step it hangs from, the span, flags; then for the fixes and
+/// for the arguments where they start and how many there are, four each.
+const RULE_BYTES: u64 = 32
+
+/// Added to a word that owns something: `tom's`, `dogs'`.
+pub const OWNS: u32 = 0x80000000
+pub const OWN: u32 = 0x40000000
+
+@derive(Copy)
+pub struct Rules {
+    rules: [u8]
+    steps: [u8]
+    words: [u8]
+    /// (word, rule), sorted
+    hooks: [u8]
+    text: [u8]
+    vectors: [u8]
+}
+
+@derive(Copy)
+struct Rule {
+    note: u64
+    first: u64
+    count: u64
+    /// The step it hangs from, counted from its first.
+    hook: u64
+    /// What it flags: from this step to that one.
+    span: (u64, u64)
+    /// Bits of `mark`.
+    flags: u32
+    fixes: Templates
+    args: Templates
+}
+
+/// Texts with gaps to fill, one after another: where they start, and how many.
+@derive(Copy)
+struct Templates { at: u64, count: u64 }
+
+@derive(Copy)
+struct Step {
+    /// One of `ask`.
+    what: u8
+    /// It asks for the opposite.
+    not: bool
+    least: u64
+    most: u64
+    /// Where its words start; the mark itself; or the row of a vector.
+    first: u32
+    /// How many words; or how near in meaning, in thousandths.
+    count: u32
+    /// One bit for each tag.
+    tags: u64
+}
+
+/// Where a step of a match landed: its first token, and one past its last.
+@derive(Copy)
+struct Landing { from: u64, to: u64 }
+
+/// A word as the patterns know it.
+fn Found.in_pattern(f: Found) -> u32 {
+    if f.whole != NONE || f.base == NONE {
+        return f.whole
+    }
+    match f.ending {
+        clitic.S => f.base | OWNS,
+        clitic.PLURAL => f.base | OWN,
+        _ => NONE,
+    }
+}
+
+pub fn Rules.new(pack: [u8]) -> Rules {
+    Rules {
+        rules: section(pack, b"RULE")
+        steps: section(pack, b"RSTP")
+        words: section(pack, b"RWRD")
+        hooks: section(pack, b"RHOK")
+        text: section(pack, b"RTXT")
+        vectors: section(pack, b"RVEC")
+    }
+}
+
+fn Rules.rule(rules: Rules, i: u64) -> Rule {
+    let d = rules.rules[i * RULE_BYTES..i * RULE_BYTES + RULE_BYTES]
+    Rule {
+        note: u16_at(d, 0).to_u64()
+        count: u16_at(d, 2).to_u64()
+        first: u32_at(d, 4).to_u64()
+        hook: u16_at(d, 8).to_u64()
+        span: (u16_at(d, 10).to_u64(), u16_at(d, 12).to_u64())
+        flags: u16_at(d, 14)
+        fixes: Templates { at: u32_at(d, 16).to_u64(), count: u32_at(d, 20).to_u64() }
+        args: Templates { at: u32_at(d, 24).to_u64(), count: u32_at(d, 28).to_u64() }
+    }
+}
+
+fn Rule.has(rule: Rule, flags: u32) -> bool { (rule.flags & flags) != 0 }
+
+fn Rules.step(rules: Rules, k: u64) -> Step {
+    let d = rules.steps[k * STEP_BYTES..k * STEP_BYTES + STEP_BYTES]
+    Step {
+        what: d[0]
+        not: d[1] != 0
+        least: d[2].to_u64()
+        most: d[3].to_u64()
+        first: u32_at(d, 4)
+        count: u32_at(d, 8)
+        tags: std.bytes.load_u64_le(d, 12)
+    }
+}
+
+/// Is this one of the tags that a step takes?
+fn Step.takes(s: Step, tag: u8) -> bool { ((s.tags >> tag.to_u64()) & 1) != 0 }
+
+/// Is the word at `i` one of those that a step lists?
+fn Rules.lists(rules: Rules, desk: Desk, sheet: Sheet, s: Step, i: u64) -> bool {
+    let word = sheet.found(desk, i).in_pattern()
+    let from = s.first.to_u64() * 4
+    word != NONE && search(rules.words[from..from + s.count.to_u64() * 4], 4, word) != NONE
+}
+
+/// Is the word at `i` as near in meaning as a step asks?
+fn Rules.is_near(rules: Rules, desk: Desk, sheet: Sheet, s: Step, i: u64) -> bool {
+    let v = no_vector()
+    for k in 0..DIM {
+        v[k] = i8_at(rules.vectors, s.first.to_u64() * DIM + k)
+    }
+    alike(v, desk.words.vector(sheet.r.row[i].to_u64())) >= s.count.to_i32()
+}
+
+/// Does token `i` answer a step?
+fn Rules.answers(rules: Rules, desk: Desk, sheet: Sheet, s: Step, i: u64) -> bool {
+    let tag = sheet.r.tag[i]
+    let yes = match sheet.t.kind[i] {
+        kind.POINT => match s.what {
+            ask.POINT => sheet.t.point[i] == s.first,
+            ask.TAGS => s.takes(tag),
+            _ => false,
+        },
+        kind.SYMBOL | kind.LINK => false,
+        _ => match s.what {
+            ask.POINT => false,
+            ask.ANY => true,
+            ask.WORDS => rules.lists(desk, sheet, s, i),
+            ask.BOTH => s.takes(tag) && rules.lists(desk, sheet, s, i),
+            ask.BUT => s.takes(tag) && !rules.lists(desk, sheet, s, i),
+            ask.NEAR => rules.is_near(desk, sheet, s, i),
+            _ => s.takes(tag),
+        },
+    }
+    yes != s.not
+}
+
+/// Match steps `k..end` from token `i`; `land` holds where those before landed.
+fn Rules.follow(rules: Rules, desk: Desk, sheet: Sheet, k: u64, end: u64, i: u64, to: u64, mut land: Vec<Landing>) -> bool {
+    if k == end {
+        return true
+    }
+    let s = rules.step(k)
+    // nothing is not this either
+    let least = if s.not && i >= to { 0 } else { s.least }
+    let n: u64 = 0
+    while n < s.most && i + n < to && rules.answers(desk, sheet, s, i + n) {
+        n += 1
+    }
+    // take as much as we can, then give back
+    let landed = land.len()
+    while n >= least {
+        land.push(Landing { from: i, to: i + n })
+        if rules.follow(desk, sheet, k + 1, end, i + n, to, mut land) {
+            return true
+        }
+        land.truncate(landed)
+        if n == 0 {
+            return false
+        }
+        n -= 1
+    }
+    false
+}
+
+/// Try one rule with its hook at token `i`; `land` tells where its steps landed.
+fn Rules.meets(rules: Rules, desk: Desk, sheet: Sheet, rule: Rule, from: u64, to: u64, i: u64, mut land: Vec<Landing>) -> bool {
+    // every step before the hook takes exactly one token
+    if i < from + rule.hook {
+        return false
+    }
+    let start = i - rule.hook
+    if rule.has(mark.START) && start != first_word(sheet, from, to) {
+        return false
+    }
+    land.clear()
+    if !rules.follow(desk, sheet, rule.first, rule.first + rule.count, start, to, mut land) {
+        return false
+    }
+    if !rule.has(mark.END) {
+        return true
+    }
+    let end = land[rule.count - 1].to
+    end >= to || (sheet.point(end) && is_stop(sheet.t.point[end]))
+}
+
+/// Mark what the rules find in the sentence `from..to`.
+pub fn Rules.run(rules: Rules, desk: Desk, sheet: Sheet, from: u64, to: u64, mut out: Vec<Finding>) {
+    let hooks = rules.hooks
+    // one list for every rule that is tried
+    let land: Vec<Landing> = []
+    for i in from..to {
+        let word = sheet.found(desk, i).in_pattern()
+        let hook = if word == NONE { NONE } else { search(hooks, 8, word) }
+        if hook == NONE {
+            continue
+        }
+        let at = hook.to_u64() * 8
+        while at < hooks.len() && u32_at(hooks, at) == word {
+            let rule = rules.rule(u32_at(hooks, at + 4).to_u64())
+            at += 8
+            if !rules.meets(desk, sheet, rule, from, to, i, mut land) {
+                continue
+            }
+            if rules.tell(desk, sheet, rule, land) is .Some(f) {
+                out.push(move f)
+            }
+        }
+    }
+}
+
+/// Is one of the words asked for part of a name here? The Don't Quit Podcast; an
+/// IT meeting.
+fn Rules.is_in_name(rules: Rules, desk: Desk, sheet: Sheet, rule: Rule, land: [Landing]) -> bool {
+    let (from, to) = sheet.sentence(land[0].from)
+    let words: u64 = 0
+    let raised: u64 = 0
+    let capitals: u64 = 0
+    for i in from..to {
+        if sheet.t.is_word(i) {
+            words += 1
+            if sheet.t.has(i, flag.CAP) {
+                raised += 1
+            }
+            if sheet.t.has(i, flag.CAPS) && sheet.t.size(i) > 1 {
+                capitals += 1
+            }
+        }
+    }
+    // a heading, or somebody shouting
+    if raised * 2 > words {
+        return false
+    }
+    for k in 0..rule.count {
+        let s = rules.step(rule.first + k)
+        if s.not || !(s.what is ask.WORDS | ask.BOTH) {
+            continue
+        }
+        for i in land[k].from..land[k].to {
+            if sheet.has_odd_capital(desk, i, capitals >= 3) {
+                return true
+            }
+        }
+    }
+    false
+}
+
+/// Has the word at `i` a capital that is not its own, so that it must belong to a
+/// name? `loud` when others here are all in capitals too.
+fn Sheet.has_odd_capital(sheet: Sheet, desk: Desk, i: u64, loud: bool) -> bool {
+    if !sheet.t.is_word(i) || !sheet.t.has(i, flag.CAP) {
+        return false
+    }
+    let lexicon = desk.book.lexicon
+    let base = sheet.found(desk, i).base
+    let key = sheet.key(desk, i)
+    if sheet.t.has(i, flag.CAPS) && key.len() > 1 {
+        return (!loud && !lexicon.has(base, kinds.SHORT)) || sheet.t.size(i) == 2
+    }
+    !sheet.t.has(i, flag.START) && key[0] != 'i' && !lexicon.has(base, kinds.NAME)
+}
+
+/// What a rule says of the place where its steps landed, if it says anything.
+fn Rules.tell(rules: Rules, desk: Desk, sheet: Sheet, rule: Rule, land: [Landing]) -> Option<Finding> {
+    let a = land[rule.span.0].from
+    let b = land[rule.span.1].to
+    if a >= b || (rule.has(mark.QUIET) && sheet.speech(a)) || rules.is_in_name(desk, sheet, rule, land) {
+        return .None
+    }
+    if rule.has(mark.NOT_NAMES) && sheet.names_any(desk, a, b) {
+        return .None
+    }
+    let f = sheet.finding(rule.note, a, b, if rule.has(mark.SURE) { SURE } else if rule.has(mark.PERHAPS) { PERHAPS } else { LIKELY })
+    f.fixes = rules.fixes(desk, sheet, rule, land, a, b)
+    if rule.fixes.count > 0 && f.fixes.is_empty() {
+        return .None
+    }
+    let written = sheet.slice(a, b)
+    if rule.args.count > 0 {
+        f.args = rules.args(desk, sheet, rule, land)?
+    } else {
+        // {0} is what was written and {1} the first fix, unless the rule says
+        f.args.push(written.to_vec())
+        f.args.push(if f.fixes.is_empty() { [] } else { f.fixes[0].clone() })
+    }
+    f.group = key_of(written)
+    // written for one another: say what each is for
+    if f.note == note.SLIP && b == a + 1 && f.fixes.len() == 1 && sheet.t.is_word(a) {
+        let meant = desk.book.lexicon.find(key_of(f.fixes[0]))
+        let why = desk.told_apart(sheet.found(desk, a).whole, meant)
+        if !why.is_empty() {
+            f.note = note.CONFUSED
+            f.args.push(why.to_vec())
+        }
+    }
+    sheet.raise_next(a, b, mut f)
+    .Some(move f)
+}
+
+fn Sheet.names_any(sheet: Sheet, desk: Desk, from: u64, to: u64) -> bool {
+    for i in from..to {
+        if sheet.is_named(desk, i) {
+            return true
+        }
+    }
+    false
+}
+
+/// What could stand there instead, dressed as what it replaces.
+fn Rules.fixes(rules: Rules, desk: Desk, sheet: Sheet, rule: Rule, land: [Landing], a: u64, b: u64) -> Vec<Vec<u8>> {
+    let out: Vec<Vec<u8>> = []
+    let at = rule.fixes.at
+    for _ in 0..rule.fixes.count {
+        let .Some(fix) = desk.fill_template(sheet, rules.take_template(mut at), land) else { continue }
+        like(sheet, a, b, mut fix)
+        if fix != sheet.slice(a, b) {
+            out.push(move fix)
+        }
+    }
+    out
+}
+
+/// What fills the gaps in the note; nothing when a form is not known.
+fn Rules.args(rules: Rules, desk: Desk, sheet: Sheet, rule: Rule, land: [Landing]) -> Option<Vec<Vec<u8>>> {
+    let out: Vec<Vec<u8>> = []
+    let at = rule.args.at
+    for _ in 0..rule.args.count {
+        out.push(desk.fill_template(sheet, rules.take_template(mut at), land)?)
+    }
+    .Some(move out)
+}
+
+/// The template at `at`, which moves past it: its length, then its bytes.
+fn Rules.take_template(rules: Rules, mut at: u64) -> [u8] from { rules } {
+    let from = at + 1
+    at = from + rules.text[at].to_u64()
+    rules.text[from..at]
+}
+
+/// Write a template: bytes as they are; 1 and a step for the words that step
+/// took; 2, a step and a form for the word in that form. Nothing when a form is
+/// not known.
+fn Desk.fill_template(desk: Desk, sheet: Sheet, template: [u8], land: [Landing]) -> Option<Vec<u8>> {
+    let out: Vec<u8> = []
+    let i: u64 = 0
+    while i < template.len() {
+        match template[i] {
+            1 => {
+                let l = land[template[i + 1].to_u64()]
+                if l.from < l.to {
+                    out.push_bytes(sheet.slice(l.from, l.to))
+                } else if std.bytes.ends_with(out, b" ") {
+                    // nothing there: drop the space that would have led to it
+                    out.truncate(out.len() - 1)
+                }
+                i += 2
+            }
+            2 => {
+                let l = land[template[i + 1].to_u64()]
+                if l.from == l.to {
+                    return .None
+                }
+                let word = desk.inflect(sheet.found(desk, l.from).base, template[i + 2])
+                if word == NONE {
+                    return .None
+                }
+                out.push_bytes(desk.show(word))
+                i += 3
+            }
+            b => {
+                out.push(b)
+                i += 1
+            }
+        }
+    }
+    .Some(move out)
+}
+
+/// A sheet and a list of steps with nothing looked up, for the tests.
+fn plain_sheet(text: str) -> Sheet {
+    let t = tokenize(text)
+    let n = t.len()
+    let bytes: [u8] = text
+    let r = Reading { row: Vec.filled(n, EDGE.to_u32()), shape: Vec.filled(n, 0), tag: Vec.filled(n, NN), sure: Vec.filled(n, 0) }
+    Sheet { text: bytes.to_vec(), t: move t, r: move r, sort: sort.PARAGRAPH, number: 0 }
+}
+
+fn push_step(mut steps: Vec<u8>, what: u8, not: u8, least: u8, most: u8, first: u32) {
+    steps.push_bytes([what, not, least, most])
+    steps.push_u32_le(first)
+    steps.push_u32_le(0)
+    steps.push_u64_le(0)
+}
+
+/// Where each step lands, matched from the first word of a text.
+fn landings(steps: [u8], text: str) -> Vec<(u64, u64)> {
+    let rules = Rules { rules: b"", steps, words: b"", hooks: b"", text: b"", vectors: b"" }
+    let sheet = plain_sheet(text)
+    let land: Vec<Landing> = []
+    if !rules.follow(Desk.new(b"", 0), sheet, 0, steps.len() / STEP_BYTES, 0, sheet.len(), mut land) {
+        return []
+    }
+    [(l.from, l.to) for l in land]
+}
+
+test "a step takes what it can and gives back what the next one needs" {
+    // up to four words, one word, a comma
+    let steps: Vec<u8> = []
+    push_step(mut steps, ask.ANY, 0, 0, 4, 0)
+    push_step(mut steps, ask.ANY, 0, 1, 1, 0)
+    push_step(mut steps, ask.POINT, 0, 1, 1, 0x2C)
+    assert landings(steps, "one two three, four") == [(0, 2), (2, 3), (3, 4)]
+    assert landings(steps, "one, two") == [(0, 0), (0, 1), (1, 2)]
+    assert landings(steps, "one two three four").is_empty()
+}
+
+test "nothing is not this either" {
+    // one word, and no comma after it
+    let steps: Vec<u8> = []
+    push_step(mut steps, ask.ANY, 0, 1, 1, 0)
+    push_step(mut steps, ask.POINT, 1, 1, 1, 0x2C)
+    assert landings(steps, "one two") == [(0, 1), (1, 2)]
+    assert landings(steps, "one") == [(0, 1), (1, 1)]
+    assert landings(steps, "one, two").is_empty()
+}
+
+test "templates" {
+    let desk = Desk.new(b"", 0)
+    let sheet = plain_sheet("so very cold")
+    let land = [Landing { from: 0, to: 1 }, Landing { from: 1, to: 1 }, Landing { from: 1, to: 3 }]
+    assert desk.fill_template(sheet, b"not \x01\x00 \x01\x02", land) is .Some(t) && t == b"not so very cold"
+    // a step that found nothing takes the space before it along
+    assert desk.fill_template(sheet, b"not \x01\x01 cold", land) is .Some(t) && t == b"not cold"
+    assert desk.fill_template(sheet, b"\x02\x01\x05", land) is .None
+}

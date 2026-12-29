@@ -1,0 +1,1029 @@
+// The passes for style: what is right already, and could be tighter, plainer or
+// fresher.
+namespace corrector
+
+pub fn Desk.mark_style(mut desk: Desk, sheet: Sheet, mut out: Vec<Finding>) {
+    desk.mark_house(sheet, mut out)
+    if sheet.sort is sort.HEADING | sort.VERSE | sort.QUOTATION {
+        return
+    }
+    let sentences = sheet.t.sentence_count()
+    let passives: Vec<Finding> = []
+    for s in 0..sentences {
+        let (from, to) = sheet.nth_sentence(s)
+        desk.mark_passive(sheet, from, to, mut out, mut passives)
+        desk.mark_there_is(sheet, from, to, mut out)
+        desk.mark_long(sheet, from, to, mut out)
+        desk.mark_hedges(sheet, from, to, mut out)
+    }
+    // one passive is a choice; most of a paragraph is a habit
+    if passives.len() >= 3 && passives.len() * 2 >= sentences {
+        out.append_move(move passives)
+    }
+    desk.mark_same_start(sheet, mut out)
+    sheet.mark_even(mut out)
+    desk.mark_same_meaning(sheet, mut out)
+    desk.mark_echoes(sheet, mut out)
+    sheet.mark_exclaims(mut out)
+}
+
+/// Sentence number `s`: its first token, and the one after its last.
+pub fn Sheet.nth_sentence(sheet: Sheet, s: u64) -> (u64, u64) { (sheet.t.sentences[s].to_u64(), sheet.t.sentences[s + 1].to_u64()) }
+
+/// More words at the end of a line, with a space between.
+fn add_words(mut line: Vec<u8>, more: [u8]) {
+    if !line.is_empty() && !more.is_empty() {
+        line.push(' ')
+    }
+    line.push_bytes(more)
+}
+
+// ---- was thrown by the boy ----
+
+/// A verb in the passive.
+@derive(Copy)
+struct Passive {
+    /// The first of its helpers: has been, will be, is being.
+    first: u64
+    /// The be it hangs from.
+    be: u64
+    verb: u64
+    /// The plain form of the verb.
+    plain: u32
+}
+
+/// A stretch of a sentence, from its first token to one past its last, and what to
+/// write instead.
+struct Rewrite {
+    from: u64
+    to: u64
+    line: Vec<u8>
+}
+
+/// The verb a doer asks for: I am, he is, they are. Unsure where the words do not
+/// tell: the crew, the sheep.
+@derive(Copy, Eq)
+enum Asks { Am, Is, Are, Unsure }
+
+/// Who does it, as the sentence would open with them, and where their words end.
+struct Doer {
+    words: Vec<u8>
+    to: u64
+    asks: Asks
+}
+
+/// What becomes of a passive's helpers: the one that stays, the form the verb
+/// takes, and whether either asks for one or many.
+struct Turned {
+    helper: Vec<u8>
+    which: u64
+    counts: bool
+}
+
+/// What can stand after `by` and does nothing itself: where, when, by what means.
+const NOT_DOERS: str = " river road door window side sea gate wall roadside wayside way end means virtue hand hands mail post phone telephone email car train bus boat ship air land name day night default law accident mistake chance surprise far then now reason itself themselves himself herself doing being using method methods process use light force nature order orders hour invitation request custom birth design definition choice contrast comparison "
+
+/// By Monday, by the end of the week: a time does nothing either.
+const WHEN: str = " monday tuesday wednesday thursday friday saturday sunday january february march april may june july august september october november december spring summer autumn winter fall morning afternoon evening night dawn dusk sunrise sunset noon midnight day days week weeks month months hour hours minute minutes moment decade century age reign beginning end middle close christmas easter breakfast lunch dinner today tonight tomorrow yesterday "
+
+/// Mark what is told backwards. Those with nobody to do it go to `quiet`.
+fn Desk.mark_passive(desk: Desk, sheet: Sheet, from: u64, to: u64, mut out: Vec<Finding>, mut quiet: Vec<Finding>) {
+    let i = from
+    while i + 1 < to {
+        let .Some(p) = desk.passive_at(sheet, from, to, i) else {
+            i += 1
+            continue
+        }
+        i = p.verb + 1
+        let f = sheet.finding(note.PASSIVE, p.first, p.verb + 1, PERHAPS)
+        f.group = b"passive".to_vec()
+        if !sheet.one_of(desk, p.verb + 1, " by ") || !sheet.is_somebody(desk, p.verb + 2, to) {
+            quiet.push(move f)
+            continue
+        }
+        // it says who: worth a word only where it could begin with them
+        let .Some(better) = desk.active(sheet, from, to, p) else { continue }
+        if !better.line.is_empty() {
+            f.from = sheet.t.start[better.from]
+            f.to = sheet.t.end[better.to - 1]
+            f.fixes.push(move better.line)
+            f.sure = LIKELY
+        }
+        out.push(move f)
+    }
+}
+
+/// The passive whose be is token `be`, if it has one.
+fn Desk.passive_at(desk: Desk, sheet: Sheet, from: u64, to: u64, be: u64) -> Option<Passive> {
+    if !sheet.one_of(desk, be, " is are am was were be been being ") || sheet.speech(be) {
+        return .None
+    }
+    let verb = be + 1
+    while verb < to && verb < be + 4 && sheet.tag(verb) == RB && !sheet.one_of(desk, verb, " not never ") {
+        verb += 1
+    }
+    if verb >= to || sheet.tag(verb) != VBN || sheet.r.sure[verb] < 100 || !sheet.t.is_word(verb) {
+        return .None
+    }
+    let by = verb + 1 < to && sheet.one_of(desk, verb + 1, " by ")
+    let w = sheet.word(desk, verb)
+    if (sheet.usual(desk, verb, JJ) && !by) || w == NONE || sheet.one_of(desk, verb, " been gone done born supposed used located based called known named made entitled titled ") {
+        return .None
+    }
+    let plain = desk.book.lexicon.plain(w)
+    if !desk.book.lexicon.is_verb(plain) {
+        return .None
+    }
+    let first = be
+    while first > from && first + 3 > be && (sheet.tag(first - 1) == MD || sheet.one_of(desk, first - 1, " have has had is are am was were be been ")) {
+        first -= 1
+    }
+    .Some(Passive { first, be, verb, plain })
+}
+
+fn Sheet.is_time(sheet: Sheet, desk: Desk, i: u64) -> bool {
+    sheet.one_of(desk, i, WHEN) || desk.scales.of(TIME, desk.words, sheet.r.row[i].to_u64()) > 420
+}
+
+/// Does what stands at `i`, after `by`, say who does it? Not by the river, by
+/// midnight or by hand.
+fn Sheet.is_somebody(sheet: Sheet, desk: Desk, i: u64, to: u64) -> bool {
+    if i >= to {
+        return false
+    }
+    if sheet.tag(i) == PRP {
+        return !sheet.one_of(desk, i, NOT_DOERS)
+    }
+    if sheet.thing(desk, i, to) is .Some(t) {
+        !sheet.one_of(desk, t.head, NOT_DOERS) && !sheet.is_time(desk, t.head)
+    } else {
+        // by those who came
+        sheet.tag(i) is DT | PRPS | NNP | NNPS
+    }
+}
+
+/// `The ball was thrown by the boy` as `The boy threw the ball`. There is no line
+/// where the verb would ask whether the doer is one or many, and the doer does not
+/// tell.
+fn Desk.active(desk: Desk, sheet: Sheet, from: u64, to: u64, p: Passive) -> Option<Rewrite> {
+    // all that stands before the verb must be the one it is done to
+    let a = first_word(sheet, from, to)
+    if sheet.tag(a) == EX {
+        return .None
+    }
+    let whole = if sheet.tag(a) == PRP { a + 1 } else { sheet.thing(desk, a, p.first)?.to }
+    if sheet.with_of(desk, whole, p.first)? != p.first || !sheet.goes_before(desk, p.be + 1, p.verb) || !desk.is_done(sheet, p) {
+        return .None
+    }
+    let who = sheet.doer(desk, p.verb + 2, to)?
+    if !sheet.ends_there(desk, who.to, to) {
+        return .None
+    }
+    let turned = sheet.turned(desk, p, who.asks)?
+    if turned.counts && who.asks == .Unsure {
+        return .Some(Rewrite { from: a, to: who.to, line: [] })
+    }
+    let verb = desk.book.lexicon.verb(p.plain, turned.which, desk.dialect)
+    if verb == NONE {
+        return .None
+    }
+    let line = who.words.clone()
+    add_words(mut line, turned.helper)
+    // how it was done stays before the verb
+    if p.verb > p.be + 1 {
+        add_words(mut line, sheet.slice(p.be + 1, p.verb))
+    }
+    add_words(mut line, desk.show(verb))
+    add_words(mut line, sheet.done_to(desk, a, p.first))
+    if sheet.t.has(a, flag.CAP) {
+        raise(mut line)
+    }
+    curl(sheet, mut line)
+    .Some(Rewrite { from: a, to: who.to, line: move line })
+}
+
+/// Where a phrase that ends at `end` ends with what hangs from it: the king of
+/// France, a youth of divine aspect. Nothing when what follows `of` is no phrase.
+fn Sheet.with_of(sheet: Sheet, desk: Desk, end: u64, to: u64) -> Option<u64> {
+    if end + 1 < to && sheet.one_of(desk, end, " of ") { .Some(sheet.thing(desk, end + 1, to)?.to) } else { .Some(end) }
+}
+
+/// Is the verb what its plain form says it is? Founded is no form of find, nor
+/// hated of hat.
+fn Desk.is_done(desk: Desk, sheet: Sheet, p: Passive) -> bool {
+    let lexicon = desk.book.lexicon
+    let key = sheet.key(desk, p.verb)
+    if std.bytes.ends_with(key, b"ed") {
+        let other = lexicon.find(key[0..key.len() - 1])
+        if other != p.plain && lexicon.is_verb(other) {
+            return false
+        }
+    }
+    let done = sheet.word(desk, p.verb)
+    for dialect in 0..4 {
+        if lexicon.verb(p.plain, form.DONE, dialect.to_u8()) == done {
+            return true
+        }
+    }
+    false
+}
+
+/// Can `from..to`, between the helper and the verb, stand before the verb too? It
+/// was often seen, they often saw it; but not `it was well said`.
+fn Sheet.goes_before(sheet: Sheet, desk: Desk, from: u64, to: u64) -> bool {
+    for i in from..to {
+        let how = std.bytes.ends_with(sheet.key(desk, i), b"ly") && !sheet.one_of(desk, i, " badly highly early only ")
+        if !how && !sheet.one_of(desk, i, " often always soon once twice also again still already almost just now then later seldom ever ") {
+            return false
+        }
+    }
+    true
+}
+
+/// How the one who does it would have the helpers and the verb: was being thrown,
+/// was throwing; has been thrown, has thrown.
+fn Sheet.turned(sheet: Sheet, desk: Desk, p: Passive, asks: Asks) -> Option<Turned> {
+    let past = sheet.one_of(desk, p.first, " was were ")
+    let now = sheet.one_of(desk, p.first, " is are am ")
+    if p.first == p.be {
+        if past {
+            return .Some(Turned { helper: [], which: form.PAST, counts: false })
+        }
+        return if now { .Some(Turned { helper: [], which: if asks == .Is { form.S } else { form.PLAIN }, counts: true }) } else { .None }
+    }
+    let modal = sheet.tag(p.first) == MD
+    if p.be == p.first + 2 {
+        // will have been thrown
+        let had = modal && sheet.one_of(desk, p.first + 1, " have ") && sheet.one_of(desk, p.be, " been ")
+        return if had { .Some(Turned { helper: sheet.slice(p.first, p.be).to_vec(), which: form.DONE, counts: false }) } else { .None }
+    }
+    if p.be != p.first + 1 {
+        return .None
+    }
+    if sheet.one_of(desk, p.be, " being ") && (past || now) {
+        return .Some(Turned { helper: if past { asks.pick("was", "was", "were") } else { asks.pick("am", "is", "are") }, which: form.ING, counts: true })
+    }
+    if sheet.one_of(desk, p.be, " been ") {
+        if sheet.one_of(desk, p.first, " had ") {
+            return .Some(Turned { helper: b"had".to_vec(), which: form.DONE, counts: false })
+        }
+        if sheet.one_of(desk, p.first, " have has ") {
+            return .Some(Turned { helper: asks.pick("have", "has", "have"), which: form.DONE, counts: true })
+        }
+    }
+    if modal && sheet.one_of(desk, p.be, " be ") { .Some(Turned { helper: sheet.bytes(p.first).to_vec(), which: form.PLAIN, counts: false }) } else { .None }
+}
+
+/// The one of three forms the doer asks for.
+fn Asks.pick(asks: Asks, am: str, one: str, many: str) -> Vec<u8> {
+    std.bytes.of_str(match asks {
+        .Am => am,
+        .Is => one,
+        .Are | .Unsure => many,
+    })
+}
+
+/// What the word at `i` is paired with, if it is one of these.
+fn Sheet.paired(sheet: Sheet, desk: Desk, i: u64, pairs: [(str, str)]) -> Option<Vec<u8>> {
+    for (word, other) in pairs {
+        if sheet.one_of(desk, i, word) {
+            return .Some(std.bytes.of_str(other))
+        }
+    }
+    .None
+}
+
+/// The one who does it, at `i`, if the sentence could open with them: him as he,
+/// the boy.
+fn Sheet.doer(sheet: Sheet, desk: Desk, i: u64, to: u64) -> Option<Doer> {
+    if sheet.tag(i) == PRP || (sheet.one_of(desk, i, " her ") && (i + 1 >= to || sheet.point(i + 1))) {
+        let subject = sheet.paired(desk, i, [(" me ", "I"), (" him ", "he"), (" her ", "she"), (" us ", "we"), (" them ", "they"), (" you ", "you")])?
+        let asks: Asks = if sheet.one_of(desk, i, " me ") { .Am } else if sheet.one_of(desk, i, " him her ") { .Is } else { .Are }
+        return .Some(Doer { words: move subject, to: i + 1, asks })
+    }
+    let t = sheet.thing(desk, i, to)?
+    if !(sheet.tag(i) is DT | PRPS | NNP) || (sheet.one_of(desk, i, " a an ") && t.many != 1) || sheet.one_of(desk, t.head, " mr mrs ms dr ") {
+        return .None
+    }
+    let end = sheet.with_of(desk, t.to, to)?
+    let asks: Asks = match t.many {
+        1 => .Is,
+        2 => .Are,
+        _ => .Unsure,
+    }
+    .Some(Doer { words: sheet.slice(i, end).to_vec(), to: end, asks })
+}
+
+/// Is that all there is of the doer, who ends at `i`? Not in `the boy, who`, `Waters
+/// and others` or `the man in the moon`: what comes next would hang from the wrong
+/// word.
+fn Sheet.ends_there(sheet: Sheet, desk: Desk, i: u64, to: u64) -> bool {
+    if i >= to || sheet.tag(i) == STOP {
+        return true
+    }
+    let comma = sheet.tag(i) == COMMA
+    let n = if comma { i + 1 } else { i }
+    if sheet.one_of(desk, n, " when while until before after because since although though during yesterday today tonight ") {
+        // shot by a guard while escaping: the guard would escape
+        return !(sheet.tag(n + 1) is VBG | VBN)
+    }
+    if sheet.one_of(desk, n, " as ") {
+        return sheet.is_clause(desk, n + 1, to)
+    }
+    if comma {
+        return sheet.one_of(desk, n, " but yet so ") || (sheet.one_of(desk, n, " and ") && sheet.is_clause(desk, n + 1, to))
+    }
+    // on Monday, at six, last week
+    if !sheet.one_of(desk, i, " in on at last this next ") || i + 1 >= to {
+        return false
+    }
+    if sheet.tag(i + 1) == CD {
+        return true
+    }
+    if sheet.thing(desk, i + 1, to) is .Some(t) { sheet.is_time(desk, t.head) } else { false }
+}
+
+/// The one it is done to, `from..to`, as the sentence would end with: he, him.
+fn Sheet.done_to(sheet: Sheet, desk: Desk, from: u64, to: u64) -> Vec<u8> {
+    if to == from + 1 {
+        if move sheet.paired(desk, from, [(" i ", "me"), (" he ", "him"), (" she ", "her"), (" we ", "us"), (" they ", "them"), (" it ", "it")]) is .Some(object) {
+            return object
+        }
+    }
+    let text = sheet.slice(from, to)
+    // The ships lose their capital; French ships do not
+    let common = desk.book.lexicon.has(sheet.word(desk, from), kinds.WORD)
+        && !sheet.one_of(desk, from, " french polish welsh scotch dutch ")
+        && !sheet.t.has(from, flag.CAPS)
+        && !(sheet.tag(from) is NNP | NNPS)
+    if common && sheet.t.has(from, flag.START) { small(text) } else { text.to_vec() }
+}
+
+// ---- there are three letters that ----
+
+/// Doing that is only being so: a law containing, clauses dealing with.
+const STANDING: str = " dealing containing concerning regarding relating leading belonging consisting including having being bearing showing depicting describing explaining providing requiring affecting involving resembling indicating suggesting representing connecting linking covering remaining existing pertaining corresponding wanting needing meaning seeming knowing saying stating extending "
+
+fn Desk.mark_there_is(desk: Desk, sheet: Sheet, from: u64, to: u64, mut out: Vec<Finding>) {
+    let a = first_word(sheet, from, to)
+    if a + 4 >= to || !sheet.one_of(desk, a, " there ") || !sheet.one_of(desk, a + 1, " is are was were ") || sheet.speech(a) {
+        return
+    }
+    let n = a + 2
+    // nor does a sentence begin with a figure
+    if sheet.one_of(desk, n, " no nothing not never the this that everything everybody everyone all any every each both such ") || !sheet.t.is_word(n) || !(sheet.tag(n) is DT | CD | JJ | NNS | NN) {
+        return
+    }
+    let .Some(t) = sheet.thing(desk, n, to) else { return }
+    if t.to + 1 >= to {
+        return
+    }
+    // people who, without a word for how many
+    let bare = sheet.tag(t.head) == NNS && !(sheet.tag(n) is DT | CD) && !sheet.one_of(desk, n, " many several few more most other numerous various countless ")
+    let line = if bare { b"some".to_vec() } else { [] }
+    add_words(mut line, sheet.slice(n, t.to))
+    raise(mut line)
+    if sheet.one_of(desk, t.to, " that which who ") && sheet.tag(t.to + 1) is VBD | VBP | VBZ | MD {
+        // there is a battle worth fighting is not any battle
+        if sheet.one_of(desk, a + 1, " is ") && sheet.one_of(desk, n, " a an ") {
+            return
+        }
+        let f = sheet.finding(note.THERE_IS, a, t.to + 1, LIKELY)
+        f.fixes.push(move line)
+        f.group = b"there".to_vec()
+        out.push(move f)
+    } else if sheet.tag(t.to) == VBG && sheet.r.sure[t.to] > 128 && sheet.t.gap[t.to] == gap.SPACE && !bare && !sheet.one_of(desk, t.to, STANDING) {
+        add_words(mut line, sheet.bytes(a + 1))
+        let f = sheet.finding(note.THERE_IS, a, t.to, PERHAPS)
+        f.fixes.push(move line)
+        f.group = b"there".to_vec()
+        out.push(move f)
+    }
+}
+
+// ---- too long for one breath ----
+
+/// The words one breath will carry.
+const BREATH: u64 = 40
+
+/// What a clause hangs from: with one of these before it, it is no sentence.
+const HANGS: str = " if when whenever while although though because since as unless until till after before where wherever whether once whereas how what who whom whose which that than whatever whoever however and or nor but lest "
+
+/// A stretch of a sentence, and how many words are in it.
+@derive(Copy)
+struct Stretch { from: u64, to: u64, words: u64 }
+
+fn Desk.mark_long(desk: Desk, sheet: Sheet, from: u64, to: u64, mut out: Vec<Finding>) {
+    let breath = sheet.longest_breath(from, to)
+    if breath.words <= BREATH {
+        return
+    }
+    let f = sheet.finding(note.LONG, breath.to - 1, breath.to, PERHAPS)
+    if sheet.breaks_at(desk, breath) is .Some(at) {
+        // but and so keep their place: they say how the two hang together
+        let next = if sheet.one_of(desk, at + 1, " and ") { at + 2 } else { at + 1 }
+        f = sheet.finding(note.LONG, at, next + 1, PERHAPS)
+        let word = sheet.bytes(next).to_vec()
+        raise(mut word)
+        let fix = b". ".to_vec()
+        fix.push_bytes(word)
+        f.fixes.push(move fix)
+    }
+    f.args.push(digits(breath.words))
+    f.group = b"long".to_vec()
+    out.push(move f)
+}
+
+/// A semicolon or a colon lets the reader breathe: the longest stretch between.
+fn Sheet.longest_breath(sheet: Sheet, from: u64, to: u64) -> Stretch {
+    let longest = Stretch { from, to: from, words: 0 }
+    let start = from
+    for i in from..to {
+        if sheet.is_point(i, 0x3B) || sheet.is_point(i, 0x3A) || i + 1 == to {
+            let words = sheet.words(start, i + 1)
+            if words > longest.words {
+                longest = Stretch { from: start, to: i + 1, words }
+            }
+            start = i + 1
+        }
+    }
+    longest
+}
+
+/// The comma where a long stretch could be two sentences: nearest the middle, with
+/// a clause on either side.
+fn Sheet.breaks_at(sheet: Sheet, desk: Desk, breath: Stretch) -> Option<u64> {
+    let best: Option<u64> = .None
+    let far = breath.words
+    let before: u64 = 0
+    // has a clause been met that hangs from nothing?
+    let whole = false
+    // is anything done since the last comma? Danes, Poles, and Swedes were
+    let act = false
+    let open: i32 = 0
+    for i in breath.from..breath.to {
+        if sheet.is_point(i, 0x28) {
+            open += 1
+        } else if sheet.is_point(i, 0x29) {
+            open -= 1
+        }
+        if !sheet.point(i) {
+            before += 1
+            act = act || is_verb(sheet.tag(i)) || is_finite(sheet.tag(i))
+            whole = whole || (!sheet.hangs(desk, i, breath.from) && sheet.is_clause(desk, i, breath.to))
+            continue
+        }
+        if sheet.tag(i) != COMMA {
+            continue
+        }
+        let after = breath.words - before
+        let off = if before > after { before - after } else { after - before }
+        if whole && act && open <= 0 && before >= 8 && after >= 8 && off < far && !sheet.speech(i) && sheet.one_of(desk, i + 1, " and but so ") && sheet.is_clause(desk, i + 2, breath.to) {
+            best = .Some(i)
+            far = off
+        }
+        act = false
+    }
+    best
+}
+
+/// Would a clause at `i` hang from the word before it? And he went: the and that a
+/// stretch opens with is no hook to hang from.
+fn Sheet.hangs(sheet: Sheet, desk: Desk, i: u64, from: u64) -> bool {
+    i > from && sheet.one_of(desk, i - 1, HANGS) && !(i == from + 1 && sheet.one_of(desk, from, " and or nor but "))
+}
+
+/// Does a clause of its own start at `i`: someone, and what they do?
+fn Sheet.is_clause(sheet: Sheet, desk: Desk, i: u64, to: u64) -> bool {
+    let tag = sheet.tag(i)
+    if tag is PRV | EX {
+        return true
+    }
+    if tag == PRP {
+        return is_finite(sheet.tag(i + 1)) || (sheet.tag(i + 1) == RB && is_finite(sheet.tag(i + 2)))
+    }
+    if sheet.thing(desk, i, to) is .Some(t) { t.to < to && is_finite(sheet.tag(t.to)) } else { false }
+}
+
+// ---- perhaps it might seem ----
+
+/// What holds back: these can be taken out.
+const DOUBTS: str = " perhaps maybe possibly probably presumably seemingly apparently somewhat rather fairly arguably supposedly "
+/// These hold back too, but only beside one of those: it might rain, it may snow
+/// and it could be fine are three things that can happen.
+const SEEMS: str = " seems seemed seem appears appeared appear might may could "
+
+fn Desk.mark_hedges(desk: Desk, sheet: Sheet, from: u64, to: u64, mut out: Vec<Finding>) {
+    let met: u64 = 0
+    let last: Option<u64> = .None
+    // the last one that comes out cleanly
+    let best: Option<Rewrite> = .None
+    for i in from..to {
+        if sheet.doubts(desk, i, to) {
+            last = .Some(i)
+            if move sheet.lifted(desk, i, from, to) is .Some(rest) {
+                best = .Some(move rest)
+            }
+        } else if !sheet.one_of(desk, i, SEEMS) || sheet.is_name(i) {
+            continue
+        }
+        met += 1
+    }
+    let .Some(at) = last else { return }
+    if met < 3 || sheet.words(from, to) > met * 12 {
+        return
+    }
+    let f = sheet.finding(note.HEDGES, at, at + 1, PERHAPS)
+    if move best is .Some(rest) {
+        f = sheet.finding(note.HEDGES, rest.from, rest.to, PERHAPS)
+        f.fixes.push(move rest.line)
+    }
+    f.args.push(digits(met))
+    out.push(move f)
+}
+
+/// Does the word at `i` hold back what the sentence says? Not in rather than, I
+/// had rather, or could not possibly.
+fn Sheet.doubts(sheet: Sheet, desk: Desk, i: u64, to: u64) -> bool {
+    if sheet.is_name(i) || !sheet.one_of(desk, i, DOUBTS) {
+        return false
+    }
+    if sheet.one_of(desk, i, " rather ") {
+        for k in i + 1..to {
+            if sheet.one_of(desk, k, " than ") {
+                return false
+            }
+        }
+        return !(i > 0 && sheet.one_of(desk, i - 1, " had would or but much i'd you'd he'd she'd we'd they'd "))
+    }
+    !(sheet.one_of(desk, i, " possibly ") && i > 0 && sheet.one_of(desk, i - 1, " not cannot can can't couldn't could "))
+}
+
+/// Take the word at `i` out of its sentence `from..to`, and nothing but that word.
+/// Nothing where the rest would not hold together.
+fn Sheet.lifted(sheet: Sheet, desk: Desk, i: u64, from: u64, to: u64) -> Option<Rewrite> {
+    let t = sheet.t
+    let next = i + 1
+    let comma = next < to && sheet.tag(next) == COMMA
+    if i > from && sheet.tag(i - 1) == COMMA {
+        // it was, perhaps, the best; if so, perhaps, he came
+        if comma {
+            return .Some(Rewrite { from: i - 1, to: i + 2, line: if sheet.is_clause(desk, i + 2, to) { b",".to_vec() } else { [] } })
+        }
+        if next >= to || sheet.tag(next) == STOP {
+            return .Some(Rewrite { from: i - 1, to: next, line: [] })
+        }
+        return if t.is_word(next) { .Some(Rewrite { from: i, to: next, line: [] }) } else { .None }
+    }
+    if i == from || sheet.point(i - 1) {
+        return sheet.lifted_first(i, if comma { i + 2 } else { next }, to)
+    }
+    // more probably, and perhaps so: the word before it needs one after
+    if sheet.one_of(desk, i - 1, " very quite most more less so too as how no ") {
+        return .None
+    }
+    if !t.is_word(next) {
+        let ends = next >= to || sheet.tag(next) is COMMA | STOP
+        return if ends && !sheet.one_of(desk, i - 1, " just only not or and but nor if that ") { .Some(Rewrite { from: i, to: next, line: [] }) } else { .None }
+    }
+    if !sheet.one_of(desk, i - 1, " a an ") {
+        return .Some(Rewrite { from: i, to: next, line: [] })
+    }
+    // a rather old man, an old man
+    let sound = sheet.opening_sound(desk, next)
+    if sound == 0 {
+        return .None
+    }
+    if (sound == VOWEL) == sheet.one_of(desk, i - 1, " an ") {
+        return .Some(Rewrite { from: i, to: next, line: [] })
+    }
+    let article = if sound == VOWEL { b"an".to_vec() } else { b"a".to_vec() }
+    if t.has(i - 1, flag.CAP) {
+        raise(mut article)
+    }
+    .Some(Rewrite { from: i - 1, to: next, line: move article })
+}
+
+/// The same for a word that opens the sentence, or what a dash or a mark of speech
+/// sets off: the word at `next` steps into its place.
+fn Sheet.lifted_first(sheet: Sheet, i: u64, next: u64, to: u64) -> Option<Rewrite> {
+    let t = sheet.t
+    if next >= to || !t.is_word(next) || (i > 0 && sheet.is_point(i - 1, 0x2D)) {
+        return .None
+    }
+    let capital = t.has(i, flag.CAP)
+    if !capital && next == i + 1 && !t.is_glued(i) {
+        return .Some(Rewrite { from: i, to: next, line: [] })
+    }
+    let line = sheet.bytes(next).to_vec()
+    if capital {
+        raise(mut line)
+    }
+    .Some(Rewrite { from: i, to: next + 1, line: move line })
+}
+
+fn Sheet.mark_exclaims(sheet: Sheet, mut out: Vec<Finding>) {
+    let met: Vec<u64> = []
+    for i in 0..sheet.len() {
+        if !sheet.is_point(i, 0x21) {
+            continue
+        }
+        met.push(i)
+        let n = met.len()
+        if n < 3 || sheet.words(met[n - 3], i) >= 40 {
+            continue
+        }
+        let f = sheet.finding(note.EXCLAIMS, i, i + 1, PERHAPS)
+        // "Stop!" he said, O Love! an old man: the sentence goes on
+        let (_, end) = sheet.sentence(i)
+        let next = i + 1
+        while next < end && sheet.tag(next) == CLOSE {
+            next += 1
+        }
+        if i > 0 && !sheet.point(i - 1) && (next >= end || sheet.t.is_word(next)) {
+            f.fixes.push(if next >= end { b".".to_vec() } else { b",".to_vec() })
+        }
+        f.args.push(digits(n))
+        out.push(move f)
+        return
+    }
+}
+
+// ---- the same again ----
+
+/// Sentence after sentence that opens with the same word.
+fn Desk.mark_same_start(desk: Desk, sheet: Sheet, mut out: Vec<Finding>) {
+    let run: u64 = 1
+    let last = NONE
+    for s in 0..sheet.t.sentence_count() {
+        let (from, to) = sheet.nth_sentence(s)
+        let a = first_word(sheet, from, to)
+        let row = if a < to && sheet.t.is_word(a) && !sheet.speech(a) { sheet.r.row[a] } else { NONE }
+        if row == NONE || row != last {
+            run = 1
+            last = row
+            continue
+        }
+        run += 1
+        // the third of them is where it begins to be heard; the and a are quieter
+        let heard: u64 = if sheet.one_of(desk, a, " the a an ") { 4 } else { 3 }
+        if run == heard {
+            let f = sheet.finding(note.SAME_START, a, a + 1, PERHAPS)
+            f.group = sheet.key(desk, a).to_vec()
+            f.args.push(digits(run))
+            f.args.push(sheet.bytes(a).to_vec())
+            out.push(move f)
+        } else if run > heard {
+            let k = out.len() - 1
+            out[k].args[0] = digits(run)
+        }
+    }
+}
+
+/// Sentence after sentence of the same length.
+fn Sheet.mark_even(sheet: Sheet, mut out: Vec<Finding>) {
+    let lengths: Vec<u64> = []
+    for s in 0..sheet.t.sentence_count() {
+        let (from, to) = sheet.nth_sentence(s)
+        // speech keeps its own time
+        let spoken = sheet.speech(std.num.min(first_word(sheet, from, to), to - 1))
+        lengths.push(if spoken { 0 } else { sheet.words(from, to) })
+    }
+    let a: u64 = 0
+    while a < lengths.len() {
+        let least = lengths[a]
+        let most = lengths[a]
+        let all: u64 = 0
+        let b = a
+        while b < lengths.len() && lengths[b] >= 5 {
+            let low = std.num.min(least, lengths[b])
+            let high = std.num.max(most, lengths[b])
+            if high - low > 3 {
+                break
+            }
+            least = low
+            most = high
+            all += lengths[b]
+            b += 1
+        }
+        let count = b - a
+        if count < 5 {
+            a += 1
+            continue
+        }
+        let f = sheet.finding(note.RHYTHM, sheet.t.sentences[a].to_u64(), sheet.t.sentences[b].to_u64(), PERHAPS)
+        f.args.push(digits(count))
+        f.args.push(digits(all / count))
+        out.push(move f)
+        a = b
+    }
+}
+
+/// Words this near are ways of saying the same.
+const NEAR_ENOUGH: i32 = 550
+
+/// Like is held against like: 1 a thing, 2 an act, 4 how a thing is, 8 how an act
+/// is done. A participle can be an act or how a thing is.
+fn role_of(tag: u8) -> u8 {
+    match tag {
+        VBN | VBG => 6,
+        JJ | JJR | JJS => 4,
+        RB => 8,
+        _ => if is_noun(tag) { 1 } else if is_verb(tag) { 2 } else { 0 },
+    }
+}
+
+/// Does `from..to` say nothing that `before..from` did not? Every word that carries
+/// meaning must have a near neighbour of its own sort there, and most of them must
+/// not be the same words over again. The rarer a word, the more it counts.
+fn Desk.nothing_new(desk: Desk, sheet: Sheet, before: u64, from: u64, to: u64) -> bool {
+    // a question asks for something new, and what follows one answers it
+    for i in before..to {
+        if sheet.is_point(i, 0x3F) {
+            return false
+        }
+    }
+    let lexicon = desk.book.lexicon
+    let all: i32 = 0
+    let near: i32 = 0
+    let same: i32 = 0
+    let words: u64 = 0
+    let role: u8 = 0
+    for i in from..to {
+        if sheet.adds(desk, i) {
+            return false
+        }
+        if !sheet.carries(desk, i) {
+            continue
+        }
+        let base = sheet.found(desk, i).base
+        let plain = lexicon.plain(base)
+        // being, having and doing tell nothing yet
+        if lexicon.frequency(plain) >= 190 {
+            continue
+        }
+        role = role_of(sheet.tag(i))
+        let best = desk.nearest_meaning(sheet, i, plain, role, before, from)
+        if best < NEAR_ENOUGH {
+            return false
+        }
+        let weight = 256 - std.num.clamp(lexicon.frequency(base), 60, 230)
+        all += weight
+        near += best * weight
+        if best == 1000 {
+            same += weight
+        }
+        words += 1
+    }
+    // she was angry; she was furious
+    if words == 1 {
+        return (role & 4) != 0 && same == 0 && sheet.words(from, to) <= 8
+    }
+    words >= 2 && near >= all * 620 && same * 2 <= all
+}
+
+/// A number, a name, not and more: that is something new.
+fn Sheet.adds(sheet: Sheet, desk: Desk, i: u64) -> bool {
+    sheet.t.kind[i] is kind.NUMBER | kind.MIXED || sheet.is_name(i) || sheet.one_of(desk, i, " not no never ") || std.bytes.ends_with(sheet.key(desk, i), b"n't") || sheet.tag(i) is JJR | JJS
+}
+
+/// How near in meaning the nearest word of `from..to` that plays this role comes to
+/// the word at `i`, whose plain form is `plain`: 1000 for the same word or another
+/// form of it.
+fn Desk.nearest_meaning(desk: Desk, sheet: Sheet, i: u64, plain: u32, role: u8, from: u64, to: u64) -> i32 {
+    let row = sheet.r.row[i]
+    let best: i32 = 0
+    for j in from..to {
+        if !sheet.t.is_word(j) || (role_of(sheet.tag(j)) & role) == 0 {
+            continue
+        }
+        let again = sheet.r.row[j] == row || (plain != NONE && desk.book.lexicon.plain(sheet.found(desk, j).base) == plain)
+        // rounding can bring two words of one meaning a little past 1000
+        best = std.num.max(best, if again { 1000 } else { nearness(desk.words, row.to_u64(), sheet.r.row[j].to_u64()) })
+    }
+    best
+}
+
+/// A sentence that says the one before it over again.
+fn Desk.mark_same_meaning(desk: Desk, sheet: Sheet, mut out: Vec<Finding>) {
+    for s in 1..sheet.t.sentence_count() {
+        let before = sheet.t.sentences[s - 1].to_u64()
+        let (from, to) = sheet.nth_sentence(s)
+        let a = first_word(sheet, from, to)
+        if a >= to || sheet.speech(a) || sheet.words(from, to) > sheet.words(before, from) * 2 + 2 || !desk.nothing_new(sheet, before, from, to) {
+            continue
+        }
+        let f = sheet.finding(note.SAME_MEANING, a, to, PERHAPS)
+        f.group = b"said".to_vec()
+        out.push(move f)
+    }
+}
+
+// ---- echoes ----
+
+/// The word all the forms of a word are known by: the plain form, and of a noun
+/// the singular.
+pub fn Lexicon.family(l: Lexicon, word: u32) -> u32 {
+    let base = l.plain(word)
+    let one = l.singular(base)
+    if one != NONE { one } else { base }
+}
+
+/// What the word at `i` would ring with, or NONE when nobody would hear it.
+fn Sheet.ring(sheet: Sheet, desk: Desk, i: u64) -> u32 {
+    let tag = sheet.tag(i)
+    if !sheet.t.is_word(i) || sheet.t.has(i, flag.CAP) || !(is_noun(tag) || is_verb(tag) || tag is JJ | RB) {
+        return NONE
+    }
+    let lexicon = desk.book.lexicon
+    let whole = sheet.found(desk, i).whole
+    if whole == NONE || !lexicon.has(whole, kinds.WORD) {
+        return NONE
+    }
+    let family = lexicon.family(whole)
+    if lexicon.frequency(family) < 160 && sheet.t.size(i) >= 4 { family } else { NONE }
+}
+
+/// Where the word at `i` stood before, when the paragraph has it twice: three times
+/// and more is what it is about.
+fn rang_before(rings: [u32], i: u64) -> Option<u64> {
+    let count: u64 = 0
+    let before: Option<u64> = .None
+    for j in 0..rings.len() {
+        if rings[j] == rings[i] {
+            count += 1
+            if j < i {
+                before = .Some(j)
+            }
+        }
+    }
+    if count == 2 { before } else { .None }
+}
+
+/// The rope . . . the rope: is `i` a noun that names the same thing again? Or a
+/// measure, which has no other word: four inches . . . six inches.
+fn Sheet.names_again(sheet: Sheet, desk: Desk, i: u64) -> bool {
+    let d = i
+    let counted = false
+    while d > 0 && d + 3 > i && sheet.tag(d - 1) is JJ | NN | CD {
+        d -= 1
+        counted = counted || sheet.tag(d) == CD
+    }
+    is_noun(sheet.tag(i)) && (counted || (d > 0 && (sheet.tag(d - 1) == PRPS || sheet.one_of(desk, d - 1, " the this that these those each every another "))))
+}
+
+/// Are these two tokens the same word?
+fn Sheet.repeats(sheet: Sheet, a: u64, b: u64) -> bool {
+    a < sheet.len() && b < sheet.len() && sheet.r.row[a] == sheet.r.row[b] && sheet.t.is_word(a)
+}
+
+/// Said twice on purpose: word for word, or in the same place in two halves.
+fn Sheet.is_meant(sheet: Sheet, desk: Desk, j: u64, i: u64) -> bool {
+    (j > 0 && sheet.repeats(j - 1, i - 1) && !(sheet.tag(i - 1) is DT | PRPS | IN)) || (sheet.repeats(j + 1, i + 1) && !sheet.one_of(desk, i + 1, LINKS))
+}
+
+/// Said twice on purpose, or for want of another.
+const PAIRED: str = " sometimes partly often here there half other others once "
+
+/// Is this half of a word with a hyphen?
+fn Sheet.is_half(sheet: Sheet, i: u64) -> bool {
+    (i > 0 && sheet.is_point(i - 1, 0x2D) && sheet.t.is_glued(i)) || (sheet.is_point(i + 1, 0x2D) && sheet.t.is_glued(i + 1))
+}
+
+/// Would a reader take it for the same? Not kale for bread.
+fn Choice.is_as_good(c: Choice) -> bool {
+    let near = match c.kin {
+        kin.SAME => 400,
+        kin.KIND => 440,
+        _ => return false,
+    }
+    c.near >= near && c.often >= 80
+}
+
+/// A word that is heard again too soon.
+fn Desk.mark_echoes(mut desk: Desk, sheet: Sheet, mut out: Vec<Finding>) {
+    let rings = [sheet.ring(desk, i) for i in 0..sheet.len()]
+    for i in 0..sheet.len() {
+        if rings[i] == NONE {
+            continue
+        }
+        let .Some(j) = rang_before(rings, i) else { continue }
+        // round and round; and half of poison-bags is no word of its own
+        let apart = sheet.words(j, i)
+        if apart < 3 || apart > (if is_noun(sheet.tag(i)) { 14u64 } else { 24 }) || sheet.speech(j) != sheet.speech(i) || sheet.is_half(i) || sheet.is_half(j) {
+            continue
+        }
+        if sheet.one_of(desk, i, PAIRED) || sheet.names_again(desk, i) || sheet.is_meant(desk, j, i) {
+            continue
+        }
+        let f = sheet.finding(note.ECHO, i, i + 1, PERHAPS)
+        f.args.push(sheet.bytes(i).to_vec())
+        f.args.push(digits(apart))
+        f.group = desk.show(rings[i])
+        for c in move desk.choices(sheet, i, 16) {
+            // not where the article would have to change too
+            if f.fixes.len() < 3 && c.from == sheet.t.start[i] && c.is_as_good() {
+                f.fixes.push(move c.fix)
+            }
+        }
+        out.push(move f)
+    }
+}
+
+// ---- the house ----
+
+/// Whose spelling it is, by dialect.
+const SPELLINGS: [str; 4] = ["American", "British", "Canadian", "Australian"]
+const IN_WORDS: [str; 10] = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"]
+/// Before these a number is a label, or part of a sum: chapter 3, 3 times 4.
+const LABELS: str = " chapter page pages section figure fig table number no step part volume vol act scene verse line lines room route highway version grade type class phase level day week unit article item question season episode series book round stage tier zone lesson exercise example case rule tip option channel at to and or of by times plus minus "
+
+fn Desk.mark_house(desk: Desk, sheet: Sheet, mut out: Vec<Finding>) {
+    for i in 0..sheet.len() {
+        if sheet.t.is_word(i) {
+            desk.mark_other_spelling(sheet, i, mut out)
+        } else if sheet.t.kind[i] == kind.NUMBER && sheet.t.size(i) == 1 && sheet.sort == sort.PARAGRAPH {
+            desk.mark_small_number(sheet, i, mut out)
+        }
+    }
+}
+
+/// colour in an American piece.
+fn Desk.mark_other_spelling(desk: Desk, sheet: Sheet, i: u64, mut out: Vec<Finding>) {
+    let lexicon = desk.book.lexicon
+    let f = sheet.found(desk, i)
+    if f.base == NONE || sheet.is_name(i) || lexicon.at_home(f.base, desk.dialect) != 0 {
+        return
+    }
+    let ours = lexicon.spelled(f.base, desk.dialect)
+    let key = sheet.key(desk, i)
+    if ours == NONE || ours == f.base || desk.is_kept(key) {
+        return
+    }
+    let theirs: u64 = 0
+    for d in 0..4 {
+        if d.to_u8() != desk.dialect && lexicon.at_home(f.base, d.to_u8()) == 1 {
+            theirs = d
+            break
+        }
+    }
+    let fix = desk.show(ours)
+    if f.ending == clitic.DROPPED_G {
+        // organisin': the g stays dropped
+        fix.truncate(fix.len() - 1)
+        fix.push('\'')
+    } else if f.ending != clitic.NONE {
+        // colour's: the ending stays as it was written
+        fix.push_bytes(key[split_ending(key).0..key.len()])
+    }
+    like(sheet, i, i + 1, mut fix)
+    let x = sheet.finding(note.OTHER_SPELLING, i, i + 1, LIKELY)
+    x.args.push(sheet.bytes(i).to_vec())
+    x.args.push(fix.clone())
+    x.args.push(std.bytes.of_str(SPELLINGS[theirs]))
+    x.args.push(std.bytes.of_str(SPELLINGS[desk.dialect.to_u64()]))
+    x.fixes.push(move fix)
+    x.group = key.to_vec()
+    out.push(move x)
+}
+
+/// 3 men, three men.
+fn Desk.mark_small_number(desk: Desk, sheet: Sheet, i: u64, mut out: Vec<Finding>) {
+    let n = (sheet.bytes(i)[0] - '0').to_u64()
+    if n == 0 || !sheet.counts_things(desk, i) || !sheet.is_only_number(i) {
+        return
+    }
+    let fix = std.bytes.of_str(IN_WORDS[n])
+    if sheet.t.has(i, flag.START) {
+        raise(mut fix)
+    }
+    let f = sheet.finding(note.DIGITS, i, i + 1, PERHAPS)
+    f.args.push(sheet.bytes(i).to_vec())
+    f.args.push(fix.clone())
+    f.fixes.push(move fix)
+    f.group = b"digits".to_vec()
+    out.push(move f)
+}
+
+/// Does the number at `i` stand by itself and say how many of the next word there
+/// are? Not in Windows 8 tablets.
+fn Sheet.counts_things(sheet: Sheet, desk: Desk, i: u64) -> bool {
+    let t = sheet.t
+    if i + 1 >= sheet.len() || t.gap[i + 1] != gap.SPACE || !t.is_word(i + 1) {
+        return false
+    }
+    if i > 0 && ((t.gap[i] == gap.NONE && !t.has(i - 1, flag.OPENS)) || sheet.one_of(desk, i - 1, LABELS) || sheet.is_name(i - 1) || sheet.tag(i - 1) is NNP | NNPS) {
+        return false
+    }
+    sheet.tag(i + 1) is NNS | NN | JJ && !t.has(i + 1, flag.CAP) && t.size(i + 1) >= 3 && !sheet.one_of(desk, i + 1, " and out per min mins sec secs hrs lbs ")
+}
+
+/// Among other numbers it is a figure.
+fn Sheet.is_only_number(sheet: Sheet, i: u64) -> bool {
+    for j in 0..sheet.len() {
+        if j != i && sheet.t.kind[j] is kind.NUMBER | kind.MIXED {
+            return false
+        }
+    }
+    true
+}

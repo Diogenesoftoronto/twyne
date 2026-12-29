@@ -1,0 +1,119 @@
+# Words the word lists lack, or hold wrongly. Authored by hand.
+#
+# A word on its own is added in small letters. `us|gb` gives the two spellings of
+# one word. A capital shows how the word is written. `-word` takes a word out.
+# `!word` marks one that is never offered as a correction.
+
+# At the desk and on the screen
+permalink permalinks config configs customizable|customisable backend backends frontend frontends namespace namespaces
+ecommerce e-commerce signup signups dropdown dropdowns backlink backlinks filesystem filesystems hostname hostnames
+gameplay esports videogame videogames gamepad playthrough playthroughs cutscene cutscenes respawn speedrun speedruns
+chatbot chatbots podcaster podcasters livestream livestreams livestreaming livestreamed newsfeed newsfeeds blogosphere
+blogpost blogposts microblogging subreddit subreddits unfollow unfollowed unfollowing hashtag hashtags selfie selfies emoji
+emojis meme memes geolocation geospatial infographic infographics barcode barcodes barcoded bitrate metadata middleware
+microservice microservices microcontroller microcontrollers codebase codebases stylesheet stylesheets wireframe wireframes
+wireframing walkthrough walkthroughs changelog changelogs datasheet datasheets keylogger ransomware phishing spyware
+cyber cybersecurity cybercrime cybercrimes cybercriminal cybercriminals cyberattack cyberattacks cyberbullying cyberspace
+crowdsource crowdsourced crowdsourcing crowdfund crowdfunded crowdfunding crowdfunder fintech cryptocurrency
+cryptocurrencies altcoin altcoins blockchain blockchains onboarding onboard onboarded rebrand rebrands rebranded rebranding
+upsell upselling workgroup workgroups workflow workflows whitepaper whitepapers skillset skillsets toolset toolsets toolkit
+toolkits touchpoint touchpoints touchscreen touchscreens timesheet timesheets wishlist wishlists watchlist watchlists
+checkbox checkboxes textbox scrollbar scrollbars tooltip tooltips spacebar homescreen fullscreen grayscale|greyscale
+preload preloaded datacenter|datacentre datacenters|datacentres serverless scalable debug debugged debugging refactor
+refactored refactoring autocomplete autosave autofill autofilled captcha wifi webpage webpages webinar webinars webmail
+smartphone smartphones smartwatch smartwatches unboxing uploader downloader downloadable shareable clickable scrollable
+searchable zoomable passcode passcodes username usernames login logins logout inbox inboxes offline online
+screencast screencasts screenshot screenshots screenshotted photoshoot photoshoots
+
+# At home, at table, in the street
+jalapeno jalapenos jalapeño jalapeños entree entrees entrée entrées saute sautes sauteed sauteing sauté sautés sautéed sautéing
+kombucha matcha umami aioli bruschetta prosecco mojito mojitos macaron macarons paneer mochi panko kimchi quinoa falafel
+hummus sriracha tahini edamame acai goji stevia probiotic probiotics prebiotic prebiotics superfood superfoods foodie foodies
+gluten-free locavore microgreens wheatgrass campervan campervans motorhome motorhomes carport firepit glamping staycation
+staycations kitesurfing pickleball taekwondo vinyasa bodyweight kettlebell kettlebells onesie onesies activewear streetwear
+athleisure upcycle upcycled upcycling decluttering declutter decluttered smorgasbord charcuterie flatscreen flatscreens
+jailbreak jailbroken pixelated pixelate rideshare ridesharing carsharing coworking co-working homeschool homeschooled
+homeschooling walkie-talkie walkie-talkies walkie bestie besties fiance fiances fiancee fiancees fiancé fiancés fiancée
+fiancées cliche cliches cliched cliché clichés clichéd applique appliques appliqued melee melees mêlée clientele masse
+laidback laid-back shoutout shoutouts moreso snuggly fanbase fanbases fanfiction cosplay cosplayer cosplayers cosplaying
+showrunner showrunners storyline storylines supervillain supervillains sidekick sidekicks backstory backstories worldbuilding
+wordsmith wordsmithing freewriting tote totes handbag tween tweens millennial millennials influencer influencers
+influencing workspace workspaces wellbeing wellness mindfulness roadmap roadmaps timeline timelines timeframe timeframes
+countertop countertops minifigure minifigures reboot rebooted rebooting mashup mashups mixtape mixtapes dubstep metalcore
+airsoft paracord derailleur derailleurs motorsport motorsports matchday racialized|racialised minimalistic impactful
+wayfinding lightsaber|lightsabre lightsabers|lightsabres dwarven elven zipline ziplines webcomic webcomics arthouse
+fretboard humbucker taiko headspace doorbell bookish unironic unironically
+
+# At work, in the laboratory, in the news
+microbiome microbiomes neuroimaging neuroplasticity neurodivergent neurodiverse neurodiversity neurotypical metacognition
+metacognitive telehealth comorbid comorbidity comorbidities fibromyalgia biodiesel bioinformatics bioenergy biosecurity
+bioterrorism biodiverse proteomics proteomic metabolomics graphene nanoscale nanoparticle nanoparticles nanomaterials
+nanostructures microarray microarrays zebrafish antiretroviral opioid opioids hydrocodone oxycodone glyphosate stormwater
+floorplan floorplans splashback splashbacks peacebuilding rulemaking grantmaking handwashing inclusivity gamify gamified
+gamification counterparty counterparties eurozone clinician clinicians renewables decarbonize|decarbonise
+decarbonization|decarbonisation decarbonizing|decarbonising microplastic microplastics rewild rewilded rewilding
+geoengineering epigenetic epigenetics transgender cisgender nonbinary pronoun pronouns intersectional intersectionality
+colorism|colourism ableism ableist ageism ageist misgender misgendered misgendering microaggression microaggressions
+unsecure operationalize|operationalise operationalized|operationalised affordance affordances servicemember servicemembers
+crewmember crewmembers coronavirus coronaviruses covid lockdown lockdowns vaping vape vapes vaped misinformation
+disinformation deepfake deepfakes subfolder subfolders preorder preorders preordered reusability repurpose repurposes
+repurposed repurposing unpowered untrusted unencrypted chargeback chargebacks lifecycle lifecycles codeshare biometrics
+biometric analytics curate curated curating curation curator actionable monetize|monetise monetized|monetised
+monetizing|monetising monetization|monetisation incentivize|incentivise incentivized|incentivised
+incentivizing|incentivising prioritization|prioritisation
+
+# Accents a careful writer keeps
+café cafés cafes façade façades décor naïve naïveté naïvely résumé résumés crème brûlée née déjà régime régimes rosé purée
+purées puréed soufflé soufflés à blasé passé protégé protégés protégée touché exposé exposés soirée soirées émigré émigrés
+attaché attachés communiqué communiqués coup d'état débris début débuts élan élite élites entrepôt fête fêtes château
+châteaux maître matinée matinées mêlées papier-mâché pâté pâtés piñata piñatas raison d'être rôle rôles señor señora señorita
+tête-à-tête vis-à-vis voilà über doppelgänger doppelgängers smörgåsbord jalapeno crêpe crêpes déclassé frappé habitué
+cortège canapé canapés consommé divorcé divorcée émigrée flambé macramé manqué mélange métier outré risqué roué sauté tilde
+piqué précis touché coöperate coöperation reëlect zoölogy æsthetic æsthetics æther mediæval encyclopædia archæology
+
+# Voices on the page
+ahh ahhh ahem argh aargh aww awww blah brr brrr dammit damnit duh eek eh er erm ew eww gah geez gotcha grr grrr ha hah haha
+hahaha hee heh hey hm hmm hmmm huh hush ick jeez kinda lemme meh mhm mm mmm mmhmm nah nope ooh oof ooh oops ouch ow oy pff
+pfft phew phooey pssst psst shh shhh sh sheesh shoo shush sorta tsk tut ugh uh uh-huh uh-oh uh-uh um umm whoa whoops wow yay
+yeah yeesh yep yikes yo yuck yum yup gonna gotta wanna gimme dunno outta oughta hafta coulda shoulda woulda musta y'know
+c'mon s'pose d'you 'em 'cause 'til 'bout 'round 'tis 'twas nothin' somethin' goin' doin' comin' lookin' talkin' nuthin
+innit wotcha summat owt nowt aye nay wee lass lad laddie lassie bairn ken dinna cannae wouldnae didnae isnae wasnae gonnae
+finna ain't y'all y'all'd y'all're g'night g'day o'er e'er ne'er ma'am
+
+# Joined words, whole
+it's he's she's that's let's who's what's there's here's where's how's when's why's this'll that'll there'll it'll it'd that'd
+there'd what'll who'd who'll who've what've how'd where'd why'd when'd i'm i'll i'd i've you're you'll you'd you've we're we'll
+we'd we've they're they'll they'd they've he'll he'd she'll she'd isn't aren't wasn't weren't hasn't haven't hadn't doesn't
+don't didn't can't couldn't won't wouldn't shan't shouldn't mustn't mightn't needn't oughtn't daren't mayn't could've
+should've would've might've must've o'clock
+
+# Written with their own capitals
+iPhone iPhones iPad iPads iPod iPods iMac iMacs iOS iCloud macOS YouTube YouTuber YouTubers Netflix Spotify Instagram TikTok
+WhatsApp LinkedIn GitHub PayPal eBay JavaScript TypeScript PowerPoint OpenAI ChatGPT Anthropic DeepMind LaTeX BibTeX PDF PDFs
+DVD DVDs GPS USB URL URLs HTML CSS API APIs FAQ FAQs CEO CEOs NGO NGOs LGBTQ LGBT DIY OCD ADHD PTSD UK US EU UN NASA FBI CIA
+McDonald McDonald's MacBook MacBooks Covid Brexit Twyne Qwik
+
+# Not words in a modern page, whatever the lists say: each is nearly always a slip
+-ect -hte -ot -wich -buy's -thats -doesnt -theres -dont -als -som -noo -hight -gude -alway -softwares -vas -corse -bein -altho
+-aas -nott -knowledgable -accidently -surprize -surprized -surprizes -surprizing -fane -aways -visiter -visiters -ment -sais
+-incase -aswell -fille -develope -vill -brough -stript -bord -womans -ure -patten -pattens -vell -gere -catched -heros -afterall
+-frist -pice -moreso -dependance -belive -alls -takin -projet -cancelation -worser -smoot -objet -matric -artic -mutch -heathy
+-paly -distributer -caried -maks -savin -leve -excentric -verry -reate -pase -muti -formes -bever -spile -removeable -crystalized
+-stong -halfs -fightings -wite -grat -selfs -pallette -leat -gien -enuf -distributers -cann -toom -stoped -punctuations -inventer
+-dieing -superceded -supercede -supercedes -superceding -whish -restauration -formating -formated -dorp -tieing -stap
+-goup -seemless -persue -lits -justs -dout -compleated -compleat -nieve -torpedos -requestors -foreward -durning -dows -axises
+-villans -stoping -simular -positon -positons -ofter -minium -happing -absorbant -unsuccess -tripple -storge -processer
+-processers -mistery -incudes -dependancy -dependancies -braches -alow -substract -substracted -seldomly -continuos -casette
+-brocoli -tunning -resistent -quizes -puls -outher -meeds -arrises -withs -swith -setted -rasing -meaned -identic -horizonal
+-curser -conquerer -cannister -cannisters -calfs -dispence -yeld -suttle -spaning -rebuilded -builded -hights -fouth -entires
+-delt -villan -stroy -strig -negligeable -leadin -everwhere -electorial -cooming -carful -appliable -acquited -instal -instals
+-hinderance -useable -publically -verry -throughly -frequences -sherif -informations -equipments -advices -incase -knowed -runned -casted -irregardless -alot -wierd -untill -recieve
+
+# Right in more places than the lists allow
+@US amongst theatre theatres grey greys onwards rainforest rainforests hotspot hotspots roundtable flyer flyers dreamt spoilt
+@US leapt knelt burnt blest hewn shorn sox moustache moustaches storey storeys saviour tsar tsars draught draughts louvre
+@US cosy worshipped worshipping worshipper worshippers kidnapped kidnapping plough ploughs ploughed omelette yoghurt skilful
+@GB whiskey whiskeys specialty specialties donut donuts naught chili med prolog gasses edema niger bern eros celiac
+@GB hewn shorn blest unrivaled tidbit tidbits pandora romania marshall dane acer borg mellon
+@CA programme programmes onwards marshall tranquillity maths grey
+@AU specialty specialties whiskey donut donuts program programs maize naught marshall romania dane mom moms

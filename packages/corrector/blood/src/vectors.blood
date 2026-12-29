@@ -1,0 +1,149 @@
+// What a word means, as 96 whole numbers.
+//
+// The vectors are published static embeddings, one for each piece of a word. A
+// word is the longest pieces that spell it; its vector is their weighted sum,
+// brought back to one fixed length. Two words mean alike when the product of
+// their vectors is large.
+namespace corrector
+
+pub const DIM: u64 = 96
+/// The length every word's vector has.
+pub const LENGTH: i64 = 256
+
+/// A vector of nothing.
+pub fn no_vector() -> [i32; 96] { [0; 96] }
+
+@derive(Copy)
+pub struct Vectors {
+    first: WordList
+    later: WordList
+    weights: [u8]
+    rows: [u8]
+}
+
+pub fn Vectors.new(pack: [u8]) -> Vectors {
+    Vectors {
+        first: WordList.new(section(pack, b"PIEC"))
+        later: WordList.new(section(pack, b"PIEL"))
+        weights: section(pack, b"VWGT")
+        rows: section(pack, b"VROW")
+    }
+}
+
+/// The whole square root.
+pub fn root(n: i64) -> i64 {
+    if n <= 0 {
+        return 0
+    }
+    let x: i64 = 1
+    while x * x < n {
+        x *= 2
+    }
+    while true {
+        let y = (x + n / x) / 2
+        if y >= x {
+            return x
+        }
+        x = y
+    }
+    x
+}
+
+/// Bring a sum of vectors to `length`. A sum of nothing stays nothing.
+@overflow(wrap)
+pub fn scale(mut v: [i32; 96], length: i64) {
+    let square: i64 = 0
+    for x in v {
+        square += x.to_i64() * x.to_i64()
+    }
+    let size = root(square)
+    if size == 0 {
+        return
+    }
+    for i in 0..DIM {
+        let n = v[i].to_i64() * length
+        // round to the nearest, the same way on both sides of nought
+        v[i] = (if n >= 0 { (n + size / 2) / size } else { -((size / 2 - n) / size) }).to_i32()
+    }
+}
+
+/// Keep every number within what a byte can weigh.
+pub fn bound(mut v: [i32; 96]) {
+    for i in 0..DIM {
+        v[i] = std.num.clamp(v[i], -127, 127)
+    }
+}
+
+/// The product of two vectors. Their numbers are small: the sum has room to spare.
+@overflow(wrap)
+pub fn dot(a: [i32], b: [i32]) -> i32 {
+    let x = a[0..DIM]
+    let y = b[0..DIM]
+    let sum: i32 = 0
+    for i in 0..DIM {
+        sum += x[i] * y[i]
+    }
+    sum
+}
+
+/// How alike two word vectors are, in thousandths: 1000 the same, 0 unrelated.
+pub fn alike(a: [i32], b: [i32]) -> i32 { (dot(a, b).to_i64() * 1000 / (LENGTH * LENGTH)).to_i32() }
+
+fn Vectors.add(all: Vectors, row: u64, mut v: [i32; 96]) {
+    let weight = all.weights[row].to_i32()
+    let bytes = all.rows[row * DIM..row * DIM + DIM]
+    for i in 0..DIM {
+        v[i] += bytes[i].to_i8().to_i32() * weight
+    }
+}
+
+/// The vector of a key, or nothing but noughts for a word with no letters.
+pub fn Vectors.of(all: Vectors, key: [u8]) -> [i32; 96] {
+    let v = no_vector()
+    let word: Vec<u8> = Vec.with_capacity(key.len())
+    let i: u64 = 0
+    while i < key.len() {
+        let (c, n) = decode(key, i)
+        i += n
+        if c is 0x27 | 0x2D {
+            all.spell(word, mut v)
+            word.clear()
+        } else {
+            push_plain(mut word, c)
+        }
+    }
+    all.spell(word, mut v)
+    scale(mut v, LENGTH)
+    bound(mut v)
+    v
+}
+
+/// Add the pieces that spell a word, longest first.
+fn Vectors.spell(all: Vectors, word: [u8], mut v: [i32; 96]) {
+    let at: u64 = 0
+    while at < word.len() {
+        let list = if at == 0 { all.first } else { all.later }
+        let (row, size) = list.longest(word[at..std.num.min(word.len(), at + 24)])
+        if row == NONE {
+            at += 1
+            continue
+        }
+        all.add(if at == 0 { row.to_u64() } else { all.first.count + row.to_u64() }, mut v)
+        at += size
+    }
+}
+
+test "whole roots" {
+    for n in [0i64, 1, 2, 3, 4, 15, 16, 17, 99, 100, 1099511627776, 1099511627777] {
+        let r = root(n)
+        assert r * r <= n && (r + 1) * (r + 1) > n
+    }
+}
+
+test "scaling keeps direction" {
+    let v = no_vector()
+    v[0] = 3000
+    v[1] = -4000
+    scale(mut v, 256)
+    assert v[0] == 154 && v[1] == -205
+}

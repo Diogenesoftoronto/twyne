@@ -1,0 +1,1220 @@
+// The third pass: points, spaces, and the marks round speech.
+namespace corrector
+
+pub fn Desk.mark_points(desk: Desk, sheet: Sheet, mut out: Vec<Finding>) {
+    sheet.mark_spacing(mut out)
+    desk.mark_doubled(sheet, mut out)
+    desk.mark_speech(sheet, mut out)
+    sheet.mark_brackets(mut out)
+    desk.mark_hyphens(sheet, mut out)
+    for s in 0..sheet.t.sentence_count() {
+        let from = sheet.t.sentences[s].to_u64()
+        let to = sheet.t.sentences[s + 1].to_u64()
+        desk.mark_question(sheet, from, to, mut out)
+        desk.mark_splice(sheet, from, to, mut out)
+        desk.mark_opening_comma(sheet, from, to, mut out)
+        desk.mark_joining_comma(sheet, from, to, mut out)
+        desk.mark_plural_apostrophes(sheet, from, to, mut out)
+    }
+    desk.mark_full_stop(sheet, mut out)
+}
+
+/// A mark as text.
+fn mark_text(c: u32) -> Vec<u8> {
+    let out: Vec<u8> = []
+    push_char(mut out, c)
+    out
+}
+
+fn joined_text(a: [u8], b: [u8]) -> Vec<u8> {
+    let out: Vec<u8> = Vec.with_capacity(a.len() + b.len())
+    out.push_bytes(a)
+    out.push_bytes(b)
+    out
+}
+
+/// A finding over bytes, not tokens.
+fn Sheet.finding_between(sheet: Sheet, what: u64, from: u32, to: u32, sure: u8, fix: [u8]) -> Finding {
+    Finding { note: what, block: sheet.number, from, to, sure, fixes: [fix.to_vec()] }
+}
+
+/// ... or …
+fn Sheet.is_ellipsis(sheet: Sheet, i: u64) -> bool {
+    sheet.is_point(i, 0x2026) || (sheet.is_point(i, 0x2E) && sheet.t.size(i) > 2)
+}
+
+// ---- :) ----
+
+/// Where the smile that starts at `i` ends: eyes, a nose or none, and a mouth.
+fn Sheet.smile_at(sheet: Sheet, i: u64) -> Option<u64> {
+    let t = sheet.t
+    if !sheet.point(i) || !(t.point[i] is 0x3A | 0x3B | 0x3D) || t.size(i) != 1 || !t.is_glued(i + 1) {
+        return .None
+    }
+    let nose = sheet.is_point(i + 1, 0x2D) && t.size(i + 1) == 1 && t.is_glued(i + 2)
+    let mouth = if nose { i + 2 } else { i + 1 }
+    // as follows:(a) one
+    let room = !t.is_glued(mouth + 1) || sheet.point(mouth + 1)
+    let drawn = match t.point[mouth] {
+        0x29 | 0x5D => true,
+        0x28 | 0x5B | 0x2F | 0x5C | 0x7C => room,
+        // :D and :DDD, but not drive C:D or the ratio a:p
+        _ => room && (i == 0 || !t.is_glued(i)) && is_open_mouth(sheet.bytes(mouth)),
+    }
+    if drawn { .Some(mouth + 1) } else { .None }
+}
+
+/// D, P, o, and DDD.
+fn is_open_mouth(word: [u8]) -> bool {
+    word[0] is 'D' | 'P' | 'p' | 'O' | 'o' && word.all { b => b == word[0] }
+}
+
+/// Is `i` the mouth of a smile?
+fn Sheet.is_mouth(sheet: Sheet, i: u64) -> bool {
+    (i > 0 && sheet.smile_at(i - 1) == .Some(i + 1)) || (i > 1 && sheet.smile_at(i - 2) == .Some(i + 1))
+}
+
+/// (: is a smile as well, for some.
+fn Sheet.smiles_back(sheet: Sheet, i: u64) -> bool {
+    let t = sheet.t
+    let eyes = if sheet.is_point(i + 1, 0x2D) { i + 2 } else { i + 1 }
+    t.is_glued(i + 1) && t.is_glued(eyes) && (sheet.is_point(eyes, 0x3A) || sheet.is_point(eyes, 0x3B)) && !t.is_glued(eyes + 1)
+}
+
+// ---- spaces ----
+
+/// Is this a mark that stands hard against the word before it?
+fn hangs_on_word(c: u32) -> bool { c is 0x2C | 0x2E | 0x3B | 0x3A | 0x3F | 0x21 | 0x29 | 0x5D | 0x2026 }
+
+fn Sheet.mark_spacing(sheet: Sheet, mut out: Vec<Finding>) {
+    for i in 1..sheet.len() {
+        match sheet.t.gap[i] {
+            gap.SPACES => sheet.mark_wide_space(i, mut out),
+            gap.SPACE => sheet.mark_space_before(i, mut out),
+            gap.NONE => sheet.mark_space_after(i, mut out),
+            _ => {}
+        }
+    }
+}
+
+/// Two spaces, but not a line break or a tab.
+fn Sheet.mark_wide_space(sheet: Sheet, i: u64, mut out: Vec<Finding>) {
+    let from = sheet.t.end[i - 1]
+    let to = sheet.t.start[i]
+    if to - from > 8 {
+        return
+    }
+    let hangs = hangs_on_word(sheet.t.point[i]) && sheet.smile_at(i) == .None
+    let fix: [u8] = if hangs { b"" } else { b" " }
+    let f = sheet.finding_between(note.SPACES, from, to, LIKELY, fix)
+    f.group = b"spaces".to_vec()
+    out.push(move f)
+}
+
+/// A space before a mark that hangs on the word: never before . . . or :)
+fn Sheet.mark_space_before(sheet: Sheet, i: u64, mut out: Vec<Finding>) {
+    let t = sheet.t
+    let c = t.point[i]
+    if !hangs_on_word(c) || t.size(i) != 1 || sheet.point(i - 1) {
+        return
+    }
+    let glued = t.is_glued(i + 1)
+    // and never before :heart: or what a program says
+    let smile = sheet.smile_at(i) != .None || (c == 0x3A && glued)
+    let dots = c == 0x2E && ((glued && !sheet.point(i + 1)) || sheet.is_point(i + 1, 0x2E))
+    let foreign = t.gap[i - 1] == gap.OTHER
+    if smile || dots || foreign {
+        return
+    }
+    let fix = mark_text(c)
+    if glued && t.is_word(i + 1) {
+        fix.push(' ')
+    }
+    let f = sheet.finding_between(note.SPACE_BEFORE, t.end[i - 1], t.end[i], SURE, fix)
+    f.args.push(mark_text(c))
+    f.group = mark_text(c)
+    out.push(move f)
+}
+
+/// A word hard against the comma before it.
+fn Sheet.mark_space_after(sheet: Sheet, i: u64, mut out: Vec<Finding>) {
+    let t = sheet.t
+    if i < 2 || !t.is_word(i) || !t.is_word(i - 2) || !t.is_glued(i - 1) {
+        return
+    }
+    let c = t.point[i - 1]
+    if !(c is 0x2C | 0x3B | 0x3F | 0x21) || t.size(i - 1) != 1 {
+        return
+    }
+    // &amp;
+    if i >= 3 && sheet.is_point(i - 3, 0x26) {
+        return
+    }
+    let f = sheet.finding_between(note.SPACE_AFTER, t.start[i - 1], t.start[i], SURE, joined_text(mark_text(c), b" "))
+    f.args.push(mark_text(c))
+    f.group = mark_text(c)
+    out.push(move f)
+}
+
+// ---- marks that say it twice ----
+
+/// Shortened words that keep their point before another mark: “Bring pens, paper,
+/// etc.,” he said. None of them is a word or a name as well.
+const KEEPS_POINT: str = " etc inc ltd co corp llc plc jr sr esq esqrs mr mrs ms dr prof messrs mme mlle bros dept govt assn vs viz ibid lb lbs oz ozs cwt ft yd yds hr hrs approx vol vols pp mss sgt capt lt cpl pvt ave blvd st feb apr aug sept oct nov dec tue tues thu thurs fri "
+/// And some that can be words too. A point after these says nothing either way.
+const MAY_KEEP_POINT: str = " ed eds edit cit do ib id op loc inst ult prox seq seqq sqq sq ff sp spp var chap chaps sect secs art par pt pts bk col cols fol foll lit lib tit pub gent mag misc mins circ rt tr introd pref app ser sess dist deg diam wt bu doz gal qt mi mo wk wks yr yrs rd ex ad sub con pro math doc exam exams incog esp illus comp cts ct cap caps abs str km kg cm mm ml mph rpm am pm cent anon orig temp diss idem "
+
+fn Desk.mark_doubled(desk: Desk, sheet: Sheet, mut out: Vec<Finding>) {
+    let t = sheet.t
+    let i: u64 = 0
+    while i < sheet.len() {
+        if sheet.two_points(desk, i) is .Some(f) {
+            out.push(move f)
+            i += 1
+            continue
+        }
+        let c = t.point[i]
+        if !(c is 0x2C | 0x3B | 0x2E) || t.size(i) != 1 || !sheet.point(i + 1) || !t.is_glued(i + 1) {
+            i += 1
+            continue
+        }
+        // ,, or ;, but not ... and not .”
+        let d = t.point[i + 1]
+        let end = i + 1
+        while t.is_glued(end) && sheet.is_point(end, c) {
+            end += 1
+        }
+        if c == 0x2E && end - i >= 3 {
+            i = end
+            continue
+        }
+        if d != c && !sheet.is_muddled(desk, i) {
+            i += 1
+            continue
+        }
+        let last = if d == c { end } else { i + 2 }
+        // the second one stays
+        let f = sheet.finding(note.DOUBLED_POINT, i, last, LIKELY)
+        f.fixes.push(mark_text(d))
+        out.push(move f)
+        i = last
+    }
+}
+
+/// He left the house.. She stayed at home. Two points together are one too many, or
+/// one too few when the sentence goes on.
+fn Sheet.two_points(sheet: Sheet, desk: Desk, i: u64) -> Option<Finding> {
+    let t = sheet.t
+    if i == 0 || !sheet.is_point(i, 0x2E) || t.size(i) != 2 || !t.is_glued(i) {
+        return .None
+    }
+    let next = i + 1
+    while t.is_glued(next) && sheet.is_closer(next) {
+        next += 1
+    }
+    let joins = t.is_glued(next)
+    // 0..9, a..z and ../ are for machines
+    if (sheet.point(i - 1) && !sheet.is_closer(i - 1)) || (joins && !(next == i + 1 && sheet.is_long_word(i - 1) && sheet.is_long_word(next))) {
+        return .None
+    }
+    let room: [u8] = if joins { b" " } else { b"" }
+    let stop = joined_text(b".", room)
+    let dots = joined_text("…", room)
+    // he waited.. and went on waiting
+    let goes_on = t.is_word(next) && !t.has(next, flag.CAP) && !sheet.one_of(desk, i - 1, KEEPS_POINT)
+    let f = sheet.finding(note.DOUBLED_POINT, i, i + 1, LIKELY)
+    f.fixes = if goes_on { [dots, stop] } else { [stop, dots] }
+    // some write them all the time, and may want to keep them all
+    f.group = b"..".to_vec()
+    .Some(move f)
+}
+
+/// Does the mark at `i` close speech or a bracket?
+fn Sheet.is_closer(sheet: Sheet, i: u64) -> bool {
+    sheet.point(i) && (sheet.t.has(i, flag.CLOSES) || is_closing_bracket(sheet.t.point[i]))
+}
+
+fn Sheet.is_long_word(sheet: Sheet, i: u64) -> bool { sheet.t.is_word(i) && sheet.t.size(i) > 1 }
+
+/// Are the marks at `i` and after it two that never stand together?
+fn Sheet.is_muddled(sheet: Sheet, desk: Desk, i: u64) -> bool {
+    if i == 0 || sheet.t.size(i + 1) != 1 {
+        return false
+    }
+    match (sheet.t.point[i], sheet.t.point[i + 1]) {
+        (0x2C, 0x2E) | (0x2C, 0x3B) | (0x3B, 0x2C) | (0x2C, 0x3F) => true,
+        (0x2E, 0x2C) => !sheet.ends_clipped(desk, i),
+        _ => false,
+    }
+}
+
+/// etc., and Mr., are as they should be, and so are Henry VIII., p., vol. xi., 5 lb.,
+/// and what is no word at all without its point: esp.,
+fn Sheet.ends_clipped(sheet: Sheet, desk: Desk, i: u64) -> bool {
+    let t = sheet.t
+    let word = i - 1
+    if !t.is_word(word) || t.size(word) == 1 || t.has(word, flag.DOTTED) || t.has(word, flag.CAP) {
+        return true
+    }
+    // 6 in., but not: he came in., and she left
+    if word > 0 && t.kind[word - 1] == kind.NUMBER && sheet.one_of(desk, word, " in ") {
+        return true
+    }
+    let key = sheet.key(desk, word)
+    let chapter = key.all { b => b is 'i' | 'v' | 'x' | 'l' | 'c' }
+    chapter || is_clipped(key) || listed(KEEPS_POINT, key) || listed(MAY_KEEP_POINT, key) || !desk.book.lexicon.has(sheet.found(desk, word).whole, kinds.WORD)
+}
+
+// ---- “Go.” he said ----
+
+const SAYING_SO: str = " said says asked asks replied replies cried cries whispered whispers shouted shouts answered answers muttered mutters murmured murmurs called calls added adds continued continues yelled yells screamed snapped sighed growled laughed exclaimed demanded insisted repeated agreed admitted announced declared began went explained told thought hissed groaned moaned sobbed stammered suggested warned wondered wonders enquired enquires inquired inquires queried smiled nodded shrugged grinned chuckled "
+const SPEAKERS: str = " he she they i we it "
+/// Before these the speech ends in a question mark.
+const ASKING_SO: str = " asked asks wondered wonders enquired enquires inquired inquires queried "
+/// These can do without the speech: “I like him.” She laughed.
+const STANDING_ALONE: str = " laughed sighed began went continued continues agreed growled groaned moaned sobbed screamed cried cries smiled nodded shrugged grinned chuckled "
+/// These take a thing or a person as well: “The best man” called the police.
+const TAKING_THINGS: str = " told called calls thought began went continued continues added adds repeated "
+/// And these nothing but words, so that a noun after them is the one who spoke.
+const TAKING_WORDS: str = " said says replied replies cried cries whispered whispers shouted shouts muttered mutters murmured murmurs yelled yells screamed snapped sighed growled laughed exclaimed hissed groaned moaned sobbed stammered "
+
+/// The one who spoke, after the word for it: said Tom, said Mr. Smith, said she, said
+/// the old man.
+@derive(Copy)
+struct Speaker {
+    /// The token after the last word of it.
+    to: u64
+    /// Tom or she, and not the old man.
+    named: bool
+    /// She, he, they: never the one who is told.
+    who: bool
+}
+
+/// Who speaks, and the word for it, after a mark that closes speech.
+@derive(Copy)
+struct SpeechTag {
+    /// The word for it.
+    verb: u64
+    /// he, she, they, before it
+    who: bool
+    /// Who spoke, if that comes after it.
+    after: Option<Speaker>
+    /// Nothing before the speech needs it: “I like him.” She laughed.
+    alone: bool
+}
+
+/// What follows the closing mark at `i`, if it says who spoke.
+fn Sheet.speech_tag(sheet: Sheet, desk: Desk, i: u64) -> Option<SpeechTag> {
+    let t = sheet.t
+    if !t.has(i, flag.CLOSES) || t.gap[i] != gap.NONE || i + 2 >= sheet.len() || t.gap[i + 1] != gap.SPACE {
+        return .None
+    }
+    let who = sheet.one_of(desk, i + 1, SPEAKERS)
+    let verb = i + 1
+    if !sheet.one_of(desk, verb, SAYING_SO) {
+        verb = i + 2
+        let named = t.is_word(i + 1) && t.has(i + 1, flag.CAP)
+        if !(who || named) || !sheet.one_of(desk, verb, SAYING_SO) {
+            return .None
+        }
+    }
+    // said Tom; and not: he told him, he called for, he thought of
+    let after: Option<Speaker> = if verb == i + 1 { sheet.speaker_at(desk, verb + 1) } else { .None }
+    if after is .None && verb + 1 < sheet.len() && sheet.one_of(desk, verb, TAKING_THINGS) && !sheet.point(verb + 1) && !(sheet.tag(verb + 1) is RB | IN | TO) {
+        return .None
+    }
+    // “It is late.” He said that he would go; “I like him.” She laughed: each a
+    // sentence of its own
+    let next = sheet.after_adverbs(verb + 1)
+    let ends = next >= sheet.len() || sheet.tag(next) == STOP
+    let alone = t.has(i + 1, flag.CAP) && (!ends || sheet.one_of(desk, verb, STANDING_ALONE))
+    .Some(SpeechTag { verb, who, after, alone })
+}
+
+/// Who the words from `i` on name.
+fn Sheet.speaker_at(sheet: Sheet, desk: Desk, i: u64) -> Option<Speaker> {
+    if sheet.one_of(desk, i, " he she i we they ") {
+        return .Some(Speaker { to: i + 1, named: true, who: true })
+    }
+    // “The Times” said Monday
+    if sheet.one_of(desk, i, " monday tuesday wednesday thursday friday saturday sunday ") {
+        return .None
+    }
+    let named = sheet.is_name(i)
+    let to = if named { sheet.name_end(desk, i) } else { i + 1 }
+    // Tom's mother
+    if named && sheet.tag(to - 1) != NPS {
+        return .Some(Speaker { to, named, who: false })
+    }
+    if !named && !sheet.one_of(desk, i, " the a an his her my our their its your one another ") {
+        return .None
+    }
+    let k = to
+    while k < to + 5 && sheet.tag(k) is JJ | JJR | JJS | CD | NN | NNS | NNP | NNPS | NPS | VBN | VBG {
+        k += 1
+    }
+    // the man smiling
+    while k > to && !is_noun(sheet.tag(k - 1)) {
+        k -= 1
+    }
+    if k > to { .Some(Speaker { to: k, named, who: false }) } else { .None }
+}
+
+/// The token after the name at `i`: Mr. Smith, J. Smith, Tom and Mara, Mary-Ann.
+fn Sheet.name_end(sheet: Sheet, desk: Desk, i: u64) -> u64 {
+    let t = sheet.t
+    let to = i + 1
+    loop {
+        let joined = sheet.one_of(desk, to, " and ")
+            || (sheet.is_point(to, 0x2E) && (t.size(to - 1) == 1 || is_clipped(sheet.key(desk, to - 1))))
+            || (sheet.is_point(to, 0x2D) && t.is_glued(to) && t.is_glued(to + 1))
+        if joined && sheet.is_name(to + 1) {
+            to += 2
+        } else if sheet.is_name(to) {
+            to += 1
+        } else {
+            return to
+        }
+    }
+}
+
+fn Sheet.after_adverbs(sheet: Sheet, i: u64) -> u64 {
+    let k = i
+    while sheet.tag(k) == RB {
+        k += 1
+    }
+    k
+}
+
+fn Desk.mark_speech(desk: Desk, sheet: Sheet, mut out: Vec<Finding>) {
+    for i in 1..sheet.len() {
+        let .Some(tag) = sheet.speech_tag(desk, i) else { continue }
+        if sheet.speech_point(desk, i, tag) is .Some(f) {
+            out.push(move f)
+        }
+    }
+}
+
+/// What is wrong where the speech that closes at `i` meets its tag.
+fn Sheet.speech_point(sheet: Sheet, desk: Desk, i: u64, tag: SpeechTag) -> Option<Finding> {
+    let t = sheet.t
+    let c = t.point[i - 1]
+    if c == 0x2E && t.size(i - 1) == 1 {
+        return sheet.said_comma(desk, i, tag)
+    }
+    if sheet.is_raised(desk, i, tag) && (c == 0x2C || (!tag.alone && c is 0x21 | 0x3F)) {
+        let f = sheet.finding(note.SAID_CAPITAL, i + 1, i + 2, if c == 0x2C { SURE } else { LIKELY })
+        f.fixes.push(small(sheet.bytes(i + 1)))
+        f.args.push(sheet.bytes(i + 1).to_vec())
+        f.group = b"said".to_vec()
+        return .Some(move f)
+    }
+    // “Go” he said
+    let single = t.point[i] is 0x27 | 0x2019
+    if t.is_word(i - 1) && !single && !t.has(i - 1, flag.TAIL) && sheet.opens_with_speech(i) && sheet.is_tag(desk, i, tag) {
+        return .Some(sheet.said_missing(desk, i, tag))
+    }
+    .None
+}
+
+/// Does the tag after the mark at `i` start with a capital it should not have:
+/// “Go,” He said?
+fn Sheet.is_raised(sheet: Sheet, desk: Desk, i: u64, tag: SpeechTag) -> bool {
+    tag.who && sheet.t.has(i + 1, flag.CAP) && !sheet.one_of(desk, i + 1, " i ")
+}
+
+/// “Go.” he said: a comma, where the speech that closes at `i` has a full stop, or a
+/// question mark when it asks.
+fn Sheet.said_comma(sheet: Sheet, desk: Desk, i: u64, tag: SpeechTag) -> Option<Finding> {
+    let t = sheet.t
+    let end = i - 1
+    let small_tag = !t.has(i + 1, flag.CAP)
+    if end == 0 || sheet.is_point(end - 1, 0x2E) || t.has(end - 1, flag.DOTTED) || tag.alone || (!small_tag && tag.verb == i + 1) {
+        return .None
+    }
+    // “Bring pens, paper, etc.” he said
+    let kept = sheet.one_of(desk, end - 1, KEEPS_POINT)
+    if kept && !sheet.is_tag(desk, i, tag) {
+        return .None
+    }
+    let asked = sheet.speech_asks(desk, i, tag)
+    let f = sheet.finding(if asked { note.QUESTION } else { note.SAID_COMMA }, end, i + 1, if tag.who && small_tag { SURE } else { LIKELY })
+    let fix: Vec<u8> = if kept { [46] } else { [] }
+    fix.push(if asked { '?' } else { ',' })
+    fix.push_bytes(sheet.bytes(i))
+    // the tag goes on with the sentence
+    if sheet.is_raised(desk, i, tag) {
+        f.to = t.end[i + 1]
+        fix.push(' ')
+        fix.push_bytes(small(sheet.bytes(i + 1)))
+    }
+    f.fixes.push(move fix)
+    f.args.push(sheet.slice(i + 1, tag.verb + 1).to_vec())
+    let group: [u8] = if asked { b"question" } else { b"said" }
+    f.group = group.to_vec()
+    .Some(move f)
+}
+
+/// “Where to” asked Tom; “I like him” She laughed.
+fn Sheet.said_missing(sheet: Sheet, desk: Desk, i: u64, tag: SpeechTag) -> Finding {
+    let mark: [u8] = if sheet.speech_asks(desk, i, tag) {
+        b"?"
+    } else if sheet.t.has(i + 1, flag.CAP) && sheet.one_of(desk, tag.verb, STANDING_ALONE) {
+        b"."
+    } else {
+        b","
+    }
+    let fix = joined_text(sheet.bytes(i - 1), mark)
+    fix.push_bytes(sheet.bytes(i))
+    let f = sheet.finding(note.SAID_MISSING, i - 1, i + 1, LIKELY)
+    f.fixes.push(move fix)
+    f.group = b"said".to_vec()
+    f
+}
+
+/// “Where are you going” he said, “You are going” he asked: do the last words of the
+/// speech ask, or the word for it?
+fn Sheet.speech_asks(sheet: Sheet, desk: Desk, i: u64, tag: SpeechTag) -> bool {
+    if sheet.one_of(desk, tag.verb, ASKING_SO) {
+        return true
+    }
+    let .Some(open) = sheet.opened_at(i) else { return false }
+    let (from, _) = sheet.sentence(i)
+    let a = first_word(sheet, std.num.max(from, open + 1), i)
+    desk.sure_it_asks(sheet, a, sheet.after_words(a, i)) > 0
+}
+
+/// Do the words after the speech that closes at `i` say who spoke, and no more? The
+/// tag ends there, or goes on with an adverb, a participle or a preposition. In “The
+/// Times” said the report was wrong it is the paper that speaks.
+fn Sheet.is_tag(sheet: Sheet, desk: Desk, i: u64, tag: SpeechTag) -> bool {
+    let next = sheet.after_adverbs(if tag.after is .Some(speaker) { speaker.to } else { tag.verb + 1 })
+    let ends = next >= sheet.len() || (sheet.point(next) && !sheet.is_point(next, 0x2D))
+    let words = sheet.title_words(desk, i)
+    let .Some(speaker) = tag.after else {
+        // “Go” he said; and “Tiny” Smith said he would, which is a name
+        return tag.verb > i + 1 && !is_finite(sheet.tag(next)) && (words == 0 || ends || tag.who)
+    }
+    if sheet.t.has(tag.verb, flag.CAP) {
+        return false
+    }
+    // “Go” added Tom, “Go” asked Tom; and not “The Times” asked Tom, who is asked
+    let calls_out = speaker.named && words == 1 && ends
+    let takes_things = sheet.one_of(desk, tag.verb, TAKING_THINGS) && !(speaker.named && words == 0)
+    let takes_more = words > 0 && !sheet.one_of(desk, tag.verb, TAKING_WORDS)
+    if !speaker.who && (takes_things || takes_more) && !calls_out {
+        return false
+    }
+    ends || sheet.tag_goes_on(desk, next, words > 0)
+}
+
+/// How many words a title has that fills the marks which close at `i`: all but the
+/// small ones have a capital. 0 for any other words; one alone may always be a title.
+fn Sheet.title_words(sheet: Sheet, desk: Desk, i: u64) -> u64 {
+    let t = sheet.t
+    let n: u64 = 0
+    let plain = false
+    let k = i
+    while k > 0 && !t.has(k - 1, flag.OPENS) {
+        k -= 1
+        if t.is_word(k) {
+            if !t.has(k, flag.CAP) && (n == 0 || !sheet.one_of(desk, k, " a an the and or of in on at to for with from by ")) {
+                plain = true
+            }
+            n += 1
+        }
+    }
+    if plain && n > 1 { 0 } else { n }
+}
+
+/// Can a tag go on with the words from `i`? `title` when what was said may be one.
+fn Sheet.tag_goes_on(sheet: Sheet, desk: Desk, i: u64, title: bool) -> bool {
+    if sheet.one_of(desk, i, " that if whether than ") || (sheet.tag(i) == TO && sheet.tag(i + 1) == VB) {
+        return false
+    }
+    if !(sheet.tag(i) is IN | TO | VBG | VBN) && (title || !sheet.leaves_tag(desk, i)) {
+        return false
+    }
+    // the report on the war was wrong: but as he left is a clause of its own
+    for k in i..sheet.len() {
+        if (sheet.point(k) && !sheet.is_point(k, 0x2D)) || sheet.leaves_tag(desk, k) {
+            return true
+        }
+        if is_finite(sheet.tag(k)) {
+            return false
+        }
+    }
+    true
+}
+
+/// and left, who had come in, as he spoke, after he had gone
+fn Sheet.leaves_tag(sheet: Sheet, desk: Desk, i: u64) -> bool {
+    sheet.tag(i) is WRB | WP | WDT | CC
+        || sheet.one_of(desk, i, " as while because though although until ")
+        || (sheet.one_of(desk, i, " after before since ") && sheet.tag(i + 1) == PRP)
+}
+
+/// Where the speech that closes at `i` opens.
+fn Sheet.opened_at(sheet: Sheet, i: u64) -> Option<u64> {
+    let k = i
+    while k > 0 {
+        k -= 1
+        if sheet.t.has(k, flag.OPENS) {
+            return .Some(k)
+        }
+    }
+    .None
+}
+
+/// Did the speech that ends at `i` open a sentence? A word in quotation marks in
+/// the middle of one is not speech.
+fn Sheet.opens_with_speech(sheet: Sheet, i: u64) -> bool {
+    if sheet.opened_at(i) is .Some(k) { i - k > 1 && (k == 0 || sheet.point(k - 1)) } else { false }
+}
+
+// ---- brackets ----
+
+fn Sheet.mark_brackets(sheet: Sheet, mut out: Vec<Finding>) {
+    if sheet.len() == 0 {
+        return
+    }
+    let open: Vec<u64> = []
+    // the last smile, which may do for a bracket as well: (like this :)
+    let smiled: u64 = 0
+    for i in 0..sheet.len() {
+        let c = sheet.t.point[i]
+        if is_opening_bracket(c) {
+            open.push(i)
+        } else if is_closing_bracket(c) {
+            if sheet.is_mouth(i) {
+                smiled = i
+            } else if open.try_pop() is .None && !sheet.counts_with(i) && !sheet.is_ellipsis(0) {
+                let f = sheet.finding(note.UNOPENED, i, i + 1, LIKELY)
+                f.args.push(b"bracket".to_vec())
+                f.fixes.push([])
+                out.push(move f)
+            }
+        }
+    }
+    // a text that breaks off (like this one ...
+    if sheet.is_ellipsis(sheet.len() - 1) {
+        return
+    }
+    for i in open {
+        if i < smiled || sheet.is_mouth(i) || sheet.smiles_back(i) {
+            continue
+        }
+        let f = sheet.finding(note.UNCLOSED, i, i + 1, LIKELY)
+        f.args.push(b"bracket".to_vec())
+        out.push(move f)
+    }
+}
+
+/// Does the bracket at `i` stand alone, as in a), 100), iii) and 2b)?
+fn Sheet.counts_with(sheet: Sheet, i: u64) -> bool {
+    let t = sheet.t
+    if i == 0 || sheet.point(i - 1) {
+        return i > 0
+    }
+    t.is_glued(i) && (i == 1 || (is_count(sheet.bytes(i - 1)) && (!t.is_glued(i - 1) || sheet.point(i - 2))))
+}
+
+/// 7, c, 12a, b2, cc, xiv: does it count the things in a list?
+fn is_count(word: [u8]) -> bool {
+    let digits = [b for b in word if is_digit(b.to_u32())].len()
+    match word.len() - digits {
+        0 => digits <= 3,
+        1 => digits == 0 || (digits <= 2 && word.any { b => (b | 0x20) is 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g' | 'h' }),
+        n => (n == 2 && digits == 0 && word[0] == word[1]) || word.all { b => (b | 0x20) is 'i' | 'v' | 'x' },
+    }
+}
+
+// ---- newly-formed ----
+
+fn Desk.mark_hyphens(desk: Desk, sheet: Sheet, mut out: Vec<Finding>) {
+    let t = sheet.t
+    // from the word before the hyphen to the word after it
+    for i in 2..sheet.len() {
+        let how = i - 2
+        if !sheet.is_point(i - 1, 0x2D) || !t.is_glued(i - 1) || !t.is_glued(i) || !t.is_word(how) || !t.is_word(i) {
+            continue
+        }
+        let key = sheet.key(desk, how)
+        if key.len() < 5 || !std.bytes.ends_with(key, b"ly") || (how > 0 && t.is_glued(how)) || sheet.is_name(how) {
+            continue
+        }
+        // early-rising: early is more than an adverb
+        let only_adverb = sheet.cost(desk, how, RB) < 72 && sheet.cost(desk, how, JJ) >= 72 && sheet.cost(desk, how, NN) >= 72
+        if !only_adverb || !(sheet.tag(i) is VBN | JJ | VBG) {
+            continue
+        }
+        let f = sheet.finding(note.NO_HYPHEN, how, i + 1, LIKELY)
+        let fix = joined_text(sheet.bytes(how), b" ")
+        fix.push_bytes(sheet.bytes(i))
+        f.fixes.push(move fix)
+        f.group = key.to_vec()
+        out.push(move f)
+    }
+}
+
+// ---- does it ask? ----
+
+const ASKING: str = " do does did is are was were am can could will would shall should have has had don't doesn't didn't isn't aren't wasn't weren't can't couldn't won't wouldn't shouldn't haven't hasn't hadn't "
+const WHAT_ASKED: str = " what why how where when who which whose "
+
+/// Where the marks at the end of a sentence begin: one past its last word.
+fn Sheet.after_words(sheet: Sheet, from: u64, to: u64) -> u64 {
+    let i = to
+    while i > from && sheet.point(i - 1) {
+        i -= 1
+    }
+    i
+}
+
+fn Desk.mark_question(desk: Desk, sheet: Sheet, from: u64, to: u64, mut out: Vec<Finding>) {
+    let a = first_word(sheet, from, to)
+    let end = sheet.after_words(a, to)
+    // a single full stop right after the last word, and not Co.? either; and a sentence
+    // that starts with its first word: ... where the sea is cold.
+    if end >= to || (a > from && sheet.is_ellipsis(a - 1)) || !sheet.is_point(end, 0x2E) || sheet.t.size(end) != 1 || (end + 1 < to && is_stop(sheet.t.point[end + 1])) {
+        return
+    }
+    let sure = desk.sure_it_asks(sheet, a, end)
+    if sure == 0 {
+        return
+    }
+    // do you need pens, paper, etc.?
+    let fix: [u8] = if sheet.one_of(desk, end - 1, KEEPS_POINT) { b".?" } else { b"?" }
+    let f = sheet.finding(note.QUESTION, end, end + 1, sure)
+    f.fixes.push(fix.to_vec())
+    f.group = b"question".to_vec()
+    out.push(move f)
+}
+
+/// Do the words from `a` to `end` ask, by their order? Then how sure that is, or 0.
+fn Desk.sure_it_asks(desk: Desk, sheet: Sheet, a: u64, end: u64) -> u8 {
+    if end <= a + 2 {
+        return 0
+    }
+    let verb = a
+    let what = sheet.one_of(desk, a, WHAT_ASKED)
+    if what {
+        verb = a + 1
+        // how many people do; what time is
+        while verb < a + 4 && verb < end && sheet.tag(verb) is JJ | RB | NN | NNS && !sheet.one_of(desk, verb, ASKING) {
+            verb += 1
+        }
+    }
+    if verb + 1 >= end || !sheet.opens_question(desk, a, verb, what) {
+        return 0
+    }
+    // had he known, were I you, should you need help: a condition, if more follows
+    let condition = !what && sheet.one_of(desk, verb, " had hadn't were weren't should shouldn't ")
+    if (condition && (sheet.supposes(desk, verb) || desk.has_main_clause(sheet, verb, end))) || sheet.breaks_off(desk, a, verb, end, condition) {
+        return 0
+    }
+    // what is more, what it was: more than one verb with a tense says it is a clause
+    let finite = sheet.finite_after(desk, verb, end)
+    if what && (finite > 0 || sheet.commas(verb + 1, end) > 0) {
+        return 0
+    }
+    if what || finite > 0 || condition { LIKELY } else { SURE }
+}
+
+/// Do the words from `verb` on ask: does she, are they? `what` when a word like it
+/// stands before them, at `a`.
+fn Sheet.opens_question(sheet: Sheet, desk: Desk, a: u64, verb: u64, what: bool) -> bool {
+    let after = verb + 1
+    let subject = sheet.one_of(desk, after, " i you he she it we they there this that these those ")
+    if !sheet.one_of(desk, verb, ASKING) || !(subject || (what && sheet.tag(after) is DT | PRPS | NNP)) {
+        return false
+    }
+    // do it now, have that one, had it for years, do not go, don't you worry
+    let order = (sheet.one_of(desk, verb, " do have had ") && sheet.one_of(desk, after, " it that this these those "))
+        || (sheet.one_of(desk, verb, " don't ") && sheet.one_of(desk, after + 1, " worry dare ever forget go let think you "))
+    if !what && order {
+        return false
+    }
+    // which is a pity; would that we could, would he had stayed; will Tom
+    let loose = !subject && sheet.one_of(desk, a, " which ") && sheet.one_of(desk, verb, " is are was were has have had ")
+    let wish = sheet.one_of(desk, verb, " would ") && (sheet.one_of(desk, after, " that ") || sheet.one_of(desk, after + 1, " had were "))
+    !loose && !wish && (subject || !sheet.one_of(desk, verb, " will "))
+}
+
+/// Were I you, should you need help: words that suppose, and hardly ever ask.
+fn Sheet.supposes(sheet: Sheet, desk: Desk, verb: u64) -> bool {
+    (sheet.one_of(desk, verb, " were ") && sheet.one_of(desk, verb + 1, " i he she it "))
+        || (sheet.one_of(desk, verb, " should ") && sheet.one_of(desk, verb + 1, " you that this these those "))
+}
+
+/// Should we need help call me; had he known he would have come: after the clause that
+/// `verb` opens, does another begin?
+fn Desk.has_main_clause(desk: Desk, sheet: Sheet, verb: u64, end: u64) -> bool {
+    // when he comes: a clause below has a verb of its own
+    let below: u64 = 0
+    let helps = sheet.one_of(desk, verb, " should shouldn't ")
+    for i in verb + 2..end {
+        let tag = sheet.tag(i)
+        let plain = tag == VB || (helps && i < verb + 4 && is_verb(tag) && desk.is_form(sheet.word(desk, i), form.PLAIN))
+        if tag is WDT | WP | WRB || sheet.one_of(desk, i, " that if because as while until before after since though although whether ") {
+            below += 1
+        } else if plain {
+            // we should leave, and go home
+            if !helps && !(sheet.tag(i - 1) is TO | CC | RB) {
+                return true
+            }
+            helps = false
+        } else if is_finite(tag) {
+            if below == 0 {
+                return true
+            }
+            below -= 1
+        } else if sheet.one_of(desk, i, " please ") {
+            return true
+        }
+    }
+    false
+}
+
+/// Is `a..end`, which asks with `verb`, anything more than one plain question?
+fn Sheet.breaks_off(sheet: Sheet, desk: Desk, a: u64, verb: u64, end: u64, condition: bool) -> bool {
+    // did I but know; would you return, we could; do you know, I like it
+    let one_clause = condition || sheet.one_of(desk, verb, " did would could should ")
+    if sheet.one_of(desk, verb + 2, " but ") || (one_clause && sheet.commas(a, end) > 0) || (sheet.one_of(desk, verb, " do ") && verb + 3 < end && sheet.tag(verb + 3) == COMMA) {
+        return true
+    }
+    for i in a..end {
+        if (sheet.point(i) && sheet.tag(i) != COMMA && !sheet.is_point(i, 0x2D)) || sheet.speech(i) != sheet.speech(a) {
+            return true
+        }
+    }
+    false
+}
+
+/// How many verbs with a tense stand between a verb that asks and `end`.
+fn Sheet.finite_after(sheet: Sheet, desk: Desk, verb: u64, end: u64) -> u64 {
+    let helped = !sheet.one_of(desk, verb, " is are was were isn't aren't wasn't weren't have has had haven't hasn't hadn't ")
+    let n: u64 = 0
+    for i in verb + 1..end {
+        // where did you put it: the plain form, though it could be the past
+        let near = helped && i > verb + 1 && i < verb + 4
+        if is_finite(sheet.tag(i)) && !(near && desk.is_form(sheet.word(desk, i), form.PLAIN)) {
+            n += 1
+        }
+    }
+    n
+}
+
+fn Sheet.commas(sheet: Sheet, from: u64, to: u64) -> u64 {
+    let n: u64 = 0
+    for i in from..to {
+        if sheet.tag(i) == COMMA {
+            n += 1
+        }
+    }
+    n
+}
+
+// ---- commas between clauses ----
+
+const UNDER_ANOTHER: str = " if when because although while as since after before once until unless whereas though whenever wherever whatever however whoever whether that which who whom whose where why how what than like so either neither not lest given provided supposing "
+const THINKING: str = " said says say think thinks thought know knows knew believe believed feel feels felt suppose guess guessed hope hoped mean means meant see saw hear heard imagine swear swore bet wish wished told tell asked replied cried whispered answered seems seemed appears appeared remember understand fear feared "
+
+/// Someone who does something, right here: he goes, the dog barked. Gives the
+/// token after the verb.
+fn Sheet.clause_at(sheet: Sheet, desk: Desk, i: u64, to: u64) -> Option<u64> {
+    if i + 1 >= to || !sheet.t.is_word(i) {
+        return .None
+    }
+    if sheet.tag(i) == PRV {
+        return .Some(i + 1)
+    }
+    let .Some(j) = sheet.subject_at(desk, i, to) else { return .None }
+    while j < to && j < i + 7 && sheet.tag(j) == RB {
+        j += 1
+    }
+    if j >= to || !sheet.t.is_word(j) || !is_finite(sheet.tag(j)) {
+        return .None
+    }
+    // her shadow distorted on the blind: it may be no verb of its own
+    if sheet.tag(j) == VBD && sheet.r.sure[j] < 450 && sheet.tag(i) != PRP && sheet.cost(desk, j, VBN) < 80 {
+        return .None
+    }
+    .Some(j + 1)
+}
+
+/// He, or the old dog: the token after the words at `i` that can do something.
+fn Sheet.subject_at(sheet: Sheet, desk: Desk, i: u64, to: u64) -> Option<u64> {
+    let tag = sheet.tag(i)
+    if tag is PRP | DT | EX && sheet.one_of(desk, i, " i he she it we they you this that there ") {
+        return .Some(i + 1)
+    }
+    if !(tag is DT | PRPS) {
+        return .None
+    }
+    let j = i + 1
+    while j < to && j < i + 5 && sheet.tag(j) is JJ | NN | NNS | NNP && sheet.t.is_word(j) {
+        j += 1
+    }
+    if j > i + 1 && is_noun(sheet.tag(j - 1)) { .Some(j) } else { .None }
+}
+
+fn Sheet.has_finite(sheet: Sheet, from: u64, to: u64) -> bool {
+    for i in from..to {
+        if is_finite(sheet.tag(i)) {
+            return true
+        }
+    }
+    false
+}
+
+fn Desk.mark_splice(desk: Desk, sheet: Sheet, from: u64, to: u64, mut out: Vec<Finding>) {
+    let a = first_word(sheet, from, to)
+    let commas = sheet.commas(a, to)
+    // three or more short ones make a list: I came, I saw, I conquered
+    if commas == 0 || commas > 2 || sheet.speech(a) || sheet.sort == sort.VERSE || sheet.opens_under(desk, a) {
+        return
+    }
+    let .Some(first) = sheet.clause_at(desk, a, to) else { return }
+    let .Some(i) = sheet.comma_after(desk, first, to, commas > 1) else { return }
+    // it was late, however, we went
+    let however = sheet.one_of(desk, i + 1, " however therefore moreover furthermore nevertheless consequently ") && sheet.tag(i + 2) == COMMA
+    let b = if however { i + 3 } else { i + 1 }
+    let .Some(second) = sheet.clause_at(desk, b, to) else { return }
+    if sheet.tag(i - 1) is IN | TO | CC | DT | PRPS {
+        return
+    }
+    // the effect, I must say, was fine; and a list: he ran, he fell, and he got up
+    if sheet.is_remark(desk, b, to) || (commas > 1 && !however) {
+        return
+    }
+    let left = sheet.words(a, i)
+    let right = sheet.words(b, to)
+    if left < 3 || right < 3 || (!however && left + right < 7) {
+        return
+    }
+    // I think, he said, you know: a remark; and: isn't it, does he
+    if listed(THINKING, sheet.key(desk, second - 1)) || (!however && listed(THINKING, sheet.key(desk, first - 1))) {
+        return
+    }
+    if sheet.one_of(desk, b, " that this there ") && !(sheet.tag(b) is DT | EX) {
+        return
+    }
+    // in the middle, a clause under another: the man who came, he said
+    if sheet.has_under(desk, first, i) || sheet.speech(i) != sheet.speech(i + 1) {
+        return
+    }
+    out.push(if however { sheet.splice_before_however(i) } else { sheet.splice_before(i, b) })
+}
+
+fn Sheet.splice_before_however(sheet: Sheet, i: u64) -> Finding {
+    let f = sheet.finding(note.SPLICE, i, i + 1, LIKELY)
+    f.fixes.push(b";".to_vec())
+    f.group = b"splice".to_vec()
+    f
+}
+
+/// The comma at `i` joins a clause to the one that starts at `b`.
+fn Sheet.splice_before(sheet: Sheet, i: u64, b: u64) -> Finding {
+    let f = sheet.finding(note.SPLICE, i, b + 1, PERHAPS)
+    let next = sheet.bytes(b)
+    // a full stop, and the next word takes a capital
+    let capital = next.to_vec()
+    raise(mut capital)
+    f.fixes = [joined_text(b"; ", next), joined_text(b". ", capital), joined_text(b", and ", next)]
+    f.group = b"splice".to_vec()
+    f
+}
+
+/// Does a clause under another start at `i`, or no clause at all?
+fn Sheet.opens_under(sheet: Sheet, desk: Desk, i: u64) -> bool {
+    // the sooner it is done, the better I shall like it
+    (sheet.one_of(desk, i, " the ") && sheet.tag(i + 1) is JJR | RBR)
+        || sheet.tag(i) is VBG | VBN | IN | TO | WRB | WP | WDT | UH | VB
+        || sheet.one_of(desk, i, UNDER_ANOTHER)
+}
+
+/// The comma after the clause whose verb ends at `first`, if the clause goes on to
+/// it. `more` when it is not the only one.
+fn Sheet.comma_after(sheet: Sheet, desk: Desk, first: u64, to: u64, more: bool) -> Option<u64> {
+    let i = first + 1
+    while i + 3 < to {
+        if sheet.tag(i) == COMMA {
+            return .Some(i)
+        }
+        // the clause ends at any other mark
+        if (sheet.point(i) && !sheet.is_point(i, 0x2D)) || (more && sheet.one_of(desk, i, UNDER_ANOTHER)) {
+            return .None
+        }
+        i += 1
+    }
+    .None
+}
+
+/// I must say, I'm sure: does the writer step in at `i`?
+fn Sheet.is_remark(sheet: Sheet, desk: Desk, i: u64, to: u64) -> bool {
+    if !sheet.one_of(desk, i, " i i'm i'd i'll ") {
+        return false
+    }
+    for k in i + 1..std.num.min(i + 4, to) {
+        if listed(THINKING, sheet.key(desk, k)) || sheet.one_of(desk, k, " assuming warn dare admit confess ") {
+            return true
+        }
+    }
+    false
+}
+
+fn Sheet.has_under(sheet: Sheet, desk: Desk, from: u64, to: u64) -> bool {
+    for k in from..to {
+        let tag = sheet.tag(k)
+        if tag is WDT | WP | WRB || (tag == CC && sheet.tag(k + 1) is IN | VBG | WRB | RB) || sheet.one_of(desk, k, " if when because although while unless until though whether that ") {
+            return true
+        }
+    }
+    false
+}
+
+/// When he came we left.
+fn Desk.mark_opening_comma(desk: Desk, sheet: Sheet, from: u64, to: u64, mut out: Vec<Finding>) {
+    let a = first_word(sheet, from, to)
+    if a + 5 >= to || !(sheet.tag(a) is IN | WRB | RB) || !sheet.one_of(desk, a, " if when because although while since after before once until unless whereas though whenever as ") {
+        return
+    }
+    let .Some(first) = sheet.clause_at(desk, a + 1, to) else { return }
+    if listed(THINKING, sheet.key(desk, first - 1)) {
+        return
+    }
+    let .Some(i) = sheet.next_subject(desk, first, to) else { return }
+    let .Some(second) = sheet.clause_at(desk, i, to) else { return }
+    let last = sheet.tag(i - 1)
+    if last is IN | TO | DT | JJ || (is_verb(last) && listed(THINKING, sheet.key(desk, i - 1))) {
+        return
+    }
+    // the thing he wanted: the noun before may own the clause
+    if is_noun(last) && i + 2 < to && !(sheet.tag(std.num.min(second, to - 1)) is VB | VBN | VBG | DT | PRP | TO | IN | JJ | PRPS) {
+        return
+    }
+    let f = sheet.finding(note.OPENING_COMMA, i - 1, i, if is_noun(last) { PERHAPS } else { LIKELY })
+    f.fixes.push(joined_text(sheet.bytes(i - 1), b","))
+    f.group = b"opening".to_vec()
+    out.push(move f)
+}
+
+/// Who does something next, after the clause whose verb ends at `first`.
+fn Sheet.next_subject(sheet: Sheet, desk: Desk, first: u64, to: u64) -> Option<u64> {
+    for i in first..std.num.min(to, first + 14) {
+        // a point, or anything that could start a clause of its own, and we cannot say
+        if sheet.point(i) || sheet.tag(i) is WDT | WP | WRB | CC | MD || sheet.one_of(desk, i, " that than as if because when before after until since though while so like ") {
+            return .None
+        }
+        if i == first && is_verb(sheet.tag(i)) {
+            continue
+        }
+        if i + 1 < to && sheet.one_of(desk, i, " i he she we they ") {
+            return .Some(i)
+        }
+    }
+    .None
+}
+
+/// He wanted to go but she said no.
+fn Desk.mark_joining_comma(desk: Desk, sheet: Sheet, from: u64, to: u64, mut out: Vec<Finding>) {
+    let a = first_word(sheet, from, to)
+    let .Some(first) = sheet.clause_at(desk, a, to) else { return }
+    let .Some(i) = sheet.joint_after(desk, first, to) else { return }
+    let and = sheet.one_of(desk, i, " and ")
+    if sheet.words(a, i) < (if and { 8 } else { 5 }) || sheet.words(i + 1, to) < (if and { 6 } else { 4 }) {
+        return
+    }
+    // so he could: so that
+    if sheet.one_of(desk, i, " so ") && sheet.one_of(desk, i + 2, " can could would will might may ") {
+        return
+    }
+    let f = sheet.finding(note.JOINING_COMMA, i - 1, i, PERHAPS)
+    f.fixes.push(joined_text(sheet.bytes(i - 1), b","))
+    f.args.push(sheet.bytes(i).to_vec())
+    f.group = sheet.key(desk, i).to_vec()
+    out.push(move f)
+}
+
+/// The word that joins a second clause to the one whose verb ends at `first`.
+fn Sheet.joint_after(sheet: Sheet, desk: Desk, first: u64, to: u64) -> Option<u64> {
+    let i = first
+    while i + 4 < to {
+        if sheet.point(i) || sheet.tag(i) is WDT | WP | WRB || sheet.one_of(desk, i, " if that because when than ") {
+            return .None
+        }
+        let joins = sheet.one_of(desk, i, " but so yet and ") && (sheet.tag(i) == CC || sheet.one_of(desk, i, " so "))
+        if joins && sheet.one_of(desk, i + 1, " i he she it we they there ") && sheet.clause_at(desk, i + 1, to) is .Some(_) {
+            return .Some(i)
+        }
+        i += 1
+    }
+    .None
+}
+
+// ---- apple's and pears ----
+
+fn Desk.mark_plural_apostrophes(desk: Desk, sheet: Sheet, from: u64, to: u64, mut out: Vec<Finding>) {
+    let lexicon = desk.book.lexicon
+    for i in from..to {
+        if i + 1 >= to || !sheet.t.is_word(i) || !(sheet.tag(i) is NPS | NVC) || sheet.t.has(i, flag.CAP) {
+            continue
+        }
+        let key = sheet.key(desk, i)
+        if !std.bytes.ends_with(key, b"'s") {
+            continue
+        }
+        // it's and let's are words of their own; apple's is known for the company
+        let whole = sheet.found(desk, i).whole
+        let base = lexicon.find(key[0..key.len() - 2])
+        if !lexicon.has(base, kinds.WORD) || (whole != NONE && !lexicon.has(whole, kinds.NAME)) {
+            continue
+        }
+        let (word, sure) = sheet.without_apostrophe(desk, from, i, base)
+        if word == NONE {
+            continue
+        }
+        let fix = desk.show(word)
+        like(sheet, i, i + 1, mut fix)
+        let f = sheet.finding(note.PLURAL_APOSTROPHE, i, i + 1, sure)
+        f.fixes.push(move fix)
+        f.args.push(sheet.bytes(i).to_vec())
+        f.group = key.to_vec()
+        out.push(move f)
+    }
+}
+
+/// What the word at `i`, `base` with 's, should have been, and how sure we are;
+/// NONE when it may be right.
+fn Sheet.without_apostrophe(sheet: Sheet, desk: Desk, from: u64, i: u64, base: u32) -> (u32, u8) {
+    let lexicon = desk.book.lexicon
+    let next = sheet.tag(i + 1)
+    // it want's
+    if i > from
+        && sheet.t.gap[i] == gap.SPACE
+        && next is DT | PRP | PRPS | TO | IN | RB | VB | JJ | STOP | COMMA
+        && sheet.one_of(desk, i - 1, " he she it who which just also ")
+        && !sheet.one_of(desk, i, " one's other's ")
+        && lexicon.is_verb(base) {
+        return (lexicon.verb(base, form.S, desk.dialect), LIKELY)
+    }
+    // two t's
+    let many = lexicon.plural(base)
+    if sheet.t.size(i) < 5 || many == base || sheet.one_of(desk, i, " people's children's men's women's ") {
+        return (NONE, 0)
+    }
+    // the dog's are barking; three book's on the table
+    if i > from
+        && next is STOP | COMMA | IN | CC | VBP | VBD | MD | TO | WDT | WP | RB | DT | PRP
+        && (sheet.tag(i - 1) == CD || sheet.one_of(desk, i - 1, " many several these those few different various some all both ")) {
+        return (many, LIKELY)
+    }
+    if sheet.one_of(desk, i + 1, " are were have aren't weren't haven't ") { (many, PERHAPS) } else { (NONE, 0) }
+}
+
+// ---- the last stop ----
+
+fn Desk.mark_full_stop(desk: Desk, sheet: Sheet, mut out: Vec<Finding>) {
+    if sheet.sort != sort.PARAGRAPH || sheet.len() < 6 {
+        return
+    }
+    let last = sheet.len() - 1
+    let sentences = sheet.t.sentence_count()
+    let from = sheet.t.sentences[sentences - 1].to_u64()
+    if !sheet.t.is_word(last) || sheet.is_mouth(last) || sheet.t.has(last, flag.DOTTED) || !sheet.has_finite(from, last) || sheet.words(from, last + 1) < 5 || sheet.one_of(desk, last, " and or but the a an of to in with for from by ") {
+        return
+    }
+    let f = sheet.finding(note.FULL_STOP, last, last + 1, if sentences > 1 { LIKELY } else { PERHAPS })
+    f.fixes.push(joined_text(sheet.bytes(last), b"."))
+    f.group = b"stop".to_vec()
+    out.push(move f)
+}
+
+/// What the passes that need no tags find in a text, without a lexicon: what is
+/// written, and the first thing that could stand there, with a bar between findings.
+fn marked(text: str) -> str {
+    let bytes: [u8] = text
+    let desk = Desk.new(b"", 0)
+    let t = tokenize(bytes)
+    let r = Reading { row: [], shape: Vec.filled(t.len(), 0), tag: [], sure: Vec.filled(t.len(), 0) }
+    // a row for each token, with its key and nothing more; and a tag for the marks
+    for i in 0..t.len() {
+        r.tag.push(if t.is_point(i) { point_class(t, i) } else { OTHER })
+        r.row.push(desk.words.len().to_u32())
+        desk.words.from.push(desk.words.keys.len().to_u32())
+        desk.words.keys.push_bytes(key_of(t.bytes(bytes, i)))
+        desk.words.to.push(desk.words.keys.len().to_u32())
+        desk.words.found.push(UNKNOWN)
+    }
+    let sheet = Sheet { text: bytes.to_vec(), t: move t, r: move r, sort: sort.PARAGRAPH, number: 0 }
+    let found: Vec<Finding> = []
+    sheet.mark_spacing(mut found)
+    desk.mark_doubled(sheet, mut found)
+    desk.mark_speech(sheet, mut found)
+    sheet.mark_brackets(mut found)
+    let out: Vec<u8> = []
+    for f in found {
+        if out.len() > 0 {
+            out.push('|')
+        }
+        out.push_bytes(bytes[f.from.to_u64()..f.to.to_u64()])
+        out.push('>')
+        if f.fixes.len() > 0 {
+            out.push_bytes(f.fixes[0])
+        }
+    }
+    out.to_str() ?? "broken"
+}
+
+test "spaces belong after a mark, one at a time" {
+    assert marked("He left , and  she stayed.") == " ,>,|  > "
+    assert marked("one,two  .") == ",>, |  >"
+    assert marked("Wait . . . what :) and salt &amp;pepper") == ""
+}
+
+test "a smile is left as it is" {
+    assert marked("It rained :( but we laughed ;-) all day :DDD") == ""
+    assert marked("We liked it  :) a lot") == "  > "
+    assert marked("(: We like it (most of the time :) a lot") == ""
+    assert marked("as follows:(a) one, on drive C:D") == ""
+    assert marked("It was late ;we left") == " ;>; "
+}
+
+test "marks that never stand together" {
+    assert marked("It was late,, and cold;, or so,.") == ",,>,|;,>,|,.>."
+    assert marked("apples, etc., and pears... or Mr., p., vol. xi., and 5 in.,") == ""
+    assert marked("It costs six per cent., or 1990., or U.S., or more") == ""
+}
+
+test "two points are one too many, or one too few" {
+    assert marked("He left.. She stayed.. and waited..") == "..>.|..>…|..>."
+    assert marked("He left..She stayed (at home..) with pens etc.. and ink") == "..>. |..>…|..>."
+    assert marked("from 0..9 and a..z in ../data, and then...") == ""
+}
+
+test "what stands before the closing mark" {
+    assert marked("“I see him.” he said.") == ".”>,”"
+    assert marked("“I see him.” He said.") == ".” He>,” he"
+    assert marked("“I see him.” he asked.") == ".”>?”"
+    assert marked("“Pens, paper, etc.” he said.") == ".”>.,”"
+    assert marked("“I see him” he said.") == "him”>him,”"
+    assert marked("“I see him” She laughed.") == "him”>him.”"
+    assert marked("“I see him.” She laughed.") == ""
+    assert marked("“I see him,” She laughed.") == "She>she"
+}
+
+test "only one who speaks makes a tag" {
+    assert marked("“Go” said Tom.") == "Go”>Go,”"
+    assert marked("“Go” said Mr. Smith.") == "Go”>Go,”"
+    assert marked("“The Times” said more.") == ""
+    assert marked("“The Times” asked Tom.") == ""
+    assert marked("“The Times” said Monday.") == ""
+}
+
+test "brackets come in pairs" {
+    assert marked("It was (very [very]) late") == ""
+    assert marked("It was late) and (cold") == ")>|(>"
+    assert marked("a) one 2) two iii) three 2b) four :)") == ""
+    assert marked("It was cold in 1953) and (so I have heard ...") == ")>"
+}

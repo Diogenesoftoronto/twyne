@@ -1,0 +1,74 @@
+# Hyphens where words act as one before a noun.
+hyphen | [well known|established|written|educated|dressed|behaved|paid|respected|documented|defined|designed|meaning|intentioned|rounded|read|worn|lit|built|made|mannered|informed|organized|organised|trained|balanced|preserved|equipped|deserved|earned|fed|kept|stocked|loved|timed|chosen|cut|used|thumbed] <NN,NNS> | $1-$2
+hyphen | a|an|the|this|that|%my|of|with|in|for|from|and [high quality|speed|level|end|profile|performance|resolution|risk|pitched|powered|heeled|rise|class|minded|energy|stakes|strung|backed|heeled|definition|pressure|ranking] <NN,NNS> | $2-$3
+hyphen | a|an|the|this|that|%my|of|with|in|for|from|and [low cost|level|income|key|risk|fat|lying|budget|quality|resolution|profile|calorie|paid|slung|ceilinged] <NN,NNS> | $2-$3
+hyphen | a|an|the|this|that|%my|of|with|in|for|from|and [long term|distance|lasting|standing|range|haired|legged|lost|winded|awaited|forgotten|suffering|sleeved|running|drawn] <NN,NNS> | $2-$3
+hyphen | a|an|the|this|that|%my|of|with|in|for|from|and [short term|lived|sighted|haired|tempered|sleeved|range|staffed] <NN,NNS> | $2-$3
+hyphen | a|an|the|this|that|%my|of|with|for|and [full time|length|scale|blown|fledged|page|size|sized|throated|blooded|bodied] <NN,NNS> | $2-$3
+hyphen | a|an|the|this|that|%my|of|with|for|and [part time] <NN,NNS> | $2-$3
+hyphen | a|an|the|this|that|%my|of|with|for|and [real time|life|world] <NN,NNS> | $2-$3
+hyphen | a|an|%my [first class|hand|person|floor|rate|born|year|time|edition] <NN,NNS> | $2-$3
+hyphen | a|an|%my [second class|rate|person|floor|year] <NN,NNS> | $2-$3
+hyphen | a|an|%my [third person|party|class|floor|rate|year] <NN,NNS> | $2-$3
+hyphen | a|an|the|this|that|%my|and|with|of [blue|green|brown|dark|grey|gray|black|wide|bright eyed|haired|skinned] <NN,NNS> | $2-$3
+hyphen | a|an|the|this|that|%my|and|with|of [good|kind|cold|warm|soft|hard|light|broken|open|half|empty|quick|absent|narrow|strong|simple hearted|natured|minded|tempered|handed|blooded|witted|headed] <NN,NNS> | $2-$3
+hyphen! | [old fashioned] | old-fashioned
+hyphen! | [good looking] <NN,NNS> | good-looking
+hyphen! | [middle aged] | middle-aged
+hyphen | a|an|the|%my [middle class] <NN,NNS> | middle-class
+hyphen | a|an|the|%my [working class] <NN,NNS> | working-class
+hyphen! | [state of the art] <NN,NNS> | state-of-the-art
+hyphen | [up to date] <NN,NNS> | up-to-date
+hyphen | [out of date] <NN,NNS> | out-of-date
+hyphen | a|an|the|%my [face to face] <NN,NNS> | face-to-face
+hyphen! | [day to day] <NN,NNS> | day-to-day
+hyphen | [step by step] <NN,NNS> | step-by-step
+hyphen | [larger than life] <NN,NNS> | larger-than-life
+hyphen | [over the counter] <NN,NNS> | over-the-counter
+hyphen | a|an [out of town] <NN> | out-of-town
+hyphen | a|an [last minute] <NN> | last-minute
+hyphen | a|an [one way] <NN> | one-way
+hyphen | a|an [so called] <NN,NNP,JJ> | so-called
+hyphen! | [mother|father|sister|brother|son|daughter in law] !school|firm|enforcement|practice|books|or | $1-in-law
+hyphen! | [mothers|fathers|sisters|brothers|sons|daughters in law] !school|firm|enforcement|practice|or | $1-in-law
+hyphen! | [ex husband|wife|boyfriend|girlfriend|president|soldier|lover|partner|husbands|wives] | ex-$2
+hyphen! | %my|a|the|of|with|and [self esteem|confidence|control|defence|defense|respect|awareness|pity|discipline|preservation|worth|doubt|portrait|consciousness|interest|image|sufficiency] | self-$3
+hyphen! | [self conscious|employed|taught|centred|centered|evident|sufficient|destructive|righteous|confident|aware|absorbed|assured|important] | self-$2
+hyphen! | [merry go round] | merry-go-round
+hyphen! | [t shirt|shirts] | T-$2
+hyphen! | [x ray|rays] | X-$2
+hyphen! | [passer by] | passer-by
+hyphen! | [passers by] | passers-by
+hyphen! | [runner up] | runner-up
+hyphen! | [runners up] | runners-up
+hyphen | a|the|%my [follow up] <NN,STOP,COMMA,TO> | follow-up
+hyphen | [check in desk|counter] | check-in $3
+hyphen! | [%tens %ones year old] <NN,NNS> | $1-$2-year-old
+hyphen! | a|an|the|%my|this|that [%tens %ones year old] | $2-$3-year-old
+hyphen! | a|an|the|%my|this|that [<CD> year old] | $2-year-old
+hyphen! | [<CD> year old] <NN,NNS> | $1-year-old
+hyphen! | a|an|the|%my|this|that [<CD> years old] <NN,NNS> | $2-year-old
+hyphen | a|an|the|%my|this|that [%ones|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|sixty minute|hour|day|week|month|year|mile|foot|inch|pound|page|dollar|metre|meter|story|storey|word|man|volume|part|star] <NN,NNS,JJ> | $2-$3
+hyphen-number! | [%tens %ones] !- | $1-$2
+hyphen-number! | [%tens first|second|third|fourth|fifth|sixth|seventh|eighth|ninth] !- | $1-$2
+no-hyphen? | to|%modal|didn't|don't [follow - up] | follow up
+no-hyphen? | to|%modal|didn't|don't [check - in] | check in
+no-hyphen? | to|%modal|didn't|don't [set - up] | set up
+no-hyphen? | to|%modal|didn't|don't [log - in] | log in
+
+# A comma after the opening words.
+# however you go about it: there it opens a clause
+opening-comma | ^ [however] <PRP,DT,NNP,EX,PRP$>-%you | $1,
+opening-comma | ^ [therefore|moreover|furthermore|nevertheless|nonetheless|meanwhile|unfortunately|fortunately|additionally|consequently|luckily|sadly|surprisingly|admittedly|ironically|incidentally|conversely|similarly|likewise] <PRP,DT,NNP,EX,PRP$> | $1,
+opening-comma | ^ [in fact|addition|conclusion|summary|contrast|particular|short] <PRP,DT,NNP,EX,PRP$> | $1 $2,
+opening-comma | ^ [of course] <PRP,DT,NNP,EX,PRP$> | $1 $2,
+opening-comma | ^ [for example|instance] <PRP,DT,NNP,EX,PRP$> | $1 $2,
+opening-comma | ^ [as a result|rule|consequence] <PRP,DT,NNP,EX,PRP$> | $1 $2 $3,
+opening-comma | ^ [on the other hand] <PRP,DT,NNP,EX,PRP$> | $1 $2 $3 $4,
+opening-comma | ^ [on the contrary] <PRP,DT,NNP,EX,PRP$> | $1 $2 $3,
+opening-comma | ^ [first of all] <PRP,DT,NNP,EX,PRP$> | $1 $2 $3,
+opening-comma | ^ [in other words] <PRP,DT,NNP,EX,PRP$> | $1 $2 $3,
+opening-comma | ^ [to begin with] <PRP,DT,NNP,EX,PRP$> | $1 $2 $3,
+opening-comma | ^ [after all] <PRP,NNP,EX> | $1 $2,
+opening-comma | ^ [by the way] <PRP,DT,NNP,EX,PRP$> | $1 $2 $3,
+opening-comma | ^ [no|yes|well] i|he|she|we|they|it|you|it's|i'm|that's <V,MD,RB,DT,JJ,NN,VBN> | $1,

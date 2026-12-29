@@ -1,0 +1,26 @@
+# Sets of words the other files use as %name.
+%be = be|am|is|are|was|were|been|being|i'm|you're|he's|she's|it's|we're|they're|isn't|aren't|wasn't|weren't|that's
+%have = have|has|had|having|i've|you've|we've|they've|haven't|hasn't|hadn't
+%modal = can|could|will|would|shall|should|might|must|can't|couldn't|cannot|won't|wouldn't|shouldn't|mustn't|i'll|you'll|he'll|she'll|it'll|we'll|they'll
+%do = do|does|did|don't|doesn't|didn't
+%my = my|your|his|her|its|our|their
+%me = me|you|him|her|us|them
+%they = i|he|she|we|they|you
+%months = january|february|march|april|may|june|july|august|september|october|november|december
+%weekdays = monday|tuesday|wednesday|thursday|friday|saturday|sunday
+%ones = one|two|three|four|five|six|seven|eight|nine
+%tens = twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety
+%few = two|three|four|five|six|seven|eight|nine|ten|several|many
+%papers = book|books|map|maps|papers|documents|pages|letters|files|notes|reports|records|data|details|manuscript|manuscripts|menu|text|texts|contract|contracts|accounts|statements
+%crowd = number|lot|few|couple|variety|host|handful|dozen|range|series|hundred|thousand|million|billion|score|pair|group|bunch|majority|minority|plethora|multitude|myriad|total|set|crowd|gang|team|crew|family|flock|herd|swarm|row|string|stream|wealth|array|collection|selection|mixture|mix|combination|half|third|quarter|trio|quartet|cluster|slew|ton|load|mass|sea|army|fraction|percentage|proportion|panoply|smattering|raft|succession|sprinkling|profusion|abundance|litany
+%say = {say|think|know|feel|believe|mean|hope|guess|suppose|see|hear|swear|bet|claim|agree|tell|find|decide|realize|realise|understand|remember|notice|be|seem|admit|add|reply|answer|whisper|imagine|doubt|fear|wish|insist|explain}
+%limbs = tail|wing|wings|head|leg|legs|paw|paws|teeth|claws|beak|fur|ear|ears|eye|eyes|nose|mouth|feet|back|neck|skin|name|place|roots|leaves|branches|shell|doors|windows|walls|roof|engine|surface|owner|master|mother|prey|victim|food|cage|nest|shape|colour|color|mark|toll|course|origins|beauty|purpose|contents|meaning
+%you = you
+# plain forms that are as often nouns: he wants help, we need work
+%nounlike = advise|candy|let|help|work|time|rest|water|food|change|control|power|love|sleep|advice|space|support|proof|peace|money|sex|fun|air|light|answers|attention|assistance|evidence|information|more|less|people|clothing|training|cash|gas|oil|heat|repair|review|respect|revenge|surgery|treatment|protection|permission|care|action|access|approval|testing|cover|contact|input|feedback|credit|practice|exercise|sound|drink|dance|music|lunch|dinner|breakfast|coffee|tea|milk|beer|wine|sugar|salt|blood|war|death|life|land|place|part|paint|fire|fish|meat|rain|snow|ice|test|chat|break|hand|shape|form|plan|book|report|study|research|cause|reason|sense|value|weight|order|supply|speed|state|top|end|view|trust|hope|fear|faith|doubt|shelter|refuge|closure
+# adjectives that are plain verbs too: it is to clear
+%doing = clear|clean|dry|warm|cool|open|close|free|complete|perfect|correct|better|lower|slow|empty|own|present|separate|total|equal|bare|blind|calm|double|narrow|smooth|still|tame|thin|wet|welcome|further|mean|live|lead|cross|direct|exact|express|rest|due|own|well|like|content|level|even|right|sound|secure|blunt|square|idle|humble|mature|void|front
+# will to live, can to
+%nameverb = live|win|power|survive|succeed|life
+# doing words written for the thing done, and the thing itself
+%acts = propose|analyse|analyze|discover|behave|choose|decide|describe|explain|believe|invent|develop|achieve|improve|announce|appear|arrive|argue|assume|compare|complain|compete|conclude|contribute|define|deliver|destroy|differ|discuss|exist|expect|explode|explore|fail|grow|introduce|investigate|lose|observe|occur|perform|prefer|pronounce|protect|prove|recommend|reduce|refuse|remove|replace|require|resist|select|speak|succeed|suggest|survive|think|translate|treat|vary|grieve|relieve|believe|apologise|apologize|compose|confess|confuse|convict|correct|create|declare|direct|elect|express|inject|inspect|invade|invite|object|persuade|possess|predict|prevent|promote|reject|reveal|revise|suspect

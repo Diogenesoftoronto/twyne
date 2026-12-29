@@ -1,0 +1,285 @@
+// Everything worth knowing about each different word of the text in hand, worked
+// out once.
+
+/// Which of the special profiles.
+namespace special
+
+pub const NUMBER: u64 = 0
+pub const MIXED: u64 = 1
+pub const FOREIGN: u64 = 2
+pub const NOUN_S: u64 = 3
+pub const PRONOUN_S: u64 = 4
+pub const PLURAL: u64 = 5
+pub const NOUN_VERB: u64 = 6
+pub const PRONOUN_VERB: u64 = 7
+/// turn'd, call'd
+pub const OLD_ED: u64 = 8
+
+/// Classes a key is kept apart by: with a capital in the middle of a sentence it
+/// may be another word.
+namespace class
+
+pub const SMALL: u8 = 0
+pub const CAPITAL: u8 = 1
+pub const NUMBER: u8 = 2
+pub const MIXED: u8 = 3
+pub const FOREIGN: u8 = 4
+
+namespace corrector
+
+/// Rows before the words: one for each kind of point, then the edge of a
+/// sentence.
+pub const EDGE: u64 = 8
+pub const FIRST_WORD: u64 = 9
+
+pub struct Words {
+    slots: Vec<u32>
+    pub keys: Vec<u8>
+    pub from: Vec<u32>
+    pub to: Vec<u32>
+    class: Vec<u8>
+    pub found: Vec<Found>
+    /// -12 log2 p of each tag, 36 a word.
+    pub prior: Vec<u8>
+    /// 127 p of each tag, 44 a word.
+    pub share: Vec<u8>
+    /// 96 a word.
+    pub vectors: Vec<i32>
+}
+
+/// The parts of the pack that describe a word.
+@derive(Copy)
+pub struct Book {
+    pub lexicon: Lexicon
+    pub vectors: Vectors
+    profiles: [u8]
+    ends: WordList
+    end_profiles: [u8]
+    special: [u8]
+    share: [u8]
+}
+
+@overflow(wrap)
+fn hash(key: [u8], class: u8) -> u32 {
+    let h: u32 = 2166136261
+    for b in key {
+        h = (h ^ b.to_u32()) * 16777619
+    }
+    (h ^ class.to_u32()) * 16777619
+}
+
+pub fn Words.new() -> Words {
+    let w = Words {
+        slots: Vec.filled(1024, NONE)
+        keys: []
+        from: Vec.filled(FIRST_WORD, 0)
+        to: Vec.filled(FIRST_WORD, 0)
+        class: Vec.filled(FIRST_WORD, 255)
+        found: Vec.filled(FIRST_WORD, UNKNOWN)
+        prior: Vec.filled(FIRST_WORD * WORD_TAGS, 255)
+        share: Vec.filled(FIRST_WORD * ALL_TAGS, 0)
+        vectors: Vec.filled(FIRST_WORD * DIM, 0)
+    }
+    for row in 0..EDGE {
+        w.share[row * ALL_TAGS + WORD_TAGS + row] = 127
+    }
+    w.share[EDGE * ALL_TAGS + STOP.to_u64()] = 127
+    w
+}
+
+pub fn Book.new(pack: [u8]) -> Book {
+    Book {
+        lexicon: Lexicon.new(pack)
+        vectors: Vectors.new(pack)
+        profiles: section(pack, b"PROF")
+        ends: WordList.new(section(pack, b"ENDS"))
+        end_profiles: section(pack, b"ENDP")
+        special: section(pack, b"KNDP")
+        share: section(pack, b"PROB")
+    }
+}
+
+fn Book.special(book: Book, which: u64) -> u32 { u32_at(book.special, which * 4) }
+
+/// The cost of a tag in a profile.
+fn Book.cost(book: Book, profile: u32, tag: u8) -> u8 { book.profiles[profile.to_u64() * WORD_TAGS + tag.to_u64()] }
+
+/// The profile for a word nobody listed, from its last letters.
+fn Book.by_ending(book: Book, key: [u8], how: u8) -> u32 {
+    // where the last four letters start
+    let starts: [u64; 5] = [key.len(); 5]
+    let at = key.len()
+    let n: u64 = 0
+    while n < 4 && at > 0 {
+        at -= 1
+        while at > 0 && (key[at] & 0xC0) == 0x80 {
+            at -= 1
+        }
+        n += 1
+        starts[n] = at
+    }
+    let word: Vec<u8> = []
+    while true {
+        word.clear()
+        word.push(if how == class.CAPITAL { '^' } else { '~' })
+        word.push_bytes(key[starts[n]..key.len()])
+        let row = book.ends.find(word)
+        if row != NONE {
+            return u32_at(book.end_profiles, row.to_u64() * 4)
+        }
+        if n == 0 {
+            return 0
+        }
+        n -= 1
+    }
+    0
+}
+
+/// The profile of a word with an ending: Tom's, they'll, goin'.
+fn Book.hung(book: Book, found: Found, key: [u8], how: u8) -> u32 {
+    let base = if found.base != NONE { book.lexicon.profile(found.base) } else { book.by_ending(key[0..split_ending(key).0], how) }
+    if found.ending is clitic.NT | clitic.DROPPED_G {
+        return base
+    }
+    if found.ending == clitic.PLURAL {
+        return book.special(special.PLURAL)
+    }
+    let least: u8 = 255
+    for tag in [PRP, WP, EX, DT, WRB, WDT] {
+        least = std.num.min(least, book.cost(base, tag))
+    }
+    if found.ending == clitic.S {
+        return book.special(if least < 24 { special.PRONOUN_S } else { special.NOUN_S })
+    }
+    if least < 24 {
+        return book.special(special.PRONOUN_VERB)
+    }
+    let verb = std.num.min(book.cost(base, VB), book.cost(base, VBP))
+    let noun = std.num.min(book.cost(base, NN), book.cost(base, NNP))
+    book.special(if found.ending == clitic.D && verb < noun { special.OLD_ED } else { special.NOUN_VERB })
+}
+
+pub fn Words.len(w: Words) -> u64 { w.from.len() }
+
+pub fn Words.key(w: Words, row: u64) -> [u8] { w.keys[w.from[row].to_u64()..w.to[row].to_u64()] }
+
+/// What the word of a row means, lent, not copied.
+pub fn Words.vector(w: Words, row: u64) -> [i32] { w.vectors[row * DIM..row * DIM + DIM] }
+
+/// The row for token `i`.
+pub fn Words.row(mut w: Words, book: Book, text: [u8], t: Tokens, i: u64) -> u64 {
+    let how = match t.kind[i] {
+        kind.POINT => return point_class(t, i).to_u64() - WORD_TAGS,
+        kind.LINK | kind.SYMBOL => return OTHER.to_u64() - WORD_TAGS,
+        kind.NUMBER => class.NUMBER,
+        kind.MIXED => class.MIXED,
+        kind.FOREIGN => class.FOREIGN,
+        _ => if t.has(i, flag.CAP) && !t.has(i, flag.START) { class.CAPITAL } else { class.SMALL },
+    }
+    let key = key_of(t.bytes(text, i))
+    if t.has(i, flag.DOTTED) {
+        key.retain { b => b != '.' }
+    }
+    w.row_of(book, key, how)
+}
+
+/// The row for a word we have in mind, in small letters.
+pub fn Words.row_for(mut w: Words, book: Book, key: [u8]) -> u64 { w.row_of(book, key, class.SMALL) }
+
+fn Words.row_of(mut w: Words, book: Book, key: [u8], how: u8) -> u64 {
+    let mask = w.slots.len() - 1
+    let slot = hash(key, how).to_u64() & mask
+    while w.slots[slot] != NONE {
+        let row = w.slots[slot].to_u64()
+        if w.class[row] == how && w.key(row) == key {
+            return row
+        }
+        slot = (slot + 1) & mask
+    }
+    let row = w.len()
+    w.slots[slot] = row.to_u32()
+    w.from.push(w.keys.len().to_u32())
+    w.keys.push_bytes(key)
+    w.to.push(w.keys.len().to_u32())
+    w.class.push(how)
+    w.describe(book, key, how)
+    if w.len() * 2 > w.slots.len() {
+        w.grow()
+    }
+    row
+}
+
+fn Words.describe(mut w: Words, book: Book, key: [u8], how: u8) {
+    let found = UNKNOWN
+    let profile = match how {
+        class.NUMBER => book.special(special.NUMBER),
+        class.MIXED => book.special(special.MIXED),
+        class.FOREIGN => book.special(special.FOREIGN),
+        _ => {
+            found = book.lexicon.look_up(key)
+            if found.whole != NONE {
+                book.lexicon.profile(found.whole)
+            } else if found.ending == clitic.NONE {
+                book.by_ending(key, how)
+            } else {
+                book.hung(found, key, how)
+            }
+        }
+    }
+    w.found.push(found)
+    let at = profile.to_u64() * WORD_TAGS
+    let costs = book.profiles[at..at + WORD_TAGS]
+    w.prior.push_bytes(costs)
+    for c in costs {
+        w.share.push(book.share[c.to_u64()])
+    }
+    for _ in WORD_TAGS..ALL_TAGS {
+        w.share.push(0)
+    }
+    let v = if how is class.NUMBER | class.FOREIGN { no_vector() } else { book.vectors.of(word_part(key, found)) }
+    for x in v {
+        w.vectors.push(x)
+    }
+}
+
+fn Words.grow(mut w: Words) {
+    let size = w.slots.len() * 2
+    let slots = Vec.filled(size, NONE)
+    for row in FIRST_WORD..w.len() {
+        let slot = hash(w.key(row), w.class[row]).to_u64() & (size - 1)
+        while slots[slot] != NONE {
+            slot = (slot + 1) & (size - 1)
+        }
+        slots[slot] = row.to_u32()
+    }
+    w.slots = move slots
+}
+
+/// The part of a key that means something: Tom's is Tom.
+fn word_part(key: [u8], found: Found) -> [u8] {
+    if found.whole == NONE && found.ending != clitic.NONE { key[0..split_ending(key).0] } else { key }
+}
+
+/// The tag of a mark.
+pub fn point_class(t: Tokens, i: u64) -> u8 {
+    let c = t.point[i]
+    if t.has(i, flag.OPENS) {
+        return OPEN
+    }
+    if t.has(i, flag.CLOSES) {
+        return CLOSE
+    }
+    if is_stop(c) {
+        return STOP
+    }
+    if c == 0x2C {
+        return COMMA
+    }
+    if c == 0x2D || is_dash(c) {
+        return DASH
+    }
+    if c is 0x3A | 0x3B {
+        return COLON
+    }
+    if is_opening_bracket(c) || is_closing_bracket(c) { BRACKET } else { OTHER }
+}

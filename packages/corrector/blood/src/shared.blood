@@ -1,0 +1,322 @@
+// What several passes ask about a word, a phrase or a sheet.
+namespace corrector
+
+// ---- words ----
+
+/// How a word is written; nothing for NONE.
+pub fn Desk.show(desk: Desk, word: u32) -> Vec<u8> { if word == NONE { [] } else { desk.book.lexicon.show(word) } }
+
+/// The listed word at `i`, as written there, or NONE.
+pub fn Sheet.word(sheet: Sheet, desk: Desk, i: u64) -> u32 { if sheet.t.is_word(i) { sheet.found(desk, i).whole } else { NONE } }
+
+/// The cost of a tag for the word at `i`.
+fn Sheet.cost(sheet: Sheet, desk: Desk, i: u64, tag: u8) -> u8 {
+    desk.words.prior[sheet.r.row[i].to_u64() * WORD_TAGS + tag.to_u64()]
+}
+
+/// Can the word at `i` be this part of speech at all?
+pub fn Sheet.can_be(sheet: Sheet, desk: Desk, i: u64, tag: u8) -> bool { i < sheet.len() && sheet.cost(desk, i, tag) < CANNOT }
+
+/// Is this what the word often is? One use in fifty or more.
+pub fn Sheet.usual(sheet: Sheet, desk: Desk, i: u64, tag: u8) -> bool { i < sheet.len() && sheet.cost(desk, i, tag) < 66 }
+
+/// Can the word of a row be this part of speech at all?
+pub fn could_be(words: Words, row: u64, tag: u8) -> bool { words.prior[row * WORD_TAGS + tag.to_u64()] < CANNOT }
+
+/// How near in meaning two rows are, in thousandths.
+pub fn nearness(words: Words, a: u64, b: u64) -> i32 { alike(words.vector(a), words.vector(b)) }
+
+/// Is `word` this form of some verb?
+pub fn Desk.is_form(desk: Desk, word: u32, which: u64) -> bool {
+    if word == NONE {
+        return false
+    }
+    let lexicon = desk.book.lexicon
+    // `plain` gives the usual one; a word can also be a plain verb itself
+    for plain in [lexicon.plain(word), word] {
+        if lexicon.is_verb(plain) {
+            for dialect in 0..4 {
+                if lexicon.verb(plain, which, dialect.to_u8()) == word {
+                    return true
+                }
+            }
+        }
+    }
+    false
+}
+
+pub const VOWEL: u8 = 1
+pub const CONSONANT: u8 = 2
+
+/// How a listed word begins when said aloud; 0 when we cannot be sure.
+pub fn Desk.opening_of(desk: Desk, word: u32) -> u8 {
+    let known = desk.book.lexicon.opening(word)
+    if known != 0 {
+        return known
+    }
+    match desk.book.lexicon.words.word(word)[0] {
+        'a' | 'i' => VOWEL,
+        'e' | 'o' | 'u' | 'h' => 0,
+        _ => CONSONANT,
+    }
+}
+
+/// A form of a word. 0 to 4 as in `form`, then 5 one, 6 many, 7 more, 8 most, and
+/// 9 the word that says how.
+pub fn Desk.inflect(desk: Desk, word: u32, which: u8) -> u32 {
+    let lexicon = desk.book.lexicon
+    if word == NONE {
+        return NONE
+    }
+    if which <= 4 {
+        return lexicon.verb(if lexicon.is_verb(word) { word } else { lexicon.plain(word) }, which.to_u64(), desk.dialect)
+    }
+    match which {
+        5 => {
+            let one = lexicon.singular(word)
+            if one != NONE { one } else { word }
+        }
+        6 => lexicon.plural(word),
+        7 => lexicon.compared(word, 1),
+        8 => lexicon.compared(word, 2),
+        9 => {
+            let key = lexicon.words.word(word)
+            say_how(mut key)
+            lexicon.find(key)
+        }
+        _ => NONE,
+    }
+}
+
+/// happy, happily; gentle, gently; tragic, tragically
+pub fn say_how(mut key: Vec<u8>) {
+    let n = key.len()
+    if std.bytes.ends_with(key, b"ly") {
+        return
+    }
+    if std.bytes.ends_with(key, b"y") && n > 3 {
+        key[n - 1] = 'i'
+    } else if std.bytes.ends_with(key, b"le") {
+        key.truncate(n - 2)
+    } else if std.bytes.ends_with(key, b"ic") {
+        key.push_bytes(b"al")
+    }
+    key.push_bytes(b"ly")
+}
+
+/// Is this a word that carries meaning?
+pub fn Sheet.carries(sheet: Sheet, desk: Desk, i: u64) -> bool {
+    let tag = sheet.tag(i)
+    if !sheet.t.is_word(i) || !(is_noun(tag) || is_verb(tag) || tag is JJ | JJR | JJS | RB) {
+        return false
+    }
+    let f = sheet.found(desk, i)
+    f.base == NONE || desk.book.lexicon.frequency(f.base) < 200
+}
+
+/// A capital that says this is a name, not the word itself.
+pub fn Sheet.is_named(sheet: Sheet, desk: Desk, i: u64) -> bool {
+    if !sheet.is_name(i) || sheet.t.has(i, flag.CAPS) {
+        return false
+    }
+    let key = sheet.key(desk, i)
+    key != b"i" && !std.bytes.starts_with(key, b"i'")
+}
+
+// ---- sets of words that are mistaken for one another ----
+
+/// `count`, then where each set's note starts, then the notes.
+fn Desk.set_note(desk: Desk, set: u32) -> [u8] {
+    let sets = desk.sets
+    if sets.len() < 4 || set >= u32_at(sets, 0) {
+        return b""
+    }
+    let at = u32_at(sets, 4 + set.to_u64() * 4).to_u64()
+    sets[at + 2..at + 2 + u16_at(sets, at).to_u64()]
+}
+
+/// What the set that holds both words says about them, if one does.
+pub fn Desk.told_apart(desk: Desk, written: u32, meant: u32) -> [u8] {
+    let c = desk.confusables
+    let first = c.first(written)
+    if first == NONE || meant == NONE {
+        return b""
+    }
+    let at = first.to_u64()
+    while at < c.count() && c.field(at, 0) == written {
+        let base = c.field(at, 4) - c.field(at, 2)
+        for other in 0..c.field(at, 3) {
+            if c.word_of(base + other) == meant {
+                return desk.set_note(c.field(at, 1))
+            }
+        }
+        at += 1
+    }
+    b""
+}
+
+// ---- phrases ----
+
+/// The head of a phrase that names something: the *box* of old pens.
+@derive(Copy)
+pub struct Thing {
+    pub head: u64
+    /// One past the last token.
+    pub to: u64
+    /// 1 one, 2 many, 0 we cannot say
+    pub many: u8
+}
+
+/// Small words that hang one thing on another: the box of old pens, the man in it.
+pub const LINKS: str = " of in on at with for from by near under over behind beside about between among against during without within along through into onto across around inside outside above below beyond to "
+
+/// Words that may take either: the team is, the team are.
+const EITHER: str = " savings number lot lots plenty couple variety range handful majority minority rest half most all any some none more fewer part portion percent percentage fraction third quarter dozen hundred thousand million billion series species sheep fish deer aircraft offspring people police cattle staff team family crew group government committee company audience crowd public class pair data media criteria phenomena bacteria algae agenda politics economics mathematics maths physics ethics statistics athletics gymnastics acoustics linguistics news measles mumps means headquarters barracks works crossroads whereabouts proceeds goods remains thanks clergy enemy army navy nation party press jury board council band gang bunch flock herd majority kind sort type what which who whom that such youth folk poultry vermin gentry couple remainder bulk total set range host score both united states nations wages lens glass scissors trousers pants jeans cannon craft spacecraft bodyguard trio duo twain quartet militia infantry cavalry consortium insurance cast faculty leadership management personnel household congress parliament cabinet senate firm corps latter former following rest sports generation enough anything something nothing everything "
+
+/// The phrase that starts at `i`, if one does before `to`.
+pub fn Sheet.thing(sheet: Sheet, desk: Desk, i: u64, to: u64) -> Option<Thing> {
+    if i >= to || (!sheet.t.is_word(i) && sheet.t.kind[i] != kind.NUMBER) {
+        return .None
+    }
+    if sheet.one_of(desk, i, " everyone everybody someone somebody anyone anybody nobody everything something anything nothing each ") && (i + 1 >= to || !(sheet.tag(i + 1) is NN | NNS | JJ | NNP)) {
+        // each fall, each spring: more likely the noun
+        let named = sheet.one_of(desk, i, " each ") && sheet.usual(desk, i + 1, NN)
+        return .Some(Thing { head: i, to: i + 1, many: if named { 0 } else { 1 } })
+    }
+    if sheet.one_of(desk, i, " one neither either ") && i + 1 < to && sheet.one_of(desk, i + 1, " of ") {
+        return .Some(Thing { head: i, to: i + 1, many: 1 })
+    }
+    // having students, running water
+    if sheet.tag(i) == VBG {
+        return .None
+    }
+    let j = i
+    let unsure = false
+    let single = false
+    while j < to {
+        let tag = sheet.tag(j)
+        if (j > i && sheet.t.is_glued(j)) || sheet.point(j) {
+            break
+        }
+        if is_noun(tag) {
+            // to the last of a run of them
+            while j + 1 < to && is_noun(sheet.tag(j + 1)) && sheet.t.is_word(j + 1) && sheet.t.gap[j + 1] == gap.SPACE {
+                j += 1
+                unsure = unsure || sheet.r.sure[j] < 90
+            }
+            if j + 1 < to && sheet.tag(j + 1) == NPS {
+                j += 2
+                continue
+            }
+            // state-of-the-art, and names, which can be either
+            if j + 1 < to && sheet.t.is_glued(j + 1) && sheet.is_point(j + 1, 0x2D) {
+                return .None
+            }
+            return .Some(sheet.head(desk, j, unsure, single))
+        }
+        match tag {
+            CD => { unsure = true }
+            DT | PDT => {
+                // those sharing a habitus
+                if j > i && sheet.tag(j - 1) == VBG {
+                    return .None
+                }
+                unsure = unsure || sheet.one_of(desk, j, " all some any half such ")
+                single = single || sheet.one_of(desk, j, " a an each every another ")
+            }
+            PRPS | NPS | JJ | JJR | JJS | VBN | VBG | RB | RBR | RBS => {
+                unsure = unsure || sheet.one_of(desk, j, " few many several most more ")
+            }
+            _ => return .None,
+        }
+        j += 1
+    }
+    .None
+}
+
+/// The phrase whose head is the noun at `j`: one, many, or we cannot say.
+fn Sheet.head(sheet: Sheet, desk: Desk, j: u64, doubt: bool, single: bool) -> Thing {
+    let lexicon = desk.book.lexicon
+    let tag = sheet.tag(j)
+    let key = sheet.key(desk, j)
+    let w = sheet.word(desk, j)
+    let unsure = doubt
+        || sheet.r.sure[j] < 90
+        || tag == NNPS
+        || listed(EITHER, key)
+        || (tag != NNP && w == NONE)
+        // the Magliozzis, UK TBMs; Frenchmen; and a plural nobody lists
+        || (tag == NNP && std.bytes.ends_with(sheet.bytes(j), b"s"))
+        || (tag != NNS && std.bytes.ends_with(key, b"men"))
+        || (tag == NNS && w != NONE && lexicon.singular(w) == NONE)
+        // sheep, series
+        || (tag == NN && w != NONE && lexicon.plural(w) == w)
+        || (tag == NNS && w != NONE && lexicon.singular(w) == w)
+        || (tag == NNP && !sheet.t.has(j, flag.CAP))
+        || (tag != NNP && sheet.is_name(j))
+    let many: u8 = if unsure { 0 } else if tag != NNS { 1 } else if single { 0 } else { 2 }
+    Thing { head: j, to: j + 1, many }
+}
+
+// ---- sheets ----
+
+/// “ and ”.
+pub const OPENING: u32 = 0x201C
+pub const CLOSING: u32 = 0x201D
+
+/// An opening speech mark that nothing closes. The next paragraph may go on with
+/// the speech, so the whole piece decides.
+pub fn Sheet.unclosed_speech(sheet: Sheet) -> Option<u64> {
+    let open: Option<u64> = .None
+    for i in 0..sheet.len() {
+        if sheet.is_point(i, OPENING) {
+            open = .Some(i)
+        } else if sheet.is_point(i, CLOSING) {
+            open = .None
+        }
+    }
+    open
+}
+
+/// When the first words of a sentence are taken out, the next takes a capital.
+pub fn Sheet.raise_next(sheet: Sheet, from: u64, to: u64, mut f: Finding) {
+    if f.fixes.len() != 1 || !f.fixes[0].is_empty() || !sheet.t.has(from, flag.START) || to >= sheet.len() || !sheet.t.is_word(to) {
+        return
+    }
+    f.to = sheet.t.end[to]
+    let fix = sheet.bytes(to).to_vec()
+    raise(mut fix)
+    f.fixes[0] = move fix
+}
+
+// ---- numbers ----
+
+/// 64 times the base-two logarithm of a whole number.
+pub fn log(n: i64) -> i32 {
+    if n <= 1 {
+        return 0
+    }
+    let whole: i32 = 0
+    let m = n
+    while m > 1 {
+        m = m >> 1
+        whole += 1
+    }
+    // the fraction, by squaring
+    let x = if whole >= 15 { n >> (whole - 15).to_i64() } else { n << (15 - whole).to_i64() }
+    let part: i32 = 0
+    for _ in 0..6 {
+        x = (x * x) >> 15
+        part *= 2
+        if x >= 65536 {
+            x = x >> 1
+            part += 1
+        }
+    }
+    whole * 64 + part
+}
+
+test "logarithms" {
+    assert log(1) == 0 && log(2) == 64 && log(1024) == 640
+    assert log(3) == 101
+}

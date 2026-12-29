@@ -1,0 +1,1128 @@
+// The whole piece, read from what each paragraph left behind.
+//
+// A paragraph is read once and leaves a digest: its sentences, and the few facts
+// about it that only matter next to the others. The piece is judged from the
+// digests, so changing one paragraph means reading one paragraph.
+//
+// A digest is a head of eight numbers, then 20 bytes for each sentence, then 16
+// for each fact, then the words the facts name.
+
+/// What a fact is about.
+namespace fact
+
+/// A word that carries meaning: its plain form, and the form it has here.
+pub const WORD: u8 = 1
+/// A name: the hash of its key.
+pub const NAME: u8 = 2
+/// A quotation mark, or with the value 1 an apostrophe: 0 straight, 1 curly.
+pub const QUOTE: u8 = 3
+/// A dash, by the way it is set.
+pub const DASH: u8 = 4
+/// well-being: the hash of its letters, and the word as it is written.
+pub const JOINED: u8 = 5
+/// well being: the same hash; the second number is where the first word ends.
+pub const APART: u8 = 6
+/// A word with more than one right spelling: the family, and the one used.
+pub const SPELLING: u8 = 7
+/// Speech that nothing closes.
+pub const UNCLOSED: u8 = 8
+
+/// How a fact stands. What a number means depends on what the fact is about.
+namespace stands
+
+/// Of a word or a name.
+pub const CAPITAL: u8 = 1
+/// the council: it stands by itself, and could have had a capital
+pub const ALONE: u8 = 2
+pub const IN_SPEECH: u8 = 4
+pub const NOUN: u8 = 8
+/// Of two words, joined or apart.
+pub const BEFORE_NOUN: u8 = 2
+/// Of a spelling: organise, not organize.
+pub const WITH_S: u8 = 1
+pub const WITH_Z: u8 = 2
+/// How the words are dressed: with a capital, or all in capitals. What is put in
+/// their place is dressed the same.
+pub const RAISED: u8 = 16
+pub const SHOUTED: u8 = 32
+
+namespace corrector
+
+const HEAD_SIZE: u64 = 32
+const SENTENCE_SIZE: u64 = 20
+const FACT_SIZE: u64 = 16
+
+/// The tense a sentence or a piece is told in; 0 when it is neither for sure.
+const IN_PAST: u8 = 1
+const IN_PRESENT: u8 = 2
+
+// ---- what a paragraph leaves ----
+
+/// A number that stands for a key.
+@overflow(wrap)
+fn hash_of(key: [u8]) -> u32 {
+    let h: u32 = 2166136261
+    for b in key {
+        h = (h ^ b.to_u32()) * 16777619
+    }
+    h
+}
+
+struct Facts {
+    bytes: Vec<u8> = []
+    strings: Vec<u8> = []
+    count: u32 = 0
+}
+
+/// A fact about the tokens `from..to`.
+fn Facts.add(mut facts: Facts, sheet: Sheet, what: u8, how: u8, from: u64, to: u64, value: u32, second: u32) {
+    facts.add_at(what, how | sheet.worn(from, to), sheet.t.start[from], sheet.t.end[to - 1], value, second)
+}
+
+/// A fact about the bytes `from..to` of the paragraph.
+fn Facts.add_at(mut facts: Facts, what: u8, how: u8, from: u32, to: u32, value: u32, second: u32) {
+    facts.bytes.push(what)
+    facts.bytes.push(how)
+    facts.bytes.push_u16_le(std.num.min(to - from, 65535).to_u16())
+    facts.bytes.push_u32_le(from)
+    facts.bytes.push_u32_le(value)
+    facts.bytes.push_u32_le(second)
+    facts.count += 1
+}
+
+/// Keep a word, and say where.
+fn Facts.keep(mut facts: Facts, word: [u8]) -> u32 {
+    let at = facts.strings.len().to_u32()
+    let size = std.num.min(word.len(), 255)
+    facts.strings.push(size.to_u8())
+    facts.strings.push_bytes(word[0..size])
+    at
+}
+
+/// How the words `from..to` are dressed.
+fn Sheet.worn(sheet: Sheet, from: u64, to: u64) -> u8 {
+    let t = sheet.t
+    if !t.has(from, flag.CAP) {
+        return 0
+    }
+    let letters: u64 = 0
+    for i in from..to {
+        if t.is_word(i) {
+            let size = t.size(i)
+            letters += size
+            if !t.has(i, flag.CAPS) && !(size == 1 && t.has(i, flag.CAP)) {
+                return stands.RAISED
+            }
+        }
+    }
+    if letters > 1 { stands.SHOUTED } else { stands.RAISED }
+}
+
+/// What a paragraph leaves behind.
+pub fn Desk.digest(desk: Desk, sheet: Sheet) -> Vec<u8> {
+    let facts = Facts {}
+    let words: u32 = 0
+    let speech: u32 = 0
+    let beats: u32 = 0
+    for i in 0..sheet.len() {
+        if sheet.point(i) {
+            facts.add_point(sheet, i)
+            continue
+        }
+        words += 1
+        if sheet.speech(i) {
+            speech += 1
+        }
+        if sheet.t.is_word(i) {
+            beats += std.num.max(desk.book.lexicon.beats(sheet.found(desk, i).base), 1)
+            facts.add_apostrophes(sheet, i)
+            facts.add_word(desk, sheet, i)
+        }
+    }
+    if sheet.sort == sort.PARAGRAPH {
+        if sheet.unclosed_speech() is .Some(i) {
+            facts.add(sheet, fact.UNCLOSED, 0, i, i + 1, 0, 0)
+        }
+    }
+    let sentences: Vec<u8> = []
+    let count: u32 = 0
+    for s in 0..sheet.t.sentence_count() {
+        let (from, to) = sheet.nth_sentence(s)
+        if from < to {
+            sheet.push_sentence(desk, from, to, mut sentences)
+            count += 1
+        }
+    }
+    let opens: u32 = if sheet.t.has(0, flag.OPENS) { 1 } else { 0 }
+    let out: Vec<u8> = Vec.with_capacity(HEAD_SIZE + sentences.len() + facts.bytes.len() + facts.strings.len())
+    for n in [HEAD_SIZE.to_u32(), words, speech, beats, count, facts.count, facts.strings.len().to_u32(), sheet.sort.to_u32() | (opens << 8)] {
+        out.push_u32_le(n)
+    }
+    out.push_bytes(sentences)
+    out.push_bytes(facts.bytes)
+    out.push_bytes(facts.strings)
+    out
+}
+
+/// What the mark at `i` tells: which quotation marks, and how a dash is set.
+fn Facts.add_point(mut facts: Facts, sheet: Sheet, i: u64) {
+    let t = sheet.t
+    let c = t.point[i]
+    if c is 0x22 | 0x201C | 0x201D {
+        facts.add(sheet, fact.QUOTE, if c == 0x22 { 0 } else { 1 }, i, i + 1, 0, 0)
+        return
+    }
+    if i == 0 || !t.is_word(i + 1) || t.is_point(i - 1) {
+        return
+    }
+    let spaced = t.gap[i] == gap.SPACE && t.gap[i + 1] == gap.SPACE
+    let tight = t.gap[i] == gap.NONE && t.gap[i + 1] == gap.NONE
+    // the numbers of `DASHES`
+    let how: u8 = match c {
+        0x2014 if tight => 1,
+        0x2014 if spaced => 2,
+        0x2013 if spaced => 3,
+        0x2D if t.size(i) == 1 && spaced => 4,
+        0x2D if t.size(i) == 2 && (tight || spaced) => 5,
+        _ => return,
+    }
+    // the spaces round it belong to the dash
+    facts.add_at(fact.DASH, how, t.end[i - 1], t.start[i + 1], 0, 0)
+}
+
+/// don't, don’t
+fn Facts.add_apostrophes(mut facts: Facts, sheet: Sheet, i: u64) {
+    let word = sheet.bytes(i)
+    for k in 1..word.len() {
+        let at = sheet.t.start[i] + k.to_u32()
+        if word[k] == '\'' {
+            facts.add_at(fact.QUOTE, 0, at, at + 1, 1, 0)
+        } else if word[k] == 0xE2 && k + 2 < word.len() && word[k + 1] == 0x80 && word[k + 2] == 0x99 {
+            facts.add_at(fact.QUOTE, 1, at, at + 3, 1, 0)
+        }
+    }
+}
+
+/// What the word at `i` tells: a name, or a word with its spelling, its capital
+/// and its hyphen.
+fn Facts.add_word(mut facts: Facts, desk: Desk, sheet: Sheet, i: u64) {
+    if facts.add_name(desk, sheet, i) {
+        return
+    }
+    let whole = sheet.found(desk, i).whole
+    if whole == NONE {
+        return
+    }
+    let noun = is_noun(sheet.tag(i))
+    let alone = sheet.is_alone(desk, i)
+    let named = sheet.is_name(i)
+    if (sheet.carries(desk, i) || (alone && noun)) && (alone || !named) {
+        let how = sheet.how_said(i)
+        if named {
+            how = how | stands.CAPITAL
+        }
+        if noun {
+            how = how | (if alone { stands.NOUN | stands.ALONE } else { stands.NOUN })
+        }
+        facts.add(sheet, fact.WORD, how, i, i + 1, desk.book.lexicon.family(whole), whole)
+    }
+    facts.add_spelling(desk, sheet, i, whole)
+    if !named {
+        facts.add_pair(desk, sheet, i)
+    }
+}
+
+fn Sheet.how_said(sheet: Sheet, i: u64) -> u8 { if sheet.speech(i) { stands.IN_SPEECH } else { 0 } }
+
+/// Does another word follow after a space?
+fn Sheet.word_follows(sheet: Sheet, i: u64) -> bool { sheet.t.is_word(i + 1) && sheet.t.gap[i + 1] == gap.SPACE }
+
+/// The Council, the council: standing alone, not before or after a name, and not
+/// part of more, as in the council of war, the war poem and the heat-ray. A
+/// heading has capitals of its own.
+fn Sheet.is_alone(sheet: Sheet, desk: Desk, i: u64) -> bool {
+    if i == 0 || sheet.sort == sort.HEADING || sheet.t.has(i, flag.CAPS) || !sheet.one_of(desk, i - 1, " the this that my your his her its our their ") {
+        return false
+    }
+    if sheet.word_follows(i) && (sheet.t.has(i + 1, flag.CAP) || is_noun(sheet.tag(i + 1)) || sheet.one_of(desk, i + 1, " of ")) {
+        return false
+    }
+    if sheet.is_point(i + 1, 0x2D) && sheet.t.is_glued(i + 1) {
+        return false
+    }
+    // The Jazz History of the World: part of a longer name
+    for j in i - std.num.min(i, 4)..i {
+        if sheet.is_name(j) {
+            return false
+        }
+    }
+    true
+}
+
+/// A name in the middle of a sentence, or a word with a capital that nobody lists.
+/// Says whether it was one.
+fn Facts.add_name(mut facts: Facts, desk: Desk, sheet: Sheet, i: u64) -> bool {
+    let base = sheet.found(desk, i).base
+    if !(sheet.is_name(i) && sheet.tag(i) is NNP | NNPS) && !(base == NONE && sheet.t.has(i, flag.CAP)) {
+        return false
+    }
+    let key = sheet.key(desk, i)
+    let shown = sheet.bytes(i)
+    if std.bytes.ends_with(key, b"'s") {
+        // Ailsa's: without the s, and without what stands before it
+        key = key[0..key.len() - 2]
+        let end = shown.len() - 2
+        while end > 0 && (shown[end] & 0xC0) == 0x80 {
+            end -= 1
+        }
+        shown = shown[0..end]
+    }
+    if key.len() < 3 || desk.book.lexicon.has(base, kinds.WORD) || sheet.t.has(i, flag.CAPS | flag.DOTTED) {
+        return false
+    }
+    let at = facts.keep(shown)
+    let how = sheet.how_said(i) | (if base == NONE { 0 } else { stands.CAPITAL })
+    facts.add(sheet, fact.NAME, how, i, i + 1, hash_of(key), at)
+    true
+}
+
+/// well-being, well being
+fn Facts.add_pair(mut facts: Facts, desk: Desk, sheet: Sheet, i: u64) {
+    let t = sheet.t
+    if sheet.is_point(i + 1, 0x2D) && t.is_glued(i + 1) && t.is_glued(i + 2) && sheet.is_other_half(desk, i, i + 2) {
+        // not mother-in-law
+        if !(i > 0 && sheet.is_point(i - 1, 0x2D)) && !sheet.is_point(i + 3, 0x2D) {
+            let at = facts.keep(sheet.slice(i, i + 3))
+            facts.add(sheet, fact.JOINED, sheet.how_followed(i + 2), i, i + 3, sheet.hash_both(desk, i, i + 2), at)
+        }
+    }
+    if sheet.word_follows(i) && !t.has(i + 1, flag.CAP) && sheet.tag(i) is NN | JJ | VBG && sheet.tag(i + 1) is NN | NNS | VBG {
+        let cut = sheet.key(desk, i).len().to_u32()
+        facts.add(sheet, fact.APART, sheet.how_followed(i + 1), i, i + 2, sheet.hash_both(desk, i, i + 1), cut)
+    }
+}
+
+/// Is the word at `j` the other half of what the word at `i` begins? Not in Heat-Ray,
+/// which is a name, nor in simp-ly, which is a word cut in two.
+fn Sheet.is_other_half(sheet: Sheet, desk: Desk, i: u64, j: u64) -> bool {
+    let t = sheet.t
+    if !t.is_word(j) || !desk.book.lexicon.has(sheet.found(desk, j).whole, kinds.WORD) {
+        return false
+    }
+    !t.has(j, flag.CAP) || (t.has(i, flag.CAPS) && t.has(j, flag.CAPS))
+}
+
+/// The hash of two words written as one.
+fn Sheet.hash_both(sheet: Sheet, desk: Desk, a: u64, b: u64) -> u32 {
+    let key = sheet.key(desk, a).to_vec()
+    key.push_bytes(sheet.key(desk, b))
+    hash_of(key)
+}
+
+/// Whether the word at `i` stands before a noun.
+fn Sheet.how_followed(sheet: Sheet, i: u64) -> u8 { if sheet.word_follows(i) && is_noun(sheet.tag(i + 1)) { stands.BEFORE_NOUN } else { 0 } }
+
+/// What stands before -ise in words that have it for another reason: with a z they
+/// are wrong, or another word. Advise, surprise and the rest have no z at all.
+const NOT_ISE: str = " adon appr bla cam compr dev disse exorc expert gourmand misadv prev "
+
+/// A word this dialect spells in two ways.
+fn Facts.add_spelling(mut facts: Facts, desk: Desk, sheet: Sheet, i: u64, word: u32) {
+    let lexicon = desk.book.lexicon
+    // Mr Grey, the World Health Organisation: a name is spelled as it spells itself
+    if lexicon.has(word, kinds.WORD) && (sheet.is_name(i) || sheet.tag(i) is NNP | NNPS) {
+        return
+    }
+    let home = lexicon.at_home(word, desk.dialect)
+    let key = sheet.key(desk, i)
+    // organise, organize; analysing is always so
+    for ending in ["ise", "ised", "ises", "ising", "isation", "isations"] {
+        let n = ending.len()
+        // the letter between is the s or the z
+        if key.len() <= n + 2 || !std.bytes.ends_with(key, ending[2..n]) || key[key.len() - n] != 'i' {
+            continue
+        }
+        let at = key.len() - n + 1
+        if listed(NOT_ISE, key[0..at - 1]) {
+            break
+        }
+        let with_s = key[at] == 's'
+        if !with_s && key[at] != 'z' {
+            continue
+        }
+        let twin = key.to_vec()
+        twin[at] = if with_s { 'z' } else { 's' }
+        let other = lexicon.find(twin)
+        if other != NONE && home != 0 && lexicon.at_home(other, desk.dialect) != 0 {
+            facts.add(sheet, fact.SPELLING, if with_s { stands.WITH_S } else { stands.WITH_Z }, i, i + 1, 0, other)
+            return
+        }
+        break
+    }
+    if home != 2 {
+        return
+    }
+    // the other right way: grey where gray is usual
+    let ours = lexicon.spelled(word, desk.dialect)
+    if ours != NONE && ours != word {
+        facts.add(sheet, fact.SPELLING, 0, i, i + 1, ours, word)
+    }
+}
+
+/// What the sentence `from..to` leaves: where it is, how many words it has and how
+/// many of them carry meaning, their mean place on each scale, its tense, and
+/// whether it is speech.
+fn Sheet.push_sentence(sheet: Sheet, desk: Desk, from: u64, to: u64, mut out: Vec<u8>) {
+    let manner: i32 = 0
+    let warmth: i32 = 0
+    let sight: i32 = 0
+    let n: i32 = 0
+    let past = false
+    let present = false
+    // whether any verb of the telling is in the past, or in the present
+    let any_old = false
+    let any_new = false
+    let said: u64 = 0
+    for i in from..to {
+        if sheet.speech(i) && !sheet.point(i) {
+            said += 1
+        }
+        if sheet.carries(desk, i) && !sheet.is_name(i) {
+            let v = desk.words.vector(sheet.r.row[i].to_u64())
+            manner += desk.scales.place(MANNER, v)
+            warmth += desk.scales.place(WARMTH, v)
+            sight += desk.scales.place(SIGHT, v)
+            n += 1
+        }
+        if sheet.speech(i) {
+            continue
+        }
+        // she put, they lay: it could be either
+        let tag = sheet.tag(i)
+        let old = tag == VBD && !sheet.usual(desk, i, VBP)
+        let new = tag is VBZ | VBP && !sheet.usual(desk, i, VBD) && !desk.is_form(sheet.word(desk, i), form.PAST)
+        any_old = any_old || tag == VBD || sheet.one_of(desk, i, " could would might ")
+        any_new = any_new || new
+        // he went, he goes: only where a person or a thing does it, told by the writer
+        if i > from && (sheet.tag(i - 1) == NNP || sheet.one_of(desk, i - 1, " he she they it ")) {
+            past = past || old
+            // she wet her lips: in the present it would be wets
+            present = present || (new && (tag == VBZ || sheet.one_of(desk, i - 1, " they ")))
+        }
+    }
+    let words = sheet.words(from, to)
+    out.push_u32_le(sheet.t.start[std.num.min(first_word(sheet, from, to), to - 1)])
+    out.push_u32_le(sheet.t.end[to - 1])
+    out.push_u16_le(words.to_u16())
+    out.push_u16_le(n.to_u16())
+    let by = std.num.max(n, 1)
+    out.push_u16_le((manner / by).to_u16())
+    out.push_u16_le((warmth / by).to_u16())
+    out.push_u16_le((sight / by).to_u16())
+    // he knew that water boils, it seems there were: neither for sure
+    out.push(if past && !any_new { IN_PAST } else if present && !any_old { IN_PRESENT } else { 0 })
+    out.push(if said * 2 > words { 1 } else { 0 })
+}
+
+// ---- a digest read back ----
+
+/// One paragraph's digest.
+@derive(Copy)
+pub struct Part {
+    pub block: u32
+    pub bytes: [u8]
+}
+
+/// What a sentence left.
+@derive(Copy)
+struct Told {
+    from: u32
+    to: u32
+    words: i64
+    /// How many of its words carry meaning, and their mean place on each scale.
+    weight: i64
+    manner: i32
+    warmth: i32
+    sight: i32
+    tense: u8
+    in_speech: bool
+}
+
+/// A fact, with where it came from.
+@derive(Copy)
+struct Seen {
+    /// Its paragraph's place among the parts.
+    part: u64
+    /// One of `fact`.
+    kind: u8
+    /// How it stands.
+    how: u8
+    from: u32
+    to: u32
+    value: u32
+    second: u32
+}
+
+/// One of the eight numbers at the head.
+fn Part.head(part: Part, n: u64) -> u32 { u32_at(part.bytes, n * 4) }
+
+/// One of `sort`.
+fn Part.sort(part: Part) -> u8 { (part.head(7) & 255).to_u8() }
+
+fn Part.sentence_count(part: Part) -> u64 { part.head(4).to_u64() }
+
+fn Part.sentence(part: Part, s: u64) -> Told {
+    let d = part.bytes[HEAD_SIZE + s * SENTENCE_SIZE..HEAD_SIZE + (s + 1) * SENTENCE_SIZE]
+    Told {
+        from: u32_at(d, 0)
+        to: u32_at(d, 4)
+        words: u16_at(d, 8).to_i64()
+        weight: u16_at(d, 10).to_i64()
+        manner: i16_at(d, 12)
+        warmth: i16_at(d, 14)
+        sight: i16_at(d, 16)
+        tense: d[18]
+        in_speech: d[19] != 0
+    }
+}
+
+fn Part.fact_count(part: Part) -> u64 { part.head(5).to_u64() }
+
+/// Where fact `f` starts, or with their number, the words they name.
+fn Part.fact_at(part: Part, f: u64) -> u64 { HEAD_SIZE + part.sentence_count() * SENTENCE_SIZE + f * FACT_SIZE }
+
+/// Fact `f` of the paragraph, which is number `number` of the piece.
+fn Part.fact(part: Part, f: u64, number: u64) -> Seen {
+    let at = part.fact_at(f)
+    let d = part.bytes[at..at + FACT_SIZE]
+    let from = u32_at(d, 4)
+    Seen { part: number, kind: d[0], how: d[1], from, to: from + u16_at(d, 2), value: u32_at(d, 8), second: u32_at(d, 12) }
+}
+
+/// The word kept at `at`.
+fn Part.string(part: Part, at: u32) -> [u8] {
+    let from = part.fact_at(part.fact_count()) + at.to_u64()
+    part.bytes[from + 1..from + 1 + part.bytes[from].to_u64()]
+}
+
+/// Does it stand in any of these ways?
+fn Seen.stands(s: Seen, ways: u8) -> bool { (s.how & ways) != 0 }
+
+/// A word dressed as the ones it replaces were.
+fn Seen.dressed(s: Seen, move word: Vec<u8>) -> Vec<u8> {
+    if s.stands(stands.SHOUTED) {
+        return raised(word)
+    }
+    if s.stands(stands.RAISED) {
+        raise(mut word)
+    }
+    word
+}
+
+/// Is it a use of the word that the writer could have done without? Speech is the
+/// speaker's, and nouns are what the piece is about.
+fn Seen.is_leaned_on(s: Seen) -> bool { !s.stands(stands.IN_SPEECH | stands.NOUN | stands.CAPITAL) }
+
+// ---- the piece ----
+
+/// What can be counted in the piece.
+@derive(Copy)
+pub struct Figures {
+    pub words: u32 = 0
+    pub speech: u32 = 0
+    pub beats: u32 = 0
+    pub sentences: u32 = 0
+    /// Hundredths of a word.
+    pub mean: u32 = 0
+    pub spread: u32 = 0
+    pub manner: i32 = 0
+    pub warmth: i32 = 0
+    pub sight: i32 = 0
+    /// 1 past, 2 present, 0 neither for sure.
+    pub tense: u32 = 0
+    /// How far one word's place between plain and formal strays in this piece.
+    pub strays: u32 = 0
+}
+
+/// The paragraphs, and all their facts: by kind, then by what they name, then as
+/// they come in the piece.
+struct Piece {
+    parts: [Part]
+    seen: Vec<Seen>
+}
+
+/// The facts `from..to` of a piece, which are about one word, and by how much the
+/// piece leans on it.
+@derive(Copy)
+struct Leaned { by: i32, from: u64, to: u64 }
+
+/// The facts `from..to` of a piece, which are about one name.
+struct Named {
+    from: u64
+    to: u64
+    /// The name as it is first written, and its key.
+    shown: [u8]
+    key: Vec<u8>
+}
+
+fn Piece.new(parts: [Part]) -> Piece {
+    let seen: Vec<Seen> = []
+    for p in 0..parts.len() {
+        for f in 0..parts[p].fact_count() {
+            seen.push(parts[p].fact(f, p))
+        }
+    }
+    seen.sort_by { (a: Seen, b: Seen) -> std.Ordering => if a.kind != b.kind { a.kind.cmp(b.kind) } else { a.value.cmp(b.value) } }
+    Piece { parts, seen: move seen }
+}
+
+/// One past the last fact that names the same as fact `i`.
+fn Piece.run_end(piece: Piece, i: u64) -> u64 {
+    let seen = piece.seen.view_of()
+    let j = i + 1
+    while j < seen.len() && seen[j].kind == seen[i].kind && seen[j].value == seen[i].value {
+        j += 1
+    }
+    j
+}
+
+/// The facts of this kind and value.
+fn Piece.run_of(piece: Piece, what: u8, value: u32) -> [Seen] {
+    let seen = piece.seen.view_of()
+    let low: u64 = 0
+    let high = seen.len()
+    while low < high {
+        let mid = (low + high) / 2
+        if seen[mid].kind < what || (seen[mid].kind == what && seen[mid].value < value) {
+            low = mid + 1
+        } else {
+            high = mid
+        }
+    }
+    if low < seen.len() && seen[low].kind == what && seen[low].value == value { seen[low..piece.run_end(low)] } else { seen[low..low] }
+}
+
+/// The word a fact keeps.
+fn Piece.string(piece: Piece, s: Seen) -> [u8] { piece.parts[s.part].string(s.second) }
+
+fn Piece.finding(piece: Piece, s: Seen, what: u64, sure: u8) -> Finding {
+    Finding { note: what, block: piece.parts[s.part].block, from: s.from, to: s.to, sure }
+}
+
+/// Judge the piece from its paragraphs' digests, in order.
+pub fn Desk.judge(desk: Desk, parts: Vec<Part>, mut out: Vec<Finding>) -> Figures {
+    let piece = Piece.new(parts)
+    let figures = Figures.of(parts)
+    let names: Vec<Named> = []
+    let leaned: Vec<Leaned> = []
+    let i: u64 = 0
+    while i < piece.seen.len() {
+        let j = piece.run_end(i)
+        let run = piece.seen[i..j]
+        match run[0].kind {
+            fact.WORD => {
+                let by = desk.leans(run, figures.words)
+                if by > 0 {
+                    // the words leaned on most
+                    leaned.insert_top_k(Leaned { by, from: i, to: j }, 8) { a, b => a.by > b.by }
+                }
+                desk.judge_capitals(piece, run, mut out)
+            }
+            fact.NAME => {
+                let shown = piece.string(run[0])
+                names.push(Named { from: i, to: j, shown, key: key_of(shown) })
+            }
+            fact.QUOTE => piece.judge_quotes(run, mut out),
+            fact.JOINED => desk.judge_hyphens(piece, run, mut out),
+            fact.SPELLING => desk.judge_spellings(piece, run, mut out),
+            fact.UNCLOSED => piece.judge_unclosed(run, mut out),
+            _ => {}
+        }
+        i = j
+    }
+    piece.judge_dashes(mut out)
+    desk.judge_names(piece, names, mut out)
+    desk.judge_leaned(piece, leaned, mut out)
+    figures.judge_manner(parts, mut out)
+    figures.judge_tense(parts, mut out)
+    figures
+}
+
+/// 2 to the power of 0.0, 0.1 and so on, 1024 times.
+const TENTHS: [i64; 10] = [1024, 1097, 1176, 1261, 1351, 1448, 1552, 1664, 1783, 1911]
+
+/// How far beyond its usual rate a word is used, in tenths of a doubling, or 0.
+/// What the piece is about is no fault: nouns do not count.
+fn Desk.leans(desk: Desk, run: [Seen], words: u32) -> i32 {
+    let n: i64 = 0
+    for s in run {
+        if s.is_leaned_on() {
+            n += 1
+        }
+    }
+    // he asked, she answered: nobody hears them
+    if n < 5 || words < 300 || listed(" say ask answer reply tell ", desk.show(run[0].value)) {
+        return 0
+    }
+    // come, came and coming are counted as one here, so their usual rates add up
+    let often: i64 = 0
+    let forms: Vec<u32> = []
+    for s in run {
+        if !forms.contains(s.second) {
+            forms.push(s.second)
+            let f = desk.book.lexicon.frequency(s.second)
+            often += TENTHS[(f % 10).to_u64()] << (f / 10).to_i64()
+        }
+    }
+    // log2 of the rate here, against log2 of the usual rate
+    let here = (log(n) - log(words.to_i64())) * 10 / 64
+    let usual = (log(often) - 640) * 10 / 64 - 280
+    let over = here - usual
+    if over >= 25 { over + log(n) * 10 / 64 } else { 0 }
+}
+
+fn Desk.judge_leaned(desk: Desk, piece: Piece, leaned: Vec<Leaned>, mut out: Vec<Finding>) {
+    for l in leaned {
+        let uses = [s for s in piece.seen[l.from..l.to] if s.is_leaned_on()]
+        let word = desk.show(piece.seen[l.from].value)
+        for s in uses {
+            let f = piece.finding(s, note.OVERUSED, PERHAPS)
+            f.args.push(word.clone())
+            f.args.push(digits(uses.len()))
+            f.group = word.clone()
+            out.push(move f)
+        }
+    }
+}
+
+/// Keep to what is done most; ask about the rest.
+fn Desk.judge_capitals(desk: Desk, piece: Piece, run: [Seen], mut out: Vec<Finding>) {
+    let high: u64 = 0
+    let low: u64 = 0
+    for s in run {
+        if s.stands(stands.CAPITAL) {
+            high += 1
+        } else if s.stands(stands.ALONE) {
+            low += 1
+        }
+    }
+    if high == 0 || low == 0 || high + low < 4 || std.num.max(high, low) < std.num.min(high, low) * 3 {
+        return
+    }
+    let capital = high > low
+    for s in run {
+        if s.stands(stands.CAPITAL) == capital || !s.stands(stands.CAPITAL | stands.ALONE) {
+            continue
+        }
+        let here = desk.show(s.second)
+        let there = here.clone()
+        if capital {
+            raise(mut there)
+        } else {
+            raise(mut here)
+        }
+        let f = piece.finding(s, note.MIXED_CAPITAL, PERHAPS)
+        f.fixes.push(there.clone())
+        f.group = desk.show(s.value)
+        f.args.push(move here)
+        f.args.push(move there)
+        out.push(move f)
+    }
+}
+
+fn Piece.judge_quotes(piece: Piece, run: [Seen], mut out: Vec<Finding>) {
+    let curly: u64 = 0
+    for s in run {
+        if s.how == 1 {
+            curly += 1
+        }
+    }
+    let straight = run.len() - curly
+    if curly == 0 || straight == 0 {
+        return
+    }
+    // the straight ones are set right unless nearly all are straight
+    let to_curly = curly * 4 >= straight
+    for s in run {
+        if (s.how == 1) == to_curly {
+            continue
+        }
+        let fix = if s.value == 1 {
+            if to_curly { "’" } else { "'" }
+        } else if !to_curly {
+            "\""
+        } else if piece.opens(s) {
+            "“"
+        } else {
+            "”"
+        }
+        let f = piece.finding(s, note.MIXED_QUOTES, LIKELY)
+        f.fixes.push(std.bytes.of_str(fix))
+        f.group = b"quotes".to_vec()
+        out.push(move f)
+    }
+}
+
+/// Every second mark of a paragraph closes what the one before it opened.
+fn Piece.opens(piece: Piece, s: Seen) -> bool {
+    let part = piece.parts[s.part]
+    let n: u64 = 0
+    for f in 0..part.fact_count() {
+        let other = part.fact(f, s.part)
+        if other.kind == fact.QUOTE && other.value == 0 {
+            if other.from == s.from {
+                break
+            }
+            n += 1
+        }
+    }
+    n % 2 == 0
+}
+
+/// The ways to set a dash, by their number.
+const DASHES: [str; 6] = ["", "—", " — ", " – ", " - ", "--"]
+
+fn Piece.judge_dashes(piece: Piece, mut out: Vec<Finding>) {
+    let count: [u64; 6] = [0; 6]
+    let all: u64 = 0
+    for s in piece.seen {
+        if s.kind == fact.DASH {
+            count[s.how.to_u64()] += 1
+            all += 1
+        }
+    }
+    // a typed hyphen or two is no house's way of setting a dash
+    let most: u64 = 1
+    for h in 2..4 {
+        if count[h] > count[most] {
+            most = h
+        }
+    }
+    // one way of typing them, kept to, is a way too
+    if all == count[most] || (count[most] == 0 && (count[4] == 0 || count[5] == 0)) {
+        return
+    }
+    for s in piece.seen {
+        if s.kind != fact.DASH || s.how.to_u64() == most {
+            continue
+        }
+        let f = piece.finding(s, note.MIXED_DASH, if s.how >= 4 { LIKELY } else { PERHAPS })
+        f.fixes.push(std.bytes.of_str(DASHES[most]))
+        f.group = b"dash".to_vec()
+        out.push(move f)
+    }
+}
+
+/// tea-cup, tea cup, teacup
+fn Desk.judge_hyphens(desk: Desk, piece: Piece, run: [Seen], mut out: Vec<Finding>) {
+    // the words themselves, in each of the three ways
+    let hyphen: Vec<u8> = []
+    for b in piece.string(run[0]) {
+        hyphen.push(if b >= 'A' && b <= 'Z' { b + 32 } else { b })
+    }
+    let open = hyphen.clone()
+    let closed = hyphen.clone()
+    let cut: u64 = 0
+    while cut < hyphen.len() && hyphen[cut] != '-' {
+        cut += 1
+    }
+    if cut < hyphen.len() {
+        open[cut] = ' '
+        closed.truncate(cut)
+        closed.push_bytes(hyphen[cut + 1..hyphen.len()])
+    }
+    for how in [0u8, stands.BEFORE_NOUN] {
+        // the same place in the sentence: a long-term plan, in the long term
+        let with = [s for s in run if (s.how & stands.BEFORE_NOUN) == how]
+        let without = [s for s in piece.run_of(fact.APART, run[0].value) if (s.how & stands.BEFORE_NOUN) == how && s.second.to_u64() == cut]
+        piece.keep_to_one(with, without, hyphen, open, mut out)
+    }
+    let word = desk.book.lexicon.find(closed)
+    if word != NONE {
+        let whole = [s for s in piece.run_of(fact.WORD, desk.book.lexicon.family(word)) if s.second == word]
+        piece.keep_to_one(run, whole, hyphen, closed, mut out)
+    }
+}
+
+/// Of two ways to write the same, `first` where `a` is and `second` where `b` is,
+/// mark the one that is used less.
+fn Piece.keep_to_one(piece: Piece, a: [Seen], b: [Seen], first: [u8], second: [u8], mut out: Vec<Finding>) {
+    if a.is_empty() || b.is_empty() {
+        return
+    }
+    let less = a.len() <= b.len()
+    let few = if less { a } else { b }
+    let here = if less { first } else { second }
+    let there = if less { second } else { first }
+    for s in few {
+        let f = piece.finding(s, note.MIXED_HYPHEN, PERHAPS)
+        f.args.push(here.to_vec())
+        f.args.push(there.to_vec())
+        f.fixes.push(s.dressed(there.to_vec()))
+        f.group = first.to_vec()
+        out.push(move f)
+    }
+}
+
+/// organise here and realize there
+fn Desk.judge_spellings(desk: Desk, piece: Piece, run: [Seen], mut out: Vec<Finding>) {
+    if run[0].value != 0 {
+        desk.judge_other_way(piece, run, mut out)
+        return
+    }
+    let z: u64 = 0
+    for s in run {
+        if s.stands(stands.WITH_Z) {
+            z += 1
+        }
+    }
+    let with_s = run.len() - z
+    if z == 0 || with_s == 0 {
+        return
+    }
+    let few = if z < with_s || (z == with_s && desk.dialect != 0) { stands.WITH_Z } else { stands.WITH_S }
+    for s in run {
+        if !s.stands(few) {
+            continue
+        }
+        let f = piece.finding(s, note.MIXED_SPELLING, LIKELY)
+        f.args.push(if few == stands.WITH_Z { b"-ize".to_vec() } else { b"-ise".to_vec() })
+        f.args.push(if few == stands.WITH_Z { b"-ise".to_vec() } else { b"-ize".to_vec() })
+        f.fixes.push(s.dressed(desk.show(s.second)))
+        f.group = b"ise".to_vec()
+        out.push(move f)
+    }
+}
+
+/// grey in a piece that has gray too
+fn Desk.judge_other_way(desk: Desk, piece: Piece, run: [Seen], mut out: Vec<Finding>) {
+    // the usual spelling is no fact of its own: look for it among the words
+    let ours = run[0].value
+    if !std.slice.any(piece.seen, { s => s.kind == fact.WORD && s.second == ours }) {
+        return
+    }
+    for s in run {
+        let f = piece.finding(s, note.MIXED_SPELLING, LIKELY)
+        f.args.push(desk.show(s.second))
+        f.args.push(desk.show(ours))
+        f.fixes.push(s.dressed(desk.show(ours)))
+        f.group = desk.show(ours)
+        out.push(move f)
+    }
+}
+
+/// Speech may run on into the next paragraph, which then opens with a mark too.
+fn Piece.judge_unclosed(piece: Piece, run: [Seen], mut out: Vec<Finding>) {
+    for s in run {
+        let next = s.part + 1
+        while next < piece.parts.len() && piece.parts[next].head(1) == 0 {
+            next += 1
+        }
+        if next < piece.parts.len() && (piece.parts[next].head(7) >> 8) == 1 {
+            continue
+        }
+        let f = piece.finding(s, note.UNCLOSED, LIKELY)
+        f.args.push(b"quotation".to_vec())
+        f.group = b"speech".to_vec()
+        out.push(move f)
+    }
+}
+
+// ---- names a letter apart ----
+
+/// Is one name a letter from the other: one letter added, dropped or changed, or
+/// two that have changed places?
+fn is_letter_apart(a: [u8], b: [u8]) -> bool {
+    if a.len() > b.len() {
+        return is_letter_apart(b, a)
+    }
+    let n = a.len()
+    let i = agree(a, b)
+    if b.len() == n + 1 {
+        return a[i..n] == b[i + 1..n + 1]
+    }
+    if b.len() != n || i == n {
+        return false
+    }
+    a[i + 1..n] == b[i + 1..n] || (i + 1 < n && a[i] == b[i + 1] && a[i + 1] == b[i] && a[i + 2..n] == b[i + 2..n])
+}
+
+/// Could `few`, which the piece has once or twice, be a slip for `many`? `known` when
+/// `few` is a name of its own.
+fn Named.is_slip_for(few: Named, many: Named, known: bool) -> bool {
+    let a = few.key.view_of()
+    let b = many.key.view_of()
+    if many.count() < few.count() * 3 || many.count() < (if known { 5u64 } else { 3 }) || !is_letter_apart(a, b) {
+        return false
+    }
+    // the Smiths, a Smith; and two names that both exist
+    let both_end = std.bytes.ends_with(a, b"s") == std.bytes.ends_with(b, b"s")
+    (both_end || a.len() == b.len()) && !(known && (a[0] != b[0] || a[a.len() - 1] != b[b.len() - 1]))
+}
+
+fn Named.count(name: Named) -> u64 { name.to - name.from }
+
+fn Desk.judge_names(desk: Desk, piece: Piece, names: Vec<Named>, mut out: Vec<Finding>) {
+    for few in names {
+        if few.count() > 2 || few.key.len() < 4 || desk.is_kept(few.key) {
+            continue
+        }
+        let known = piece.seen[few.from].stands(stands.CAPITAL)
+        let .Some(k) = names.find_index { many => few.is_slip_for(many, known) } else { continue }
+        for s in piece.seen[few.from..few.to] {
+            let f = piece.finding(s, note.NEAR_NAME, if known { PERHAPS } else { LIKELY })
+            f.to = f.from + few.shown.len().to_u32()
+            f.args.push(few.shown.to_vec())
+            f.args.push(names[k].shown.to_vec())
+            f.fixes.push(names[k].shown.to_vec())
+            f.group = few.key.clone()
+            out.push(move f)
+        }
+    }
+}
+
+// ---- the voice ----
+
+fn Figures.of(parts: [Part]) -> Figures {
+    let g = Figures {}
+    let long: i64 = 0
+    let square: i64 = 0
+    let manner: i64 = 0
+    let warmth: i64 = 0
+    let sight: i64 = 0
+    let n: i64 = 0
+    let past: u32 = 0
+    let present: u32 = 0
+    for part in parts {
+        g.words += part.head(1)
+        g.speech += part.head(2)
+        g.beats += part.head(3)
+        if part.sort() == sort.HEADING {
+            continue
+        }
+        g.sentences += part.head(4)
+        for s in 0..part.sentence_count() {
+            let told = part.sentence(s)
+            long += told.words
+            square += told.words * told.words
+            if told.in_speech {
+                continue
+            }
+            manner += told.manner.to_i64() * told.weight
+            warmth += told.warmth.to_i64() * told.weight
+            sight += told.sight.to_i64() * told.weight
+            n += told.weight
+            if told.tense == IN_PAST {
+                past += 1
+            } else if told.tense == IN_PRESENT {
+                present += 1
+            }
+        }
+    }
+    let count = std.num.max(g.sentences, 1).to_i64()
+    let mean = long * 100 / count
+    g.mean = mean.to_u32()
+    g.spread = root(square * 10000 / count - mean * mean).to_u32()
+    let by = std.num.max(n, 1)
+    g.manner = (manner / by).to_i32()
+    g.warmth = (warmth / by).to_i32()
+    g.sight = (sight / by).to_i32()
+    g.strays = strays_from(parts, g.manner)
+    if past + present >= 8 {
+        g.tense = if past >= present * 4 { IN_PAST.to_u32() } else if present >= past * 4 { IN_PRESENT.to_u32() } else { 0 }
+    }
+    g
+}
+
+/// How far one word strays from this place between plain and formal: a sentence of n
+/// words strays by this over the root of n.
+fn strays_from(parts: [Part], manner: i32) -> u32 {
+    let wide: i64 = 0
+    let all: i64 = 0
+    for part in parts {
+        if part.sort() == sort.HEADING {
+            continue
+        }
+        for s in 0..part.sentence_count() {
+            let told = part.sentence(s)
+            if told.weight >= 5 && !told.in_speech {
+                let off = (told.manner - manner).to_i64()
+                wide += off * off * told.weight
+                all += 1
+            }
+        }
+    }
+    root(wide / std.num.max(all, 1)).to_u32()
+}
+
+/// Sentences far plainer or more formal than the rest.
+fn Figures.judge_manner(g: Figures, parts: [Part], mut out: Vec<Finding>) {
+    if g.sentences < 12 {
+        return
+    }
+    for part in parts {
+        if part.sort() != sort.PARAGRAPH {
+            continue
+        }
+        for s in 0..part.sentence_count() {
+            let told = part.sentence(s)
+            if told.weight < 5 || told.in_speech {
+                continue
+            }
+            let off = (told.manner - g.manner).to_i64()
+            let far = if off < 0 { -off } else { off }
+            // three times as far as sentences of its length go in this piece
+            if far < 80 || far * root(told.weight * 10000) < std.num.max(g.strays, 100).to_i64() * 300 {
+                continue
+            }
+            let f = Finding { note: note.REGISTER, block: part.block, from: told.from, to: told.to, sure: PERHAPS }
+            f.args.push(if off > 0 { b"more formal".to_vec() } else { b"plainer".to_vec() })
+            f.group = b"register".to_vec()
+            out.push(move f)
+        }
+    }
+}
+
+/// Sentences that leave the tense the piece is told in.
+fn Figures.judge_tense(g: Figures, parts: [Part], mut out: Vec<Finding>) {
+    if g.tense == 0 {
+        return
+    }
+    let in_past = g.tense == IN_PAST.to_u32()
+    for part in parts {
+        if part.sort() != sort.PARAGRAPH {
+            continue
+        }
+        // a whole paragraph in the other tense is meant
+        let with: u64 = 0
+        let against: u64 = 0
+        for s in 0..part.sentence_count() {
+            let tense = part.sentence(s).tense
+            if tense.to_u32() == g.tense {
+                with += 1
+            } else if tense != 0 {
+                against += 1
+            }
+        }
+        if against == 0 || against * 2 > with {
+            continue
+        }
+        for s in 0..part.sentence_count() {
+            let told = part.sentence(s)
+            if told.tense == 0 || told.tense.to_u32() == g.tense || told.in_speech {
+                continue
+            }
+            let f = Finding { note: note.TENSE, block: part.block, from: told.from, to: told.to, sure: PERHAPS }
+            f.args.push(if in_past { b"past".to_vec() } else { b"present".to_vec() })
+            f.args.push(if in_past { b"present".to_vec() } else { b"past".to_vec() })
+            f.group = b"tense".to_vec()
+            out.push(move f)
+        }
+    }
+}
+
+test "names a letter apart" {
+    assert is_letter_apart(b"mara", b"maria") && is_letter_apart(b"maria", b"mara")
+    assert is_letter_apart(b"mara", b"mora") && is_letter_apart(b"brian", b"brain")
+    assert !is_letter_apart(b"mara", b"mara") && !is_letter_apart(b"mara", b"marian") && !is_letter_apart(b"mara", b"moru")
+}

@@ -1,0 +1,58 @@
+# Kinder, or plainer, than the older word. Always a thought, never a fault.
+inclusive? | [mankind] | humankind / people
+inclusive? | [chairman] | chair
+inclusive? | [chairmen] | chairs
+inclusive? | [fireman|firemen] | firefighter & firefighters
+inclusive? | [policeman|policemen] | police officer & police officers
+inclusive? | [policewoman|policewomen] | police officer & police officers
+inclusive? | [mailman|mailmen] | mail carrier & mail carriers
+inclusive? | [postman|postmen] | postal worker & postal workers
+inclusive? | [stewardess|stewardesses] | flight attendant & flight attendants
+inclusive? | [spokesman|spokesmen] | spokesperson & spokespeople
+inclusive? | [salesman|salesmen] | salesperson & salespeople
+inclusive? | [businessman|businessmen] | business person & business people
+inclusive? | [congressman|congressmen] | member of Congress & members of Congress
+inclusive? | [cameraman|cameramen] | camera operator & camera operators
+inclusive? | [workman|workmen] | worker & workers
+inclusive? | [layman|laymen] !terms | layperson & laypeople
+inclusive? | [craftsman|craftsmen] | artisan & artisans
+inclusive? | [forefathers] | ancestors
+inclusive? | [housewife|housewives] | homemaker & homemakers
+inclusive? | [cleaning lady|ladies] | cleaner & cleaners
+inclusive? | [male nurse] | nurse
+inclusive? | [lady|female|woman doctor] | doctor
+inclusive? | [man - made] | artificial / made by hand
+inclusive? | [manmade] | artificial / made by hand
+inclusive? | [manned] | crewed / staffed
+inclusive? | [unmanned] | uncrewed
+inclusive? | [man hours] | working hours
+inclusive? | [man - hours] | working hours
+inclusive? | [manpower] | staff / workforce
+inclusive? | [the common man] | ordinary people
+inclusive? | [the elderly] | older people
+inclusive? | [the disabled] | disabled people
+inclusive? | [the handicapped] | disabled people
+inclusive? | [handicapped] <NN,NNS> | disabled
+inclusive? | [the blind] !<NN,NNS,JJ> | blind people
+inclusive? | [the deaf] !<NN,NNS,JJ> | deaf people
+inclusive? | [the mentally ill] | people with a mental illness
+inclusive? | [the homeless] !<NN,NNS> | homeless people
+inclusive? | [confined to a wheelchair] | using a wheelchair
+inclusive? | [wheelchair - bound] | using a wheelchair
+inclusive? | [wheelchair bound] | using a wheelchair
+inclusive? | [suffers|suffering from] diabetes|epilepsy|autism|dementia|depression|asthma|arthritis | has / with
+inclusive? | [committed suicide] | died by suicide / killed himself
+inclusive? | [commit suicide] | die by suicide
+inclusive? | [mental patient|patients] | person with a mental illness & people with a mental illness
+inclusive? | [the insane] | people with a mental illness
+inclusive? | [exotic] looking|girl|woman|beauty|women|girls
+inclusive? | [illegal immigrant|immigrants] | undocumented immigrant & undocumented immigrants
+inclusive? | [third world] <NN,NNS> | developing
+inclusive? | [oriental] man|woman|men|women|people | Asian
+inclusive? | [half - caste] | mixed-race
+inclusive? | [coloured|colored] man|woman|men|women|people|girl|boy | Black
+inclusive? | [grandfathered in] | exempted
+inclusive? | [master bedroom] | main bedroom
+inclusive? | [blacklist] | blocklist
+inclusive? | [whitelist] | allowlist
+inclusive? | [sanity check] | quick check
