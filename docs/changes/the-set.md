@@ -45,7 +45,7 @@ Everything except Atlas, pictures from the words, model narration and live world
 - **Convex**: 14 tests pass against the stand-in for World Labs, and the folder type-checks.
 - **In a real browser**, on a development server: 12 end-to-end tests, seven for the set and five for the instrument dock. Ten passed in one run. The other two failed through faults in the tests themselves and passed once those were corrected, so all 12 have not yet run together. They put a place up, stage two people, find the sentence the plan disagrees with, leave it, undo, and come back to it after a reload; open the slip at the line; work the plan with the keys alone; hold the room to 390 px; and take Atlas from the key to the painting with a reload in the middle, and through a refusal for want of credit.
 - **By eye**: every picture in the Manual's new guide, the room in the dark theme, and a chapter joining a collection. Its plan moves with it, and the key that throws a place away then says that another chapter uses it.
-- **Reviewed**: the logic and the Atlas side. What held against the code was fixed or is meant that way. The fixes were not reviewed again.
+- **Reviewed**: the logic and the Atlas side. What held against the code was fixed or is meant that way. The fixes, and the screens for the first time, were sent to the review agents on 29 December. No answer had come when this was written.
 - These files type-check, and lint reports no errors and one warning.
 
 ## Not tried against the real service
@@ -74,7 +74,7 @@ No real image model, voice or live world was tried from the set either.
 
 1. Deploy Convex, then one supervised trial with a real World Labs key: one view, one room, one draft.
 2. Approve the privacy policy and the privacy ledger. Their new text names World Labs and needs a date.
-3. Review the components, the styles and the browser tests, which nobody but their author has read.
+3. Read what the review agents say: `entire-review set-room` and `set-beside` (the screens and their styles), then `set-atlas`, `set-truth` and `set-desk` (the last fixes). Nobody but their author has read the browser tests.
 4. Keep names clear of each other in the drawn view, and look at the slip on a phone and in the dark theme.
 5. Let the story wall use `read.ts`.
 6. New picture baselines for the Manual, and that one sentence of narration.

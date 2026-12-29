@@ -100,11 +100,11 @@ found, and nothing else is flagged.
 - **Review:** review agents read the engine, the line tools and the room. Each
   finding was checked against the code and the right ones were fixed.
 
-**Not checked:** the last fixes have not been reviewed, and only some of the browser
-scripts ran again after them. The very last keeps labels on the clock apart; it was
-seen to work in the example, not in the long novel. Only Chromium was tried, and no
-screen reader. Correcting the first day where only scenes have times was not tried
-in the browser.
+**Not checked:** the last fixes were sent to the review agents on 29 December, and no
+answer had come when this was written. Only some of the browser scripts ran again
+after them. The very last keeps labels on the clock apart; it was seen to work in the
+example, not in the long novel. Only Chromium was tried, and no screen reader.
+Correcting the first day where only scenes have times was not tried in the browser.
 
 ## What is missing or wrong
 
@@ -118,7 +118,8 @@ in the browser.
 
 ## Next
 
-1. Review the last fixes, and run all the browser scripts once more.
+1. Read the review of the last fixes (`entire-review story-engine`, `story-line` and
+   `story-room`), and run all the browser scripts once more.
 2. Sync walls between devices. This needs an addition to the backend.
 3. Let writers try it on their own books, and cut what they do not use.
 4. Remember deletions, and report a failed save of the name list.

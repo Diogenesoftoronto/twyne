@@ -97,7 +97,8 @@ end of a justified line now hangs instead of pushing the next line in.
 ## What is missing or wrong
 
 - **Only half reviewed.** The review agents read the desk and found three faults, now
-  mended. What they say about the engine in Rust was still to come.
+  mended. The desk was sent again with the repairs. What they say about those and
+  about the engine in Rust was still to come.
 - **Punctuation is the weak side.** Speech in particular: a comma or full stop in the
   wrong place around _he said_ is mostly missed.
 - **English only.** Pieces in other languages are left alone.
@@ -113,7 +114,8 @@ end of a justified line now hangs instead of pushing the next line in.
 
 ## Next
 
-1. The rest of the review (`entire-review corrector-rust`), and what it finds.
+1. The rest of the review (`entire-review corrector-rust`, and `copy-desk` for the
+   repairs), and what it finds.
 2. Punctuation in speech, commas before _but_ and _and_, hyphens, and names: where
    Harper is still ahead.
 3. Bring the wider grammar pass (branch `wip/corrector-wider-grammar`) to Blood. It

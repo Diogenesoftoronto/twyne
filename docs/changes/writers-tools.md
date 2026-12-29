@@ -59,11 +59,15 @@ the web each have a chapter in the app's Manual.
 - **What leaves the device:** apart from the web fonts the app has always loaded,
   nothing. This check found the composing room fetching some twenty typefaces from a
   public server for no reason; that is mended, and a test holds it.
-- **Review:** the copy desk went through the project's review agents. They found three
-  real faults, all mended: a late reading could replace a newer one, "Take it back"
-  could undo newer writing, and an old browser lost its own spelling marks. The other
-  parts were sent, and nobody had read them yet when this was written. "No findings"
-  from `entire-review` does not show the difference; `entire trail timeline` does.
+- **Review:** the project's review agents read the copy desk, the story wall and the
+  logic of the set, and what held against the code was mended. In the copy desk a late
+  reading could replace a newer one, "Take it back" could undo newer writing, and an
+  old browser lost its own spelling marks. On 29 December fifteen parts were sent just
+  as they are committed here, the set's screens for the first time. The agents had
+  stopped answering that afternoon, so nobody had read them when this was written.
+  Never sent: the corrector in Blood (its answers are compared with the Rust engine's,
+  byte by byte), the lines that join the tools to the web editor, and part of the
+  native app.
 
 **Not checked:** any browser but Chromium, a phone, a screen reader, real accounts and
 sync, and the app with Convex behind it. The editors' portraits were missing on this
@@ -71,10 +75,16 @@ machine. Each note says what was checked in its own part, and what was not.
 
 ## Where to begin next time
 
-1. **Review.** Read what the review agents say about the rest: `entire-review` with
-   `corrector-rust`, `composing-design`, `composing-room`, `composing-typst`,
-   `native-model` or `native-view`. Then send the last fixes of the story wall and
-   the set.
+1. **Review.** Read what the review agents say: `entire-review` and a name.
+   - Never read before: `corrector-rust`, `composing-design`, `composing-room`,
+     `composing-typst`, `native-model`, `native-view`, `set-room`, `set-beside`.
+   - Sent again with their last fixes: `copy-desk`, `story-engine`, `story-line`,
+     `story-room`, `set-atlas`, `set-truth`, `set-desk`.
+
+   "No findings" can also mean that nobody has read it, and old findings stay on the
+   list as open; `entire trail timeline` shows what came when. Then send the joins
+   with the editor and the rest of the native app.
+
 2. **Let writers use it.** All testing so far was our own. One novelist and one
    person who sends out reports would teach more than another month of building.
 3. **Atlas with a real key:** one view, one room, one draft, with somebody watching.
