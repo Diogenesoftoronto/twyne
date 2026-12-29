@@ -122,7 +122,8 @@ On 29 December 2026, with the files in `dist/`:
 The sentences are the examples LanguageTool keeps for its own rules: hard, often
 one of a kind, and the right ones are near misses made to catch a careless rule.
 Everyday writing is easier. Read the table as a comparison, not as "it finds 28%
-of mistakes". **Harper is still ahead** on punctuation (17% found, against 8%),
+of mistakes". The scripts that made it, and how to run them again, are on the branch
+`wip/corrector-wider-grammar` in `packages/corrector/wip/measuring/`. **Harper is still ahead** on punctuation (17% found, against 8%),
 typography (39, 12), names (45, 8) and compound words (24, 7).
 
 - **On published prose** (60,000 words each of Wikipedia, novels and web pages)
