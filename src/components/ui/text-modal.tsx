@@ -5,7 +5,7 @@ import {
   useTask$,
   useVisibleTask$,
 } from "@qwik.dev/core";
-import { renderTwyneMermaid } from "../editor/mermaid-theme";
+import { drawMermaid } from "../editor/mermaid-theme";
 
 /**
  * Modal for collecting a multi-line text payload — notes, footnotes,
@@ -91,10 +91,9 @@ export const TextModal = component$((props: TextModalProps) => {
     const timer = setTimeout(async () => {
       try {
         mermaidPreviewId += 1;
-        const svg = await renderTwyneMermaid(
-          `twyne-modal-preview-${mermaidPreviewId}`,
-          source,
-        );
+        const svg = await drawMermaid(source, {
+          id: `twyne-modal-preview-${mermaidPreviewId}`,
+        });
         if (cancelled) return;
         previewHtml.value = svg;
         previewBusy.value = false;

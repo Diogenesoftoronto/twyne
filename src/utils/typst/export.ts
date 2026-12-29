@@ -1,10 +1,11 @@
 import type { ExportPayload } from "../exchange";
-import { serializeTypst, typstString } from "./serialize";
-import { compileRequest, loadAssets, applyTypstPageSetup } from "./client";
-import { prepareTypstAssets } from "./render-assets";
-import { typstDecorations } from "./decorative-assets";
+import { serializeTypst } from "./serialize";
+import { compileRequest, loadAssets } from "./client";
+import { drawTypstAtoms, linkImages } from "./render-assets";
 import { stripTypstAnnotationMetadata } from "./document";
 import { prefetchTypstPackages } from "./packages";
+import { dressTypst, embedFiles } from "./program";
+import { printDesign } from "../design/payload";
 
 export interface TypstExportOptions {
   signal?: AbortSignal;
@@ -35,50 +36,53 @@ export async function exportTypst(
     options.onProgress?.("Preparing your manuscript…");
     const document =
       payload.typstSource !== undefined
-        ? {
-            source: applyTypstPageSetup(
-              stripTypstAnnotationMetadata(payload.typstSource),
-              payload,
-            ),
-            assets: typstDecorations(payload, payload.typstSource).assets,
-          }
+        ? dressTypst(payload, stripTypstAnnotationMetadata(payload.typstSource))
         : serializeTypst(payload);
-    document.source = await prepareTypstAssets(
+    const drawn = await drawTypstAtoms(
       document.source,
+      document.design,
       controller.signal,
+      printDesign(payload).own,
     );
-    if (document.assets.length) options.onProgress?.("Preparing images…");
-    const assets = await loadAssets(document, controller.signal);
+    const linked = linkImages(drawn.source);
+    const pictures = [...linked.assets, ...document.assets];
+    if (pictures.length) options.onProgress?.("Preparing images…");
+    const assets = [
+      ...drawn.files,
+      ...(await loadAssets({ assets: pictures }, controller.signal)),
+    ];
     controller.signal.throwIfAborted();
-    if (format === "source") {
-      // A standalone .typ file: image bytes travel inside it, with no broken local paths.
-      let source = document.source;
-      const definitions = assets.map((asset, index) => {
-        const name = `twyne-image-${index + 1}`;
-        source = source.replaceAll(
-          `image(${typstString(asset.path)},`,
-          `image(${name},`,
-        );
-        return `#let ${name} = bytes((${asset.bytes.join(",")},))\n`;
-      });
-      return new Blob([...definitions, source], {
-        type: "text/plain;charset=utf-8",
-      });
-    }
+    // A standalone .typ file: image bytes travel inside it, with no broken local paths.
+    if (format === "source")
+      return new Blob(
+        [
+          "// Exported from Twyne. Editing this file does not change your saved folio.\n",
+          embedFiles(linked.source, assets),
+        ],
+        { type: "text/plain;charset=utf-8" },
+      );
     const packages = await prefetchTypstPackages(
-      document.source,
+      linked.source,
       options.onProgress,
     );
     controller.signal.throwIfAborted();
     const compiled = await compileRequest(
-      { source: document.source, assets, packages: [...packages] },
+      {
+        source: linked.source,
+        assets,
+        fonts: document.fonts,
+        ownFonts: document.ownFonts,
+        packages: [...packages],
+      },
       { ...options, signal: controller.signal },
     );
+    const { page } = document.design;
     if (
       payload.paperback &&
       compiled.pageSizes?.some(
-        (page) =>
-          Math.abs(page.width - 396) > 0.5 || Math.abs(page.height - 612) > 0.5,
+        (sheet) =>
+          Math.abs(sheet.width - page.width) > 0.5 ||
+          Math.abs(sheet.height - page.height) > 0.5,
       )
     ) {
       throw new Error(

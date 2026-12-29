@@ -368,10 +368,20 @@ const PublicationDesk = component$(() => {
                 class="btn-paper"
                 onClick$={async () => {
                   try {
+                    const [{ buildFolioExportPayload }, { publishedBody }] =
+                      await Promise.all([
+                        import("../../../utils/folio-export"),
+                        import("../../../utils/design/publish"),
+                      ]);
+                    const payload = await buildFolioExportPayload({
+                      folioId: folio.id,
+                      folioName: folio.name,
+                      layout: folio.layout,
+                    });
                     await client.value!.mutation(api.published.submitReview, {
                       folioId: folio.id,
                       title: folio.name,
-                      content: await loadFolioContentFromIdb(folio.id),
+                      content: await publishedBody(payload),
                       editor: editor.value,
                       publisher: publisher.value,
                     });

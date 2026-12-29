@@ -1,0 +1,906 @@
+/* ─────────────────────────────────────────────────────────────
+ * The composing room. Pages lie on the stone at the left; the
+ * case at the right holds every choice as a slip of paper set in
+ * the writer's own words. Paper stays paper in the dark theme.
+ * ───────────────────────────────────────────────────────────── */
+.composing {
+  --stone: color-mix(in srgb, var(--color-paper-3) 55%, var(--color-paper-2));
+  --mark: var(--color-ink);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 29rem;
+  height: 100%;
+  min-height: 0;
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+}
+.composing h2,
+.composing h3,
+.composing p {
+  margin: 0;
+}
+
+/* ── The stone ─────────────────────────────────────────────── */
+.composing__stone {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+  background: var(--stone);
+}
+.composing__bar {
+  display: flex;
+  align-items: center;
+  gap: 0.125rem;
+  min-height: 3rem;
+  padding: 0 0.75rem 0 1.25rem;
+}
+.composing__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.composing__trying {
+  font-style: italic;
+  font-weight: 400;
+  color: var(--color-ink-light);
+}
+/* A press at work: three sorts that ink over in turn. */
+.composing__busy {
+  width: 1.5rem;
+  height: 3px;
+  margin-right: 0.5rem;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--color-ink) 0 4px,
+    transparent 4px 10px
+  );
+  opacity: 0;
+  transition: opacity var(--dur-release) var(--ease-set);
+}
+.composing__busy[data-on="true"] {
+  opacity: 0.7;
+}
+
+.set-tool {
+  display: inline-grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  color: var(--color-ink-light);
+  transition: color var(--dur-release) var(--ease-set);
+}
+.set-tool:hover:not([aria-disabled]),
+.set-tool[aria-pressed="true"],
+.set-tool[aria-expanded="true"] {
+  color: var(--color-ink);
+}
+.set-tool[aria-disabled] {
+  cursor: default;
+  color: color-mix(in srgb, var(--color-ink) 28%, transparent);
+}
+.set-tool--small {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+/* Words that lead somewhere, dotted like a proof mark. */
+.set-phrase {
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  text-decoration: underline dotted;
+  text-decoration-color: color-mix(in srgb, currentColor 55%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+}
+.set-phrase:hover,
+.set-phrase[aria-pressed="true"] {
+  text-decoration-style: solid;
+  text-decoration-color: currentColor;
+}
+.set-phrase[aria-pressed="true"] {
+  font-weight: 700;
+}
+
+.set-stage {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-height: 0;
+}
+.set-stage__desk {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  padding: 0.25rem 2rem 0.75rem;
+  overflow: hidden;
+}
+.set-stage__desk:focus-visible {
+  outline-offset: -4px;
+}
+.set-stage__desk[data-close="true"] {
+  place-items: start center;
+  overflow: auto;
+}
+.set-stage__spread {
+  position: relative;
+  display: flex;
+  gap: 1.25rem;
+}
+.set-stage__spread[data-facing="true"] {
+  gap: 0;
+}
+/* The leaves already turned, and the leaves still to come. */
+.set-stage__spread[data-facing="true"]::before,
+.set-stage__spread[data-facing="true"]::after {
+  content: "";
+  position: absolute;
+  inset-block: 2px 1px;
+  width: var(--before);
+  background: repeating-linear-gradient(90deg, #fdfcf8 0 1px, #cfc9ba 1px 2px);
+}
+.set-stage__spread[data-facing="true"]::before {
+  right: 100%;
+}
+.set-stage__spread[data-facing="true"]::after {
+  left: 100%;
+  width: var(--after);
+}
+
+.set-sheet {
+  position: relative;
+  flex: none;
+  padding: 0;
+  overflow: hidden;
+  background: #ffffff;
+  box-shadow:
+    0 1px 2px color-mix(in srgb, var(--shade) 22%, transparent),
+    0 14px 26px -18px color-mix(in srgb, var(--shade) 50%, transparent);
+  cursor: pointer;
+}
+.set-sheet img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.set-sheet[data-side="left"]::after,
+.set-sheet[data-side="right"]::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  width: 7%;
+  pointer-events: none;
+}
+.set-sheet[data-side="left"]::after {
+  right: 0;
+  background: linear-gradient(270deg, rgb(40 30 15 / 0.17), transparent);
+}
+.set-sheet[data-side="right"]::after {
+  left: 0;
+  background: linear-gradient(90deg, rgb(40 30 15 / 0.17), transparent);
+}
+/* A corrector's ring round what was found, clear of the words. */
+.set-sheet__ring {
+  position: absolute;
+  box-sizing: content-box;
+  padding: 4px 6px;
+  margin: -6px -8px;
+  border: 2px solid #c1272d;
+  border-radius: 14px;
+  pointer-events: none;
+}
+.set-sheet--none {
+  background: none;
+  box-shadow: none;
+}
+.set-stage__wait {
+  font-family: var(--font-serif);
+  font-style: italic;
+  color: var(--color-ink-light);
+}
+.set-stage__problem {
+  position: absolute;
+  inset: auto 1.5rem 1rem;
+  display: flex;
+  gap: 0.6rem;
+  max-width: 34rem;
+  margin-inline: auto;
+  padding: 0.7rem 0.9rem;
+  color: var(--color-ink);
+  background: var(--color-paper);
+  border-block: 3px double var(--color-ink);
+}
+
+.set-stage__foot {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0 0.75rem 0.5rem;
+}
+.set-stage__edge {
+  flex: 1;
+  min-width: 0;
+  height: 2.75rem;
+  margin: 0 0.5rem;
+  appearance: none;
+  background: linear-gradient(var(--color-ink-muted), var(--color-ink-muted))
+    center / 100% 1px no-repeat;
+  cursor: pointer;
+}
+.set-stage__edge::-webkit-slider-thumb {
+  width: 5px;
+  height: 1.25rem;
+  appearance: none;
+  background: var(--color-vermilion);
+  border: 0;
+  border-radius: 0;
+}
+.set-stage__edge::-moz-range-thumb {
+  width: 5px;
+  height: 1.25rem;
+  background: var(--color-vermilion);
+  border: 0;
+  border-radius: 0;
+}
+.set-stage__edge:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.set-stage__edge:focus-visible {
+  outline: 2px solid var(--color-vermilion);
+  outline-offset: -8px;
+}
+.set-stage__count {
+  min-width: 6.5rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  color: var(--color-ink-light);
+}
+
+/* ── The case ──────────────────────────────────────────────── */
+.set-case {
+  display: grid;
+  grid-template-columns: 3.25rem minmax(0, 1fr);
+  min-height: 0;
+  background: var(--color-paper);
+  border-left: 1px solid var(--color-ink);
+}
+.set-case__strip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.125rem;
+  padding-block: 0.25rem;
+  overflow-y: auto;
+  background: var(--color-paper-2);
+  border-right: 1px solid var(--color-paper-3);
+  scrollbar-width: none;
+}
+.set-case__tab {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  color: var(--color-ink-light);
+  transition: color var(--dur-release) var(--ease-set);
+}
+.set-case__tab:hover,
+.set-case__tab[aria-pressed="true"] {
+  color: var(--color-ink);
+}
+.set-case__tab[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 0.55rem auto 0.55rem -0.25rem;
+  width: 4px;
+  background: var(--color-vermilion);
+}
+.set-case__drawer {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+}
+
+/* House, collection, piece: each stands on the one before it. */
+.set-ladder {
+  display: flex;
+  align-items: stretch;
+  min-height: 3rem;
+  padding-inline: 1.25rem;
+  border-bottom: 1px solid var(--color-paper-3);
+}
+.set-ladder__rung {
+  position: relative;
+  flex: 0 1 auto;
+  min-width: 0;
+  padding: 0 1.4rem 0 0;
+  overflow: hidden;
+  font: inherit;
+  color: var(--color-ink-light);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.set-ladder__rung:not(:last-child)::after {
+  content: "›";
+  position: absolute;
+  right: 0.5rem;
+  color: var(--color-ink-muted);
+}
+.set-ladder__rung[aria-pressed="true"] {
+  font-weight: 700;
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--color-vermilion);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.4em;
+}
+
+.set-drawer {
+  min-height: 0;
+  padding: 1rem 1.25rem 4rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+.set-drawer__head {
+  display: grid;
+  gap: 0.4rem;
+}
+.set-drawer__head h2 {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.set-drawer__fact {
+  max-width: 24rem;
+  line-height: 1.45;
+  color: var(--color-ink-light);
+}
+.set-colophon {
+  font-family: var(--font-serif);
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+/* ── Slips ─────────────────────────────────────────────────── */
+.set-slips {
+  margin-top: 1.5rem;
+}
+.set-slips__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 1.75rem;
+  margin-bottom: 0.6rem;
+}
+.set-slips__head h3 {
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+.set-slips__tools {
+  display: flex;
+}
+.set-slips__rack {
+  display: grid;
+  gap: 1.1rem 1rem;
+}
+.set-slips__rack--half {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.set-slips__rack--third {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.set-slips__rack--sort {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.9rem 0.7rem;
+}
+
+.set-slip {
+  position: relative;
+  display: grid;
+  align-content: end;
+  gap: 0.4rem;
+  min-width: 0;
+  padding: 0;
+  font: inherit;
+  text-align: start;
+  color: var(--color-ink);
+}
+.set-slip__paper {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  background: #ffffff;
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--shade) 28%, transparent);
+  transition:
+    box-shadow var(--dur-release) var(--ease-lift),
+    translate var(--dur-release) var(--ease-lift);
+}
+.set-slip__paper img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.set-slip__blank {
+  display: block;
+  width: 100%;
+}
+.set-slip:hover:not([aria-disabled]) .set-slip__paper {
+  box-shadow: 0 5px 12px -5px color-mix(in srgb, var(--shade) 55%, transparent);
+  translate: 0 -2px;
+}
+.set-slip:active:not([aria-disabled]) .set-slip__paper {
+  box-shadow: 0 0 1px color-mix(in srgb, var(--shade) 40%, transparent);
+  translate: 0 0;
+  transition-duration: var(--dur-press);
+}
+.set-slip__name {
+  font-size: 0.8125rem;
+  line-height: 1.3;
+  color: var(--color-ink-light);
+}
+.set-slip:hover .set-slip__name {
+  color: var(--color-ink);
+}
+.set-slip[aria-disabled] {
+  cursor: default;
+}
+.set-slip[aria-disabled]:not([aria-pressed="true"]) {
+  opacity: 0.55;
+}
+
+/* The one in use carries the printer's crop marks. */
+.set-slip[aria-pressed="true"] .set-slip__name {
+  font-weight: 700;
+  color: var(--color-ink);
+}
+.set-slip[aria-pressed="true"]::before {
+  --l: 9px;
+  --i: var(--mark);
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: -7px;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--i) 0 0) 0 0 / var(--l) 1px,
+    linear-gradient(var(--i) 0 0) 0 0 / 1px var(--l),
+    linear-gradient(var(--i) 0 0) 100% 0 / var(--l) 1px,
+    linear-gradient(var(--i) 0 0) 100% 0 / 1px var(--l),
+    linear-gradient(var(--i) 0 0) 0 100% / var(--l) 1px,
+    linear-gradient(var(--i) 0 0) 0 100% / 1px var(--l),
+    linear-gradient(var(--i) 0 0) 100% 100% / var(--l) 1px,
+    linear-gradient(var(--i) 0 0) 100% 100% / 1px var(--l);
+  background-repeat: no-repeat;
+}
+
+/* Rows: the setting, then its name at the same line. */
+.set-slip--row {
+  gap: 0.3rem;
+}
+.set-slip--sort .set-slip__name {
+  font-size: 0.75rem;
+  text-align: center;
+}
+/* Sheets of different sizes stand on one shelf, at one scale. */
+.set-slip[style*="--share"] .set-slip__paper {
+  width: calc(100% * var(--share));
+}
+
+/* A head and a foot from the same page, with the text torn out. */
+.set-slip[data-sample="heads"] .set-slip__paper img {
+  height: 3.4rem;
+  object-fit: cover;
+  object-position: top;
+}
+.set-slip[data-sample="heads"] .set-slip__paper img + img {
+  height: 3rem;
+  object-position: bottom;
+  border-top: 1px dashed var(--color-ink-muted);
+}
+.set-slip[data-sample="heads"] .set-slip__blank {
+  aspect-ratio: 310 / 86 !important;
+}
+
+/* Choices no small sheet can show are said in words. */
+.set-slip--said {
+  align-content: center;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.65rem;
+  background: var(--color-paper-2);
+}
+.set-slip--said:hover:not([aria-disabled]) {
+  background: var(--color-paper-3);
+}
+.set-slip--said[aria-pressed="true"]::before {
+  inset: -4px;
+}
+
+.set-provenance {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  min-width: 0;
+  font-size: 0.75rem;
+  color: var(--color-ink-light);
+}
+.set-provenance__from {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  white-space: nowrap;
+}
+
+/* ── Designs the writer keeps ──────────────────────────────── */
+.set-kept {
+  position: relative;
+}
+.set-kept .set-slip {
+  width: 100%;
+}
+.set-kept__tools {
+  display: flex;
+  margin-left: -0.4rem;
+}
+.set-keep {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+.set-keep input {
+  flex: 1;
+  min-width: 0;
+}
+
+/* ── Exact values ──────────────────────────────────────────── */
+.composing input[type="text"],
+.composing input[type="number"],
+.composing textarea,
+.composing select {
+  min-width: 0;
+  height: 2.25rem;
+  padding: 0 0.4rem;
+  font: inherit;
+  color: var(--color-ink);
+  background: var(--color-paper-soft, var(--color-paper));
+  border: 0;
+  border-bottom: 1px solid var(--color-ink-muted);
+  border-radius: 0;
+}
+.composing textarea {
+  height: auto;
+  margin-block: 0.4rem;
+  padding-block: 0.4rem;
+  line-height: 1.45;
+  resize: vertical;
+}
+.composing ::placeholder {
+  color: var(--color-ink-light);
+  opacity: 0.85;
+}
+.composing input:focus-visible,
+.composing textarea:focus-visible,
+.composing select:focus-visible {
+  outline: 2px solid var(--color-vermilion);
+  outline-offset: 1px;
+}
+.composing input:disabled,
+.composing textarea:disabled,
+.composing select:disabled {
+  opacity: 0.55;
+}
+.set-exact {
+  margin-top: 2rem;
+  border-top: 1px solid var(--color-ink);
+}
+.set-exact > summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  font-weight: 700;
+  list-style: none;
+  cursor: pointer;
+}
+.set-exact > summary::-webkit-details-marker {
+  display: none;
+}
+.set-exact > summary::after {
+  content: "+";
+  margin-left: auto;
+  font-family: var(--font-serif);
+  font-size: 1.25rem;
+  font-weight: 400;
+}
+.set-exact[open] > summary::after {
+  content: "−";
+}
+.set-exact__row {
+  display: grid;
+  grid-template-columns: minmax(0, 8.5rem) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.75rem;
+}
+.set-exact__row > label {
+  line-height: 1.25;
+}
+.set-exact__row--wide {
+  grid-template-columns: minmax(0, 6.5rem) minmax(0, 1fr);
+}
+.set-exact__number {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+}
+.set-exact__number input {
+  width: 5rem;
+  font-variant-numeric: tabular-nums;
+}
+.set-exact__unit {
+  font-size: 0.75rem;
+  color: var(--color-ink-light);
+}
+.set-exact__slots {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.3rem;
+}
+.set-exact__colour {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.set-exact__colour input[type="text"] {
+  width: 5rem;
+}
+.set-exact__warning {
+  color: var(--color-vermilion);
+}
+.composing input[type="color"] {
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  background: none;
+  border: 1px solid var(--color-ink-muted);
+  cursor: pointer;
+}
+/* A box on a form, ticked with a pen. */
+.composing .set-exact__box {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  appearance: none;
+  background: var(--color-paper-soft, var(--color-paper));
+  border: 1px solid var(--color-ink);
+}
+.composing .set-exact__box:checked {
+  background:
+    linear-gradient(
+        to top right,
+        transparent calc(50% - 1.2px),
+        var(--color-ink) 0 calc(50% + 1.2px),
+        transparent 0
+      )
+      center / 75% 75% no-repeat,
+    linear-gradient(
+        to bottom right,
+        transparent calc(50% - 1.2px),
+        var(--color-ink) 0 calc(50% + 1.2px),
+        transparent 0
+      )
+      center / 75% 75% no-repeat;
+}
+.set-exact__elements {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.9rem;
+  padding-block: 1rem 0.5rem;
+}
+
+.set-figure-colours {
+  display: grid;
+  gap: 0.6rem;
+  margin-top: 0.9rem;
+}
+.set-figure-colours__set {
+  display: flex;
+  gap: 0.35rem;
+}
+.set-figure-colours__check {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: var(--color-ink-light);
+  list-style: none;
+}
+.set-figure-colours__check svg {
+  display: inline-block;
+  vertical-align: -0.15em;
+}
+
+/* ── On the stone ──────────────────────────────────────────── */
+.set-findings {
+  display: grid;
+  margin: 1.25rem 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--color-ink);
+}
+.set-findings li,
+.set-findings__good {
+  display: grid;
+  grid-template-columns: 1.5rem minmax(0, 1fr);
+  gap: 0.35rem 0.4rem;
+  align-items: start;
+  padding-block: 0.85rem;
+  line-height: 1.5;
+}
+.set-findings li {
+  border-bottom: 1px solid var(--color-paper-3);
+}
+/* The sign stands on the first line of what it says. */
+.set-findings li > :first-child,
+.set-findings__good > :first-child {
+  height: 1lh;
+}
+.set-findings li[data-weight="fault"] > :first-child {
+  color: var(--color-vermilion);
+}
+.set-findings__do {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  grid-column: 2;
+}
+.set-findings__do .set-slip--said {
+  width: fit-content;
+}
+.set-findings__good {
+  color: var(--color-ink-light);
+}
+
+/* ── The House ─────────────────────────────────────────────── */
+.set-mark {
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: #fff;
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--shade) 30%, transparent);
+}
+.set-mark img {
+  max-width: 100%;
+  object-fit: contain;
+}
+.set-faces,
+.set-faces__refused,
+.set-locks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.set-faces li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+  border-bottom: 1px solid var(--color-paper-3);
+}
+.set-faces__name {
+  overflow: hidden;
+  font-size: 1.375rem;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.set-faces__styles,
+.set-faces__refused {
+  font-size: 0.8125rem;
+  color: var(--color-ink-light);
+}
+.set-faces__refused {
+  display: grid;
+  gap: 0.35rem;
+  margin-top: 0.75rem;
+  line-height: 1.4;
+}
+.set-faces__refused svg {
+  display: inline-block;
+  vertical-align: -0.15em;
+}
+.set-locks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
+  column-gap: 1rem;
+}
+.set-locks__part {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  min-height: 2.75rem;
+  line-height: 1.25;
+  text-align: start;
+  color: var(--color-ink-light);
+}
+.set-locks__part[aria-pressed="true"] {
+  font-weight: 700;
+  color: var(--color-ink);
+}
+
+/* ── Narrower rooms ────────────────────────────────────────── */
+@media (max-width: 75rem) {
+  .composing {
+    grid-template-columns: minmax(0, 1fr) 25rem;
+  }
+  .set-stage__desk {
+    padding-inline: 1rem;
+  }
+}
+@media (max-width: 56rem) {
+  .composing {
+    grid-template-rows: minmax(16rem, 46%) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .set-case {
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+    border-top: 1px solid var(--color-ink);
+    border-left: 0;
+  }
+  .set-case__strip {
+    flex-direction: row;
+    padding: 0 0.5rem;
+    overflow: auto hidden;
+    border-right: 0;
+    border-bottom: 1px solid var(--color-paper-3);
+  }
+  .set-case__tab[aria-pressed="true"]::after {
+    inset: auto 0.55rem 0;
+    width: auto;
+    height: 4px;
+  }
+  .composing__bar {
+    min-height: 2.75rem;
+    padding-left: 0.75rem;
+  }
+  .set-stage__desk {
+    padding: 0 0.75rem 0.25rem;
+  }
+  .set-stage__foot {
+    padding: 0 0.25rem;
+  }
+  .set-stage__count {
+    min-width: 5rem;
+  }
+  .set-drawer {
+    padding-inline: 1rem;
+  }
+  .set-ladder {
+    min-height: 2.75rem;
+    padding-inline: 1rem;
+  }
+}
+@media (forced-colors: active) {
+  .set-slip[aria-pressed="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: 6px;
+  }
+}

@@ -377,6 +377,8 @@ export function createTableToolbarController(
 interface FloatingTableToolbarProps {
   snapshot: TableToolbarSnapshot;
   onIntent$: PropFunction<(intent: TableToolbarIntent) => void>;
+  /** The ways every table in the piece could be set. */
+  onTypeset$?: PropFunction<() => void>;
 }
 
 const ACTION_GROUPS = ["rows", "columns", "cells", "table"] as const;
@@ -547,6 +549,18 @@ export const FloatingTableToolbar = component$<FloatingTableToolbarProps>(
               ))}
             </select>
           </label>
+
+          {props.onTypeset$ && (
+            <button
+              type="button"
+              class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-sm text-[var(--color-ink-light)] hover:text-[var(--color-ink)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-vermilion)]"
+              title="How the tables of this piece are set (Shift F9)"
+              aria-label="How the tables of this piece are set"
+              onClick$={() => props.onTypeset$?.()}
+            >
+              <Icon name="type" size={17} />
+            </button>
+          )}
 
           <label class="flex min-w-[11rem] flex-1 items-center gap-1 text-[0.65rem]">
             <span>Caption</span>

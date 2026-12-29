@@ -33,6 +33,25 @@ describe("Typst document source", () => {
       '<h2 style="text-align: center">Title</h2><p data-indent="2">A <strong>bold <em>word</em></strong> with <a href="https://example.com">a link</a>.<sup data-type="footnote" data-endnote-text="A note"></sup></p><table data-table-caption="Data"><tbody><tr><th colspan="2"><p>Head</p></th></tr><tr><td><p>One</p></td><td data-cell-background="#ff0000"><p>Two</p></td></tr></tbody></table><figure><img src="https://example.com/a.png" alt="A picture"><figcaption>A caption</figcaption></figure>';
     expect(canonical(typstToHtml(htmlToTypst(html)))).toBe(canonical(html));
   });
+  test("a paragraph may open with a comment, colour, highlight or equation", () => {
+    for (const opening of [
+      '<span data-comment-id="a" class="twyne-comment-mark">First words</span>',
+      '<mark data-color="#ffe89a">First words</mark>',
+      '<span style="color: #8a1c1c">First words</span>',
+      '<span data-type="inline-math" data-latex="x^2">x^2</span>',
+    ]) {
+      for (const html of [
+        `<p>${opening} then more.</p>`,
+        `<blockquote><p>${opening} then more.</p></blockquote>`,
+      ]) {
+        const source = htmlToTypst(html);
+        expect(canonical(typstToHtml(source))).toBe(canonical(html));
+        expect(
+          canonical(typstToHtml(reconcileTypstSource("Old words.", html))),
+        ).toBe(canonical(html));
+      }
+    }
+  });
   test("actual edited body is authoritative", () => {
     const source = htmlToTypst("<p>Hello <strong>world</strong></p>");
     expect(typstToHtml(source.replace("*world*", "*universe*"))).toBe(

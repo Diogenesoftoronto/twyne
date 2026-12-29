@@ -179,7 +179,7 @@ export const ManuscriptPanel = component$<ManuscriptPanelProps>((props) => {
         {props.supportingReady && (
           <div hidden={store.zenMode}>
             <PageRuler
-              layout={store.layout}
+              layout={store.drawn}
               pageWidthRem={props.pageWidthRem}
               zen={store.zenMode}
               onChange$={props.onLayoutChange$}
@@ -191,15 +191,15 @@ export const ManuscriptPanel = component$<ManuscriptPanelProps>((props) => {
           class={[
             "mx-auto twyne-editor page-canvas relative",
             {
-              "show-margin-guides": store.layout.showMarginGuides,
+              "show-margin-guides": store.drawn.showMarginGuides,
               "zen-mode": store.zenMode,
               "is-paginated": store.paginationActive,
-              "has-ornate-border": hasOrnateBorder(store.layout),
+              "has-ornate-border": hasOrnateBorder(store.drawn),
             },
           ]}
           style={{
-            "--manuscript-columns": resolveColumns(store.layout),
-            "--manuscript-column-gap": `${resolveColumnGap(store.layout)}rem`,
+            "--manuscript-columns": resolveColumns(store.drawn),
+            "--manuscript-column-gap": `${resolveColumnGap(store.drawn)}rem`,
             ...(store.paginationActive
               ? {
                   width: "var(--page-w)",
@@ -220,13 +220,13 @@ export const ManuscriptPanel = component$<ManuscriptPanelProps>((props) => {
           {/* Page decoration waits for the editor; the draft sheet covers
               the page until then. */}
           {store.editor && !store.paginationActive && (
-            <PageBorder layout={store.layout} />
+            <PageBorder layout={store.drawn} />
           )}
           {store.editor && (
             <PageChrome
               pageCount={store.pageCount}
               active={store.paginationActive}
-              layout={store.layout}
+              layout={store.drawn}
               title={store.meta.title}
               headerText={store.headerText}
               footerText={store.footerText}

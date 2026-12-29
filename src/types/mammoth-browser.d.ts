@@ -4,7 +4,8 @@ declare module "mammoth/mammoth.browser" {
     messages: Array<{ type: string; message: string }>;
   }
 
-  export function convertToHtml(input: {
-    arrayBuffer: ArrayBuffer;
-  }): Promise<ConversionResult>;
+  export function convertToHtml(
+    input: { arrayBuffer: ArrayBuffer },
+    options?: { styleMap?: string[] },
+  ): Promise<ConversionResult>;
 }

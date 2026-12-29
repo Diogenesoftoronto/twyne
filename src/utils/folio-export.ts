@@ -19,6 +19,7 @@ import {
 } from "./idb";
 import { reconcileTypstSource } from "./typst/document";
 import { loadBibliographyForFolio } from "./bibliography";
+import { loadLadder, printLook } from "./design/store";
 import {
   loadPersonaNotesLocally,
   loadPersonaRepliesLocally,
@@ -108,6 +109,7 @@ export async function buildFolioExportPayload(
     apparatusSettings,
     marginalia,
     marginaliaReplies,
+    ladder,
   ] = await Promise.all([
     readActiveFolioHtml(req.folioId),
     loadFoliosFromIdb(),
@@ -115,6 +117,7 @@ export async function buildFolioExportPayload(
     loadApparatusSettingsFromIdb(),
     includeComments ? loadPersonaNotesLocally(req.folioId) : [],
     includeComments ? loadPersonaRepliesLocally(req.folioId) : [],
+    loadLadder(req.folioId),
   ]);
 
   const typstSource =
@@ -134,6 +137,7 @@ export async function buildFolioExportPayload(
     marginaliaReplies,
     citationStyle: apparatusSettings.defaultCitationStyle,
     layout: req.layout,
+    design: printLook(ladder, req.layout, kit),
     header: req.header,
     footer: req.footer,
   };

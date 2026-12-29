@@ -1,97 +1,51 @@
-import { serializeTypst } from "./serialize";
-import { typstPageSetup, TYPST_MANUSCRIPT_STYLES } from "./theme";
-import {
-  TYPST_HELPERS,
-  migrateTypstSource,
-  prepareNativeParagraphs,
-  TYPST_PARAGRAPH_PREFIX,
-} from "./document";
 import type { ExportPayload } from "../exchange";
-import { loadAssets } from "./assets";
-export { loadAssets } from "./assets";
-import { prepareTypstAssets } from "./render-assets";
+import { loadAssets, redrawPicture } from "./assets";
+import { sourceErrors, TypstCompileError } from "./errors";
+import { drawTypstAtoms, linkImages, markMissing } from "./render-assets";
 import type {
+  PageSize,
   TypstCompileRequest,
   TypstCompileResponse,
-  TypstDiagnostic,
 } from "./protocol";
 import { prefetchTypstPackages } from "./packages";
-import { typstDecorations } from "./decorative-assets";
+import { dressTypst, type DressOptions } from "./program";
+import { printDesign } from "../design/payload";
+
+export { loadAssets } from "./assets";
+export { applyTypstPageSetup } from "./program";
+export {
+  sourceErrors,
+  TYPST_SOURCE_MARKER,
+  TypstCompileError,
+  type TypstSourceError,
+} from "./errors";
+
 export interface TypstCompileOptions {
   payload?: ExportPayload;
   signal?: AbortSignal;
   onProgress?: (message: string) => void;
   assets?: { path: string; url: string }[];
+  /** Pictures already fetched, by path. New ones are added to it. */
+  files?: Map<string, Uint8Array>;
+  /**
+   * Why a picture in the text is not there, by path. When this is given, its
+   * place is marked on the page. Otherwise a missing picture is an error.
+   */
+  missing?: Map<string, string>;
 }
 type TypstExportOptions = TypstCompileOptions;
 
-/** A compiler error placed in the author's file: one-based lines and columns. */
-export interface TypstSourceError {
-  message: string;
-  line: number;
-  column: number;
-  endLine: number;
-  endColumn: number;
-}
-export class TypstCompileError extends Error {
-  constructor(
-    message: string,
-    readonly errors: TypstSourceError[],
-  ) {
-    super(message);
-  }
-}
-
-/**
- * Translate compiler ranges into the author's file, which starts on the line
- * after the marker. Errors inside packages or Twyne's helpers stay unplaced.
- */
-export function sourceErrors(
-  compiled: string,
-  diagnostics: TypstDiagnostic[],
-): TypstSourceError[] {
-  const marker = compiled.indexOf(`\n${TYPST_SOURCE_MARKER}\n`);
-  const offset =
-    marker < 0 ? 0 : compiled.slice(0, marker).split("\n").length + 1;
-  const lines = compiled.split("\n");
-  const authorColumn = (line: number, column: number) => {
-    const text = lines[line] ?? "";
-    const prefix = text.indexOf(TYPST_PARAGRAPH_PREFIX);
-    return (
-      column +
-      1 -
-      (prefix >= 0 && column >= prefix + TYPST_PARAGRAPH_PREFIX.length
-        ? TYPST_PARAGRAPH_PREFIX.length
-        : 0)
-    );
-  };
-  return diagnostics.flatMap((d) => {
-    const range = /^(\d+):(\d+)-(\d+):(\d+)$/.exec(d.range);
-    if (d.package || d.path !== "/main.typ" || !range) return [];
-    const [line, column, endLine, endColumn] = range.slice(1).map(Number);
-    if (line < offset) return [];
-    return [
-      {
-        message: d.message,
-        line: line - offset + 1,
-        column: authorColumn(line, column),
-        endLine: endLine - offset + 1,
-        endColumn: authorColumn(endLine, endColumn),
-      },
-    ];
-  });
-}
 export interface TypstCompilation {
   pdf: Blob;
   pages: string[];
   pageCount: number;
-  pageSizes?: { width: number; height: number }[];
+  pageSizes?: PageSize[];
 }
 
 /** The renderer returns one SVG with independent page groups and shared glyph definitions. */
 export function splitProofPages(
   svg?: string,
-  sizes?: { width: number; height: number }[],
+  sizes?: PageSize[],
 ): string[] {
   if (!svg || !sizes?.length) return [];
   const doc = new DOMParser().parseFromString(svg, "image/svg+xml");
@@ -152,7 +106,31 @@ export function splitProofPages(
   });
 }
 /** Exports are cancellable even while Rust is synchronously compiling in WASM. */
-export function compileRequest(
+export async function compileRequest(
+  request: TypstCompileRequest,
+  options: TypstExportOptions,
+): Promise<TypstCompilation> {
+  try {
+    return await compileOnce(request, options);
+  } catch (error) {
+    const damaged = error instanceof TypstCompileError ? error.damaged : [];
+    if (!damaged.length) throw error;
+    const assets = await Promise.all(
+      request.assets.map(async (asset) => {
+        if (!damaged.includes(asset.path)) return asset;
+        const bytes = await redrawPicture(asset.bytes);
+        if (!bytes)
+          throw new Error(
+            "A picture in this piece is damaged and cannot be printed. Replace it, then try again.",
+          );
+        return { ...asset, bytes };
+      }),
+    );
+    return compileOnce({ ...request, assets }, options);
+  }
+}
+
+function compileOnce(
   request: TypstCompileRequest,
   options: TypstExportOptions,
 ): Promise<TypstCompilation> {
@@ -207,6 +185,7 @@ export function compileRequest(
           new TypstCompileError(
             data.message,
             sourceErrors(request.source, data.diagnostics ?? []),
+            data.damaged,
           ),
         );
       else
@@ -227,6 +206,61 @@ export function compileRequest(
   });
 }
 
+/** Everything the compiler needs for one piece, or one specimen of it. */
+export async function gatherTypst(
+  text: string,
+  {
+    payload,
+    signal = new AbortController().signal,
+    onProgress,
+    assets = [],
+    files = new Map(),
+    missing,
+    window = null,
+    marks = false,
+    facts,
+  }: TypstCompileOptions & DressOptions,
+): Promise<TypstCompileRequest> {
+  const dressed = payload
+    ? dressTypst(payload, text, { window, marks, facts })
+    : null;
+  const drawn = await drawTypstAtoms(
+    dressed?.source ?? text,
+    dressed?.design,
+    signal,
+    payload && printDesign(payload).own,
+  );
+  const linked = linkImages(drawn.source);
+  const load = async (
+    wanted: readonly { path: string; url: string }[],
+    gone?: Map<string, string>,
+  ) => {
+    const fresh = wanted.filter(
+      ({ path }) => !files.has(path) && !gone?.has(path),
+    );
+    for (const file of await loadAssets({ assets: fresh }, signal, gone))
+      files.set(file.path, file.bytes);
+    return wanted.filter(({ path }) => files.has(path));
+  };
+  const pictures = [
+    ...(await load(linked.assets, missing)),
+    ...(await load([...assets, ...(dressed?.assets ?? [])])),
+  ];
+  const source = missing ? markMissing(linked.source, missing) : linked.source;
+  const packages = await prefetchTypstPackages(source, onProgress);
+  signal.throwIfAborted();
+  return {
+    source,
+    assets: [
+      ...drawn.files,
+      ...pictures.map(({ path }) => ({ path, bytes: files.get(path)! })),
+    ],
+    fonts: dressed?.fonts,
+    ownFonts: dressed?.ownFonts,
+    packages: [...packages],
+  };
+}
+
 /** A worker owns each snapshot: aborting it also stops synchronous WASM compilation. */
 export async function compileTypstSource(
   source: string,
@@ -245,80 +279,16 @@ export async function compileTypstSource(
   );
   try {
     controller.signal.throwIfAborted();
-    const decorations = options.payload
-      ? typstDecorations(options.payload, source).assets
-      : [];
-    source = applyTypstPageSetup(source, options.payload);
-    source = await prepareTypstAssets(source, controller.signal);
-    const assets = await loadAssets(
-      { source, assets: [...(options.assets ?? []), ...decorations] },
-      controller.signal,
-    );
-    const packages = await prefetchTypstPackages(source, options.onProgress);
-    controller.signal.throwIfAborted();
-    return await compileRequest(
-      { source, assets, packages: [...packages] },
-      { ...options, signal: controller.signal },
-    );
+    const request = await gatherTypst(source, {
+      ...options,
+      signal: controller.signal,
+    });
+    return await compileRequest(request, {
+      ...options,
+      signal: controller.signal,
+    });
   } finally {
     clearTimeout(timeout);
     options.signal?.removeEventListener("abort", abort);
   }
-}
-
-/** The line just before the author's file in every typeset document. */
-export const TYPST_SOURCE_MARKER = "// twyne:source";
-
-/**
- * Typesetting rules for the author's markup. Native paragraphs take the
- * opening initial and manuscript spacing; helper-wrapped paragraphs already
- * did, so they are never measured twice.
- */
-const TYPST_NATIVE_STYLES = `#show heading: it => { show par: it => it; it }
-#show quote: it => { show par: it => it; it }
-#show list: it => { show par: it => it; it }
-#show enum: it => { show par: it => it; it }
-#show table: it => { show par: it => it; it }
-#show footnote.entry: it => { show par: it => it; it }
-${[
-  "subtitle",
-  "kicker",
-  "standfirst",
-  "abstract",
-  "epigraph",
-  "scene-break",
-  "cue",
-  "direction",
-]
-  .map(
-    (role) =>
-      `#let twyne-plain-${role} = twyne-${role}\n#let twyne-${role}(..args) = { show par: it => it; twyne-plain-${role}(..args) }`,
-  )
-  .join("\n")}
-#show par: it => {
-  show par: it => it
-  // Layout probes and the two parts of an already wrapped opening must not
-  // re-enter the automatic paragraph rule during contextual measurement.
-  if it.has("label") and it.label == <twyne-opening-line> { it }
-  else { context block(above: 0pt, below: if twyne-opening-depth.get() == 0 { 16.2pt } else { 6.075pt }, twyne-opening(it.body)) }
-}`;
-
-export function applyTypstPageSetup(
-  source: string,
-  payload?: ExportPayload,
-): string {
-  if (!payload) return source;
-  source = migrateTypstSource(source);
-  const settings = typstPageSetup(payload, source);
-  const appendices = serializeTypst({ ...payload, title: "", html: "" }).source;
-  const notesAt = appendices.indexOf("#heading(level: 2)");
-  return [
-    settings,
-    TYPST_HELPERS,
-    TYPST_MANUSCRIPT_STYLES,
-    TYPST_NATIVE_STYLES,
-    TYPST_SOURCE_MARKER,
-    prepareNativeParagraphs(source) +
-      (notesAt >= 0 ? "\n" + appendices.slice(notesAt) : ""),
-  ].join("\n");
 }

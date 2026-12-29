@@ -31,7 +31,9 @@ import {
   loadPublishedPieceByHandleAndSlug,
   type PublishedPieceLoaderData,
 } from "../../../utils/published-metadata";
+import { readingLook } from "../../../utils/design/published";
 import type { AppError } from "../../../types/application-errors";
+import { PublishedArticle } from "../../../components/blog/published-article";
 import { ApplicationNotice } from "../../../components/ui/application-notice";
 import {
   createAppError,
@@ -129,10 +131,12 @@ export default component$(() => {
     }
   });
 
+  const look = piece.value ? readingLook(piece.value) : null;
   return (
     <main
       data-publication-theme={piece.value?.theme}
       class="min-h-screen bg-[var(--color-paper)] text-[var(--color-ink)]"
+      style={look?.ground}
     >
       <header class="border-b border-[var(--color-paper-3)]">
         <div class="mx-auto max-w-2xl px-6 pt-10 pb-6">
@@ -150,7 +154,12 @@ export default component$(() => {
         </div>
       </header>
 
-      <div class="mx-auto max-w-2xl px-6 py-10">
+      <div
+        class={[
+          "mx-auto px-6 py-10",
+          look?.designed ? "twyne-reading" : "max-w-2xl",
+        ]}
+      >
         {errored.value && <ApplicationNotice error={errored.value} />}
 
         {isLoading.value && !errored.value && (
@@ -192,37 +201,17 @@ export default component$(() => {
         )}
 
         {piece.value && (
-          <article>
-            <p
-              class="text-[10px] tracking-[0.2em] uppercase text-[var(--color-ink-muted)]"
-              style="font-family: var(--font-typewriter);"
-            >
-              {formatDate(piece.value.publishedAt)}
-              {piece.value.authorName
-                ? ` · ${piece.value.authorName}`
-                : ownerHandle.value
-                  ? ` · @${ownerHandle.value}`
-                  : ""}
-            </p>
-            <h1
-              class="mt-2 text-4xl text-[var(--color-ink)]"
-              style="font-family: var(--font-display); font-weight: 700; letter-spacing: -0.01em;"
-            >
-              {piece.value.title}
-            </h1>
-            {piece.value.briefSummary && (
-              <p
-                class="mt-3 text-base text-[var(--color-ink-light)] italic leading-relaxed"
-                style="font-family: var(--font-serif);"
-              >
-                {piece.value.briefSummary}
-              </p>
-            )}
-            <div
-              class="mt-8 twyne-blog-prose text-[var(--color-ink)]"
-              style="font-family: var(--font-serif);"
-              dangerouslySetInnerHTML={piece.value.content}
-            />
+          <PublishedArticle
+            look={look!}
+            title={piece.value.title}
+            date={formatDate(piece.value.publishedAt)}
+            author={
+              piece.value.authorName ||
+              (ownerHandle.value ? `@${ownerHandle.value}` : null)
+            }
+            summary={piece.value.briefSummary}
+            content={piece.value.content}
+          >
             {ownerHandle.value && (
               <p class="mt-12 pt-6 border-t border-dashed border-[var(--color-paper-3)]">
                 <WriterLink
@@ -234,7 +223,7 @@ export default component$(() => {
                 </WriterLink>
               </p>
             )}
-          </article>
+          </PublishedArticle>
         )}
       </div>
     </main>

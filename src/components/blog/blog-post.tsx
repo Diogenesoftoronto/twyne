@@ -1,5 +1,7 @@
 import { component$ } from "@qwik.dev/core";
 import { Link } from "@qwik.dev/router";
+import { readingLook } from "../../utils/design/published";
+import { PublishedArticle } from "./published-article";
 
 interface BlogPostData {
   theme?: string;
@@ -27,10 +29,12 @@ interface BlogPostProps {
  */
 export const BlogPost = component$<BlogPostProps>(
   ({ post, isLoading, missing, errored }) => {
+    const look = post ? readingLook(post) : null;
     return (
       <main
         data-publication-theme={post?.theme}
         class="min-h-screen bg-[var(--color-paper)] text-[var(--color-ink)]"
+        style={look?.ground}
       >
         <header class="border-b border-[var(--color-paper-3)]">
           <div class="mx-auto max-w-2xl px-6 pt-10 pb-6">
@@ -46,7 +50,12 @@ export const BlogPost = component$<BlogPostProps>(
           </div>
         </header>
 
-        <div class="mx-auto max-w-2xl px-6 py-10">
+        <div
+          class={[
+            "mx-auto px-6 py-10",
+            look?.designed ? "twyne-reading" : "max-w-2xl",
+          ]}
+        >
           {errored && (
             <p
               class="text-sm text-[var(--color-vermilion)] border border-dashed border-[var(--color-vermilion)] p-4"
@@ -95,34 +104,14 @@ export const BlogPost = component$<BlogPostProps>(
           )}
 
           {post && (
-            <article>
-              <p
-                class="text-[10px] tracking-[0.2em] uppercase text-[var(--color-ink-muted)]"
-                style="font-family: var(--font-typewriter);"
-              >
-                {formatDate(post.publishedAt)}
-                {post.authorName ? ` · ${post.authorName}` : ""}
-              </p>
-              <h1
-                class="mt-2 text-4xl text-[var(--color-ink)]"
-                style="font-family: var(--font-display); font-weight: 700; letter-spacing: -0.01em;"
-              >
-                {post.title}
-              </h1>
-              {post.briefSummary && (
-                <p
-                  class="mt-3 text-base text-[var(--color-ink-light)] italic leading-relaxed"
-                  style="font-family: var(--font-serif);"
-                >
-                  {post.briefSummary}
-                </p>
-              )}
-              <div
-                class="mt-8 twyne-blog-prose text-[var(--color-ink)]"
-                style="font-family: var(--font-serif);"
-                dangerouslySetInnerHTML={post.content}
-              />
-            </article>
+            <PublishedArticle
+              look={look!}
+              title={post.title}
+              date={formatDate(post.publishedAt)}
+              author={post.authorName}
+              summary={post.briefSummary}
+              content={post.content}
+            />
           )}
         </div>
       </main>

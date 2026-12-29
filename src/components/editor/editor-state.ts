@@ -146,6 +146,11 @@ export interface EditorStore {
   canRedo: boolean;
   activeFolioId: string;
   layout: LayoutSettings;
+  /** The layout as the sheet is drawn, with the piece's design in it. */
+  drawn: LayoutSettings;
+  /** The piece, its collection or its House asked for a design. */
+  dressed: boolean;
+  designName: string;
   /** Piece type of the active folio; selects the role set and Typst styles. */
   kit: KitId;
   headerText: string;
@@ -155,7 +160,6 @@ export interface EditorStore {
   exportingPdf: boolean;
   includePersonaCommentsInExport: boolean;
   showFindReplace: boolean;
-  showGrammar: boolean;
   showShortcutDialog: boolean;
   showOutline: boolean;
   outline: DocumentOutlineModel;

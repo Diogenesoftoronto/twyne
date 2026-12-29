@@ -27,7 +27,9 @@ import {
   jumpToSection,
   type RunningSection,
 } from "./running-foot";
+import { DesignChoice } from "../composing/design-choice";
 import { FlowRibbon } from "../in-flow/flow-ribbon";
+import { RoomKeys } from "../rooms/room-keys";
 import { ForecastLine } from "./forecast-line";
 import { saveEditorViewPreferences } from "../../utils/editor-view-preferences";
 import type { TypstCodeState } from "./typst-code-editor";
@@ -239,6 +241,12 @@ export const TypstWorkspace = component$<{
     track(() => props.store.footerText);
     session.value?.refreshProof(false);
   });
+  useOnWindow(
+    "twyne:livery-changed",
+    $(() => {
+      session.value?.refreshProof(false);
+    }),
+  );
   const saveSourceCopy = $(() => {
     const url = URL.createObjectURL(
       new Blob([stripTypstAnnotationMetadata(state.source)], {
@@ -310,6 +318,7 @@ export const TypstWorkspace = component$<{
         >
           <Icon name="sidebar-right" size={17} /> <span>Split</span>
         </button>
+        <RoomKeys />
         {state.pdfUrl && !state.error && (
           <a
             class="tool-btn typst-tool-btn editor-pdf-download"
@@ -391,6 +400,12 @@ export const TypstWorkspace = component$<{
               <span class="typst-pane-title">
                 <Icon name="book-open" size={16} /> Typeset proof
               </span>
+              <DesignChoice
+                folioId={props.store.activeFolioId}
+                layout={props.store.layout}
+                kit={props.store.kit}
+                readOnly={!!props.readOnly}
+              />
               <button
                 type="button"
                 class="tool-btn typst-tool-btn"

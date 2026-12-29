@@ -111,6 +111,20 @@ describe("TableFormat extension", () => {
     );
   });
 
+  test("opening a saved table again adds no row for its caption", async () => {
+    let html =
+      '<table data-table-caption="Rope by year"><tbody><tr><th><p>Year</p></th></tr><tr><td><p>1961</p></td></tr></tbody></table>';
+    for (let opened = 0; opened < 3; opened++)
+      await withEditor(
+        { content: html, extensions: createTableCoreExtensions() },
+        ({ editor }) => {
+          html = editor.getHTML();
+        },
+      );
+    expect(html.match(/<tr/g)).toHaveLength(2);
+    expect(html.match(/<caption[^>]*>Rope by year<\/caption>/g)).toHaveLength(1);
+  });
+
   test("imports semantic captions and legacy alignment styles", async () => {
     await withEditor(
       {
