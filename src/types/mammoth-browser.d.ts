@@ -8,4 +8,9 @@ declare module "mammoth/mammoth.browser" {
     input: { arrayBuffer: ArrayBuffer },
     options?: { styleMap?: string[] },
   ): Promise<ConversionResult>;
+
+  /** The document's text alone, paragraphs separated by blank lines. */
+  export function extractRawText(input: {
+    arrayBuffer: ArrayBuffer;
+  }): Promise<ConversionResult>;
 }

@@ -24,7 +24,7 @@ export interface MarginSurface {
   /**
    * Place the item's card if it is waiting (or was set aside), then say where
    * its thread opens. `anchorTop` is the passage's viewport top, used when the
-   * item has no card at all — a resolved comment, say.
+   * item has no card at all (a resolved comment, say).
    */
   reveal(itemId: string, anchorTop: number): Promise<MarginSlot | null>;
   /** The item whose conversation is open over its card, or null. */

@@ -6,7 +6,7 @@ import type { TranslationVariables } from "./types";
  * Interpolate an ICU message with the given variables using the locale-aware
  * `formatMessage` from `@generaltranslation/format`. Invalid ICU (for example
  * a string with a stray `{script}` placeholder) returns the message
- * unchanged rather than throwing — the upstream `gt-i18n` `gtFallback` follows
+ * unchanged rather than throwing; the upstream `gt-i18n` `gtFallback` follows
  * the same convention so that translated-but-uninterpolatable strings still
  * render.
  */

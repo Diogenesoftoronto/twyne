@@ -103,7 +103,7 @@ describe("diffParagraphs", () => {
   });
 
   /**
-   * Moving a paragraph is not new material — the room has already read it, and
+   * Moving a paragraph is not new material. The room has already read it, and
    * surfacing a reorder as "two paragraphs added" would send the editors back
    * over text they just commented on.
    */

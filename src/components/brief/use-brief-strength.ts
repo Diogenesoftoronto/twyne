@@ -76,7 +76,7 @@ export interface BriefStrengthStore {
 /**
  * Live answer strength for a brief, shared by the form and the conversation.
  *
- * The quick read needs no state — `strengthFor` computes it at render. This
+ * The quick read needs no state, `strengthFor` computes it at render. This
  * hook owns the Jev side, and nothing in it runs per keystroke: typing only
  * restarts a timer. A request goes out 350 ms after the writer stops typing,
  * or at once when they leave the field, and never within three seconds of

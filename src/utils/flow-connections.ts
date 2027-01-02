@@ -1,5 +1,5 @@
 /**
- * Finding what else in the writer's work a passage touches — locally, before
+ * Finding what else in the writer's work a passage touches, locally, before
  * any model is asked.
  *
  * A small TF-IDF over paragraphs: good at "these two passages share unusual
@@ -36,7 +36,7 @@ function stem(word: string): string {
 export interface Passage {
   id: string;
   text: string;
-  /** Where it lives — a folio id, or the current manuscript. */
+  /** Where it lives: a folio id, or the current manuscript. */
   source: string;
   sourceName?: string;
 }
@@ -80,7 +80,7 @@ export function buildIndex(passages: readonly Passage[]): PassageIndex {
 export interface Match {
   passage: Passage;
   score: number;
-  /** The rare words the two share, strongest first — shown on the card. */
+  /** The rare words the two share, strongest first, shown on the card. */
   shared: string[];
 }
 

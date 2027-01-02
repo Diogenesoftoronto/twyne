@@ -339,7 +339,7 @@ http.route({
  * on the document before letting the Lix SDK read or mutate the blob, then
  * persists the updated blob and returns the serialized response.
  *
- * `new-v1` is not exposed here — shared documents are created through the
+ * `new-v1` is not exposed here. Shared documents are created through the
  * authenticated `shareFolio` action so collaboration metadata is always set
  * up alongside the blob. */
 

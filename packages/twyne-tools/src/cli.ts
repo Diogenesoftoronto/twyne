@@ -852,7 +852,7 @@ async function researchCommand(args: string[], io: CliIo): Promise<void> {
         .join(" · ");
       println(
         io.stdout,
-        `${source.title} — ${source.url}${details ? ` (${details})` : ""}`,
+        `${source.title}: ${source.url}${details ? ` (${details})` : ""}`,
       );
     }
     return;

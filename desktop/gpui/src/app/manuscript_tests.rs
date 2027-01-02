@@ -40,7 +40,7 @@ fn manuscript_title_centers_each_wrapped_row_and_keeps_caret_with_its_glyphs(
 #[gpui_kit::test]
 fn manuscript_title_wraps_and_keyboard_navigation_preserves_the_draft(cx: &mut TestAppContext) {
     let (handle, view, store, _directory) = expanded_room(cx);
-    let first_line = "  Àgyp — L'été à 東京 🦊 with a title long enough to wrap across the manuscript instead of disappearing into a single-line field  ";
+    let first_line = "  Àgyp: L'été à 東京 🦊 with a title long enough to wrap across the manuscript instead of disappearing into a single-line field  ";
     let title = format!("{first_line}\nSecond title line");
     let body = "# First page\n\nA manuscript with café and 🦀.\nExact whitespace  stays.";
     cx.simulate_window_resize(handle, size(px(768.), px(640.)));

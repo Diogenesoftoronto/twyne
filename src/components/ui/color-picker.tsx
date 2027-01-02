@@ -54,7 +54,7 @@ function rememberRecent(hex: string): string[] {
   try {
     localStorage.setItem(RECENT_KEY, JSON.stringify(next));
   } catch {
-    /* private mode, quota — a lost history is not worth an error */
+    /* private mode, quota, a lost history is not worth an error */
   }
   return next;
 }
@@ -69,7 +69,7 @@ function rememberRecent(hex: string): string[] {
  * exported standalone HTML file, which carries no stylesheet to resolve it.
  * Anything that can leave the document has to be a literal colour.
  *
- * Anchored by the caller — it renders in flow and expects to sit inside a
+ * Anchored by the caller. It renders in flow and expects to sit inside a
  * positioned wrapper, the same shape the layout and table popovers use.
  */
 export const ColorPicker = component$<ColorPickerProps>((props) => {

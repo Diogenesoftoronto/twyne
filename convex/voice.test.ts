@@ -5,6 +5,7 @@ import { describeSpeechError } from "../src/components/ui/speech-error-model";
 import * as notorganic from "./lib/notorganic";
 import * as entitlement from "./lib/entitlement";
 import * as rateLimit from "./lib/rateLimit";
+import { DESIGNED_HOSTED_VOICES } from "../src/utils/hosted-speech";
 
 const fixtureDpop = await notorganic.createDpopKeyPair();
 const restore: Array<() => void> = [];
@@ -151,6 +152,20 @@ test("hosted narration uses the verified linked wallet without requiring Pro", a
   });
   expect(f.pro).not.toHaveBeenCalled();
   expect(f.route.mock.calls[0]?.[1]).toBe("speech-eleven-v4");
+});
+
+test("designed cast voices are spoken with v3 and no similarity_boost", async () => {
+  // Registered by the casting room's apply_cast.py; nothing to check before a cast is applied.
+  const voice = Object.keys(DESIGNED_HOSTED_VOICES)[0];
+  if (!voice) return;
+  const f = fixture();
+  await f.run({ text: "Earn it.", voice });
+  expect(f.token.mock.calls[0]?.[0].capabilities).toEqual(["infer:speech-eleven-v3"]);
+  const body = await f.requests[0].json();
+  expect(body.model).toBe("speech-eleven-v3");
+  expect(body.voice).toBe(voice);
+  expect(body.stream).toBe(false);
+  expect(body.voice_settings).toEqual({ stability: 0.5 });
 });
 
 test("plain read playback selects the independent hosted audio capability", async () => {

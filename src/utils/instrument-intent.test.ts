@@ -185,7 +185,7 @@ describe("inspectable task intent", () => {
     expect(calls).toBe(2);
   });
   test("editing preserves native text exactly; parser does not insert or rewrite tokens", () => {
-    const text = "  200 words\n“a quote” — by 2026-10-09\n";
+    const text = "  200 words\n“a quote”, by 2026-10-09\n";
     const parsed = parseInstrumentIntent(text);
     expect(parsed.text).toBe(text);
     const changed = parseInstrumentIntent(text.replace("200", "201"));

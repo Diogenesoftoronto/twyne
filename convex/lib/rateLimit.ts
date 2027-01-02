@@ -18,7 +18,7 @@
  * Throws `RateLimitError` when the limit is exceeded. Callers should catch
  * and return a 429-shaped message; the client surfaces the message verbatim.
  *
- * This is intentionally simple (no sliding window, no tiered limits) — the
+ * This is intentionally simple (no sliding window, no tiered limits); the
  * goal is to stop abuse of expensive paths (OTP email, AI calls, hosted
  * voice), not to enforce precise quotas.
  *
@@ -84,7 +84,7 @@ export async function consumeRateLimit(
     }
     return;
   }
-  // Unknown context — fail open (don't block the handler).
+  // Unknown context: fail open (don't block the handler).
   console.warn("[twyne:rateLimit] unknown ctx shape, skipping rate limit");
 }
 
@@ -103,7 +103,7 @@ type MutationCtx = { db: BucketDb };
 type ActionCtx = { runMutation: (ref: any, args: any) => Promise<any> };
 type RateLimitCtx = Partial<MutationCtx> & Partial<ActionCtx>;
 
-/** Inline implementation — shared by the mutation path and the internal mutation. */
+/** Inline implementation, shared by the mutation path and the internal mutation. */
 export async function consumeInline(
   db: BucketDb,
   { action, identifier, limit, windowMs }: ConsumeArgs,
@@ -193,7 +193,7 @@ export const RATE_LIMITS = {
   /** Room convene (fans out to one LLM call per persona): 6 per minute. */
   agentRoom: { limit: 6, windowMs: 60_000 },
   /**
-   * System One (Jev), Pro tier: 60 per minute per user. Deliberately loose —
+   * System One (Jev), Pro tier: 60 per minute per user. Deliberately loose:
    * a batched rubric pass costs ~$0.00006, and the surface is meant to run on
    * a typing pause. This limit guards our key against a runaway loop, not the
    * user against their own writing.

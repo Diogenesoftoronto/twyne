@@ -105,4 +105,4 @@ The package suite covers runtime behavior, actual GT extractor hashes and SSR. T
 - [Translation workflow](docs/translation-workflow.md)
 - [Local packaging and future release](docs/releasing.md)
 
-MIT — see [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE).

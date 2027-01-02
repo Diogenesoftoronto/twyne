@@ -1,6 +1,6 @@
 ---
 notes: |
-  Anchor-character reminder — binds to the system prompt's "{maxAnchorChars}".
+  Anchor-character reminder, which binds to the system prompt's "{maxAnchorChars}".
 version: "1"
 ---
 

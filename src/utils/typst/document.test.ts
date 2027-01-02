@@ -33,6 +33,14 @@ describe("Typst document source", () => {
       '<h2 style="text-align: center">Title</h2><p data-indent="2">A <strong>bold <em>word</em></strong> with <a href="https://example.com">a link</a>.<sup data-type="footnote" data-endnote-text="A note"></sup></p><table data-table-caption="Data"><tbody><tr><th colspan="2"><p>Head</p></th></tr><tr><td><p>One</p></td><td data-cell-background="#ff0000"><p>Two</p></td></tr></tbody></table><figure><img src="https://example.com/a.png" alt="A picture"><figcaption>A caption</figcaption></figure>';
     expect(canonical(typstToHtml(htmlToTypst(html)))).toBe(canonical(html));
   });
+  test("editing Typst around an Apparatus footnote preserves its source link", () => {
+    const note =
+      '<sup data-type="footnote" data-endnote-text="(Bell)" data-source-id="trade"></sup>';
+    const source = htmlToTypst(`<p>Salt${note}</p>`);
+    expect(canonical(typstToHtml(source.replace("Salt", "Salt roads")))).toBe(
+      canonical(`<p>Salt roads${note}</p>`),
+    );
+  });
   test("a paragraph may open with a comment, colour, highlight or equation", () => {
     for (const opening of [
       '<span data-comment-id="a" class="twyne-comment-mark">First words</span>',

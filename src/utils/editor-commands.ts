@@ -682,7 +682,7 @@ export const EDITOR_COMMANDS = [
   },
   // The removals carry the `slash` surface the additions do not. The floating
   // toolbar is a wide, horizontally scrolling strip, so its trailing buttons
-  // are easy to miss — writers reported being unable to get rid of a table at
+  // are easy to miss. Writers reported being unable to get rid of a table at
   // all. The slash menu gives them a second, searchable way in.
   {
     id: "table.delete-row",

@@ -235,7 +235,7 @@ impl ToolModel {
         self.researching = None;
         self.research_message = result
             .err()
-            .unwrap_or_else(|| "Searching — results land in the Apparatus.".to_owned());
+            .unwrap_or_else(|| "Searching. Results land in the Apparatus.".to_owned());
         true
     }
     pub fn begin_jot(&mut self, question: &str) -> Option<Uuid> {

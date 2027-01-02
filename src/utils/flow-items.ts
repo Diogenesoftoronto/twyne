@@ -122,7 +122,7 @@ export interface SurfaceContext {
 export interface Surfacing {
   visible: FlowItem[];
   held: number;
-  /** One line per item — kept for the diagnostics log. */
+  /** One line per item, kept for the diagnostics log. */
   reasons: Record<string, string>;
 }
 

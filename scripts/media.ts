@@ -15,7 +15,7 @@
  *                                             `railway up <out> --path-as-root --no-gitignore`
  *
  * Credentials: <P>_ENDPOINT, <P>_BUCKET, <P>_ACCESS_KEY_ID, <P>_SECRET_ACCESS_KEY, where <P> is the
- * manifest's bucket name upper-cased with - as _ (keating-media -> KEATING_MEDIA) — from the environment,
+ * manifest's bucket name upper-cased with - as _ (keating-media -> KEATING_MEDIA), read from the environment,
  * `.env.media` at the repo root, or ~/.config/<bucket>/env.
  * Every failure exits non-zero so builds never ship with missing media.
  */
@@ -185,7 +185,7 @@ async function push(paths: string[]) {
     console.log(`pushed ${p} (${oid.slice(0, 10)}, ${(bytes.byteLength / 1e6).toFixed(1)} MB)`);
   }
   await writeManifest(m);
-  console.log("media: manifest and .gitignore updated — commit media.manifest.json and .gitignore");
+  console.log("media: manifest and .gitignore updated. Commit media.manifest.json and .gitignore");
 }
 
 async function remove(paths: string[]) {

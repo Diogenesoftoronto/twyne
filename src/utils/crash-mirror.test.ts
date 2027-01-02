@@ -7,7 +7,7 @@ import { lockBrowserGlobalsForTestFile } from "./test-browser-globals-lock";
  * issued during `pagehide` is not guaranteed to commit.
  *
  * It replaced a global `twyne-document` key that was written on a timer while
- * the writer typed — blocking the main thread, and holding whichever folio
+ * the writer typed, blocking the main thread and holding whichever folio
  * saved last regardless of which one the writer was in. These tests pin the
  * two properties that made that a bug: it is folio-scoped, and a mirror
  * belonging to another folio is never handed back.

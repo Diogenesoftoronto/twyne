@@ -6,8 +6,8 @@
  * It also keeps the pace ledger: every saved draft's word count is folded
  * into `writing-pace-ledger`, so the history exists whether or not the line
  * is showing. The line itself steps aside in Zen and whenever the flow
- * reading says a run is building — a pace figure is the last thing a writer
- * in flow needs to see — and comes back at the next pause.
+ * reading says a run is building, a pace figure is the last thing a writer
+ * in flow needs to see, and comes back at the next pause.
  */
 import { component$, useStore, useVisibleTask$ } from "@qwik.dev/core";
 import { Link } from "@qwik.dev/router";

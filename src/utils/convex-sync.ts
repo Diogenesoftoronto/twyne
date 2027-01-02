@@ -55,7 +55,7 @@ import { createRevisionTask } from "./revision-history";
  *                                    push X's local data to Y
  *   userId  same (re-auth)         : no-op (data already synced)
  *
- * Continuous sync is debounced — every time the local state changes,
+ * Continuous sync is debounced. Every time the local state changes,
  * `markDirty()` is called and a single `pushAll` fires at most every
  * 4 seconds. A final flush runs on `pagehide`.
  */
@@ -144,7 +144,7 @@ interface SyncState {
   /**
    * Winner set of sections that changed since the last push. `markDirty`
    * without arguments marks every section (the safe default); callers that
-   * know exactly what moved — the editor's content flush, say — mark only
+   * know exactly what moved (the editor's content flush, say) mark only
    * the section they touched.
    */
   dirtySections: Set<PushSection>;
@@ -181,14 +181,14 @@ const ALL_PUSH_SECTIONS: readonly PushSection[] = [
  * Kept separate from {@link LocalSnapshot} because this is the thing worth
  * remembering between pushes: comparing what we are about to send against what
  * we last sent is only meaningful if both are in the same shape. Fields the
- * mapping drops — a folio's local `updatedAt`, say — would otherwise report a
+ * mapping drops (a folio's local `updatedAt`, say) would otherwise report a
  * change on every save that the server never sees.
  */
 type PushPayload = ReturnType<typeof buildPushPayload>;
 
 /**
  * The subset of a payload actually worth sending. Every section is optional
- * because `pushAll` leaves a missing argument alone — which is what makes a
+ * because `pushAll` leaves a missing argument alone, which is what makes a
  * partial push safe rather than a partial overwrite.
  *
  * The row-upserted sections also carry a removal list: rows the server was
@@ -238,14 +238,14 @@ function folioArtifactPath(folioId: string, filename: string): string {
 
 /**
  * The state the editor's sync indicator and the "last saved"
- * line both read. Pure data — derived from the live `state`
+ * line both read. Pure data, derived from the live `state`
  * plus a `navigator.onLine` check on every call. The orchestrator
  * fires `twyne:sync-status` on the window whenever any of the
  * underlying inputs change; consumers can either poll
  * `getSyncStatus()` or subscribe via `subscribeSyncStatus()`.
  */
 export type SyncStatus =
-  | { kind: "local-only" } // no userId — never signed in
+  | { kind: "local-only" } // no userId: never signed in
   | { kind: "offline" } // navigator says we're offline
   | { kind: "pending"; queuedAt: number } // a push is scheduled
   | { kind: "syncing" } // a push is in flight
@@ -274,7 +274,7 @@ export function getSyncStatus(): SyncStatus {
   if (state.lastSyncedAt) {
     return { kind: "synced", lastSyncedAt: state.lastSyncedAt };
   }
-  // Signed in but no push has happened yet — the next markDirty
+  // Signed in but no push has happened yet. The next markDirty
   // will move us to "pending" or "syncing".
   return { kind: "local-only" };
 }
@@ -325,7 +325,7 @@ export function setConvexSyncContext(client: ConvexSyncClient, userId: string) {
   state.remoteRevision = null;
   for (const section of ALL_PUSH_SECTIONS) state.dirtySections.add(section);
 
-  // Fire and forget — we don't want the auth path to await the hydration.
+  // Fire and forget. We don't want the auth path to await the hydration.
   if (previousUserId !== userId) {
     void handleUserChanged(previousUserId, userId)
       .then(() => {
@@ -369,7 +369,7 @@ export function clearConvexSyncContext() {
  * Safe to call frequently.
  *
  * Passing one or more {@link PushSection}s limits the next rebuild to those
- * slices of IndexedDB; omitting them marks every section (the safe default —
+ * slices of IndexedDB; omitting them marks every section (the safe default;
  * callers that can't say exactly what moved should keep using it).
  */
 export function markDirty(
@@ -416,14 +416,14 @@ export async function flushNow(): Promise<void> {
     clearTimeout(pushTimer);
     pushTimer = null;
   }
-  // A flush signals the tab is going away — never trust the dirty cache to
+  // A flush signals the tab is going away, so never trust the dirty cache to
   // cover it. Rebuild every section so a change whose `markDirty` raced the
   // teardown is still reconciled against the server.
   for (const section of ALL_PUSH_SECTIONS) state.dirtySections.add(section);
   await pushLocalSnapshot();
 }
 
-/* ── Lix (existing) sync — kept for the change-tracking workflow ── */
+/* ── Lix (existing) sync, kept for the change-tracking workflow ── */
 
 export async function syncToConvex(): Promise<void> {
   if (!state.client || !state.userId) return;
@@ -724,7 +724,7 @@ function changedRows<T>(
 /**
  * Rows present in the last acknowledged push but missing from the next
  * snapshot. These were deleted locally and have to be told to leave the server
- * too — a section that only ever upserts would otherwise keep them forever.
+ * too. A section that only ever upserts would otherwise keep them forever.
  */
 function removedRows<T>(
   next: T[],
@@ -849,7 +849,7 @@ async function pushLocalSnapshot(): Promise<void> {
   if (!state.client || !state.userId) return;
   if (typeof window === "undefined") return;
   // Never run two pushes concurrently. `pushTimer` is cleared before the async
-  // body runs, so a `markDirty` mid-push can arm a second one — and both would
+  // body runs, so a `markDirty` mid-push can arm a second one, and both would
   // diff against the same `state.lastPushed`, with whichever mutation resolved
   // last winning the write-back. A slow earlier push could then re-ratify a
   // payload a later push had already superseded, and every subsequent diff
@@ -892,7 +892,7 @@ async function pushLocalSnapshot(): Promise<void> {
       pushAgainWhenDone = true;
       return;
     }
-    // The snapshots may not have reached the server — keep those sections
+    // The snapshots may not have reached the server, so keep those sections
     // dirty so the next push rebuilds rather than skips exactly them.
     if (dirty) {
       for (const section of dirty) state.dirtySections.add(section);
@@ -910,7 +910,7 @@ async function pushLocalSnapshot(): Promise<void> {
 
 /**
  * Wire the navigator's online/offline events to the sync
- * indicator. Idempotent — calling this twice has the same
+ * indicator. Idempotent: calling this twice has the same
  * effect as calling it once.
  */
 let _networkListenersBound = false;
@@ -929,7 +929,7 @@ async function handleUserChanged(
   if (typeof window === "undefined") return;
   if (!state.client) return;
 
-  // Always start by building a fresh local snapshot — that's what we'll
+  // Always start by building a fresh local snapshot. That's what we'll
   // push if the server is empty.
   //
   // Deliberately does not prime `lastPushed`: nothing here has reached the
@@ -974,7 +974,7 @@ async function handleUserChanged(
     (remote.bibliography?.length ?? 0) > 0;
 
   if (!hasRemoteData && !didSignUpHere) {
-    // Empty account — push what we have to seed it.
+    // Empty account: push what we have to seed it.
     await pushLocalSnapshot();
     window.localStorage.setItem(SIGN_UP_PUSH_FLAG, newUserId);
     state.hydratedFromRemote = true;
@@ -1386,7 +1386,7 @@ async function mergeFromRemote(
   local: LocalSnapshot,
   remote: SyncedSnapshot,
 ): Promise<void> {
-  // Dossiers — per-folio, newer-wins by the brief's updatedAt.
+  // Dossiers: per-folio, newer-wins by the brief's updatedAt.
   for (const dossier of remote.briefs) {
     const localDossier = local.briefs.find(
       (candidate) => candidate.folioId === dossier.folioId,
@@ -1431,7 +1431,7 @@ async function mergeFromRemote(
   }
   await saveFoliosToIdb([...folios.values()]);
 
-  // Folio content — per-folio, newer-wins.
+  // Folio content: per-folio, newer-wins.
   for (const fc of remote.folioContent) {
     const localEntry = local.folioContent.find((l) => l.folioId === fc.folioId);
     if (!localEntry || fc.updatedAt > localEntry.updatedAt) {
@@ -1439,7 +1439,7 @@ async function mergeFromRemote(
     }
   }
 
-  // Custom personas — newer-wins.
+  // Custom personas: newer-wins.
   if (
     remote.customPersonas &&
     (local.customPersonas === null ||
@@ -1525,7 +1525,7 @@ async function mergeFromRemote(
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 function lastPersonasUpdate(personas: Persona[]): number {
-  // Personas don't have an updatedAt — fall back to file mtime via a fresh read.
+  // Personas don't have an updatedAt, so fall back to file mtime via a fresh read.
   return Date.now();
 }
 
@@ -1769,7 +1769,7 @@ export async function strikeRoomLocally(folioId: string): Promise<void> {
 
   // Read the note ids *before* clearing. This used to write `[]` first and
   // then read the file it had just emptied, so the removal loop always saw
-  // zero notes and every note survived on the server — a strike that struck
+  // zero notes and every note survived on the server, so a strike that struck
   // nothing. Enumerate, then clear, then tell the server.
   const notes = (await readFileAsJson<PersonaFeedback[]>(notesPath)) ?? [];
   const noteIds = notes.map((n) => n.noteId).filter((id): id is string => !!id);

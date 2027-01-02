@@ -24,7 +24,7 @@ export const CUSTOM_EDITOR = {
   voice: "Brief and concrete.",
 };
 export const FIXTURE_REPLY =
-  "Browser transport fixture — not live editorial advice. Keep the source and the unapplied comparison distinct; this reply changes no manuscript words.";
+  "Browser transport fixture, not live editorial advice. Keep the source and the unapplied comparison distinct; this reply changes no manuscript words.";
 export const SCENE_SOURCE =
   "A quiet room waited above the shop. We opened the window and listened to the rain.";
 
@@ -406,7 +406,7 @@ export async function seedRoom(page: Page) {
         providers: [
           {
             id: "fixture-prose",
-            name: "Browser transport fixture — not live",
+            name: "Browser transport fixture (not live)",
             type: "openai-compatible",
             apiKey: "fictional-fixture-key-not-a-secret",
             baseUrl: replyEndpoint,

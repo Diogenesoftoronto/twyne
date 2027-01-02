@@ -138,7 +138,7 @@ export const PersonaNotePanel = component$<PersonaNotePanelProps>((props) => {
                 class="focus-ring"
                 onClick$={() => onStrike$(note.id)}
               >
-                Strike — mark as addressed
+                Strike: mark as addressed
               </button>
             </CardMenu>
             <button

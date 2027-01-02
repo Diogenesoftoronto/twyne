@@ -83,7 +83,12 @@ import InfoCircle from "reicon/icons/InfoCircle";
 import Mobile from "reicon/icons/Mobile";
 import Monitor from "reicon/icons/Monitor";
 import Refresh from "reicon/icons/Refresh";
+import Paperclip from "reicon/icons/Paperclip";
+import Microphone from "reicon/icons/Microphone";
+import ChatRoundDots from "reicon/icons/ChatRoundDots";
+import Globe from "reicon/icons/Globe";
 import Restart from "reicon/icons/Restart";
+import Soundwave from "reicon/icons/Soundwave";
 import Copy from "reicon/icons/Copy";
 import Lock from "reicon/icons/Lock";
 import LockOpen from "reicon/icons/LockOpen";
@@ -133,6 +138,12 @@ const TWYNE_ICONS = {
   mobile: Mobile,
   monitor: Monitor,
   refresh: Refresh,
+  paperclip: Paperclip,
+  microphone: Microphone,
+  chat: ChatRoundDots,
+  globe: Globe,
+  restart: Restart,
+  soundwave: Soundwave,
   add: Add,
   "align-horizontal-spacing": AlignHSpacing,
   "arrow-down": ArrowDown,
@@ -188,7 +199,6 @@ const TWYNE_ICONS = {
   trash: Trash,
   undo: Undo,
   "unordered-list": UnorderedList,
-  restart: Restart,
   copy: Copy,
   lock: Lock,
   "lock-open": LockOpen,

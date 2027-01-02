@@ -1,9 +1,9 @@
 /**
- * AI orchestrator — routes calls through the priority chain:
+ * AI orchestrator. Routes calls through the priority chain:
  *
- *   1. Client-side AI (BYOK) — if enabled and user has configured providers
- *   2. Convex server action — the existing server-side path
- *   3. Local deterministic fallback — always works, no network
+ *   1. Client-side AI (BYOK), if enabled and user has configured providers
+ *   2. Convex server action, the existing server-side path
+ *   3. Local deterministic fallback, which always works with no network
  *
  * All panels import this instead of calling Convex actions directly,
  * so BYOK is transparently enabled everywhere.
@@ -42,7 +42,7 @@ export function invalidateAiSettingsCache(): void {
 
 // Settings saved on the Settings route must reach the features immediately.
 // Without this the memo above outlives the save and the writer's new key is
-// ignored until a full reload — the voice features fail loudest, since their
+// ignored until a full reload. The voice features fail loudest, since their
 // only fallback is a hosted, account-gated path.
 if (
   typeof window !== "undefined" &&
@@ -98,7 +98,7 @@ export async function runAiWithFallback(
     return opts.localFallback();
   }
 
-  // Ultimate fallback — should never reach here if localFallback is provided
+  // Ultimate fallback. Should never reach here if localFallback is provided
   return {
     text: "The room is quiet. Try again when connected.",
     type: "perspective",

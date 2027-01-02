@@ -1,5 +1,5 @@
 /**
- * A hard page break — the writer's explicit "start the next page here".
+ * A hard page break. The writer's explicit "start the next page here".
  *
  * The node deliberately renders as nothing. It carries no height and no
  * margins, and {@link buildNaturalStack} normalises it away; the visible
@@ -75,7 +75,7 @@ export const PageBreakNode = Node.create<PageBreakOptions>({
             .command(({ tr, editor, dispatch }) => {
               // Mid-paragraph the split already leaves the caret in the
               // remainder. At the end of the document there is nothing to
-              // split, so the selection lands *on* the atom — and the
+              // split, so the selection lands *on* the atom, and the
               // writer's next keystroke would replace the break they just
               // asked for.
               //

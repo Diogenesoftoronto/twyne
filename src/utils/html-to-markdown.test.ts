@@ -4,7 +4,7 @@ import { decodeEntities, htmlToMarkdown, tokenize } from "./html-to-markdown";
 /**
  * The converter this replaces called `stripHtml` first, so every inline mark
  * was gone before conversion began. A writer who struck a sentence through and
- * exported to Markdown got the sentence back unmarked — which is what made
+ * exported to Markdown got the sentence back unmarked, which is what made
  * strikethrough look like a feature that had never been built.
  */
 describe("inline marks survive", () => {

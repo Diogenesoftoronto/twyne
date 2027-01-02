@@ -12,7 +12,7 @@ export const BOARD_TABS: EditorialBoardTab[] = [
   {
     id: "personas",
     numeral: "I",
-    label: "Cast",
+    label: "Room",
     kicker: "Editors in residence",
     accent: "var(--color-vermilion)",
   },

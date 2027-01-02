@@ -1,4 +1,4 @@
-// @ts-expect-error — jsdom ships JS only; no @types/jsdom is installed.
+// @ts-expect-error: jsdom ships JS only; no @types/jsdom is installed.
 import { JSDOM } from "jsdom";
 import { Editor, type EditorOptions } from "@tiptap/core";
 import { StarterKit } from "@tiptap/starter-kit";

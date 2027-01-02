@@ -329,7 +329,7 @@ const FOCUS_LABELS: Record<keyof ProjectInterviewAnswers, string> = {
 };
 
 const TYPED_QUESTION =
-  "ask me one sharp follow-up as a typed question — a choice, a scale, or a fill-in-the-blanks —";
+  "ask me one sharp follow-up as a typed question: a choice, a scale, or a fill-in-the-blanks";
 
 /**
  * Build the form interview from the writer's current answers. Each subsequent
@@ -353,7 +353,7 @@ export function buildFormProbeMessages(
   return [
     {
       author: "interviewer",
-      text: "Tell me about the piece — the form, the reader, the goal, the tone, the constraints, and how you'll know it landed.",
+      text: "Tell me about the piece: the form, the reader, the goal, the tone, the constraints, and how you'll know it landed.",
     },
     {
       author: "writer",

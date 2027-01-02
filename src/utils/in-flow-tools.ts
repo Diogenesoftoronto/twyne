@@ -1,14 +1,14 @@
 /**
- * In-flow tools — turning a struggle reading into a tool the writer can use.
+ * In-flow tools: turning a struggle reading into a tool the writer can use.
  *
  * Three steps, each cheaper than the next is expensive:
  *
- *   1. `classify` — one batched Jev request confirms (or overrides) what the
+ *   1. `classify`: one batched Jev request confirms (or overrides) what the
  *      local struggle signals suggested, and, for Claim Check, picks the
  *      load-bearing sentence and which kinds of support are already present.
- *   2. `seedSpec` — a deterministic spec from the writer's own material:
+ *   2. `seedSpec`: a deterministic spec from the writer's own material:
  *      their earlier attempts, their sentence lengths, their claim.
- *   3. `fillSpec` — only Reader Questions calls a text model while filling,
+ *   3. `fillSpec`: only Reader Questions calls a text model while filling,
  *      and only to append to the one list the catalog lets it stream into.
  *      Compare a revision calls one only when the writer asks it to read the
  *      difference (`readRevision`), and never for wording.
@@ -222,7 +222,7 @@ export function seedSpec(
               context: sentenceContext(passage, span.from, span.to),
             }
           : {
-              sentence: passage.trim().slice(0, 1200) || "—",
+              sentence: passage.trim().slice(0, 1200) || "(no sentence)",
               refusal: "Put the cursor in a sentence, or select one sentence.",
             },
         children: [],
@@ -304,7 +304,7 @@ export async function fillSpec(
         },
       }),
       notice:
-        "General questions — connect a model in Settings for ones about this passage.",
+        "General questions. Connect a model in Settings for ones about this passage.",
     };
   }
   if (element.type !== "ReaderQuestions" || !generate) return { spec: seed };
@@ -317,7 +317,7 @@ export async function fillSpec(
   ]
     .filter(Boolean)
     .join("\n");
-  const task = `Imagine ${element.props.angle || "the piece's intended reader"} reaching the end of this paragraph. Write ${max} short questions they would ask next — the ones the draft has not yet answered. Plain words, under 20 words each.`;
+  const task = `Imagine ${element.props.angle || "the piece's intended reader"} reaching the end of this paragraph. Write ${max} short questions they would ask next, the ones the draft has not yet answered. Plain words, under 20 words each.`;
   const prompt = `${brief}
 
 CONTEXT BEFORE THE PASSAGE:

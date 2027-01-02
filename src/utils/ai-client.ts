@@ -57,6 +57,9 @@ import {
   buildTargetFitJudgePrompt,
   targetFitCommission,
   probeParticularsBlock,
+  buildBriefRoomSystem,
+  buildBriefRoomPrompt,
+  type BriefRoomTurn,
   buildCustomCriterionSystemPrompt,
   buildCustomCriterionPrompt,
   type MemoForSynthesis,
@@ -384,7 +387,7 @@ async function createModel(
       }
       case "fishaudio":
       case "supertonic":
-        // Voice only — there is no language model to build. Callers fall back
+        // Voice only; there is no language model to build. Callers fall back
         // to the server path, which is the correct behaviour.
         return null;
       case "litert": {
@@ -538,7 +541,7 @@ export function resolveFeatureConfig(
  * Like {@link resolveFeatureConfig}, but lets a persona override the provider,
  * model, and temperature. This is what lets each editor run on its own model
  * so the voices differ at the generation level, not just in the prompt.
- * BYOK/client path only — the Convex hosted path uses one picked provider.
+ * BYOK/client path only. The Convex hosted path uses one picked provider.
  */
 export function resolveFeatureConfigForPersona(
   settings: AiSettings,
@@ -570,7 +573,7 @@ export function resolveFeatureConfigForPersona(
  * Voice-only providers are excluded deliberately. Callers use this to decide
  * whether to take the BYOK path at all, and several of them treat a BYOK
  * attempt that yields nothing as a hard error rather than falling back to the
- * server — so counting a Fish Audio key here would break the Cast panel for
+ * server, so counting a Fish Audio key here would break the Cast panel for
  * anyone who configured voice but not an LLM.
  */
 export function hasConfiguredAiProvider(
@@ -685,8 +688,8 @@ function defaultTemperature(feature: AiFeature): number {
 /**
  * Twyne sets no output ceiling of its own.
  *
- * There used to be a per-feature table of token budgets here — 380 for a
- * persona note, 320 for a reply, and so on — sized against how long the
+ * There used to be a per-feature table of token budgets here (380 for a
+ * persona note, 320 for a reply, and so on), sized against how long the
  * visible answer ought to run. That reasoning was wrong in a way that only
  * shows up on models that think before they answer: the budget is spent on the
  * thinking too, and when it runs out mid-thought the answer never arrives. The
@@ -694,7 +697,7 @@ function defaultTemperature(feature: AiFeature): number {
  * which does not look like a failure. It looks like an editor with nothing
  * useful to say.
  *
- * A ceiling was never what kept notes short — the prompts do that. All it did
+ * A ceiling was never what kept notes short. The prompts do that. All it did
  * was truncate the cases it should have protected. So there is no default:
  * `maxOutputTokens` goes unset and each provider applies its own model
  * maximum, which costs nothing extra, since generation is billed on what a
@@ -914,7 +917,7 @@ function audioMimeType(format: string): string {
 }
 
 /**
- * Called as an answer arrives, with everything known *so far* — not the delta.
+ * Called as an answer arrives, with everything known *so far*, not the delta.
  *
  * Cumulative rather than a diff because every consumer is rendering a
  * paragraph, not appending to a terminal: it lets a `<think>` opening
@@ -1016,7 +1019,7 @@ async function runOnce({
   /** Undefined leaves the ceiling to the provider's model maximum. */
   maxOutputTokens?: number;
   maxRetries?: number;
-  /** Provider-specific knobs — currently the thinking dial. Undefined sends none. */
+  /** Provider-specific knobs, currently the thinking dial. Undefined sends none. */
   providerOptions?: ProviderOptions;
   tools?: ToolSet;
   stopWhen?: ReturnType<typeof stepCountIs>;
@@ -1181,7 +1184,7 @@ async function generateTrackedText({
         maxRetries: singleBatch ? 0 : undefined,
         // Keyed by the model actually being used, so a feature that overrides
         // the provider's default model does not inherit a dial set for a
-        // different model — thinking is a per-model capability.
+        // different model, since thinking is a per-model capability.
         providerOptions: attemptReasoning
           ? reasoningProviderOptionsForLevel(
               resolved.provider,
@@ -1591,7 +1594,7 @@ export async function runClientAgent(
 
     const cleaned = text.trim();
     const anchor = getAnchor();
-    // No usable text and no anchored quote — hand off to the deterministic
+    // No usable text and no anchored quote, so hand off to the deterministic
     // local generator, which carries its own anchor.
     if (!cleaned) {
       return generateLocalFeedback(req);
@@ -1745,7 +1748,7 @@ Respond with JSON only: {"score": <int>, "rationale": "<one sentence in your voi
   }
 }
 
-/** Fish Audio's API root. Not configurable — it is a single hosted service. */
+/** Fish Audio's API root. Not configurable, since it is a single hosted service. */
 const FISH_AUDIO_BASE = "https://api.fish.audio";
 
 /**
@@ -1902,7 +1905,7 @@ function fishTimestampAudioStream(
 }
 
 /**
- * Fish Audio transcribes via `POST /v1/asr` as multipart form data — not the
+ * Fish Audio transcribes via `POST /v1/asr` as multipart form data, not the
  * OpenAI `/audio/transcriptions` shape, and with no `model` field in the body.
  */
 async function runFishAudioTranscribe(args: {
@@ -2574,7 +2577,7 @@ export async function runClientIntegrityJudge(
 
 /**
  * The relevance gate (BYOK path). Judges only whether the draft is about the
- * right thing for the right reader — deliberately blind to craft, so the
+ * right thing for the right reader, deliberately blind to craft, so the
  * client can use it to cap the shape-derived rubric scores.
  */
 export async function runClientTargetFitJudge(
@@ -2670,7 +2673,7 @@ export interface ProviderTestResult {
  * Asks the provider for its model list. That is the right question for three
  * reasons: it bills nothing, it fails loudly and specifically on a bad key
  * (401/403 rather than a generic generation error), and it comes back with the
- * endpoint's own inventory — which is the only way to tell a working gateway
+ * endpoint's own inventory, which is the only way to tell a working gateway
  * from a URL that merely happens to accept requests.
  *
  * Not every OpenAI-compatible gateway serves `/models`. Twyne reports that
@@ -2747,7 +2750,7 @@ function fallbackModelsForProvider(config: AiProviderConfig): string[] {
  *
  * Shared by discovery and by the connection test, because they are the same
  * request: listing models is the cheapest honest answer to "does this key work
- * and what is actually at this URL?" — it bills nothing and, unlike a one-word
+ * and what is actually at this URL?" It bills nothing and, unlike a one-word
  * generation probe, it comes back with the endpoint's own inventory.
  */
 function providerModelListRequest(config: AiProviderConfig): {
@@ -3174,7 +3177,7 @@ export async function runClientResearchExtract(
 }
 
 /**
- * The writer's own model judges whether each passage supports the claim —
+ * The writer's own model judges whether each passage supports the claim;
  * the same question Jev answers for a signed-in writer.
  */
 export async function runClientSourceSupport(
@@ -3382,7 +3385,7 @@ function stripManagedLocalProviders(settings: AiSettings): AiSettings {
 
 /**
  * Remove the transient desktop-local provider before persisting settings.
- * Kept public — the settings route strips it before saving.
+ * Kept public. The settings route strips it before saving.
  */
 export function stripManagedDesktopLocalProvider(
   settings: AiSettings,
@@ -3414,8 +3417,8 @@ export function stripManagedDesktopLocalProvider(
  * hand. It is stripped on persist and re-injected on every load, so its
  * presence in settings keeps signalling "the browser can speak for free."
  *
- * Unlike the desktop model it never claims the default slot — the writer's
- * own narration provider (if any) must keep winning — and it only exists on
+ * Unlike the desktop model it never claims the default slot. The writer's
+ * own narration provider (if any) must keep winning, and it only exists on
  * browsers that can actually run on-device inference.
  */
 export function stripManagedSupertonicProvider(
@@ -3446,7 +3449,7 @@ function withBrowserSupertonicProvider(settings: AiSettings): AiSettings {
 
   const provider: AiProviderConfig = {
     id: BROWSER_TTS_PROVIDER_ID,
-    name: "Browser — offline voice",
+    name: "Browser (offline voice)",
     type: "supertonic",
     apiKey: "browser",
     defaultModel: BROWSER_TTS_MODEL_ID,
@@ -3480,7 +3483,7 @@ function withDesktopLocalProvider(settings: AiSettings): AiSettings {
 
   const local: AiProviderConfig = {
     id: LOCAL_PROVIDER_ID,
-    name: "Local — MiniCPM5-2B",
+    name: "Local: MiniCPM5-2B",
     type: "litert",
     apiKey: "local",
     baseUrl,
@@ -3526,6 +3529,11 @@ export interface InterviewTurnRequest {
   currentBrief: ProjectBrief | null;
   /** Manuscript text carried over from the dossier refinery's "Start over". */
   startingMaterial?: string | null;
+  /**
+   * One editor has the floor at the brief stage instead of the interviewer.
+   * The reply is a single line in that editor's voice; `messages` is ignored.
+   */
+  room?: BriefRoomTurn | null;
 }
 
 export interface InterviewDossierDraft {
@@ -3610,23 +3618,31 @@ export async function runClientInterviewTurn(
       .reverse()
       .find((m) => m.author === "writer");
     const startingMaterial = request.startingMaterial?.trim() ?? "";
-    const system = [
-      "You are a kind, incisive editorial interviewer helping a writer build a project dossier.",
-      "Ask one question at a time. Keep it short. You are building a writer's room: identify the piece, reader, goal, tone, constraints, success signal, and what kind of advisors/editors the writer wants around it.",
-      'After every ordinary question, append `DOSSIER:` followed by JSON { "brief": { workingTitle, format, audience, goal, tone, constraints, successSignal }, "confidence": { field: "high" | "medium" | "low" } }. Only include fields you can reasonably infer.',
-      "When the dossier is complete enough for review, respond only with `SYNTHESIZE:` followed by the same JSON shape. Put requested advisors/editors into constraints or goal until the product has a dedicated advisor schema.",
-      request.mode === "refine" && request.currentBrief
-        ? `Existing dossier: ${JSON.stringify(request.currentBrief.answers)} — refine it, don't restart.`
-        : "",
-      startingMaterial
-        ? `The writer has already drafted the following manuscript. Read it before asking — orient the dossier around what is already on the page rather than starting from a blank brief.\n\n--- BEGIN MANUSCRIPT ---\n${startingMaterial}\n--- END MANUSCRIPT ---`
-        : "",
-    ]
-      .filter(Boolean)
-      .join("\n");
-    const transcript = request.messages
-      .map((m) => `${m.author === "writer" ? "Writer" : "You"}: ${m.text}`)
-      .join("\n");
+    const room = request.room ?? null;
+    const system = room
+      ? buildBriefRoomSystem(room.persona, room.intent, {
+          stage: room.stage,
+          colleagues: room.colleagues,
+        })
+      : [
+          "You are a kind, incisive editorial interviewer helping a writer build a project dossier.",
+          "Ask one question at a time. Keep it short. You are building a writer's room: identify the piece, reader, goal, tone, constraints, success signal, and what kind of advisors/editors the writer wants around it.",
+          'After every ordinary question, append `DOSSIER:` followed by JSON { "brief": { workingTitle, format, audience, goal, tone, constraints, successSignal }, "confidence": { field: "high" | "medium" | "low" } }. Only include fields you can reasonably infer.',
+          "When the dossier is complete enough for review, respond only with `SYNTHESIZE:` followed by the same JSON shape. Put requested advisors/editors into constraints or goal until the product has a dedicated advisor schema.",
+          request.mode === "refine" && request.currentBrief
+            ? `Existing dossier: ${JSON.stringify(request.currentBrief.answers)}. Refine it, don't restart.`
+            : "",
+          startingMaterial
+            ? `The writer has already drafted the following manuscript. Read it before asking. Orient the dossier around what is already on the page rather than starting from a blank brief.\n\n--- BEGIN MANUSCRIPT ---\n${startingMaterial}\n--- END MANUSCRIPT ---`
+            : "",
+        ]
+          .filter(Boolean)
+          .join("\n");
+    const transcript = room
+      ? buildBriefRoomPrompt(room)
+      : request.messages
+          .map((m) => `${m.author === "writer" ? "Writer" : "You"}: ${m.text}`)
+          .join("\n");
     generationPrompt = transcript;
     let text: string;
     if (onUpdate) {
@@ -3716,6 +3732,26 @@ export async function runClientInterviewTurn(
         }),
       };
     }
+    if (room) {
+      // An editor's line carries no dossier tags, so it is not parsed as one.
+      const line = stripReasoningTags(text).trim();
+      if (!line) {
+        return {
+          ok: false,
+          error: createAppError("MALFORMED_RESPONSE", {
+            source: "provider",
+            metadata: { feature: "interview-turn" },
+          }),
+        };
+      }
+      return successResult({
+        kind: "question",
+        text: line,
+        provider: cfg.provider.name,
+        model: cfg.model,
+        traceId: generationTraceId,
+      });
+    }
     const synthSegment = extractTaggedJson(text, "SYNTHESIZE");
     if (synthSegment) {
       const draft = normalizeInterviewDossierDraft(synthSegment.value);
@@ -3782,7 +3818,7 @@ export async function runClientInterviewTurn(
       : null;
 
     // A probe is an optional garnish on a question, so a malformed one is
-    // dropped rather than failing the turn — the writer still gets asked,
+    // dropped rather than failing the turn. The writer still gets asked,
     // just in prose. Mirrors the Convex path exactly.
     const probeSegment = extractTaggedJson(text, "PROBE");
     const probe = probeSegment ? normalizeProbe(probeSegment.value) : null;
@@ -3856,7 +3892,7 @@ export interface DossierCheckRequest {
 }
 
 /**
- * Runs the "Read my draft" pass — asks the configured provider to
+ * Runs the "Read my draft" pass. Asks the configured provider to
  * compare the draft against the dossier and report fields that have
  * drifted. Returns null when BYOK is off (caller shows the empty state).
  */

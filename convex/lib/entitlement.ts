@@ -1,5 +1,5 @@
 /**
- * Pro entitlement — read from the writer's Not Organic wallet.
+ * Pro entitlement: read from the writer's Not Organic wallet.
  *
  * Twyne no longer keeps its own subscription table: the plan lives on the
  * Not Organic account linked at sign-in (`providerIdentities`). Any failure

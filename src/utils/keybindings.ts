@@ -33,7 +33,7 @@ export const EDITOR_KEYBINDINGS = [
     priority: 200,
     context: "Yields to exitCode while the cursor is in a code block.",
   },
-  // Table removals are bound so they appear in the shortcut dialog at all —
+  // Table removals are bound so they appear in the shortcut dialog at all:
   // the floating toolbar scrolls its trailing buttons out of sight, which is
   // how writers ended up with tables they could not delete. Both are covered
   // by undo, so no confirmation step.
@@ -174,7 +174,7 @@ export function chordMatches(event: ChordEvent, shortcut: string): boolean {
   const wantsShift = parsed.modifiers.includes("Shift");
 
   // `Mod` is the cross-platform primary modifier (⌘ on macOS, Ctrl elsewhere).
-  // `Ctrl` is the literal control key — distinct so a future Linux binding can
+  // `Ctrl` is the literal control key, distinct so a future Linux binding can
   // use it without colliding with `Mod`. Either alone satisfies the event.
   const primary = event.metaKey || event.ctrlKey;
   if (wantsMod && !primary) return false;

@@ -27,7 +27,7 @@ interface ProbeInputProps {
 /**
  * A typed interview question, rendered as the control its kind implies.
  *
- * Single choice commits on click — one tap is the whole point, and a chip
+ * Single choice commits on click, one tap is the whole point, and a chip
  * followed by a Send button would make it slower than typing. The kinds that
  * can't be finished in one gesture (multi-select, fill-in-the-blanks, scale)
  * get an explicit confirm, because there is no other way to know the writer
@@ -419,7 +419,7 @@ function splitTemplate(
     [];
   let cursor = 0;
   let blankIndex = 0;
-  // `matchAll` needs a fresh lastIndex — BLANK_PATTERN is a shared global regex.
+  // `matchAll` needs a fresh lastIndex, BLANK_PATTERN is a shared global regex.
   const pattern = new RegExp(BLANK_PATTERN.source, "g");
   for (const match of template.matchAll(pattern)) {
     const start = match.index ?? 0;

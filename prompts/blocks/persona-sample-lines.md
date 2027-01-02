@@ -1,6 +1,6 @@
 ---
 notes: |
-  Persona SAMPLE LINES block — light few-shot, do not reuse verbatim.
+  Persona SAMPLE LINES block: light few-shot, do not reuse verbatim.
 version: "1"
 ---
 

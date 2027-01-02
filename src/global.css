@@ -7,7 +7,7 @@
 @source not inline("[twyne:{account,agents,apparatus,arize,editor,eval,extract,interview,judge,litert,posthog,rateLimit,robustness,rubric,suggestion,usage}]");
 
 /*
- * TWYNE — The Editorial Room
+ * TWYNE: The Editorial Room
  * ─────────────────────────────────────────────────────────────
  * Design language: a 1955 magazine bullpen filtered through
  * Wes Anderson's "The French Dispatch."  Newsprint paper,
@@ -79,7 +79,7 @@
 }
 
 /* ─────────────────────────────────────────────────────────────
- * Tokens referenced across the app that had no definition — they
+ * Tokens referenced across the app that had no definition. They
  * were resolving to `unset`. Aliases, so they follow the theme.
  * ───────────────────────────────────────────────────────────── */
 :root {
@@ -154,7 +154,7 @@
 }
 
 /* ─────────────────────────────────────────────────────────────
- * Document colors — the text and highlight swatches in
+ * Document colors: the text and highlight swatches in
  * `palette.ts`, which named these custom properties without any
  * of them ever being defined.
  *
@@ -180,8 +180,8 @@
 /* ─────────────────────────────────────────────────────────────
  * Texture tokens
  *
- * The letterpress surfaces — paper grain, foxing, the `.folio`
- * emboss, `.ink-bleed`'s halo — used to hard-code `rgba(31,27,22,…)`
+ * The letterpress surfaces: paper grain, foxing, the `.folio`
+ * emboss, `.ink-bleed`'s halo, used to hard-code `rgba(31,27,22,…)`
  * ink and `rgba(255,255,255,…)` highlights. Baked that way they
  * invert wrongly on any other ground: a white inset sheen on dark
  * paper reads as a scratch. Expressed against the palette instead,
@@ -197,7 +197,7 @@
   --foxing-base: #7a5426;
   /*
    * The color shadows are cast in. On paper this is just the ink, but a
-   * shadow always darkens — on a dark preset, mixing from ink would make
+   * shadow always darkens. On a dark preset, mixing from ink would make
    * every drop shadow glow. Kept separate so presets can say so.
    */
   --shade: var(--color-ink);
@@ -209,13 +209,13 @@
  * Each block redefines only the core palette; everything else is
  * expressed against it, so a preset switch is one attribute flip
  * on <html>. Writers may override the eight core tokens inline on
- * top of any preset — see `src/utils/theme.ts`.
+ * top of any preset. See `src/utils/theme.ts`.
  *
  * `system` is resolved to a concrete preset by the bootstrap
  * script before first paint, so no preset block is needed for it.
  * ───────────────────────────────────────────────────────────── */
 
-/* Foolscap — cool grey-white, the yellow taken out. */
+/* Foolscap: cool grey-white, the yellow taken out. */
 [data-theme="foolscap"] {
   --color-paper: #eef0f1;
   --color-paper-2: #e3e6e8;
@@ -235,11 +235,11 @@
   --color-brand: #9b4a52;
   --color-brand-light: #b76a72;
   --color-brand-dark: #7d353d;
-  /* No newsprint browning on a cool ground — foxing goes grey. */
+  /* No newsprint browning on a cool ground, so foxing goes grey. */
   --foxing-base: #6b727a;
 }
 
-/* Broadsheet — near-white, maximum contrast, minimum tint. */
+/* Broadsheet: near-white, maximum contrast, minimum tint. */
 [data-theme="broadsheet"] {
   --color-paper: #ffffff;
   --color-paper-2: #f4f4f4;
@@ -265,7 +265,7 @@
   --foxing-base: transparent;
 }
 
-/* Nightpress — the composing room after hours. */
+/* Nightpress: the composing room after hours. */
 [data-theme="nightpress"] {
   --color-paper: #191714;
   --color-paper-2: #211e1a;
@@ -301,7 +301,7 @@
   --color-persona-reader: #7396c9;
   /*
    * Every texture is mixed from `--color-ink`, which is now the *light*
-   * value — so grain and drop shadows would glow instead of darken. Point
+   * value, so grain and drop shadows would glow instead of darken. Point
    * them at black, and turn the white letterpress emboss into a faint rule
    * highlight, which is what a raised edge looks like on a dark ground.
    */
@@ -323,7 +323,7 @@ body {
   font-family: var(--font-sans);
   color: var(--color-ink);
   background-color: var(--color-paper);
-  /* Subtle paper grain — barely-there noise to give the surface tooth */
+  /* Subtle paper grain: barely-there noise to give the surface tooth */
   background-image:
     radial-gradient(circle at 25% 35%, var(--grain-1) 0, transparent 1px),
     radial-gradient(circle at 75% 65%, var(--grain-2) 0, transparent 1px),
@@ -374,7 +374,7 @@ body {
  * new counter scope would silently renumber every footnote in the folio. */
 
 /* The spacer that makes the page gap. Its height is set inline by the
- * engine and must not be overridable — it is the one number the whole
+ * engine and must not be overridable. It is the one number the whole
  * grid depends on. */
 .twyne-page-spacer {
   display: block;
@@ -450,8 +450,8 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* A manual page break. The node itself is invisible and weightless — the
- * engine gives it zero height — so the visible mark is drawn on the spacer
+/* A manual page break. The node itself is invisible and weightless; the
+ * engine gives it zero height, so the visible mark is drawn on the spacer
  * that opens the page, i.e. in the gap where it belongs rather than
  * hanging at the top of the following sheet. */
 .twyne-page-break {
@@ -480,7 +480,7 @@ body {
 }
 
 /* A plate can never be taller than the page it sits on. Without this an
- * oversized image bleeds through the gap and under the page number — the
+ * oversized image bleeds through the gap and under the page number: the
  * one case where a decoration-based engine has no better answer. */
 .page-canvas.is-paginated .twyne-editor .ProseMirror img,
 .twyne-editor.is-paginated .ProseMirror img {
@@ -967,7 +967,7 @@ body {
   line-height: 1.55;
 }
 
-/* Editorial roles — see extensions/editorial-roles.ts */
+/* Editorial roles: see extensions/editorial-roles.ts */
 .twyne-editor .ProseMirror .twyne-role-subtitle {
   font-family: var(--font-display);
   font-style: italic;
@@ -1003,7 +1003,7 @@ body {
 }
 
 .twyne-editor .ProseMirror .twyne-role-epigraph[data-attribution]::after {
-  content: "— " attr(data-attribution);
+  content: "· " attr(data-attribution);
   display: block;
   text-align: right;
   font-style: normal;
@@ -1111,7 +1111,7 @@ body {
   );
 }
 
-/* Checklists — task list with editorial checkboxes */
+/* Checklists: task list with editorial checkboxes */
 .twyne-editor .ProseMirror ul.twyne-task-list,
 .twyne-editor .ProseMirror ul[data-type="taskList"] {
   list-style: none;
@@ -1268,7 +1268,7 @@ body {
 .twyne-editor .ProseMirror table {
   border-collapse: collapse;
   /* table-layout: fixed is required for Tiptap's column-resize handles to
-   * actually resize columns — without it the <colgroup> widths it writes are
+   * actually resize columns. Without it the <colgroup> widths it writes are
    * ignored and dragging the handle does nothing. */
   table-layout: fixed;
   width: 100%;
@@ -1405,7 +1405,7 @@ body {
 }
 
 /* A chosen colour arrives as an inline `background-color`, which cannot beat
- * the gradient above — `background-image` is a different longhand, so the
+ * the gradient above. `background-image` is a different longhand, so the
  * stroke would paint straight over the writer's colour and every highlight
  * would look mustard. Clearing the image lets the inline colour through. */
 .twyne-editor .ProseMirror mark[data-color] {
@@ -1430,7 +1430,7 @@ body {
 }
 
 /* Alignment set on the paragraph wins over the manuscript's default
- * justification — otherwise choosing "left" would appear to do nothing. */
+ * justification; otherwise choosing "left" would appear to do nothing. */
 .twyne-editor .ProseMirror p[style*="text-align"] {
   hyphens: manual;
   -webkit-hyphens: manual;
@@ -2713,7 +2713,7 @@ body {
   }
 }
 
-/* Rubric score animation — fills from 0 to the inline width */
+/* Rubric score animation: fills from 0 to the inline width */
 @keyframes rubric-fill {
   from {
     width: 0;
@@ -2724,7 +2724,7 @@ body {
   animation: rubric-fill 0.6s ease-out forwards;
 }
 
-/* A subtle hand-set wobble for the masthead — French Dispatch nod. It sets
+/* A subtle hand-set wobble for the masthead, a French Dispatch nod. It sets
    twice when the page opens and again while the wordmark is hovered, then
    rests: a loop that never ends kept every open tab repainting at 60 fps. */
 @keyframes presswobble {
@@ -2747,7 +2747,7 @@ body {
   animation-iteration-count: infinite;
 }
 
-/* Editorial button — a small set, hot-press feel */
+/* Editorial button: a small set, hot-press feel */
 .btn-press {
   font-family: var(--font-typewriter);
   letter-spacing: 0.18em;
@@ -2853,7 +2853,7 @@ body {
   outline-offset: 2px;
 }
 
-/* Small icon-only control — consistent hit target + accessible focus */
+/* Small icon-only control: consistent hit target + accessible focus */
 .icon-btn {
   display: inline-flex;
   align-items: center;
@@ -2881,7 +2881,7 @@ body {
   outline-offset: 1px;
 }
 
-/* Editor toolbar button — supports a pressed/active state */
+/* Editor toolbar button, supporting a pressed/active state */
 .tool-btn {
   padding: 0.25rem 0.5rem;
   font-size: 0.875rem;
@@ -3219,7 +3219,7 @@ body {
   }
 }
 
-/* Editorial form controls — shared input vocabulary */
+/* Editorial form controls: shared input vocabulary */
 .field-label {
   display: block;
   font-family: var(--font-typewriter);
@@ -3252,7 +3252,7 @@ body {
   outline-offset: 0;
 }
 
-/* Inline error note — letterpress slip, not a toast */
+/* Inline error note: a letterpress slip, not a toast */
 .error-slip {
   padding: 0.6rem 0.8rem;
   border: 1px solid var(--color-vermilion);
@@ -3457,7 +3457,7 @@ body {
   color: var(--color-ink-light);
 }
 
-/* ── Persona margin notes — inline marks in the manuscript ── */
+/* ── Persona margin notes: inline marks in the manuscript ── */
 .twyne-persona-note {
   --note-color: var(--color-vermilion);
   cursor: text;
@@ -4049,8 +4049,8 @@ button.answer-strength__kind[aria-pressed="true"] {
    An identity medallion rendered at the end of every contiguous run of three
    "comment-like" marks by the `MarkAnchorWidgets` ProseMirror plugin.
    Click it to open the matching popover without disturbing the caret
-   in the marked text. The chip is the only hit target for these marks
-   — hovering the marked text triggers the hover preview, not a chip
+   in the marked text. The chip is the only hit target for these marks.
+   Hovering the marked text triggers the hover preview, not a chip
    click. */
 .twyne-mark-anchor {
   display: inline-flex;
@@ -4122,7 +4122,7 @@ button.answer-strength__kind[aria-pressed="true"] {
     transition: none;
   }
 }
-/* Hide the chip in zen mode — the marks themselves stay in place
+/* Hide the chip in zen mode; the marks themselves stay in place
    (the .zen-mode rule earlier already quiets them) but the chip is a
    UI affordance we suppress. */
 .twyne-editor.zen-mode .twyne-mark-anchor {
@@ -4139,7 +4139,7 @@ button.answer-strength__kind[aria-pressed="true"] {
   pointer-events: none;
 }
 
-/* ── Suggestions — an editor's proposed rewrite, as a red-pencil mark ── */
+/* ── Suggestions: an editor's proposed rewrite, as a red-pencil mark ── */
 .twyne-suggestion {
   --suggestion-color: var(--color-vermilion);
   cursor: text;
@@ -4159,7 +4159,7 @@ button.answer-strength__kind[aria-pressed="true"] {
 /* The suggestion card is a .manuscript-comment-card; its layout and
    layering come from there. */
 
-/* The approval stamp — a vermilion rubber stamp thunking onto the page. */
+/* The approval stamp, a vermilion rubber stamp thunking onto the page. */
 .approval-stamp-overlay {
   position: fixed;
   inset: 0;
@@ -4294,21 +4294,21 @@ button.answer-strength__kind[aria-pressed="true"] {
 }
 
 /* ─────────────────────────────────────────────────────────────
- * Landing photo essay — the plates
+ * Landing photo essay: the plates
  *   .landing-hero     : full-bleed photograph the hero type is set on
  *   .landing-plate    : one alternating image/text spread
  *   [data-reveal]     : scroll-triggered fade + rise
  *
  * The reveal's hidden start state is scoped to [data-reveal-ready],
  * which JS sets. Without JS nothing is ever hidden, so the SSR'd
- * page reads exactly as it did before — and stays crawlable.
+ * page reads exactly as it did before, and stays crawlable.
  * ───────────────────────────────────────────────────────────── */
 
 /* ── Hero: the type is set on the desk ──
  * Full-bleed out of .landing-shell's centred column. .landing-page already
  * sets `overflow: clip`, so 100vw can't raise a scrollbar.
  *
- * The hero is a fixed dark plate in every theme — its ink is hard-coded
+ * The hero is a fixed dark plate in every theme. Its ink is hard-coded
  * cream rather than themed, because the ground underneath is a dark
  * photograph in foolscap, broadsheet and nightpress alike. Only the feather
  * at top and bottom is theme-aware, so the plate dissolves into whatever
@@ -4318,7 +4318,7 @@ button.answer-strength__kind[aria-pressed="true"] {
   --hero-ink: #f7f0dd;
   --hero-ink-soft: #dbcfb6;
   /* The page vermilion goes muddy on near-black, so the hero's editor's
-     marks — the strike rule and the caret — use a brighter one. */
+     marks (the strike rule and the caret) use a brighter one. */
   --mark: #f2564e;
   --mark-dim: #a99b83;
   position: relative;
@@ -4381,7 +4381,7 @@ button.answer-strength__kind[aria-pressed="true"] {
   position: relative;
   z-index: 1;
   /* The hero centres its child with `place-items`, which also makes the grid
-     item size to its content — so the block was 729px wide against the
+     item size to its content, so the block was 729px wide against the
      fallback face and 768px once the webfont landed, sliding the whole hero
      sideways on load (measured at 0.042 CLS). Take the full column instead
      and let max-width do the constraining. */
@@ -4398,7 +4398,7 @@ button.answer-strength__kind[aria-pressed="true"] {
 .landing-hero .landing-deck {
   color: var(--hero-ink-soft);
 }
-/* The page's primary CTA is ink-on-paper, which vanishes against the desk —
+/* The page's primary CTA is ink-on-paper, which vanishes against the desk.
    so on the hero it answers in vermilion, and the secondary is outlined in
    the hero's own cream. */
 .landing-hero .broadsheet-cta {
@@ -4453,8 +4453,8 @@ button.answer-strength__kind[aria-pressed="true"] {
   }
 }
 
-/* The struck words stay legible under the rule — a correction shows its
-   working, it doesn't hide it — but drop back so the replacement leads.
+/* The struck words stay legible under the rule. A correction shows its
+   working, it doesn't hide it, but drop back so the replacement leads.
 
    The rule is the span's own background, not a positioned pseudo-element:
    on a phone the struck words wrap, and an absolute child of a broken
@@ -4493,7 +4493,7 @@ button.answer-strength__kind[aria-pressed="true"] {
  * It also has to reserve its own height. Two things move it otherwise: the
  * decks differ in line count once they wrap (four lines vs three on a phone),
  * and before the webfont lands the fallback sets shorter. Either one drags
- * the CTAs underneath it — measured at 0.04 CLS before this reserve. */
+ * the CTAs underneath it, measured at 0.04 CLS before this reserve. */
 .landing-rotator-deck {
   min-height: 6.9em;
   animation: landing-deck-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
@@ -4529,7 +4529,7 @@ button.answer-strength__kind[aria-pressed="true"] {
   display: inline-block;
   white-space: pre;
 }
-/* The keystrokes replace the container fade — one reveal, not two. */
+/* The keystrokes replace the container fade: one reveal, not two. */
 [data-reveal-ready] [data-reveal].landing-typed-reveal {
   opacity: 1;
   transform: none;
@@ -4639,7 +4639,7 @@ button.answer-strength__kind[aria-pressed="true"] {
     rotate(calc(var(--tilt) * 0.15)) scale(1.012);
 }
 
-/* The frame hugs the preview content — the previews are live components
+/* The frame hugs the preview content. The previews are live components
    with their own natural height, not photographs, so a fixed ratio would
    leave a dead band under the shorter ones. */
 .landing-plate__frame {
@@ -4720,7 +4720,7 @@ button.answer-strength__kind[aria-pressed="true"] {
   .landing-plate__figure {
     transition: none;
   }
-  /* Keep the scatter — it's composition, not motion — but drop the flight. */
+  /* Keep the scatter (it's composition, not motion), but drop the flight. */
   [data-reveal-ready] [data-reveal].landing-plate__figure {
     opacity: 1;
     transform: translate(var(--drift-x), var(--drift-y)) rotate(var(--tilt));
@@ -4734,7 +4734,7 @@ button.answer-strength__kind[aria-pressed="true"] {
 }
 
 /* ─────────────────────────────────────────────────────────────
- * Paper primitives — shared across landing variants
+ * Paper primitives, shared across landing variants
  *   .paper-sheet      : aged newsprint with grain + foxing
  *   .paper-foxed      : adds little browned spots
  *   .paper-rule       : thin double rule, ink
@@ -4832,7 +4832,7 @@ button.answer-strength__kind[aria-pressed="true"] {
   opacity: 0.7;
   mix-blend-mode: multiply;
 }
-/* ─── Variant A — Broadsheet ─────────────────────────────── */
+/* ─── Variant A: Broadsheet ─────────────────────────────── */
 .broadsheet {
   background-color: var(--color-paper);
   min-height: 100vh;
@@ -4997,7 +4997,7 @@ button.answer-strength__kind[aria-pressed="true"] {
 }
 /* The secondary sets `background: transparent` at the same specificity as
    `.broadsheet-cta:hover` and later in the file, so it silently cancelled the
-   base hover — the outline variant had no hover state at all. It answers in
+   base hover. The outline variant had no hover state at all. It answers in
    vermilion rather than filling solid, so it stays subordinate to the primary. */
 .broadsheet-cta.secondary:hover {
   background: color-mix(in srgb, var(--color-vermilion) 10%, transparent);
@@ -5046,7 +5046,7 @@ button.answer-strength__kind[aria-pressed="true"] {
     0 30px 80px -45px color-mix(in srgb, var(--shade) 40%, transparent);
   overflow: hidden;
 }
-/* Masthead strip — the editor chrome, with a centred printer's rule. */
+/* Masthead strip: the editor chrome, with a centred printer's rule. */
 .legal-editor__bar {
   display: flex;
   align-items: center;
@@ -5174,7 +5174,7 @@ button.answer-strength__kind[aria-pressed="true"] {
 }
 
 /* ─────────────────────────────────────────────────────────────
- * Micro-interactions — editorial paper metaphors
+ * Micro-interactions: editorial paper metaphors
  *   .ink-bleed       : hover effect that simulates ink spreading
  *   .page-turn       : card hover with a subtle page-lift shadow
  *   .type-cursor     : blinking typewriter caret
@@ -5229,7 +5229,7 @@ button.answer-strength__kind[aria-pressed="true"] {
 }
 
 /* Stagger sibling cards so a list settles like dealt pages rather
-   than one opaque block. Caps at the 6th child — beyond that the
+   than one opaque block. Caps at the 6th child; beyond that the
    list is long enough that waiting would feel slow, not polished. */
 .slide-in:nth-child(2) {
   animation-delay: 40ms;
@@ -5251,7 +5251,7 @@ button.answer-strength__kind[aria-pressed="true"] {
   animation: fade-in 0.2s ease-out both;
 }
 
-/* Page-lift hover on cards — simulates lifting a page from a stack */
+/* Page-lift hover on cards simulates lifting a page from a stack */
 .page-turn {
   transition:
     transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
@@ -5280,7 +5280,7 @@ button.answer-strength__kind[aria-pressed="true"] {
 }
 
 /* Endnote / footnote markers in the editor. The nodes are empty
-   atoms — the visible number comes from CSS counters, so markers
+   atoms. The visible number comes from CSS counters, so markers
    renumber automatically as notes are added, moved, or deleted. */
 .twyne-editor .ProseMirror {
   counter-reset: twyne-endnote twyne-footnote;
@@ -5322,7 +5322,7 @@ button.answer-strength__kind[aria-pressed="true"] {
   color: var(--color-cobalt);
   background: color-mix(in srgb, var(--color-cobalt) 12%, transparent);
 }
-/* Selected atom node — give the writer a clear target for deletion */
+/* Selected atom node: give the writer a clear target for deletion */
 .twyne-endnote.ProseMirror-selectednode {
   outline: 1.5px solid var(--color-vermilion);
   outline-offset: 1px;
@@ -5353,7 +5353,7 @@ button.answer-strength__kind[aria-pressed="true"] {
   }
 }
 
-/* Notes panel — endnotes and footnotes set at the foot of the manuscript,
+/* Notes panel: endnotes and footnotes set at the foot of the manuscript,
    like a book's own notes page. Mirrors the colophon's quiet, printed
    feel: small typewriter labels, serif body text, hanging-indent list. */
 .manuscript-notes-group + .manuscript-notes-group {
@@ -5411,7 +5411,7 @@ a {
     border-color 0.15s ease;
 }
 
-/* Zen masthead — collapses the header to a thin bar, fading out all
+/* Zen masthead, which collapses the header to a thin bar, fading out all
    chrome except the zen toggle. Fades back in on hover. */
 .zen-masthead {
   transition:
@@ -5429,7 +5429,7 @@ a {
   border-bottom: 2px double var(--color-paper-3) !important;
 }
 
-/* Toast / status pulse — gentle attention without being aggressive */
+/* Toast / status pulse: gentle attention without being aggressive */
 .application-toast-region {
   position: fixed;
   inset-block-start: 1rem;
@@ -5685,6 +5685,26 @@ a {
   pointer-events: none;
   transform: none;
 }
+/* Widened, the board takes the whole workspace for a long argument and the
+   manuscript steps aside; it stays mounted, so narrowing returns to the same
+   place in the draft. */
+.editorial-overlay--wide:not(.editorial-overlay--closed) {
+  flex: 1 1 auto;
+  width: auto;
+}
+.editor-workspace-shell:has(.editorial-overlay--wide:not(.editorial-overlay--closed))
+  .editor-workspace-main {
+  flex: 0 0 0;
+  width: 0;
+  min-width: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+.editorial-overlay--wide .editorial-board-card {
+  width: min(100%, 54rem);
+  margin-inline: auto;
+}
+.editorial-overlay__keys { display: inline-flex; align-items: center; gap: .15rem; }
 .editorial-overlay__topline {
   display: flex;
   align-items: center;
@@ -6059,7 +6079,7 @@ a {
   font-size: 0.6875rem;
   letter-spacing: 0.22em;
 }
-/* Typewriter chrome — labels, pills, toggles — never below 11px. */
+/* Typewriter chrome (labels, pills, toggles) never below 11px. */
 .board-panel .panel-meta {
   font-family: var(--font-typewriter);
   font-size: 0.6875rem;
@@ -6080,8 +6100,8 @@ a {
    editor's note, a detected citation, a bibliography entry, a
    grammar suggestion, a judge's verdict.
 
-   The panels had each grown their own card by accretion — a flex
-   row here, an `mt-1.5` there — and the result was a single ragged
+   The panels had each grown their own card by accretion: a flex
+   row here, an `mt-1.5` there, and the result was a single ragged
    column: portrait, name, stamp, quote, body and every button all
    crowding the left edge with no rhythm between them. A card is a
    small page, and a page has margins, a masthead and a foot.
@@ -6099,8 +6119,8 @@ a {
      └──────────────────────────────────────────┘
 
    Two things make it read as designed rather than dumped. The head
-   is a three-column grid — a gutter for the portrait, a column for
-   the name, and a right rail for the category stamp — so the card
+   is a three-column grid: a gutter for the portrait, a column for
+   the name, and a right rail for the category stamp, so the card
    uses both its edges instead of stacking everything against the
    left one. And the foot is a real foot: divided by a hairline,
    with the actions the writer takes on the left and the ones they
@@ -6154,7 +6174,7 @@ a {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* A title long enough that clipping it loses the point — a source's
+/* A title long enough that clipping it loses the point; a source's
    full name, a criterion. Wraps instead of truncating. */
 .desk-card__name--wrap {
   white-space: normal;
@@ -6162,14 +6182,14 @@ a {
   line-height: 1.3;
 }
 
-/* The right rail — one short word saying what kind of card this is.
+/* The right rail: one short word saying what kind of card this is.
    Aligned to the card's right margin so the head has two anchors. */
 .desk-card__stamp {
   grid-column: 3;
   grid-row: 1;
   justify-self: end;
   /* Aligned to the name's first line, not to the middle of however many
-     lines it runs to — a stamp floating beside line two of a wrapped
+     lines it runs to: a stamp floating beside line two of a wrapped
      title is the tell that nothing was laid out on purpose. */
   align-self: start;
   margin-top: 0.05rem;
@@ -6191,7 +6211,7 @@ a {
   color: var(--color-ink-muted);
   padding-inline: 0;
 }
-/* Second masthead line: role, time, provenance — and, pushed right,
+/* Second masthead line: role, time, provenance; and, pushed right,
    the utilities that belong to the card rather than the note. */
 .desk-card__byline {
   grid-column: 2 / -1;
@@ -6214,7 +6234,7 @@ a {
   gap: 0.25rem;
   flex-shrink: 0;
 }
-/* A byline that holds a disclosure rather than a row of facts —
+/* A byline that holds a disclosure rather than a row of facts,
    same slot, same ink, but block flow so <details> still works. */
 .desk-card__aside {
   grid-column: 2 / -1;
@@ -6418,7 +6438,7 @@ a {
   overflow: hidden;
   cursor: pointer;
 }
-/* A run of monospaced detail — a URL, a raw citation string. */
+/* A run of monospaced detail: a URL, a raw citation string. */
 .desk-card__detail {
   margin: 0;
   font-family: var(--font-mono);
@@ -6433,8 +6453,8 @@ a {
    which is the whole point: the card stops being one left-aligned
    pile and becomes a thing with two margins.
 
-   The outer row never wraps. If it did, the right cluster — which is
-   usually the quiet hover-revealed one — would drop onto a line of
+   The outer row never wraps. If it did, the right cluster, which is
+   usually the quiet hover-revealed one, would drop onto a line of
    its own and, being invisible at rest, read as a hole in the bottom
    of the card. Only the left cluster wraps, inside itself. */
 .desk-card__foot {
@@ -6880,7 +6900,7 @@ a {
   color: var(--color-vermilion);
 }
 /* A key that destroys something. Reads quiet until you reach for it,
-   then commits to vermilion — and says so before it acts. */
+   then commits to vermilion, and says so before it acts. */
 .card-key--danger:hover:not(:disabled),
 .card-key--danger:focus-visible {
   color: var(--color-paper);
@@ -7482,7 +7502,7 @@ a {
 }
 
 /* Chrome that only matters once the writer is looking at this card.
-   Kept in the layout at all times — only its ink fades — so nothing
+   Kept in the layout at all times. Only its ink fades, so nothing
    reflows on hover and the foot never changes height. Focus brings
    it back for the keyboard, and touch pointers keep it always on. */
 .desk-card__reveal {
@@ -7530,7 +7550,7 @@ a {
    stacked three separate controls down the page, which read as three
    unrelated widgets rather than one place to speak from.
 
-   The whole card takes the focus treatment, not the textarea alone —
+   The whole card takes the focus treatment, not the textarea alone,
    the writer is focusing "the composer", and a ring drawn around only
    the inner box makes the toolbar look detached from it. */
 .composer {
@@ -7772,7 +7792,7 @@ a {
   border-top-color: var(--color-vermilion);
 }
 
-/* The live readout while dragging — Word shows the measurement, and
+/* The live readout while dragging: Word shows the measurement, and
    without it the writer is guessing at what they just set. */
 .ruler-readout {
   position: absolute;
@@ -7808,7 +7828,7 @@ a {
 /* ── Lists in the manuscript ──────────────────────────────────────
    Tailwind's preflight strips markers and padding from every ul/ol,
    which left bullet and numbered lists in the editor rendering as
-   bare paragraphs — the writer pressed "list" and nothing visibly
+   bare paragraphs. The writer pressed "list" and nothing visibly
    happened. These rules restore them for the manuscript only, so the
    reset still holds for the application chrome around it.
 
@@ -7879,7 +7899,7 @@ a {
 }
 
 /* ─────────────────────────────────────────────────────────────
- * Dossier folio — the viewport-locked filing surface
+ * Dossier folio: the viewport-locked filing surface
  *
  * The dossier is one sheet in a machine, not a scrolling web page:
  * the folio fills the viewport, the two columns scroll inside their
@@ -8018,7 +8038,7 @@ a {
 
 /* The caret that trails the live value in the dossier preview. A real
    typewriter has no cursor, but the whole point of the preview is that
-   the sheet on the left is being struck as you type on the right — the
+   the sheet on the left is being struck as you type on the right. The
    caret is what carries that across the gutter. */
 .type-caret {
   display: inline-block;
@@ -8818,87 +8838,94 @@ a {
 
 .review-controls {
   flex-shrink: 0;
-  padding: 0.25rem 1rem 0.75rem;
-  border-bottom: 1px solid var(--color-paper-3);
+  padding: 0.85rem 1rem 1rem;
   text-align: left;
+}
+.review-controls__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.35rem;
+}
+.review-controls__keys {
+  display: inline-flex;
+  gap: 0.125rem;
+}
+.review-controls__key {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.75rem;
+  min-height: 1.75rem;
+  border-radius: 2px;
+  color: var(--color-ink-muted);
+}
+.review-controls__key:hover {
+  color: var(--color-vermilion);
+}
+.review-controls__ledger {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11.5rem), 1fr));
+  column-gap: 1.5rem;
 }
 .review-controls__switch {
   display: flex;
-  align-items: center;
-  gap: 0.5rem;
+  align-items: baseline;
+  gap: 0.4rem;
   width: 100%;
-  min-height: 2.75rem;
-  color: var(--color-ink-light);
-  font: 0.875rem/1.4 var(--font-sans);
-  border-radius: 3px;
-  transition:
-    background-color 150ms ease,
-    color 150ms ease;
-}
-.review-controls__switch:hover:not(:disabled),
-.review-controls__switch:focus-visible {
-  background: var(--color-paper-soft);
+  min-height: 2.25rem;
+  padding: 0.4rem 0 0.3rem;
+  border-bottom: 1px solid var(--color-paper-3);
   color: var(--color-ink);
+  text-align: left;
 }
 .review-controls__switch:disabled {
-  opacity: 0.55;
+  opacity: 0.5;
   cursor: default;
 }
 .review-controls__label {
+  font: 600 0.92rem/1.2 var(--font-display);
+  white-space: nowrap;
+}
+/* The dotted leader of a contents page, from the entry to its mark. */
+.review-controls__leader {
   flex: 1;
-  min-width: 0;
-  text-align: left;
+  min-width: 0.75rem;
+  border-bottom: 1px dotted var(--color-ink-muted);
+  transform: translateY(-0.2em);
 }
+/* On is stamped; off is the same stamp never inked. */
 .review-controls__value {
-  font-size: 0.75rem;
-}
-.review-controls__track {
-  display: inline-flex;
-  align-items: center;
-  width: 2.25rem;
-  height: 1.25rem;
-  padding: 2px;
   flex-shrink: 0;
-  border: 1px solid var(--color-ink-light);
-  border-radius: 999px;
-  background: var(--color-paper-3);
-  transition: background-color 150ms ease;
+  padding: 0.12rem 0.3rem 0.08rem;
+  border: 1.5px dashed var(--color-ink-muted);
+  border-radius: 2px;
+  color: var(--color-ink-muted);
+  font: 0.58rem/1 var(--font-typewriter);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  transition:
+    color 150ms ease,
+    border-color 150ms ease,
+    transform 150ms ease;
 }
-.review-controls__track > span {
-  width: 0.875rem;
-  height: 0.875rem;
-  border-radius: 50%;
-  background: var(--color-ink-light);
-  transition: transform 150ms ease;
+.review-controls__switch[aria-checked="true"] .review-controls__value {
+  border-style: solid;
+  border-color: var(--color-vermilion);
+  color: var(--color-vermilion);
+  transform: rotate(-4deg);
 }
-.review-controls__switch[aria-checked="true"] .review-controls__track {
-  border-color: var(--color-vermilion-2);
-  background: var(--color-vermilion-2);
-}
-.review-controls__switch[aria-checked="true"] .review-controls__track > span {
-  background: var(--color-paper-soft);
-  transform: translateX(1rem);
-}
-.review-controls__settings {
-  display: inline-flex;
-  align-items: center;
-  min-height: 2rem;
-  color: var(--color-ink-light);
-  font: 0.75rem/1.4 var(--font-sans);
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-}
-.review-controls__settings:hover {
-  color: var(--color-vermilion-2);
+.review-controls__switch:hover:not(:disabled) .review-controls__label,
+.review-controls__switch:focus-visible .review-controls__label {
+  color: var(--color-vermilion);
 }
 .review-controls__error {
+  margin-top: 0.5rem;
   color: var(--color-accent-red);
-  font-size: 0.75rem;
+  font: italic 0.8rem/1.4 var(--font-serif);
 }
 @media (prefers-reduced-motion: reduce) {
-  .review-controls__switch,
-  .review-controls__track,
-  .review-controls__track > span {
+  .review-controls__value {
     transition: none;
   }
 }
@@ -11764,32 +11791,359 @@ button.dossier-field:hover,
   min-width: 0;
   background: var(--color-paper-2);
 }
-.brief-folder-tools { position: relative; z-index: 3; }
-.brief-folder-mode, .brief-folder-tools summary {
-  font: .78rem/1.4 var(--font-typewriter);
-  color: var(--color-ink-light);
-  padding: .35rem clamp(.5rem, 1.5vw, 1.25rem);
+.brief-folder-tools {
+  display: flex;
+  justify-self: end;
+  align-items: center;
+  gap: .15rem;
+  padding: .2rem clamp(.35rem, 1.2vw, 1rem);
 }
-.brief-folder-mode, .brief-folder-tools { justify-self: end; }
-.brief-folder-tools summary { cursor: pointer; }
-.brief-folder-tools__sheet {
+.brief-folder-key {
+  display: inline-grid;
+  place-items: center;
+  min-width: 2rem;
+  min-height: 2rem;
+  border-radius: 2px;
+  color: var(--color-ink-light);
+}
+.brief-folder-key:is(:hover, :focus-visible):not(:disabled) {
+  background: var(--color-paper-soft);
+  color: var(--color-vermilion);
+}
+.brief-folder-key:focus-visible { outline: 2px solid var(--color-vermilion); outline-offset: -2px; }
+.brief-folder-key:disabled { opacity: .4; cursor: default; }
+@media (pointer: coarse) {
+  .brief-folder-key { min-width: 2.75rem; min-height: 2.75rem; }
+}
+/* ── The room on a question: editors' lines under the answer ── */
+.room-thread { position: relative; margin-top: .75rem; }
+.room-thread ol { display: grid; gap: .7rem; }
+/* An editor's line is a slip passed across the desk: paper cut with pinking
+   shears at both ends, pinned by their portrait. No box and no coloured bar;
+   the editor's colour is in the ring of their portrait and the ink of their
+   verdict. The writer's own lines are typed straight onto the desk. */
+.room-line {
+  --pink: 4px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  /* The cut edge has to cast the shadow, so it is drawn on the line. */
+  filter:
+    drop-shadow(0 1px 0 color-mix(in srgb, var(--color-ink) 16%, transparent))
+    drop-shadow(0 0 .5px color-mix(in srgb, var(--color-ink) 45%, transparent));
+}
+.room-line > :first-child {
+  position: relative;
+  z-index: 1;
+  /* The portrait sits on the end of the slip, like a seal. */
+  margin: .15rem -.55rem 0 0;
+}
+.room-line__slip {
+  display: flex;
+  align-items: flex-start;
+  gap: .4rem;
+  min-height: 2.3rem;
+  padding: .45rem calc(.55rem + var(--pink)) .45rem calc(.95rem + var(--pink));
+  background: var(--color-paper-soft);
+  color: var(--color-ink-muted);
+  -webkit-mask:
+    conic-gradient(from 45deg at left, #0000, #000 1deg 89deg, #0000 90deg) left / 51% calc(2 * var(--pink)) repeat-y,
+    conic-gradient(from -135deg at right, #0000, #000 1deg 89deg, #0000 90deg) right / 51% calc(2 * var(--pink)) repeat-y;
+  mask:
+    conic-gradient(from 45deg at left, #0000, #000 1deg 89deg, #0000 90deg) left / 51% calc(2 * var(--pink)) repeat-y,
+    conic-gradient(from -135deg at right, #0000, #000 1deg 89deg, #0000 90deg) right / 51% calc(2 * var(--pink)) repeat-y;
+}
+.room-line__slip:hover { color: var(--color-ink-light); }
+.room-line__text {
+  flex: 1;
+  min-width: 0;
+  align-self: center;
+  color: var(--color-ink);
+  font: .95rem/1.5 var(--font-serif);
+  overflow-wrap: anywhere;
+}
+.room-line__text strong {
+  font-family: var(--font-display);
+  color: color-mix(in srgb, var(--line-color, var(--color-ink)) 78%, var(--color-ink));
+}
+.room-line--writer {
+  display: block;
+  justify-self: end;
+  max-width: 88%;
+  filter: none;
+  color: var(--color-ink-light);
+  font: .8rem/1.55 var(--font-typewriter);
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.room-line--writer > :first-child { position: static; margin: 0; }
+.room-line--gone { opacity: .7; }
+.room-line__typing,
+.room-thread__reading { display: inline-flex; align-items: center; gap: .25rem; align-self: center; min-height: 1.5rem; }
+.room-line__typing > span[aria-hidden],
+.room-thread__reading > span[aria-hidden] {
+  width: .35rem;
+  height: .35rem;
+  border-radius: 50%;
+  background: var(--line-color, var(--color-mustard));
+  animation: room-line-typing 1.1s ease-in-out infinite;
+}
+.room-line__typing > span[aria-hidden]:nth-of-type(3) { animation-delay: .15s; }
+.room-line__typing > span[aria-hidden]:nth-of-type(4) { animation-delay: .3s; }
+.room-thread__reading { margin-top: .4rem; }
+@keyframes room-line-typing {
+  0%, 100% { opacity: .25; }
+  50% { opacity: 1; }
+}
+.room-thread__file {
+  display: inline-grid;
+  place-items: center;
+  margin-top: .4rem;
+  min-width: 2rem;
+  min-height: 2rem;
+  border: 1px solid var(--color-paper-3);
+  border-radius: 2px;
+  color: var(--color-ink-light);
+}
+.room-thread__earlier {
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  margin-bottom: .4rem;
+  padding: .2rem .45rem;
+  border: 1px solid var(--color-paper-3);
+  border-radius: 2px;
+  color: var(--color-ink-muted);
+  font: .68rem/1 var(--font-typewriter);
+}
+.room-thread__earlier:is(:hover, :focus-visible) { border-color: var(--color-ink-muted); color: var(--color-ink); }
+.room-thread__earlier:focus-visible { outline: 2px solid var(--color-vermilion); outline-offset: 1px; }
+.room-thread__file:is(:hover, :focus-visible) { border-color: var(--color-accent-green); color: var(--color-accent-green); }
+.room-thread__file:focus-visible { outline: 2px solid var(--color-vermilion); outline-offset: 1px; }
+@media (prefers-reduced-motion: reduce) {
+  .room-line__typing > span[aria-hidden],
+  .room-thread__reading > span[aria-hidden] { animation: none; opacity: .7; }
+}
+@media (pointer: coarse) {
+  .room-thread__file { min-width: 2.75rem; min-height: 2.75rem; }
+}
+
+/* ── Voice on the brief's line: dictate, or answer hands-free ── */
+.line-voice { position: relative; display: inline-flex; align-items: center; gap: .125rem; }
+.line-voice__key { color: var(--color-ink-muted); }
+.line-voice__key:hover:not(:disabled) { color: var(--color-vermilion); }
+.line-voice__key:disabled { opacity: .3; cursor: default; }
+.line-voice__key[aria-pressed="true"] {
+  color: var(--color-paper);
+  background: var(--color-vermilion);
+}
+.line-voice__key[aria-pressed="true"]:hover:not(:disabled) { color: var(--color-paper); }
+.line-voice__status,
+.line-voice__notice {
   position: absolute;
-  inset: calc(100% + 1px) 0 auto auto;
-  min-width: 10rem;
+  z-index: 20;
+  inset: calc(100% + .35rem) 0 auto auto;
+}
+.line-voice__status {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  max-width: min(20rem, 70vw);
+  min-height: 1.6rem;
+  padding: .15rem .5rem;
+  border: 1px solid var(--color-paper-3);
+  border-radius: 999px;
+  background: var(--color-paper);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--color-ink) 10%, transparent);
+  color: var(--color-vermilion);
+}
+.line-voice__notice { width: min(20rem, 80vw); }
+.line-voice__glyph { display: inline-grid; place-items: center; font-family: var(--font-display); font-size: .75rem; line-height: 1; animation: room-line-typing 1.1s ease-in-out infinite; }
+.line-voice__meter { display: inline-flex; align-items: flex-end; gap: 2px; height: .85rem; }
+.line-voice__meter > span { width: 3px; background: var(--color-paper-3); transition: background var(--dur-instant) linear; }
+.line-voice__meter > span:nth-child(1) { height: 30%; }
+.line-voice__meter > span:nth-child(2) { height: 48%; }
+.line-voice__meter > span:nth-child(3) { height: 66%; }
+.line-voice__meter > span:nth-child(4) { height: 84%; }
+.line-voice__meter > span:nth-child(5) { height: 100%; }
+.line-voice__meter > span[data-lit="true"] { background: var(--color-vermilion); }
+/* A voice heard and waiting: the meter breathes instead of sitting dead. */
+.line-voice[data-phase="listening"] .line-voice__meter > span:first-child { animation: room-line-typing 1.4s ease-in-out infinite; background: var(--color-vermilion); }
+.line-voice__heard {
+  overflow: hidden;
+  font-family: var(--font-serif);
+  font-size: .78rem;
+  font-style: italic;
+  color: var(--color-ink-light);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.line-voice__muted { display: inline-grid; place-items: center; color: var(--color-ink-muted); }
+@media (prefers-reduced-motion: reduce) {
+  .line-voice__glyph,
+  .line-voice[data-phase="listening"] .line-voice__meter > span:first-child { animation: none; }
+}
+@media (pointer: coarse) {
+  .line-voice__key { min-width: 2.75rem; min-height: 2.75rem; }
+}
+
+/* The Room's controls keep one rhythm: every row sits .5rem from the last. */
+.room-controls__notes { display: grid; justify-items: start; gap: .5rem; }
+.room-controls__notes > * { margin: 0; }
+.room-empty p + p { max-width: 34ch; margin-inline: auto; }
+.room-fold {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  min-width: 1.9rem;
+  min-height: 1.9rem;
+  margin-inline-start: auto;
+  border-radius: 2px;
+  color: var(--color-ink-muted);
+}
+.room-fold:hover { color: var(--color-ink); }
+.room-fold[aria-expanded="true"] :is(svg) { transform: rotate(180deg); }
+@media (pointer: coarse) {
+  .room-fold { min-width: 2.75rem; min-height: 2.75rem; }
+}
+
+/* ── The room beside the manuscript: one stream, one line to speak on ── */
+.room-stream {
+  display: inline-flex;
+  flex: 0 0 auto;
+  overflow: hidden;
+  border: 1px solid var(--color-paper-3);
+  border-radius: 2px;
+}
+.room-stream__key {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.9rem;
+  min-height: 1.75rem;
+  color: var(--color-ink-muted);
+}
+.room-stream__key + .room-stream__key { border-inline-start: 1px solid var(--color-paper-3); }
+.room-stream__key:hover { color: var(--color-ink); }
+.room-stream__key[aria-pressed="true"] { background: var(--color-paper-2); color: var(--color-vermilion); }
+.room-talk { display: flex; flex-direction: column; margin-top: auto; }
+.room-talk__thread { padding: 0 1rem .75rem; }
+.room-talk__thread ol { display: grid; gap: .7rem; }
+.room-talk__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: .5rem;
+  padding-top: .45rem;
+  border-top: 1px solid var(--color-paper-3);
+  color: var(--color-ink-muted);
+  font: .68rem/1 var(--font-typewriter);
+}
+.room-talk__count { display: inline-flex; align-items: center; gap: .3rem; cursor: help; }
+.room-talk__clear { display: inline-grid; place-items: center; min-width: 1.6rem; min-height: 1.6rem; color: var(--color-ink-muted); }
+.room-talk__line {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: grid;
+  gap: .4rem;
+  padding: .5rem .75rem .65rem;
+  border-top: 1px solid var(--color-paper-3);
+  background: var(--color-paper-2);
+}
+@media (pointer: coarse) {
+  .room-stream__key { min-width: 2.75rem; min-height: 2.75rem; }
+}
+
+/* ── Insert key: reference material, handed over from the composer ── */
+.insert-material { position: relative; display: inline-flex; }
+.insert-material__sheet {
+  position: absolute;
+  z-index: 20;
+  inset: auto auto calc(100% + .5rem) 0;
+  width: max-content;
+  max-width: min(18rem, 80vw);
   padding: .25rem;
   border: 1px solid var(--color-paper-3);
   background: var(--color-paper-soft);
   box-shadow: 0 3px 9px color-mix(in srgb, var(--color-ink) 12%, transparent);
 }
-.brief-folder-tools__sheet > * {
-  display: block;
+.insert-material[data-placement="below"] .insert-material__sheet { inset: calc(100% + .35rem) 0 auto auto; }
+.insert-material__menu { display: flex; align-items: center; gap: .1rem; }
+.insert-material__item {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
   width: 100%;
-  padding: .45rem .6rem;
+  padding: .4rem .55rem;
+  border-radius: 2px;
   text-align: start;
+  white-space: nowrap;
+  color: var(--color-ink);
+  font: .88rem/1.3 var(--font-serif);
+}
+.insert-material__menu .insert-material__item { width: auto; }
+.insert-material__item:is(:hover, :focus-visible):not(:disabled) { background: var(--color-paper-2); color: var(--color-vermilion); }
+.insert-material__item:disabled { opacity: .5; }
+.insert-material__sources .insert-material__item { white-space: normal; overflow-wrap: anywhere; }
+.insert-material__info {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.75rem;
+  min-height: 1.75rem;
+  color: var(--color-ink-muted);
+  cursor: help;
+}
+.insert-material__info:focus-visible { outline: 2px solid var(--color-vermilion); outline-offset: -2px; }
+.insert-material__status,
+.insert-material__error { padding: .3rem .55rem; max-width: 18rem; }
+.insert-material__status:empty { display: none; }
+.insert-material__status { font: .68rem/1.45 var(--font-typewriter); color: var(--color-ink-light); }
+.insert-material__error { font: .8rem/1.4 var(--font-serif); color: var(--color-vermilion-2); }
+.insert-material__link { display: grid; gap: .25rem; padding: .35rem; width: min(17rem, 76vw); }
+.insert-material__link input {
+  width: 100%;
+  padding: .4rem .5rem;
+  border: 1px solid var(--color-paper-3);
+  border-radius: 2px;
+  background: var(--color-paper);
   color: var(--color-ink);
   font: .9rem/1.3 var(--font-serif);
 }
-.brief-folder-tools__sheet > :is(:hover,:focus-visible) { background: var(--color-paper-2); }
+.insert-material__link input:focus-visible { outline: 2px solid var(--color-vermilion); outline-offset: 1px; }
+.insert-material__row { display: flex; align-items: center; justify-content: space-between; }
+.insert-material__sources { width: min(17rem, 76vw); }
+.insert-material__sources ul { max-height: 14rem; overflow-y: auto; }
+.insert-material__drop {
+  position: fixed;
+  z-index: 60;
+  inset: .75rem;
+  display: grid;
+  place-items: center;
+  border: 2px dashed var(--color-vermilion);
+  background: color-mix(in srgb, var(--color-paper-soft) 88%, transparent);
+  pointer-events: none;
+}
+.insert-material__drop p { font: 1.05rem/1.3 var(--font-display); color: var(--color-ink); }
+.filed-material { display: flex; flex-wrap: wrap; gap: .35rem; margin-bottom: .5rem; }
+.filed-material li {
+  display: inline-flex;
+  align-items: baseline;
+  gap: .4rem;
+  max-width: 100%;
+  padding: .15rem .2rem .15rem .5rem;
+  border: 1px solid var(--color-paper-3);
+  border-radius: 2px;
+  background: var(--color-paper);
+  font: .8rem/1.3 var(--font-serif);
+  color: var(--color-ink);
+}
+.filed-material li > span:first-child { align-self: center; color: var(--color-ink-muted); }
+.filed-material__title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 16rem; }
+.filed-material button { min-width: 1.5rem; min-height: 1.5rem; color: var(--color-ink-muted); }
+.filed-material button:is(:hover, :focus-visible) { color: var(--color-vermilion); }
+@media (pointer: coarse) {
+  .filed-material button { min-width: 2.25rem; min-height: 2.25rem; }
+}
 @media (max-width: 40rem) {
   .dossier-folio-frame:has(.brief-folder-edge) .dossier-leaves {
     grid-template-rows: minmax(0, 26%) minmax(0, 1fr);

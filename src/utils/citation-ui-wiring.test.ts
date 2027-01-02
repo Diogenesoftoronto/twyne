@@ -55,7 +55,9 @@ describe("citation UI wiring", () => {
     expect(panel).toContain("anchor: entry.target?.anchor");
     expect(panel).toContain('new CustomEvent("twyne:insert-citation"');
     expect(editor).toContain("findTextRange(editor.state.doc, detail.anchor)");
-    expect(editor).toContain(".setFootnote({ text: detail.text })");
+    expect(editor).toContain(
+      ".setFootnote({ text: detail.text, sourceId: detail.sourceId })",
+    );
     expect(editor).not.toContain('new CustomEvent("twyne:insert-text"');
   });
 
@@ -92,7 +94,7 @@ describe("citation UI wiring", () => {
     expect(styles).toContain(".apparatus-disclosure-toggle");
   });
 
-  test("steering the Apparatus uses the shared composer — Steer key under the box, voice inside it", async () => {
+  test("steering the Apparatus uses the shared composer: Steer key under the box, voice inside it", async () => {
     const [board, composer, styles] = await Promise.all([
       Bun.file(
         "src/components/editorial-board/editorial-board-overlay.tsx",

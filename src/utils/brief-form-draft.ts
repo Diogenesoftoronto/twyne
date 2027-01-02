@@ -3,6 +3,7 @@ import type {
   DossierProbe,
   ProjectInterviewAnswers,
 } from "../types";
+import type { BriefRoomDraft } from "./room-log";
 
 export const BRIEF_DRAFT_PREFIX = "twyne:brief-form:v1:";
 const ACTIVE_DRAFT = "twyne:brief-form:active";
@@ -23,6 +24,8 @@ export interface BriefFormDraft {
   importedFilename: string;
   step: number;
   selection?: BriefFormSelection | null;
+  /** What the editors said under each question, and what they pressed on. */
+  room?: BriefRoomDraft;
 }
 interface SavedDraft {
   version: 1;

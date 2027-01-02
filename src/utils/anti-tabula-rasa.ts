@@ -342,7 +342,7 @@ export function normalizeProjectBrief(
  *
  * The store of record is folio-scoped IndexedDB. There used to be a parallel
  * mirror in a single global `localStorage` key, written synchronously on a
- * timer while the writer typed — it blocked the main thread, carried the whole
+ * timer while the writer typed. It blocked the main thread, carried the whole
  * manuscript, and because it was one key for all folios it held whichever
  * folio happened to save last. It is gone; this reads the active folio.
  */

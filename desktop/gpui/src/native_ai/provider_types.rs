@@ -157,7 +157,7 @@ impl AiProviderConfig {
     pub fn new_litert(base_url: &str) -> Self {
         Self {
             id: "desktop-litert-local".to_string(),
-            name: "Local — MiniCPM5-2B".to_string(),
+            name: "Local: MiniCPM5-2B".to_string(),
             provider_type: AiProviderType::LiteRt,
             base_url: Some(base_url.to_string()),
             api_key: Some("local".to_string()),

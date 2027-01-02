@@ -5,7 +5,7 @@
  * eloquent prose over a hollow structure.
  *
  * Each feature returns 0-10. The overall static score is a weighted
- * mean, deliberately hard — a 7 on this scale means the draft is well
+ * mean, deliberately hard. A 7 on this scale means the draft is well
  * structured, well-cited, well-paced, and properly scoped.
  */
 
@@ -181,7 +181,7 @@ const VAGUE_WORDS =
   /\b(thing|things|stuff|various|many|some|people|society|important|interesting|significant|impactful|better|worse|good|bad|a lot|kind of|sort of)\b/gi;
 const UNIVERSAL_CLAIM =
   /\b(always|never|everyone|no one|all (?:people|writers|readers|users)|none of|proves?|guarantees?|undeniably|obviously|clearly)\b/i;
-// Word-boundary assertions only wrap the word alternatives — a leading
+// Word-boundary assertions only wrap the word alternatives. A leading
 // `\b` before `(` or `[` never matches (both are non-word characters),
 // which used to make parenthetical citations like "(Smith, 2020)" and
 // bracketed refs like "[3]" invisible to this check.
@@ -191,8 +191,8 @@ const SOURCE_CITATION = /\(\s*[A-Z][A-Za-z-]+,\s*\d{4}\s*\)|\[\d+\]/;
 
 /**
  * Moving-average type-token ratio (MATTR). A raw type-token ratio
- * falls with document length — a 3,000-word essay always looks more
- * "repetitive" than a 300-word note — so we average the ratio over a
+ * falls with document length: a 3,000-word essay always looks more
+ * "repetitive" than a 300-word note, so we average the ratio over a
  * sliding window instead, which stays comparable across lengths.
  * Texts shorter than the window fall back to the raw ratio.
  */
@@ -359,7 +359,7 @@ export function scoreSufficiency(
     return {
       score: 5,
       feedback:
-        "No stated goal in the brief to measure against — set one so this criterion can judge whether the draft actually earns it.",
+        "No stated goal in the brief to measure against. Set one so this criterion can judge whether the draft actually earns it.",
     };
   }
   if (wordCount === 0) {
@@ -501,7 +501,7 @@ export interface RubricCombineResult {
   /** Relevance to the brief's audience/goal, 0-10. 10 when not judged. */
   targetFit: number;
   /**
-   * The static score after the relevance cap — what actually fed the grade.
+   * The static score after the relevance cap: what actually fed the grade.
    * Equals {@link RubricCombineResult.staticTotal} when the draft is on-target.
    */
   effectiveStatic: number;
@@ -515,7 +515,7 @@ const STATIC_WEIGHT = 0.2;
 /**
  * The ceiling a purely shape-derived score may reach at a given target-fit.
  *
- * Static features measure *shape* — sentence-length variance, type-token
+ * Static features measure *shape*: sentence-length variance, type-token
  * ratio, paragraph balance. They never read the brief, so fluent prose that
  * has nothing to do with the stated audience or goal scores 10/10 on all of
  * them. That is the single most misleading thing the rubric can do: it tells
@@ -523,7 +523,7 @@ const STATIC_WEIGHT = 0.2;
  *
  * So a shape score is capped by how relevant the content is. At targetFit 10
  * the cap is 10 (no effect); at targetFit 2 nothing shape-derived may exceed
- * 4.4; at 0 the ceiling is 3 — enough to say "the sentences are well formed"
+ * 4.4; at 0 the ceiling is 3, enough to say "the sentences are well formed"
  * and not a word more.
  */
 export function shapeCeiling(targetFit: number): number {
@@ -550,7 +550,7 @@ export function capShapeScore(
 
 /**
  * When no target-fit judge could run (offline, no provider, draft too short)
- * we must not silently punish the draft — an unjudged draft is treated as
+ * we must not silently punish the draft. An unjudged draft is treated as
  * on-target, which reproduces the previous behaviour exactly.
  */
 export const UNJUDGED_TARGET_FIT = 10;
@@ -570,7 +570,7 @@ export function combineJudgesAndStatic(
   const lowPenalty = lowJudges * 0.4; // each low judge drags the mean
   const judgeMean = clamp(1, 10, mean - lowPenalty);
 
-  // The harshest single judge, weighted heavily on its own — one persona
+  // The harshest single judge, weighted heavily on its own; one persona
   // calling the draft broken shouldn't get diluted away by an average.
   const minJudge =
     judges.length > 0
@@ -582,7 +582,7 @@ export function combineJudgesAndStatic(
 
   // The gate, applied to the aggregate by exactly the same rule as to each
   // shape criterion: cap the static score by relevance. The weights stay
-  // fixed, which matters — reweighting looks tempting but can *raise* the
+  // fixed, which matters: reweighting looks tempting but can *raise* the
   // grade whenever the static score happens to sit below the harshest
   // judge's, and a relevance gate that sometimes rewards irrelevance is
   // worse than no gate. Capping can only ever lower the score or leave it
@@ -614,7 +614,7 @@ export function combineJudgesAndStatic(
 /**
  * The brutal curve. We compress the 60-80 band and stretch the
  * 90+ band so that only really strong work gets there. This is by
- * design — Twyne is for writers who want editorial pressure, not for
+ * design. Twyne is for writers who want editorial pressure, not for
  * a self-esteem mirror.
  */
 function brutalCurve(rawHundred: number): number {

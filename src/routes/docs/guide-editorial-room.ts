@@ -131,35 +131,35 @@ export const EDITORIAL_GUIDES = {
   apparatus: {
     title: "Keep the sources that Salt Roads leans on",
     summary:
-      "The essay quotes a 1911 survey and links to a tide table. The Apparatus notices both and keeps them in whichever citation style the editor finally asks for.",
-    note: "Illustrated with a sample draft and saved sample references. Detection and citation formatting run locally.",
+      "Did the harbour really close in 1911? Check the survey against the draft, cite the source for the salt trade and take the bibliography to the editor.",
+    note: "The draft, sources and evidence in these examples are fictional.",
     steps: [
       {
-        title: "Let it find what's already in the text",
+        title: "Read the evidence beside the draft",
         instruction:
-          "Open The Apparatus from the drawer. Detected in the manuscript lists the URLs and author-year citations it has spotted in your draft. Use look up to see what a reference points at, and Add to bib to keep it. Detection recognises the shape of a citation, not its truth, so check the source before you depend on it.",
+          "Open Apparatus on the Editorial Board. Expand a source to read the claim and evidence together. The survey marked Review contradicts the date in the draft. The link in Footnote 1 also appears under Detected in the manuscript. Use the chain to look it up and + to save it.",
         image: `${assets}apparatus-manuscript.webp`,
-        alt: "Actual Apparatus showing two saved sample references, MLA selected, and detected URL and author-year references with look up and Add to bib controls.",
-        width: 576,
-        height: 490,
+        alt: "Apparatus on the board with three sources, one footnote and three detected references. The PDF survey is marked Review.",
+        width: 496,
+        height: 744,
       },
       {
-        title: "Build the bibliography beside the draft",
+        title: "Cite the salt trade and follow the number",
         instruction:
-          "Your bibliography holds the sources saved for this folio. A cited in draft marker shows which saved link the manuscript actually uses. Choose APA and every entry reformats. Drop removes a source from the list without touching the manuscript.",
+          "Choose †+ beside the source on the salt trade. It places a footnote after the claim. If Twyne cannot find the passage, select it in the draft and try again. Open Full Apparatus and choose APA. The †2 beside the source and the matching footnote both take you back to the same place in the draft.",
         image: `${assets}apparatus-apa.webp`,
-        alt: "The same actual bibliography reformatted by the APA button, including a cited in draft marker, Drop actions and the detected references below.",
-        width: 576,
-        height: 490,
+        alt: "Full Apparatus in APA style with the bibliography beside the manuscript notes. The salt trade source and its footnote both carry †2.",
+        width: 1016,
+        height: 968,
       },
       {
         title: "Switch styles and copy the list",
         instruction:
-          "The magazine wants Chicago. Select it above Your bibliography and the entries change in place while the detected list stays put. Copy all puts the formatted bibliography on the clipboard. Read the entries once before they go into a finished piece; a formatter can only format what it was given.",
+          "The magazine wants Chicago. Select it above the bibliography. The entries reformat and new footnotes use the selected style. Existing notes keep your wording, so check those separately. Once you have checked the entries, choose Copy all.",
         image: `${assets}apparatus-chicago.webp`,
-        alt: "The same bibliography with Chicago selected, visibly changed citation text, Copy all, and the unchanged manuscript reference detection list.",
-        width: 576,
-        height: 490,
+        alt: "Chicago selected beside Copy all. The sources include access dates and Footnote 2 still reads (Bell).",
+        width: 1016,
+        height: 968,
       },
     ],
   },

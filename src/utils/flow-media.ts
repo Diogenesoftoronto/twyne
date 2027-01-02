@@ -1,11 +1,11 @@
 /**
- * Covers for the works a draft names — books from Open Library, records and
+ * Covers for the works a draft names (books from Open Library, records and
  * songs from MusicBrainz with art from the Cover Art Archive.
  *
  * Only the title (and a creator, when the draft gave one) leaves the device,
  * and only when the writer has cover lookups on. Results are cached for the
  * session and MusicBrainz is held to its one-request-a-second rule. Cards
- * show a title, creator, year and cover, and link out — never lyrics.
+ * show a title, creator, year and cover, and link out, never lyrics.
  */
 import { loadMetaFromIdb } from "./idb";
 import type { WorkCard } from "./flow-items";

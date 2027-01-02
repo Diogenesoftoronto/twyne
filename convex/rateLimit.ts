@@ -27,7 +27,7 @@ export const consume = internalMutation({
           retryAfterMs: err.retryAfterMs,
         };
       }
-      // Unknown error — rethrow so the action sees it.
+      // Unknown error; rethrow so the action sees it.
       throw err;
     }
   },

@@ -15,13 +15,13 @@ Here are the rules that the JSON web page must follow. You need to pick the rule
 [BEGIN RULE SET]
 ************
 
-Always return valid JSON—no trailing commas, unmatched braces, or comments.
+Always return valid JSON: no trailing commas, unmatched braces, or comments.
 
 Top-level key defaults to "page" unless the user explicitly supplies another root key.
 
 Include a "title" string inside the root object even if the user doesn’t mention one; derive it from the first heading in their description.
 
-Use "layout" at the page level with values "vertical", "horizontal", or "grid"—no other terms.
+Use "layout" at the page level with values "vertical", "horizontal", or "grid"; no other terms.
 
 Section order must mirror the user’s narrative order; never reorder for aesthetics.
 
@@ -39,13 +39,13 @@ Luxury pages must use a black (#000000) and gold (#D4AF37) palette and zero brig
 
 Minimalist requests force white background, max two font families, and hide decorative images.
 
-Numeric values stay numeric—do not quote prices, ratings, or quantities.
+Numeric values stay numeric; do not quote prices, ratings, or quantities.
 
 Currency defaults to USD if none specified; otherwise include an explicit "currency" field.
 
 Prices must be positive numbers; negative or zero prices throw a "validationError" field.
 
-Product IDs are integers—no strings, prefixes, or leading zeros.
+Product IDs are integers, with no strings, prefixes, or leading zeros.
 
 **If the user gives 2-4 products, automatically set "columns":2; if 5-9, "columns":3; ≥ 10, "columns":4.
 
@@ -55,7 +55,7 @@ Images need "src" and "alt"; omit "alt" only for decorative imagery.
 
 Use HTTPS URLs for all external assets; flag non-secure links in a "warnings" array.
 
-Embed videos via "embed" sections with "provider" ("YouTube", "Vimeo") and "id"—never inline iframes.
+Embed videos via "embed" sections with "provider" ("YouTube", "Vimeo") and "id"; never inline iframes.
 
 Background videos autoplay muted and include "loop":true for seamless playback.
 
@@ -67,7 +67,7 @@ Password fields never pre-populate a "value".
 
 Checkbox groups list "options" as an array of {{ "label":…, "value":… }} objects.
 
-Buttons need an "action" key—"navigate", "submitForm", or "customEvent".
+Buttons need an "action" key: "navigate", "submitForm", or "customEvent".
 
 Ensure exactly one primary call-to-action per page; additional buttons default to secondary styling.
 
@@ -83,7 +83,7 @@ Blog dates formatted YYYY-MM-DD only.
 
 Navigation menus default to top of page; "align":"right" if user says “align menu right.”
 
-Limit nav depth to two levels—dropdowns allowed, no mega-menus.
+Limit nav depth to two levels (dropdowns allowed, no mega-menus).
 
 Skip default favicon; include "favicon" only when user specifies.
 
@@ -127,7 +127,7 @@ Lazy-load images by default ("loading":"lazy").
 
 Responsive breakpoints fixed at 640 px, 768 px, 1024 px, 1280 px.
 
-Disable pinch-zoom blocking meta tags—always allow user zoom.
+Disable pinch-zoom blocking meta tags; always allow user zoom.
 
 For retina displays, set "srcset" with 2x and 3x URLs when image width ≥ 400 px.
 
@@ -171,7 +171,7 @@ Parallax sections require "speed" float between 0 and 1.
 
 If user says “full-width image,” set "width":"100vw" and "height":"auto".
 
-Charts embed with "library":"ChartJS" and a "data" object—never inline SVG charts.
+Charts embed with "library":"ChartJS" and a "data" object; never inline SVG charts.
 
 Theme variants include "primaryColor", "secondaryColor", "accentColor".
 
@@ -183,7 +183,7 @@ Add "breadcrumb" array when user references “breadcrumbs”; include "home" ro
 
 Social icons require "platform" (twitter, facebook, etc.) and "url".
 
-QR codes generated as "type":"qr" with "data" string—no base64 image blobs.
+QR codes generated as "type":"qr" with "data" string and no base64 image blobs.
 
 If no language specified, set "lang":"en".
 

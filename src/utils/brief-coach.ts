@@ -15,7 +15,7 @@
  *
  * **What Jev can and cannot do here, stated plainly**, because it would be
  * easy to design past it: Jev does not generate text. It cannot write "your
- * audience is too broad — who specifically?" It can only score and classify.
+ * audience is too broad: who specifically?" It can only score and classify.
  * Every hint is therefore authored in code and selected by a classification.
  */
 
@@ -62,23 +62,23 @@ export type { ConstraintKind };
  * can fail is not a criterion.
  */
 export const SUFFICIENCY_LEVELS = STRENGTH_LABELS.map(
-  (label, level) => `${label} — ${LEVEL_DIAGNOSES[level]}`,
+  (label, level) => `${label}: ${LEVEL_DIAGNOSES[level]}`,
 );
 
 /** The seven interview fields, with what each is actually for. */
 export const FIELD_PROMPTS: Record<keyof ProjectInterviewAnswers, string> = {
   workingTitle:
-    "the working title — whether it says what the piece is about, rather than gesturing at a topic",
+    "the working title: whether it says what the piece is about, rather than gesturing at a topic",
   format:
-    "the format — whether the length, shape and venue are clear enough to write to",
+    "the format: whether the length, shape and venue are clear enough to write to",
   audience:
-    "the audience — whether it identifies actual readers with particular prior knowledge, rather than a demographic",
-  goal: "the goal — whether it says what the piece should accomplish, not merely what it should cover",
-  tone: "the tone — whether it distinguishes this piece from a generically well-written one",
+    "the audience: whether it identifies actual readers with particular prior knowledge, rather than a demographic",
+  goal: "the goal: whether it says what the piece should accomplish, not merely what it should cover",
+  tone: "the tone: whether it distinguishes this piece from a generically well-written one",
   constraints:
-    "the constraints — whether a reader could check a draft against them and say yes or no",
+    "the constraints: whether a reader could check a draft against them and say yes or no",
   successSignal:
-    "the success signal — whether it names something observable that would show the piece worked",
+    "the success signal: whether it names something observable that would show the piece worked",
 };
 
 export const BRIEF_FIELDS = Object.keys(

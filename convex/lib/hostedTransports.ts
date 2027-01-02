@@ -20,7 +20,7 @@ export function judgementTransport(
 ): JudgementTransport {
   // The app evals (evals/app/local-app.ts) can pin judgements to the direct
   // key while inference stays on Not Organic. Only honoured where the direct
-  // key itself is — a loopback deployment — so no hosted deployment can opt
+  // key itself is a loopback deployment, so no hosted deployment can opt
   // out of Not Organic this way.
   if (
     env.TWYNE_EVAL_JUDGEMENT_TRANSPORT === "direct" &&

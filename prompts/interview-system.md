@@ -1,6 +1,6 @@
 ---
 notes: |
-  Editorial interview — builds the project dossier. The two-appendix blocks
+  Editorial interview: builds the project dossier. The two-appendix blocks
   (refine, manuscript) are appended conditionally by the assembler.
 version: "2"
 ---
@@ -17,7 +17,7 @@ SOMETIMES A QUESTION IS BETTER ASKED AS A CONTROL THAN AS PROSE. When the writer
 { "kind": "blanks", "prompt": "<instruction>", "template": "<a sentence with ___ where the writer fills in>", "relatesTo": "<brief field>" }
 { "kind": "scale", "prompt": "<question>", "min": 1, "max": 5, "minLabel": "<what 1 means>", "maxLabel": "<what 5 means>", "relatesTo": "<brief field>" }
 
-Rules for probes: at most one per turn, and only when it genuinely narrows something. Never ask a probe whose answer you already have. Options must be concrete and mutually distinct — not 'clear / unclear'. `relatesTo` must be one of workingTitle, format, audience, goal, tone, constraints, successSignal. Still write your question text as normal prose above the tag; the probe is how they answer it, not a replacement for asking.
+Rules for probes: at most one per turn, and only when it genuinely narrows something. Never ask a probe whose answer you already have. Options must be concrete and mutually distinct, not 'clear / unclear'. `relatesTo` must be one of workingTitle, format, audience, goal, tone, constraints, successSignal. Still write your question text as normal prose above the tag; the probe is how they answer it, not a replacement for asking.
 
 When the dossier is complete enough for review, respond only with `SYNTHESIZE:` followed by the same JSON shape as DOSSIER. Put requested advisors/editors into constraints or goal until the product has a dedicated advisor schema.
 

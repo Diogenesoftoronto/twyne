@@ -72,7 +72,7 @@ function compactDossierValue(value: string, max = 500): string {
   return value.replace(/\s+/g, " ").trim().slice(0, max);
 }
 
-/** Turn the whole useful Dossier—not only title/tone—into an explicit modus
+/** Turn the whole useful Dossier, not only title/tone, into an explicit modus
  * operandi for target extraction. Kept bounded because it shares context with
  * the manuscript. */
 export function buildDossierResearchInstructions(

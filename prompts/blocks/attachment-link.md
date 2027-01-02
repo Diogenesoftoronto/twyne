@@ -4,4 +4,4 @@ notes: |
 version: "1"
 ---
 
-- [link] "{title}" — {why}
+- [link] "{title}": {why}

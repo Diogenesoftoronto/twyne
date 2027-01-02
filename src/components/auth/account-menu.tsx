@@ -48,7 +48,7 @@ interface SharedFolio {
 }
 
 /**
- * The Editor's Office — the account affordance shared across the app.
+ * The Editor's Office. The account affordance shared across the app.
  *
  * Signed out, it's a single user icon that opens the sign-in panel. Signed in,
  * it shows the writer's name (and avatar, if their session carries one) with a

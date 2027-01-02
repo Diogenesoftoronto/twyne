@@ -206,24 +206,23 @@
     },
     {
       "file": "notes-edit.webp",
-      "source": "artifacts/qa-recordings/2026-10-19/manual-refresh/craft/notes-edit.png",
-      "width": 1000,
-      "height": 650,
-      "description": "Actual editable Footnote 1 popover, Note kind conversion and reference/navigation/delete controls.",
-      "route": "/editor/",
-      "origin": "http://127.0.0.1:5180",
+      "source": "artifacts/qa-recordings/2026-12-12/apparatus/note-guide.png",
+      "width": 1280,
+      "height": 450,
+      "description": "Footnote 2 with its source, the kind selector and the control to show the note in the Apparatus.",
+      "route": "/editor/?panel=citations",
+      "origin": "http://127.0.0.1:5196",
       "data": "Original fictional Salt Roads manuscript; isolated local browser profile.",
-      "bytes": 46920,
-      "sha256": "86e482e2082d6f31aaa3281251e20b352e48fa1f7fcf4dc92d75cdfac36bd637",
-      "sourceSha256": "34ca96583ec75f65d996086ada5d6ab0a2a9ec65139bb54cff997c042a61053e",
-      "capturedOn": "2026-10-19",
-      "capturedAt": "2026-10-20T00:46:21.402Z",
+      "bytes": 30222,
+      "sha256": "bae7ce6b556acf521633223dfa483c4e3ea238c0d8886bd30fbb6a2f9793d6ea",
+      "sourceSha256": "05b927bf4f7c74baf8072b70d44bb8e7b3f7790535c8bf8fd565232cf9d3a27f",
+      "capturedOn": "2026-12-12",
+      "capturedAt": "2026-12-12T07:32:57.081Z",
       "format": "webp",
-      "crop": {
-        "x": 230,
-        "y": 240,
-        "width": 1000,
-        "height": 650
+      "replay": "e2e/apparatus.e2e.ts",
+      "viewport": {
+        "width": 1280,
+        "height": 900
       }
     },
     {

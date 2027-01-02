@@ -139,11 +139,11 @@ Signed-out header:
 
 Show four primary cards:
 
-- **Days writing** — distinct active days in the selected range;
-- **On the desk** — current folio count and current total words, not a claim
+- **Days writing**: distinct active days in the selected range;
+- **On the desk**: current folio count and current total words, not a claim
   about lifetime words written;
-- **Editorial actions** — completed AI-assisted actions in the range;
-- **AI cost** — actual and estimated values separated in the detail text.
+- **Editorial actions**: completed AI-assisted actions in the range;
+- **AI cost**: actual and estimated values separated in the detail text.
 
 Secondary facts may include published pieces, current streak, longest streak,
 and the date tracking began. Empty cards explain which action will populate
@@ -381,12 +381,12 @@ that the local runtime did not report.
 
 Proposed tables:
 
-1. `aiUsageEvents` — append-only generation-level ledger, idempotent by owner
+1. `aiUsageEvents`: append-only generation-level ledger, idempotent by owner
    and event key;
-2. `aiUsageDailyTotals` — one aggregate row per owner/day;
-3. `aiUsageDailyBreakdowns` — bounded rows per owner/day/dimension/key;
-4. `aiUsageLifetimeTotals` — one aggregate row per owner;
-5. `aiUsageLifetimeBreakdowns` — one row per owner/dimension/key.
+2. `aiUsageDailyTotals`, one aggregate row per owner/day;
+3. `aiUsageDailyBreakdowns` holds bounded rows per owner/day/dimension/key;
+4. `aiUsageLifetimeTotals` (one aggregate row per owner);
+5. `aiUsageLifetimeBreakdowns`: one row per owner/dimension/key.
 
 Required indexes include every indexed field in the index name:
 
@@ -441,14 +441,14 @@ Local inference:
 
 Public-to-the-authenticated-client queries:
 
-- `usage.getMySummary({ from, to, now })` — bounded daily totals plus lifetime
+- `usage.getMySummary({ from, to, now })`: bounded daily totals plus lifetime
   totals for `all`;
-- `usage.getMyBreakdown({ from, to, dimension, paginationOpts })` — paginated
+- `usage.getMyBreakdown({ from, to, dimension, paginationOpts })`, paginated
   feature/provider-model/folio breakdown;
-- `usage.listMyRecent({ paginationOpts })` — paginated raw content-free events;
-- `usage.getMyCoverage()` — first reliable event, last event, and unknown-cost
+- `usage.listMyRecent({ paginationOpts })`: paginated raw content-free events;
+- `usage.getMyCoverage()` returns first reliable event, last event, and unknown-cost
   counts;
-- `usage.getPublicStats({ handle, now })` — only fields enabled by the profile
+- `usage.getPublicStats({ handle, now })` exposes only fields enabled by the profile
   owner.
 
 All queries derive identity server-side, use indexes, and either `.take(n)` or
@@ -609,14 +609,14 @@ but is not part of launch.
 
 ## Implementation plan
 
-### Phase 0 — identity prerequisite
+### Phase 0: identity prerequisite
 
 - Align browser and server PostHog identity on the canonical authenticated
   token identifier.
 - Verify sign-in, sign-up, session restore, account switching, and logout.
 - This phase improves analysis but does not make PostHog a usage ledger.
 
-### Phase 1 — domain contract and local ledger
+### Phase 1: domain contract and local ledger
 
 - Add the canonical usage event type, numeric validation, cost-state helpers,
   and versioned pricing module.
@@ -625,7 +625,7 @@ but is not part of launch.
 - Add pure summary, streak, breakdown, and pattern derivations.
 - Add JSON/CSV export.
 
-### Phase 2 — trusted hosted ledger
+### Phase 2: trusted hosted ledger
 
 - Add Convex schema tables and indexes.
 - Add internal hosted-usage recording and transactional aggregates.
@@ -635,7 +635,7 @@ but is not part of launch.
 - Add client-reported batch sync with strict validation and idempotency.
 - Extend account deletion to all usage tables.
 
-### Phase 3 — My Desk UI
+### Phase 3: My Desk UI
 
 - Add `/desk`, navigation, profile header, range state, and local-first load.
 - Add metric cards, heatmap drill-down, cost breakdowns, patterns, and recent
@@ -644,14 +644,14 @@ but is not part of launch.
 - Add empty, offline, partial-coverage, and unknown-cost states.
 - Add interaction analytics through the product event allowlist.
 
-### Phase 4 — public controls
+### Phase 4: public controls
 
 - Add per-stat sharing preferences to the profile.
 - Extend the public profile query and page with only opted-in aggregates.
 - Verify no private usage or folio metadata appears in public responses, page
   source, analytics, or metadata tags.
 
-### Phase 5 — reconciliation and release
+### Phase 5: reconciliation and release
 
 - Compare a controlled set of provider responses, ledger rows, PostHog events,
   and visible totals.
@@ -943,7 +943,7 @@ flowchart TD
 
 ## Agent contracts and exclusive ownership
 
-### G0 — Approve visual direction
+### G0: Approve visual direction
 
 - **Role:** coordinator.
 - **Depends on:** the Impeccable craft exploration and user response.
@@ -957,7 +957,7 @@ flowchart TD
 - **Acceptance:** the user has selected a direction and the coordinator can
   state which reference all UI acceptance checks use.
 
-### P0 — Protect baseline and prove identity prerequisite
+### P0: Protect baseline and prove identity prerequisite
 
 - **Role:** coordinator.
 - **Depends on:** none; runs alongside `G0` without mutating product code.
@@ -976,7 +976,7 @@ flowchart TD
   if identity work is incomplete, `I1` remains blocked without blocking design
   review.
 
-### D1 — Shared usage and chart contracts
+### D1: Shared usage and chart contracts
 
 - **Role:** worker 1.
 - **Depends on:** `G0`, `P0`.
@@ -995,7 +995,7 @@ flowchart TD
   deterministic ties, minimum evidence, truncation, and prohibited export
   fields. Every graph-contract row has a typed derivation result.
 
-### L1 — Local ledgers and BYOK/local capture
+### L1: Local ledgers and BYOK/local capture
 
 - **Role:** worker 1.
 - **Depends on:** accepted `D1`.
@@ -1018,7 +1018,7 @@ flowchart TD
   no cost row; post-send failures do; account switching requires an explicit
   destination; local inference never invents tokens or provider cost.
 
-### S1 — Trusted Convex ledger and aggregates
+### S1: Trusted Convex ledger and aggregates
 
 - **Role:** worker 2.
 - **Depends on:** accepted `D1`.
@@ -1041,7 +1041,7 @@ flowchart TD
   client-reported rows cannot affect credits or authoritative totals; all
   hosted call sites are classified and covered, including failures and retries.
 
-### U1 — Private My Desk surface and every graph
+### U1: Private My Desk surface and every graph
 
 - **Role:** worker 1.
 - **Depends on:** `G0`, `L1`, `S1`.
@@ -1065,7 +1065,7 @@ flowchart TD
   reduced-motion states are explicit; `?range`/`?section` never contain a
   folio id.
 
-### P1 — Public sharing controls and profile projection
+### P1: Public sharing controls and profile projection
 
 - **Role:** worker 2.
 - **Depends on:** `G0`, `S1`.
@@ -1084,7 +1084,7 @@ flowchart TD
   page source/metadata contains no private stats; toggles are reversible and
   new profiles default off.
 
-### I1 — Coordinator integration
+### I1: Coordinator integration
 
 - **Role:** coordinator.
 - **Depends on:** `L1`, `S1`, `U1`, `P1`.
@@ -1107,7 +1107,7 @@ flowchart TD
   signed-in sync is globally available and account-safe; no worker-owned file
   is silently rewritten during integration.
 
-### T1/T2 — Focused verification
+### T1/T2: Focused verification
 
 - **Role:** worker 1 verifies local/derivation/UI; worker 2 verifies Convex,
   authorization, deletion, and public projection.
@@ -1117,7 +1117,7 @@ flowchart TD
 - **Acceptance:** all focused commands below pass from the integrated tree and
   each worker supplies a reconciliation fixture with expected totals.
 
-### Q1/R1 — Coordinator certification
+### Q1/R1: Coordinator certification
 
 - **Role:** coordinator.
 - **Depends on:** `T1`, `T2`, then `Q1` before `R1`.

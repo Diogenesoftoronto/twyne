@@ -1,5 +1,5 @@
 /**
- * Paginated canvas — the DOM half of the pagination engine.
+ * Paginated canvas: the DOM half of the pagination engine.
  *
  * The document stays one continuous ProseMirror. Nothing here touches the
  * schema, so `getHTML()`, the Lix mirror, comment reconciliation and undo all
@@ -7,7 +7,7 @@
  * adds is vertical space: an invisible spacer widget at each page boundary,
  * sized so that every page's content top lands on a uniform grid. The sheets,
  * the running header and the page numbers are painted separately by
- * `page-chrome.tsx`, which needs only the page count — because the grid makes
+ * `page-chrome.tsx`, which needs only the page count, because the grid makes
  * every other position arithmetic.
  *
  * The arithmetic lives in `pagination-geometry.ts` and is unit tested there.
@@ -20,7 +20,7 @@
  *    engine a fixed point: its own spacers cannot change its own inputs. An
  *    engine that read `offsetTop` would oscillate forever at every heading,
  *    because inserting a spacer stops a margin from collapsing.
- * 2. **Read, then compute, then write — never interleave.** All measurement
+ * 2. **Read, then compute, then write, never interleave.** All measurement
  *    happens in one batch inside a `requestAnimationFrame`, so the browser
  *    performs exactly one forced layout per pass rather than one per block.
  * 3. **Key the widgets.** Without a stable `key`, ProseMirror rebuilds every
@@ -49,7 +49,7 @@ import { resolvePageSetup, type LayoutSettings } from "../../../types";
 /**
  * How long the writer must pause before the pages resettle. During a burst
  * they see the previous break positions, stale by at most a line, for a
- * fraction of a second — which is far better than a page boundary that
+ * fraction of a second, which is far better than a page boundary that
  * twitches on every keystroke.
  */
 const TYPING_QUIET_MS = 90;
@@ -76,14 +76,14 @@ export interface PaginationOptions {
   /** Live page settings. Replaced at runtime via `setPaginationLayout`. */
   layout: LayoutSettings | null;
   /**
-   * Content rendered after the editor but inside the page canvas — the
+   * Content rendered after the editor but inside the page canvas; the
    * manuscript notes block. It is not a ProseMirror node, so the engine
    * cannot measure it as one, but it still has to fit on a sheet.
    */
   getTailElement?: () => HTMLElement | null;
   /**
    * Override for the scrolling ancestor. Left unset, the engine finds it
-   * itself — which is usually the better answer, since which element actually
+   * itself: which is usually the better answer, since which element actually
    * scrolls depends on the surrounding flex layout and changes with the
    * viewport.
    */
@@ -114,7 +114,7 @@ declare module "@tiptap/core" {
     twynePagination: {
       /** Push new page settings in and trigger a full repagination. */
       setPaginationLayout: (layout: LayoutSettings) => ReturnType;
-      /** Force a remeasure — used after an image or diagram finishes rendering. */
+      /** Force a remeasure, used after an image or diagram finishes rendering. */
       refreshPagination: () => ReturnType;
     };
   }
@@ -150,7 +150,7 @@ function buildDecorations(
       // opens before the chip rather than swallowing it.
       side: -100,
       // A break falling inside a commented span must not inherit its
-      // highlight — the spacer is page furniture, not prose.
+      // highlight: the spacer is page furniture, not prose.
       marks: [],
       ignoreSelection: true,
     }),
@@ -163,8 +163,8 @@ function buildDecorations(
  *
  * Blocks are located by walking the document and asking the view for each
  * node's DOM, rather than by indexing `.ProseMirror.children`. Widget
- * decorations from the other plugins — anchor chips, remote carets, and our
- * own spacers — are real children too, so an index-based walk would silently
+ * decorations from the other plugins, anchor chips, remote carets, and our
+ * own spacers: are real children too, so an index-based walk would silently
  * pair block 7's metrics with block 9's position.
  *
  * The margin cache exists because `getComputedStyle` is the expensive call
@@ -235,7 +235,7 @@ function measureBlocks(
  * Find the element that actually scrolls the manuscript.
  *
  * Which one that is depends on the surrounding flex layout and changes with
- * the viewport — a pane that scrolls at one window size grows to fit its
+ * the viewport: a pane that scrolls at one window size grows to fit its
  * content at another, at which point the document scrolls instead. Testing
  * `scrollHeight > clientHeight` rather than trusting a selector is what keeps
  * scroll anchoring from silently becoming a no-op.
@@ -368,7 +368,7 @@ export const Pagination = Extension.create<PaginationOptions>({
 
             const metrics = measureBlocks(view, marginCache);
             if (!metrics) {
-              // Past the block ceiling — fall back rather than freeze.
+              // Past the block ceiling, fall back rather than freeze.
               publish({ pageCount: 1, geometry, active: false });
               if (currentBreaks().length) dispatch([]);
               return;
@@ -424,7 +424,7 @@ export const Pagination = Extension.create<PaginationOptions>({
             const scroller =
               options.getScroller?.() ?? resolveScroller(view.dom);
             // Record where the caret sits on screen before the reflow. A full
-            // repagination — a font landing, a margin drag — moves every
+            // repagination: a font landing, a margin drag, moves every
             // spacer, which yanks the document out from under the writer.
             let anchorTop: number | null = null;
             if (anchor && scroller) {
@@ -484,7 +484,7 @@ export const Pagination = Extension.create<PaginationOptions>({
               : null;
           contentObserver?.observe(view.dom);
 
-          // The canvas changing width invalidates every height at once —
+          // The canvas changing width invalidates every height at once,
           // window resize, a side panel opening, zen mode.
           const canvasObserver =
             typeof ResizeObserver !== "undefined"
@@ -507,7 +507,7 @@ export const Pagination = Extension.create<PaginationOptions>({
               const prev = paginationPluginKey.getState(prevState);
               const next = paginationPluginKey.getState(view.state);
 
-              // A settings change — paper, orientation, margins — invalidates
+              // A settings change, paper, orientation, margins, invalidates
               // every measurement, including the cached margins.
               if (prev && next && prev.configVersion !== next.configVersion) {
                 schedule(RESIZE_QUIET_MS, true);

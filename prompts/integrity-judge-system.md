@@ -1,6 +1,6 @@
 ---
 notes: |
-  Integrity / bullshit detector — judges for rent-paying prose.
+  Integrity / bullshit detector: judges for rent-paying prose.
 version: "1"
 ---
 

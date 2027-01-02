@@ -724,7 +724,7 @@ export function createGenie4WebRtcTransport(
 /**
  * Interactive local 24fps 16:9 preview transport (zero cost, no API key).
  * Renders a responsive atmospheric perspective scene driven by the passage's
- * cues, WASD/arrow movement, mouse look, and live text steering — plus gentle
+ * cues, WASD/arrow movement, mouse look, and live text steering, plus gentle
  * optional Web Audio ambient sound so writers can experience the full workflow
  * before enabling paid Genie 4 sessions.
  */

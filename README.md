@@ -75,7 +75,7 @@ on screen. Their notes survive later quick checks and say when they are about
 an earlier version. **Ask them now** reads the current version straight away;
 Twyne also takes the room path when the quick check is unavailable.
 
-In the room reading, the static feature scorer measures shape — sentence-length variance,
+In the room reading, the static feature scorer measures shape: sentence-length variance,
 type-token ratio, paragraph balance. It never reads the brief, so fluent prose
 about the wrong subject used to score 10/10 on three categories.
 
@@ -87,7 +87,7 @@ The criteria themselves are yours to shape. Twyne ships a fixed spine so a
 score in March means the same thing in June; you can disable or reweight any of
 it, add criteria of your own ("stays in second person", "every section ends on
 an image") for the room to judge, or ask it to **suggest criteria** fitted to
-your format — proposals you accept, never applied silently. Customise anything
+your format (proposals you accept, never applied silently). Customise anything
 and a second "by your weights" score appears beside the editorial grade. Every
 pass is recorded, so the panel shows the run of grades rather than a snapshot.
 
@@ -100,7 +100,7 @@ pass is recorded, so the panel shows the run of grades rather than a snapshot.
 | Record a spoken margin note                | microphone + BYOK or hosted **transcription**                          |
 | Answer the interview out loud              | same                                                                   |
 
-Each of the five editors has their own voice, per provider — Fish Audio names
+Each of the five editors has their own voice, per provider. Fish Audio names
 voices by id and OpenAI by name, so the mapping is per-provider rather than one
 shared field. Spoken notes keep **both** the recording and the transcript: the
 transcript threads, resolves and @-mentions like any other note, and you edit it
@@ -120,7 +120,7 @@ override individual features.
   transcription; **Fish Audio** for voice only.
 
 Fish Audio speaks but cannot think, so it is never offered to the persona,
-rubric or interview features — configuring it alone won't make those features
+rubric or interview features, so configuring it alone won't make those features
 try a client path they can't complete. Its `s2.1-pro-free` model works without
 API credit; transcription (`/v1/asr`) does not, and needs a
 [funded API balance](https://fish.audio/app/developers).

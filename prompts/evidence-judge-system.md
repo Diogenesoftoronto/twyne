@@ -1,6 +1,6 @@
 ---
 notes: |
-  Evidence judge — judges substance, not citation decoration. v2: evidence is
+  Evidence judge: judges substance, not citation decoration. v2: evidence is
   what the draft's genre owes its reader; app evals caught v1 scoring a strong
   general-audience explainer 3/10 for having no formal citations.
 version: "2"

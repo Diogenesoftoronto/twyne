@@ -302,7 +302,7 @@ function isTinkerProvider(provider: AiProviderConfig): boolean {
  * reaches both a reasoning model and a plain one, and a thinking parameter
  * sent to the plain one is a hard API error. So the dial is offered only for
  * the model the provider actually defaults to, and only when models.dev marks
- * that model as reasoning. Returns null when there is nothing safe to offer —
+ * that model as reasoning. Returns null when there is nothing safe to offer,
  * including when the catalog has not loaded, since an unknown model is not a
  * known-reasoning one.
  */
@@ -761,7 +761,7 @@ export default component$(() => {
    *
    * The order matters. The palette is applied to `<html>` immediately so the
    * page re-inks as you click rather than on the next mount, then written to
-   * localStorage — which is what the bootstrap script reads before first
+   * localStorage, which is what the bootstrap script reads before first
    * paint. The Convex write is last and its failure is swallowed: this app
    * works offline, and a theme is not worth an error.
    */
@@ -1007,7 +1007,7 @@ export default component$(() => {
   );
 
   /**
-   * Set — or clear — how hard one model should think.
+   * Set (or clear) how hard one model should think.
    *
    * Stored against the model id rather than the provider, and an empty
    * choice deletes the entry outright rather than recording a level. That
@@ -1202,8 +1202,8 @@ export default component$(() => {
                 {translate(language, "settings.appearance")}
               </h2>
               <p class="text-xs text-[var(--color-ink-light)] mt-1 max-w-2xl">
-                The palette the room is printed in. This changes the app only —
-                colours you apply to your own prose are written into the
+                The palette the room is printed in. This changes the app only.
+                Colours you apply to your own prose are written into the
                 document and stay exactly as you set them, in Twyne and in
                 anything you export.
               </p>
@@ -1216,7 +1216,7 @@ export default component$(() => {
                       id: "system" as ThemePresetId,
                       label: "System",
                       description:
-                        "Follow the machine — Editorial by day, Nightpress when your OS asks for dark.",
+                        "Follow the machine: Editorial by day, Nightpress when your OS asks for dark.",
                       dark: false,
                       tokens: getThemePreset("editorial").tokens,
                     },
@@ -1387,8 +1387,8 @@ export default component$(() => {
                       >
                         {passes ? "✓" : "⚠"} Ink on paper: {ratio.toFixed(1)}:1
                         {passes
-                          ? " — clears WCAG AA."
-                          : ` — below the ${WCAG_AA_CONTRAST}:1 needed for body text.`}
+                          ? " (clears WCAG AA)."
+                          : `, below the ${WCAG_AA_CONTRAST}:1 needed for body text.`}
                       </p>
                     );
                   })()}
@@ -1643,19 +1643,19 @@ export default component$(() => {
                     options={[
                       {
                         value: "emerging",
-                        label: "Emerging — developing voice & craft",
+                        label: "Emerging (developing voice & craft)",
                       },
                       {
                         value: "practicing",
-                        label: "Practicing — drafts regularly",
+                        label: "Practicing: drafts regularly",
                       },
                       {
                         value: "published",
-                        label: "Published — experienced author",
+                        label: "Published (experienced author)",
                       },
                       {
                         value: "expert",
-                        label: "Specialist — domain authority",
+                        label: "Specialist: domain authority",
                       },
                     ]}
                     onChange$={(value) => {
@@ -1706,15 +1706,15 @@ export default component$(() => {
                     options={[
                       {
                         value: "direct",
-                        label: "Direct — concrete prescriptions",
+                        label: "Direct: concrete prescriptions",
                       },
                       {
                         value: "socratic",
-                        label: "Socratic — question premises",
+                        label: "Socratic: question premises",
                       },
                       {
                         value: "analytical",
-                        label: "Diagnostic — reader observations",
+                        label: "Diagnostic (reader observations)",
                       },
                     ]}
                     onChange$={(value) => {
@@ -1738,15 +1738,15 @@ export default component$(() => {
                     options={[
                       {
                         value: "minimal",
-                        label: "Minimal — straight to critique",
+                        label: "Minimal: straight to critique",
                       },
                       {
                         value: "balanced",
-                        label: "Balanced — affirm strengths",
+                        label: "Balanced (affirm strengths)",
                       },
                       {
                         value: "encouraging",
-                        label: "Encouraging — lead with praise",
+                        label: "Encouraging: lead with praise",
                       },
                     ]}
                     onChange$={(value) => {
@@ -1771,15 +1771,15 @@ export default component$(() => {
                     options={[
                       {
                         value: "strict",
-                        label: "Strict — enforce stated facts",
+                        label: "Strict: enforce stated facts",
                       },
                       {
                         value: "flexible",
-                        label: "Flexible — allow interpretation",
+                        label: "Flexible (allow interpretation)",
                       },
                       {
                         value: "creative",
-                        label: "Creative — imaginative freedom",
+                        label: "Creative: imaginative freedom",
                       },
                     ]}
                     onChange$={(value) => {
@@ -2194,8 +2194,8 @@ export default component$(() => {
                               </div>
                             ) : (
                               // Maintenance on the left, the two decisions
-                              // that change what this provider *is* — make it
-                              // default, take it away — on the right.
+                              // that change what this provider *is*: make it
+                              // default, take it away, on the right.
                               <div class="desk-card__foot">
                                 <div class="desk-card__foot-start">
                                   {!isManagedVoice && (
@@ -2607,7 +2607,7 @@ export default component$(() => {
                                   }}
                                 >
                                   {store.supertonicStatus?.phase === "ready"
-                                    ? "Ready — reading works offline."
+                                    ? "Ready. Reading works offline."
                                     : `${formatBytes(
                                         BROWSER_TTS_BUNDLE_BYTES,
                                       )} downloaded once, then voiced entirely in this browser with no key or network.`}
@@ -3985,7 +3985,7 @@ export default component$(() => {
                 class="text-[0.65rem] text-[var(--color-ink-muted)] leading-relaxed mb-4"
                 style={{ fontFamily: "var(--font-typewriter)" }}
               >
-                Connect MCP servers — a documentation search, a notes vault, a
+                Connect MCP servers: a documentation search, a notes vault, a
                 company wiki. Their tools answer claim checks when the research
                 provider above is set to your MCP servers, and their documents
                 are readable as sources either way.

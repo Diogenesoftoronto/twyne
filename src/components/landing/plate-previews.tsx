@@ -4,7 +4,7 @@ import { GradeStamp } from "../rubric/grade-stamp";
 
 /**
  * Static UI-mimicking illustrations for the landing plates. They look like
- * the product because they *are* the product's components fed canned data —
+ * the product because they *are* the product's components fed canned data,
  * no providers, no network, no interactivity. The adjacent step copy carries
  * the meaning, so every preview is hidden from assistive tech.
  */
@@ -96,7 +96,7 @@ const plateNotes = [
     author: "The Skeptic",
     color: "var(--color-vermilion)",
     mark: "✕",
-    note: "“The only room left” — have you checked the community centres? The claim needs a qualifier or a source.",
+    note: "“The only room left.” Have you checked the community centres? The claim needs a qualifier or a source.",
   },
   {
     author: "The Gentle Reader",
@@ -171,7 +171,7 @@ const plateSources = [
   {
     kind: "Web",
     accent: "var(--color-cobalt)",
-    title: "Urban Libraries Council — 2024 usage data",
+    title: "Urban Libraries Council, 2024 usage data",
     detail: "council.libraries.example · captured Aug 12",
     status: "Verified",
     ok: true,
@@ -179,7 +179,7 @@ const plateSources = [
   {
     kind: "DOI",
     accent: "var(--color-sage)",
-    title: "10.1353/lib.2023.0041 — The library as third place",
+    title: "10.1353/lib.2023.0041: The library as third place",
     detail: "Journal of Civic Infrastructure · matches citation",
     status: "Verified",
     ok: true,
@@ -187,7 +187,7 @@ const plateSources = [
   {
     kind: "Footnote",
     accent: "var(--color-mustard)",
-    title: "Smith 2019, p. 142 — original formulation",
+    title: "Smith 2019, p. 142, original formulation",
     detail: "Quoted wording differs from the manuscript",
     status: "Needs review",
     ok: false,

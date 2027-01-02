@@ -27,7 +27,7 @@ interface LegalPageProps {
  * a scrollable "manuscript" editor frame that echoes the landing workspace.
  *
  * The `.doc-*` typographic classes and the `.legal-editor*` frame live in
- * global.css — not in this component's scoped block — because projected Slot
+ * global.css: not in this component's scoped block, because projected Slot
  * content is owned by the parent route and never receives this component's
  * scope attribute, so scoped rules would not reach it.
  */

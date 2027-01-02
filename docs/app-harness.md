@@ -28,15 +28,15 @@ Every request is `{ "operation": "<name>", ...fields }` and every success is
 
 Shared field types:
 
-- `draftText: string` — the manuscript as plain text.
-- `folioId: string` — alternative to `draftText`. The server loads the
+- `draftText: string`, the manuscript as plain text.
+- `folioId: string`. Alternative to `draftText`. The server loads the
   owner's folio, converts its HTML to plain text, and uses the folio's brief
   when `brief` is not supplied. Supplying neither is a 400.
-- `brief: ProjectBrief | null` — the dossier (`convex/agents.ts`
+- `brief: ProjectBrief | null`: the dossier (`convex/agents.ts`
   `projectBriefValidator`). Optional everywhere except `dossier.check`.
-- `responseLocale: "en" | "fr" | "es" | "zh" | "hi" | "ja"` — optional.
-- `writerProfile` — optional, `writerProfileValidator` shape.
-- `personaId` — one of the built-in editors in `src/utils/personas.ts`:
+- `responseLocale: "en" | "fr" | "es" | "zh" | "hi" | "ja"` (optional).
+- `writerProfile`: optional, `writerProfileValidator` shape.
+- `personaId`, one of the built-in editors in `src/utils/personas.ts`:
   `devil`, `angel`, `scholar`, `editor`, `reader`.
 
 `EditorNote`:
@@ -57,7 +57,7 @@ Shared field types:
 
 | operation         | fields                                                                                                                                                                                                  | `data`                                                |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
-| `editors.list`    | —                                                                                                                                                                                                       | `Array<{ id, name, role, description, focus }>`       |
+| `editors.list`    | none                                                                                                                                                                                                    | `Array<{ id, name, role, description, focus }>`       |
 | `room.convene`    | `draftText`\|`folioId`, `brief?`, `personaIds?` (default: all five), `writerProfile?`, `responseLocale?`, `newMaterial?`, `trajectory?`                                                                 | `{ notes: EditorNote[], withheld: string[] }`         |
 | `editor.ask`      | `personaId`, `draftText`\|`folioId`, `brief?`, `instruction?` (`feedback`\|`elaborate`\|`riff`\|`rewrite-suggestion`), `userMessage?`, `priorMessages?`, `anchor?`, `writerProfile?`, `responseLocale?` | `{ note: EditorNote }`                                |
 | `rewrite.suggest` | `personaId`, `draftText`\|`folioId`, `original`, `level` (`sentence`\|`paragraph`), `brief?`, `writerProfile?`, `responseLocale?`                                                                       | `{ replacement, rationale, provider }`                |

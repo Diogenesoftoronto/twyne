@@ -4,7 +4,7 @@ import { consumeRateLimit, RateLimitError } from "./lib/rateLimit";
 
 /**
  * Signups for the not-yet-shipped iOS/Android apps. Public and
- * unauthenticated — this runs from the downloads page for signed-out
+ * unauthenticated, and this runs from the downloads page for signed-out
  * visitors, so identity/authorization checks don't apply here.
  */
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;

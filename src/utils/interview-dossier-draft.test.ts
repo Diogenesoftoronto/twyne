@@ -25,7 +25,7 @@ describe("isPlaceholderAnswer", () => {
   });
 
   test.each([
-    "unclear — interior myth vs thriller tension",
+    "unclear: interior myth vs thriller tension",
     "Unknown Pleasures, a memoir",
     "none of the usual gardening columns; the people who read seed catalogues",
     "not specified by the writer, but the examples are all coastal",
@@ -43,7 +43,7 @@ describe("normalizeInterviewDossierDraft", () => {
         workingTitle: "Salt Roads",
         format: "unspecified",
         audience: "Unknown.",
-        goal: "unclear — interior myth vs thriller tension",
+        goal: "unclear: interior myth vs thriller tension",
         tone: "N/A",
         constraints: "none stated",
         successSignal: "TBD",
@@ -58,7 +58,7 @@ describe("normalizeInterviewDossierDraft", () => {
     expect(draft).toEqual({
       brief: {
         workingTitle: "Salt Roads",
-        goal: "unclear — interior myth vs thriller tension",
+        goal: "unclear: interior myth vs thriller tension",
       },
       confidence: { workingTitle: "high", goal: "medium" },
     });

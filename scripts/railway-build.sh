@@ -28,7 +28,7 @@ if [ -n "${CONVEX_DEPLOY_KEY:-}" ]; then
   # tooling explicit even when the app's lockfile pins an older client.
   npx --yes convex@1.46.0 deploy --cmd 'bun run build.client && bun run build.server'
 else
-  echo "==> CONVEX_DEPLOY_KEY not set — building frontend only, skipping convex deploy"
+  echo "==> CONVEX_DEPLOY_KEY not set; building frontend only, skipping convex deploy"
   bun run build.client
   bun run build.server
 fi

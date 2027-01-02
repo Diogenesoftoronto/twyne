@@ -21,7 +21,7 @@ const mockState: {
  * Keep every real export and override only the one this test controls.
  *
  * A stub with a single export breaks as soon as anything else in the module
- * graph statically imports another idb function — `lix.ts` imports
+ * graph statically imports another idb function. `lix.ts` imports
  * `loadLixBlobFromIdb`, and it is reachable from here via
  * application-diagnostics → posthog-context → auth-context → convex-sync.
  * That is a link-time failure, so it takes the whole file down rather than
@@ -37,8 +37,8 @@ mock.module("./idb", () => ({
 
 // Spread the real module and override only the three functions this test
 // controls. A stub with three exports breaks as soon as anything else in the
-// module graph statically imports another ai-client function — speech.ts,
-// background-room.ts and voice-notes.ts all reach into it — and a leaked
+// module graph statically imports another ai-client function (speech.ts,
+// background-room.ts and voice-notes.ts all reach into it), and a leaked
 // mock is process-global under Bun's full-suite worker, so it takes every
 // co-located file down with it rather than one test.
 const realAiClient = await import(

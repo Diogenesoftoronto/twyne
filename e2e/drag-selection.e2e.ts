@@ -7,7 +7,7 @@ import { expect, test, type Page } from "@playwright/test";
  * select a passage, drag it, watch a caret follow the pointer, drop, and the
  * passage *moves*. Twyne broke all three halves of it at once, because the
  * manuscript scroller carried Qwik's `preventdefault:drop`, which fires from a
- * document-level capture listener — ProseMirror ignores any event whose default
+ * document-level capture listener, and ProseMirror ignores any event whose default
  * is already prevented, so its drop handling never ran.
  *
  * These tests drive real pointer input rather than synthetic DataTransfer
@@ -226,7 +226,7 @@ test.describe("dragging a selection", () => {
     await openEditor(page, "<p>One.</p><p>Two.</p><p>Three.</p><p>Four.</p>");
 
     const paras = page.locator(".ProseMirror > p");
-    // Select "Two." through "Three." — the user specifically asked for this to
+    // Select "Two." through "Three." The user specifically asked for this to
     // work on blocks, not just a handful of characters.
     await paras.nth(1).click();
     await page.keyboard.press("Home");

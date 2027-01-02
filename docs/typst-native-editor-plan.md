@@ -73,7 +73,7 @@ The default is **not** a code editor for Typst. The text-first mode is an opt-in
 | Pagination    | our own measurement engine (`__twynePagination`)                           | 15                     |
 | Export        | DOCX (`exchange-docx`), PDF/print, markdown                                | 3 + 7 + 5              |
 | Publishing    | `htmlToMarkdown`/`stripHtml` → standard.site, micropub, blog               | 5                      |
-| AI            | prompts, personas, editorial notes all read manuscript HTML/text           | many — read-only       |
+| AI            | prompts, personas, editorial notes all read manuscript HTML/text           | many, read-only        |
 
 Rewriting the editor would touch most of the app. A bridge does not have to.
 

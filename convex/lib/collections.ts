@@ -4,13 +4,13 @@
  * Folios, custom personas and bibliography entries each used to be one array
  * inside one document. That arrangement had two problems that only show up at
  * scale: every edit rewrote the entire document, and the collection could never
- * grow past Convex's 1MB document cap — a writer with a long bibliography would
+ * grow past Convex's 1MB document cap, so a writer with a long bibliography would
  * eventually stop being able to save at all.
  *
  * The storage is now a row per item. The *contract* is unchanged: callers still
  * hand over and receive whole arrays, because that is what the browser holds
  * and what `pushAll` has always carried. Everything below exists to make that
- * translation faithful — including the order the array came in, which the
+ * translation faithful, including the order the array came in, which the
  * caller is entitled to get back.
  *
  * Reads fall back to the legacy single-document row when a user has no per-item
@@ -39,7 +39,7 @@ type CollectionRow = Doc<"folioEntries">;
 
 export interface CollectionSnapshot {
   items: unknown[];
-  /** Newest `updatedAt` across the collection — what newer-wins compares. */
+  /** Newest `updatedAt` across the collection; what newer-wins compares. */
   updatedAt: number;
 }
 
@@ -66,7 +66,7 @@ function rowsOf(
  *
  * Everything the app puts in these collections carries a string `id`. An item
  * without one still has to round-trip rather than vanish, so it is filed by
- * position — stable enough, because the array is always written whole.
+ * position. That is stable enough, because the array is always written whole.
  */
 function identify(item: unknown, index: number): string {
   if (item && typeof item === "object" && !Array.isArray(item)) {
@@ -139,8 +139,8 @@ export async function readCollection(
 /**
  * Replace the collection with `items`.
  *
- * The array is authoritative — it is the writer's whole collection, not a
- * patch — so an item missing from it has been deleted, and its row goes with
+ * The array is authoritative: it is the writer's whole collection, not a
+ * patch, so an item missing from it has been deleted, and its row goes with
  * it. That is a delete channel the single-document arrangement had by accident
  * and the row-per-item one has to provide deliberately.
  *

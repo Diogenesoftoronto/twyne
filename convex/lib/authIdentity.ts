@@ -28,7 +28,7 @@ export function subjectFromTokenIdentifier(tokenIdentifier: string): string {
  * Who a hosted call is for.
  *
  * The browser actions used to read this from `ctx.auth` wherever they needed
- * it — the sign-in gate, the rate-limit key, the Not Organic link lookup, the
+ * it: the sign-in gate, the rate-limit key, the Not Organic link lookup, the
  * usage ledger. The integration API authenticates with a personal access
  * token instead, so an httpAction calling in has no Convex identity at all.
  * Every feature's core therefore takes the caller explicitly: the public

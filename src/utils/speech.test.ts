@@ -8,6 +8,11 @@ import {
   test,
 } from "bun:test";
 import { PERSONAS } from "./personas";
+import {
+  DESIGNED_HOSTED_VOICES,
+  HOSTED_SPEECH_VOICES,
+  hostedSpeechModelFor,
+} from "./hosted-speech";
 import * as aiClient from "./ai-client";
 import * as orchestrator from "./ai-orchestrator";
 import { setBrowserTtsCapabilityOverride } from "./browser-inference";
@@ -127,14 +132,14 @@ beforeEach(async () => {
       writable: true,
       value,
     });
-  // Patch only the object-URL helpers — replacing the whole `URL` global
+  // Patch only the object-URL helpers, since replacing the whole `URL` global
   // takes the constructor with it, which several dependencies rely on.
   URL.createObjectURL = () => `blob:fake-${++createdUrls}`;
   URL.revokeObjectURL = () => {
     revokedUrls += 1;
   };
 
-  // Fresh module per test — the manager holds deliberate module-level state.
+  // Fresh module per test, because the manager holds deliberate module-level state.
   speakModule = await import(`./speech?t=${Date.now()}${Math.random()}`);
 });
 
@@ -171,10 +176,16 @@ describe("speechState", () => {
       signedIn: true,
     });
     const menu = await speakModule.currentSpeechVoiceMenu();
-    expect(calls[0].voice).toBe("Chris");
-    expect(menu?.selected).toBe("Chris");
-    expect(menu?.options.find((option) => option.id === "Chris")?.label).toBe(
-      "Le Lecteur · Chris",
+    const reader = PERSONAS.find((persona) => persona.name === "Le Lecteur");
+    const readerVoice = reader?.speechVoices?.hosted ?? "Chris";
+    expect(calls[0].voice).toBe(readerVoice);
+    expect(menu?.selected).toBe(readerVoice);
+    expect(
+      menu?.options.find((option) => option.id === readerVoice)?.label,
+    ).toBe(
+      Object.hasOwn(DESIGNED_HOSTED_VOICES, readerVoice)
+        ? "Le Lecteur"
+        : `Le Lecteur · ${readerVoice}`,
     );
     expect(speakModule.speechState().label).toBe("Le Lecteur");
     await speakModule.restartSpeechWithVoice("Alice");
@@ -189,8 +200,35 @@ describe("speechState", () => {
       signedIn: true,
     });
     expect((await speakModule.currentSpeechVoiceMenu())?.selected).toBe(
-      "Chris",
+      readerVoice,
     );
+  });
+  test("a designed hosted voice speaks hosted narration without reaching BYOK, and an explicit choice still wins", async () => {
+    const calls: Array<{ voice?: string }> = [];
+    const client = {
+      action: async (_ref: unknown, args: { voice?: string }) => {
+        calls.push(args);
+        return { audioBase64: "", mimeType: "audio/mpeg" };
+      },
+    } as never;
+    await speakModule.speak({
+      id: "designed-note",
+      text: "Earn it.",
+      voice: "onyx",
+      voices: { hosted: "DesignedVoiceId0001" },
+      client,
+      signedIn: true,
+    });
+    expect(calls[0].voice).toBe("DesignedVoiceId0001");
+    expect(
+      speakModule.pickVoiceForProvider(
+        { hosted: "DesignedVoiceId0001" },
+        "onyx",
+        "openai",
+      ),
+    ).toBe("onyx");
+    await speakModule.restartSpeechWithVoice("Alice");
+    expect(calls.at(-1)?.voice).toBe("Alice");
   });
   test("starts idle with nothing selected", () => {
     const s = speakModule.speechState();
@@ -378,15 +416,15 @@ describe("speak", () => {
     });
   });
 
-  for (const [index, voice] of [
-    "Alice",
-    "Matilda",
-    "Daniel",
-    "George",
-    "Chris",
-  ].entries()) {
+  const residentHostedVoices = PERSONAS.slice(0, 5).map(
+    (persona, index) =>
+      persona.speechVoices?.hosted ?? HOSTED_SPEECH_VOICES[index],
+  );
+  for (const [index, voice] of residentHostedVoices.entries()) {
     const persona = PERSONAS[index];
-    test(`hosted ${persona.name} uses ${voice} in the request and picker`, async () => {
+    const model = hostedSpeechModelFor(voice);
+    const designed = Object.hasOwn(DESIGNED_HOSTED_VOICES, voice);
+    test(`hosted ${persona.name} uses its cast voice ${voice} in the request and picker`, async () => {
       const voices: Array<string | undefined> = [];
       const client = {
         action: async (_ref: unknown, args: { voice?: string }) => {
@@ -395,7 +433,7 @@ describe("speak", () => {
             audioBase64: "",
             mimeType: "audio/mpeg",
             provider: "notorganic",
-            model: "speech-eleven-v4",
+            model: hostedSpeechModelFor(args.voice ?? ""),
             voice: args.voice,
           };
         },
@@ -411,21 +449,17 @@ describe("speak", () => {
       expect(voices).toEqual([voice]);
       expect(menu?.selected).toBe(voice);
       expect(menu?.provider).toBe("ElevenLabs via Not Organic");
-      expect(menu?.model).toBe("speech-eleven-v4");
+      expect(menu?.model).toBe(model);
       expect(menu?.options.find((option) => option.id === voice)?.label).toBe(
-        `${persona.name} · ${voice}`,
+        designed ? persona.name : `${persona.name} · ${voice}`,
       );
       expect(menu?.options.map((option) => option.id)).toEqual([
-        "Alice",
-        "Matilda",
-        "Daniel",
-        "George",
-        "Chris",
+        ...new Set([...residentHostedVoices, ...HOSTED_SPEECH_VOICES]),
       ]);
       expect(speakModule.speechState()).toMatchObject({
         voice,
         provider: "notorganic",
-        model: "speech-eleven-v4",
+        model,
       });
     });
   }
@@ -663,7 +697,7 @@ describe("speak", () => {
 
   /**
    * The hosted action is sign-in *and* Pro gated, so entering it while signed
-   * out only ever throws "Not signed in" — a bewildering thing to be told
+   * out only ever throws "Not signed in", a bewildering thing to be told
    * about a passage you asked to hear on your own key. It must not be
    * reached at all.
    */
@@ -761,7 +795,7 @@ describe("speakQueue", () => {
 
   /**
    * Sounding, not merely selected. The active id changes the moment a passage
-   * starts loading, which is before its audio handlers are installed — a test
+   * starts loading, which is before its audio handlers are installed. A test
    * that drives those handlers has to wait for playback proper.
    */
   async function playing(id: string): Promise<void> {
@@ -961,7 +995,7 @@ describe("speakQueue", () => {
     await started;
 
     await settle(() => gates.has("two"), "the prefetch to begin");
-    // Skip while that prefetch is still open — the naive implementation sends
+    // Skip while that prefetch is still open; the naive implementation sends
     // the same paragraph to the provider again, and bills for it again.
     speakModule.nextSpeech();
     gates.get("two")!();

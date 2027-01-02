@@ -1,6 +1,6 @@
 ---
 notes: |
-  Feedback guidance block — what the writer asked the editor to do/not do.
+  Feedback guidance block: what the writer asked the editor to do/not do.
 version: "1"
 ---
 

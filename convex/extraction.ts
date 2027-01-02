@@ -347,7 +347,7 @@ export const extract = action({
 });
 
 /**
- * The same extraction for a caller the server already trusts — the owner of a
+ * The same extraction for a caller the server already trusts: the owner of a
  * personal access token, or an editor's research during a note. Spends the
  * owner's quota and rate limit exactly as {@link extract} would.
  */

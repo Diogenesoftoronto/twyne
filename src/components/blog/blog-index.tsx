@@ -10,7 +10,7 @@ interface BlogIndexProps {
 
 /**
  * The blog index. A single column of post cards, each linking
- * to `/blog/[slug]`. Quiet by design — no comments, no share
+ * to `/blog/[slug]`. Quiet by design. No comments, no share
  * buttons, no related posts. The cards carry the post's
  * title, a brief summary, the author byline, and a date.
  */

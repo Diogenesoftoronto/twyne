@@ -4,9 +4,9 @@ SDK and CLI for optimizing LLM prompts using natural language feedback instead o
 
 ## What Is Prompt Learning?
 
-Prompt learning builds on meta prompting—a technique introduced by [Suzgun & Kalai (2024)](https://arxiv.org/abs/2401.12954) where LLMs automatically optimize prompts by breaking tasks into components. While traditional meta prompting relies on scalar feedback (e.g., pass/fail, reward scores), prompt learning enhances this loop using expressive textual feedback such as annotations, rule reminders, and explanations.
+Prompt learning builds on meta prompting, a technique introduced by [Suzgun & Kalai (2024)](https://arxiv.org/abs/2401.12954) where LLMs automatically optimize prompts by breaking tasks into components. While traditional meta prompting relies on scalar feedback (e.g., pass/fail, reward scores), prompt learning enhances this loop using expressive textual feedback such as annotations, rule reminders, and explanations.
 
-Instead of tuning model weights, prompt learning continuously improves agent behavior by refining the prompt itself—steering the system through feedback-driven edits that are low-cost, interpretable, and effective even post-deployment.
+Instead of tuning model weights, prompt learning continuously improves agent behavior by refining the prompt itself, steering the system through feedback-driven edits that are low-cost, interpretable, and effective even post-deployment.
 
 ### How It Works
 
@@ -16,7 +16,7 @@ Prompt learning uses a three-model loop:
 2. **Evaluator**: Uses LLM to identify failures and generate textual feedback
 3. **Meta Prompt**: Uses LLM to revises the prompt based on that feedback
 
-This loop enables agents to **self-improve** through failure, learning in the same way humans do—by adjusting instructions rather than rewiring behavior.
+This loop enables agents to **self-improve** through failure, learning in the same way humans do: by adjusting instructions rather than rewiring behavior.
 
 <img width="1115" height="492" alt="Screenshot 2025-10-10 at 2 13 53 PM" src="https://github.com/user-attachments/assets/e0d40ba6-f7ce-41a3-8c0b-83f0618744d0" />
 

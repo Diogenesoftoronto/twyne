@@ -114,7 +114,7 @@ export const ManualEditors = component$(() => {
                   <figure class="manual-editors__signature">
                     <figcaption>In this voice</figcaption>
                     {/* Rendered as a note would be: the hallmarks are
-                      typographic — a bold ruling, a blessing on its own line. */}
+                      typographic: a bold ruling, a blessing on its own line. */}
                     <blockquote
                       dangerouslySetInnerHTML={renderMarkdown(sample)}
                     />

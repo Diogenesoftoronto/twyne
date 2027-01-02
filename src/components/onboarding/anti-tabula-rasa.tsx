@@ -14,6 +14,7 @@ import type {
   DossierAttachment,
   DossierCheckResult,
   DossierProbe,
+  Persona,
   ProjectBrief,
   ProjectInterviewAnswers,
 } from "../../types";
@@ -41,7 +42,10 @@ import {
 import { FIELD_DEPARTMENTS, type Span } from "../../utils/brief-facets";
 import { useConvexClient } from "../../utils/convex-context";
 import { api } from "../../../convex/_generated/api";
-import { loadAiSettingsFromIdb } from "../../utils/idb";
+import {
+  loadActiveFolioIdFromIdb,
+  loadAiSettingsFromIdb,
+} from "../../utils/idb";
 import {
   hasConfiguredAiProvider,
   runClientInterviewTurn,
@@ -74,6 +78,33 @@ import { DossierTopBar } from "./dossier-top-bar";
 import { WritingFormatInput } from "./writing-format-input";
 import type { DossierFilingState } from "../../utils/dossier-filing";
 import type { BriefEdition } from "../../utils/brief-history";
+import { DOSSIER_FIELD_LABELS } from "../../utils/house-model";
+import { RoomThread } from "../brief/room-thread";
+import { LineVoice } from "../brief/line-voice";
+import {
+  joinSpoken,
+  spokenAddress,
+  type LineOutcome,
+  type VoiceCommand,
+  type VoiceEntry,
+  type VoicePlace,
+} from "../../utils/line-voice";
+import { InsertMaterial } from "../ui/insert-material";
+import {
+  briefRoomCanSpeak,
+  loadBriefCast,
+  readFloor,
+  speakInBriefRoom,
+  type BriefRoomLine,
+} from "../../utils/brief-room";
+import { withoutMentions, yieldsTo } from "../../utils/room-floor";
+import {
+  appendRoomLog,
+  loadRoomLog,
+  logFromThreads,
+  readBriefRoomDraft,
+} from "../../utils/room-log";
+import { referenceNoteForInterview } from "../../utils/reference-intake";
 
 import {
   clearBriefFormDraft,
@@ -86,12 +117,15 @@ import {
 
 type InterviewMode = "first-run" | "refine";
 
+/** What committing a line came to, however the line arrived. */
+export type CommitOutcome = LineOutcome;
+
 type StepKind = "input" | "textarea" | "import" | "attachments" | "probes";
 
 interface InterviewStep {
   /** Only set for answer-bearing steps (input/textarea). */
   field?: keyof ProjectInterviewAnswers;
-  /** Roman numeral for the masthead — I, II, III… */
+  /** Roman numeral for the masthead; I, II, III… */
   numeral: string;
   /** Department name, like a magazine section header */
   department: string;
@@ -109,7 +143,7 @@ const STEPS: InterviewStep[] = [
     department: "Dept. of the Working Title",
     question: "What are we calling it, for now?",
     hint: "Give the piece a working name so the room has something to hold onto.",
-    placeholder: "A working title — anything you can carry across a desk",
+    placeholder: "A working title, anything you can carry across a desk",
     kind: "input",
   },
   {
@@ -117,7 +151,7 @@ const STEPS: InterviewStep[] = [
     numeral: "II",
     department: "Dept. of Form",
     question: "What kind of piece is this?",
-    hint: "Essay, memo, chapter, dispatch, proposal, profile, polemic — or something stranger.",
+    hint: "Essay, memo, chapter, dispatch, proposal, profile, polemic, or something stranger.",
     placeholder: "Essay",
     kind: "input",
   },
@@ -188,7 +222,7 @@ const STEPS: InterviewStep[] = [
     question: "Which notes or draft should this brief carry?",
     hint: "Paste or upload prose. It also becomes the opening of an empty manuscript.",
     placeholder:
-      "Paste an outline, a stalled draft, research notes, source quotes — whatever the room should hold while you write.",
+      "Paste an outline, a stalled draft, research notes, source quotes. Whatever the room should hold while you write.",
     rows: 12,
     kind: "import",
   },
@@ -203,6 +237,31 @@ const STEPS: InterviewStep[] = [
 ];
 
 const PARTICULARS_STEP = STEPS.findIndex((entry) => entry.kind === "probes");
+
+/** What the working copy beside the form calls each question. */
+const SPOKEN_NAMES: Record<BriefField, string> = {
+  workingTitle: "Title",
+  format: "Format",
+  audience: "Audience",
+  goal: "Goal",
+  tone: "Tone",
+  constraints: "Non-negotiables",
+  successSignal: "Success signal",
+};
+
+/**
+ * Every name a writer might call a question out loud: the department on the
+ * sheet, the label in the working copy, the entry in the filed brief.
+ */
+const VOICE_ENTRIES: VoiceEntry[] = STEPS.map((entry, index) => ({
+  index,
+  names: [
+    entry.department.replace(/^Dept\. of (?:the )?/, ""),
+    ...(entry.field
+      ? [DOSSIER_FIELD_LABELS[entry.field], SPOKEN_NAMES[entry.field]]
+      : []),
+  ],
+}));
 
 // A fast paste and page turn can beat the first lazy input handler. Read the
 // departing control while it is still mounted, including a deliberate clear.
@@ -271,7 +330,7 @@ interface AntiTabulaRasaProps {
   /**
    * The route chrome, filed into the folio's top edge. It arrives as plain
    * props rather than projected content because the bar lives two components
-   * deep — inside the folio the form renders — and re-projecting a slot that
+   * deep: inside the folio the form renders, and re-projecting a slot that
    * far is more fragile than handing down five serialisable values.
    */
   folioId?: string | null;
@@ -303,7 +362,7 @@ interface AntiTabulaRasaProps {
   /**
    * Existing manuscript text to seed the "starting material" field with. Set
    * by `Start over` so a writer who wipes the dossier does not lose what
-   * they already wrote — it travels with them into the next interview.
+   * they already wrote; it travels with them into the next interview.
    */
   initialMaterial?: string;
   initialFilename?: string;
@@ -446,6 +505,46 @@ export const AntiTabulaRasa = component$(
     // a new brief to the strength meter.
     const liveAnswers = useComputed$(() => ({ ...store.answers }));
     const strength = useBriefStrength(liveAnswers, initialConstraintTriage);
+    /**
+     * The room on each question. A committed answer goes to the floor, which
+     * files it in silence, has an editor press on it, or has one answer what
+     * the writer asked. Kept for the session; the brief is what is filed.
+     */
+    const room = useStore<{
+      cast: Persona[];
+      threads: Partial<Record<BriefField, BriefRoomLine[]>>;
+      /** The text each question was last pressed on. Unchanged, it files. */
+      pressed: Partial<Record<BriefField, string>>;
+      presses: Partial<Record<BriefField, number>>;
+      busy: {
+        field: BriefField;
+        phase: "reading" | "speaking";
+        speakerId?: string;
+      } | null;
+      lastSpeakerId: string | null;
+      /** Bumped to drop a floor read the writer has moved past. */
+      generation: number;
+    }>({
+      cast: [],
+      threads: {},
+      pressed: {},
+      presses: {},
+      busy: null,
+      lastSpeakerId: null,
+      generation: 0,
+    });
+    /** Each answer as it stood when the writer arrived at its question. */
+    const arrival = useSignal<ProjectInterviewAnswers>({
+      ...EMPTY_INTERVIEW_ANSWERS,
+      ...initialAnswers,
+    } as ProjectInterviewAnswers);
+    // eslint-disable-next-line qwik/no-use-visible-task
+    useVisibleTask$(
+      async () => {
+        room.cast = await loadBriefCast();
+      },
+      { strategy: "document-ready" },
+    );
     const hasChanges = useComputed$(() => {
       if (!filedBrief) return false;
       if (
@@ -534,6 +633,27 @@ export const AntiTabulaRasa = component$(
     const draftIdentityScope = useSignal("");
     const draftIdentityInitialized = useSignal(false);
     const draftStorageError = useSignal("");
+    // A folio that already has a room keeps what was said under each
+    // question, so refining a brief opens on the exchange that produced it.
+    // eslint-disable-next-line qwik/no-use-visible-task
+    useVisibleTask$(
+      async ({ track }) => {
+        const id = track(() => folioId);
+        track(() => draftReady.value);
+        if (!id || !draftReady.value) return;
+        const earlier = (await loadRoomLog(id)).filter((line) => line.field);
+        if (earlier.length === 0) return;
+        const threads = { ...room.threads };
+        for (const line of earlier) {
+          const field = line.field!;
+          const thread = threads[field] ?? [];
+          if (thread.some((existing) => existing.id === line.id)) continue;
+          threads[field] = [...thread, line].sort((a, b) => a.at - b.at);
+        }
+        room.threads = threads;
+      },
+      { strategy: "document-ready" },
+    );
     const persistDraft = $(() => {
       if (!draftScope || !draftReady.value) return;
       try {
@@ -549,6 +669,11 @@ export const AntiTabulaRasa = component$(
             existingMaterial: store.existingMaterial,
             importedFilename: store.importedFilename,
             step: store.step,
+            room: {
+              threads: room.threads,
+              pressed: room.pressed,
+              presses: room.presses,
+            },
           },
         );
         draftStorageError.value = "";
@@ -605,6 +730,14 @@ export const AntiTabulaRasa = component$(
             (initial ? initialFilename : "") ??
             "";
           store.step = saved?.step ?? 0;
+          // The conversation carries no threads, so they come from the copy
+          // made on leaving even when its answers are superseded.
+          const savedRoom = readBriefRoomDraft(saved?.room);
+          room.threads = savedRoom.threads;
+          room.pressed = savedRoom.pressed;
+          room.presses = savedRoom.presses;
+          room.generation++;
+          room.busy = null;
           restoredSelection.value = recovered?.selection
             ? { ...recovered.selection, step: recovered.step }
             : undefined;
@@ -614,6 +747,7 @@ export const AntiTabulaRasa = component$(
           store.probesAnswersKey = probeDraftKey(store.answers);
           store.submitting = false;
           draftIdentityInitialized.value = true;
+          arrival.value = { ...store.answers };
         }
         draftReady.value = true;
         // Native departure listeners must write synchronously; QRL invocation
@@ -629,6 +763,11 @@ export const AntiTabulaRasa = component$(
               importedFilename: store.importedFilename,
               step: store.step,
               selection,
+              room: {
+                threads: room.threads,
+                pressed: room.pressed,
+                presses: room.presses,
+              },
             });
           } catch {
             draftStorageError.value =
@@ -925,6 +1064,13 @@ export const AntiTabulaRasa = component$(
             store.probes.filter(isAnswered),
             constraintTriageFor(store.answers, strength),
           );
+          // Filing is what gives a new brief its folio, so this is the first
+          // moment its room has somewhere to be kept.
+          const said = logFromThreads(room.threads);
+          if (said.length > 0) {
+            const target = folioId ?? (await loadActiveFolioIdFromIdb());
+            if (target) void appendRoomLog(target, said);
+          }
           if (draftScope) {
             draftReady.value = false;
             clearBriefFormDraft(sessionStorage, draftScope, draftOwner.value);
@@ -980,6 +1126,7 @@ export const AntiTabulaRasa = component$(
       if (index < 0 || index >= STEPS.length || index === store.step) return;
       captureOpenField(store, fieldRef.value);
       store.step = index;
+      arrival.value = { ...store.answers };
       strength.leave++;
       void persistDraft();
       if (draftsParticulars(index)) {
@@ -994,6 +1141,269 @@ export const AntiTabulaRasa = component$(
     const jumpToField = $((field: keyof ProjectInterviewAnswers) =>
       goToStep(STEPS.findIndex((entry) => entry.field === field)),
     );
+
+    /** File the answer at hand whatever the room made of it. */
+    const fileAsIs = $(async () => {
+      room.generation++;
+      room.busy = null;
+      await goNext();
+    });
+
+    /** Put a line under its question: on screen, in the recovery copy, in the folio's room. */
+    const sayInRoom = $((field: BriefField, line: BriefRoomLine) => {
+      room.threads = {
+        ...room.threads,
+        [field]: [...(room.threads[field] ?? []), line],
+      };
+      void persistDraft();
+      if (folioId) void appendRoomLog(folioId, [{ ...line, field }]);
+    });
+
+    /** What the line held before the last words spoken onto it. */
+    const spokenOver = useSignal<{ field: BriefField; text: string } | null>(
+      null,
+    );
+    /** Set the line at hand, wherever its text is kept. */
+    const setLine = $((field: BriefField, text: string) => {
+      store.answers = { ...store.answers, [field]: text };
+      replaceOpenTextarea(fieldRef.value, field, text);
+      void persistDraft();
+    });
+
+    /**
+     * Commit the line at hand. The floor decides what follows: a strong
+     * answer is filed and the next question comes up, a thin one draws an
+     * editor, and a question put to the room is answered in place. Anything
+     * that cannot be decided or said files the answer, as the form always did.
+     *
+     * Words that were spoken rather than typed arrive as `heard`. They are
+     * read on their own, so a question for the room never lands in the
+     * answer, and otherwise join what the line already holds.
+     *
+     * Resolves with what happened, so a writer working by voice can be told.
+     */
+    const commitLine = $(async (heard?: unknown): Promise<CommitOutcome> => {
+      const at = store.step;
+      const entry = STEPS[at];
+      const field = entry?.field;
+      captureOpenField(store, fieldRef.value);
+      const aloud = typeof heard === "string" ? heard.trim() : "";
+      const held = field ? store.answers[field].trim() : "";
+      const text = joinSpoken(held, aloud);
+      /** What the line holds now: `held` until the spoken words are set on it. */
+      let onLine = held;
+      const putOnLine = async () => {
+        if (!field || onLine === text) return;
+        spokenOver.value = { field, text: held };
+        onLine = text;
+        await setLine(field, text);
+      };
+      const filed = async (): Promise<CommitOutcome> => {
+        await putOnLine();
+        await goNext();
+        return { kind: "filed" };
+      };
+      // A second commit while the room is still reading means "just file it".
+      if (room.busy) {
+        await fileAsIs();
+        return { kind: "filed" };
+      }
+      if (!field || !text || store.submitting) return filed();
+      if (room.pressed[field] === text || room.cast.length === 0)
+        return filed();
+      const signedIn = !!auth.value.user;
+      if (!(await briefRoomCanSpeak(clientSig.value, signedIn))) return filed();
+
+      const generation = ++room.generation;
+      const current = () => generation === room.generation;
+      room.busy = { field, phase: "reading" };
+      // Out loud there is no "@": an editor is called by name instead.
+      const named = aloud ? spokenAddress(aloud, room.cast) : null;
+      /** What the floor reads as the writer's line. */
+      const asked = named?.rest || aloud || text;
+      const decision = await readFloor(clientSig.value, {
+        field,
+        question: entry.question,
+        text: asked,
+        answers: { ...store.answers, [field]: text },
+        cast: room.cast.map(({ id, name, role, focus }) => ({
+          id,
+          name,
+          role,
+          focus,
+        })),
+        lastSpeakerId: room.lastSpeakerId,
+        presses: room.presses[field] ?? 0,
+        addressedId: named?.editor.id,
+      });
+      if (!current()) return { kind: "idle" };
+      const stillHere = () =>
+        store.step === at && store.answers[field].trim() === onLine;
+      if (decision.kind === "file") {
+        room.busy = null;
+        // The writer may have moved on or kept typing while it was read.
+        return stillHere() ? filed() : { kind: "idle" };
+      }
+
+      const speaker = room.cast.find((e) => e.id === decision.speaker.id);
+      if (!speaker) {
+        room.busy = null;
+        return stillHere() ? filed() : { kind: "idle" };
+      }
+      const nameOf = (id: string) =>
+        room.cast.find((e) => e.id === id)?.name ?? "Writer";
+      const earlier = (room.threads[field] ?? []).map((line) => ({
+        speaker: nameOf(line.speakerId),
+        text: line.text,
+      }));
+      const lineId = () =>
+        `${field}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+      // An editor presses on the whole answer and answers only what was asked.
+      const said =
+        decision.kind === "press" ? text : withoutMentions(asked) || asked;
+      const reference = referenceNoteForInterview(store.attachments);
+      if (decision.kind === "answer") {
+        // What was put to the room is said, not filed: it joins the thread.
+        await sayInRoom(field, {
+          id: lineId(),
+          speakerId: "writer",
+          text: aloud || text,
+          at: Date.now(),
+        });
+        // Typed over the entry, it gives the entry back what it held before.
+        // Spoken, it never touched the line.
+        if (!aloud && stillHere()) {
+          onLine = arrival.value[field] ?? "";
+          await setLine(field, onLine);
+        }
+      } else if (stillHere()) {
+        // The editor is pressing on words the writer should be able to see.
+        await putOnLine();
+      }
+      room.busy = { field, phase: "speaking", speakerId: speaker.id };
+      const spoken = await speakInBriefRoom(clientSig.value, signedIn, {
+        speaker,
+        intent: decision.kind,
+        field,
+        question: entry.question,
+        answer: said,
+        gap: decision.gap,
+        answers: { ...store.answers },
+        thread: earlier,
+        reference,
+        // Only an answer may be handed on; a press ends on its own question.
+        colleagues:
+          decision.kind === "answer"
+            ? room.cast.filter((e) => e.id !== speaker.id)
+            : undefined,
+      });
+      if (!current()) return { kind: "idle" };
+      if (!spoken.ok || !spoken.value.trim()) {
+        room.busy = null;
+        // An editor who cannot speak must not hold the answer up.
+        if (decision.kind === "press" && stillHere()) return filed();
+        return { kind: "idle" };
+      }
+      const first: BriefRoomLine = {
+        id: lineId(),
+        speakerId: speaker.id,
+        text: spoken.value.trim(),
+        why: decision.reason,
+        at: Date.now(),
+      };
+      await sayInRoom(field, first);
+      room.lastSpeakerId = speaker.id;
+      const lines = [first];
+      if (decision.kind === "press") {
+        room.pressed = { ...room.pressed, [field]: text };
+        room.presses = {
+          ...room.presses,
+          [field]: (room.presses[field] ?? 0) + 1,
+        };
+        // A pressed answer is what the entry holds, should a question for
+        // the room be typed over it next.
+        arrival.value = { ...arrival.value, [field]: text };
+        void persistDraft();
+      }
+
+      // One hand-off a turn: the colleague named at the close adds their part.
+      const next =
+        decision.kind === "answer"
+          ? yieldsTo(first.text, room.cast, speaker.id)
+          : null;
+      if (next) {
+        room.busy = { field, phase: "speaking", speakerId: next.id };
+        const followed = await speakInBriefRoom(clientSig.value, signedIn, {
+          speaker: next,
+          intent: "follow",
+          field,
+          question: entry.question,
+          answer: said,
+          answers: { ...store.answers },
+          thread: [...earlier, { speaker: speaker.name, text: first.text }],
+          reference,
+        });
+        if (!current()) return { kind: "said", lines };
+        if (followed.ok && followed.value.trim()) {
+          const second: BriefRoomLine = {
+            id: lineId(),
+            speakerId: next.id,
+            text: followed.value.trim(),
+            why: `${speaker.name} handed this on.`,
+            at: Date.now(),
+          };
+          await sayInRoom(field, second);
+          room.lastSpeakerId = next.id;
+          lines.push(second);
+        }
+      }
+      room.busy = null;
+      return { kind: "said", lines };
+    });
+    // Handlers pass their event along; only `commitSpoken` carries words.
+    const commitAnswer = $(() => commitLine());
+    const commitSpoken = $((heard: string) => commitLine(heard));
+
+    /** Dictated words join the line and wait there to be read. */
+    const addToLine = $(async (heard: string) => {
+      const field = STEPS[store.step]?.field;
+      if (!field) return;
+      captureOpenField(store, fieldRef.value);
+      const held = store.answers[field].trim();
+      spokenOver.value = { field, text: held };
+      await setLine(field, joinSpoken(held, heard));
+      fieldRef.value?.focus();
+    });
+
+    const voiceCommand = $(async (command: VoiceCommand) => {
+      if (command.kind === "next") await fileAsIs();
+      else if (command.kind === "back") await goToStep(store.step - 1);
+      else if (command.kind === "goto") await goToStep(command.index);
+      else if (command.kind === "scratch") {
+        const field = STEPS[store.step]?.field;
+        if (!field) return;
+        // Take back the last words spoken; with none on record, the line.
+        const before =
+          spokenOver.value?.field === field ? spokenOver.value.text : "";
+        spokenOver.value = null;
+        await setLine(field, before);
+      }
+    });
+
+    const voicePlace = $((): VoicePlace => {
+      const entry = STEPS[store.step];
+      return {
+        step: store.step,
+        question: entry?.question ?? "",
+        scope: entry?.field ? `brief-room-${entry.field}` : null,
+        hint: [
+          store.answers.workingTitle,
+          ...room.cast.map((editor) => editor.name),
+        ]
+          .filter(Boolean)
+          .join(", "),
+      };
+    });
 
     /** A department is "filed" once it holds something worth carrying. */
     const isStepFiled = (index: number): boolean => {
@@ -1215,8 +1625,32 @@ export const AntiTabulaRasa = component$(
         <Fragment key="brief-interview">
           {/* ── RIGHT LEAF: the interview itself ───────────────────────── */}
           <div class="shrink-0 px-5 pt-3">
-            <div class="flex items-baseline justify-between gap-3">
+            <div class="flex items-center justify-between gap-3">
               <p class="dept-label truncate">{step.department}</p>
+              <span class="ml-auto flex shrink-0 items-center gap-0.5">
+                <LineVoice
+                  cast={room.cast}
+                  entries={VOICE_ENTRIES}
+                  step={store.step}
+                  speakable={!!step.field}
+                  disabled={store.submitting}
+                  where$={voicePlace}
+                  onDictated$={addToLine}
+                  onSpoken$={commitSpoken}
+                  onCommand$={voiceCommand}
+                />
+                <InsertMaterial
+                  placement="below"
+                  attachments={store.attachments}
+                  folioId={folioId}
+                  disabled={store.submitting}
+                  acceptDrops
+                  onInsert$={$((attachment: DossierAttachment) => {
+                    store.attachments = [...store.attachments, attachment];
+                    void persistDraft();
+                  })}
+                />
+              </span>
               {mode === "refine" ? (
                 <button
                   type="button"
@@ -1331,7 +1765,7 @@ export const AntiTabulaRasa = component$(
                         };
                         void persistDraft();
                       })}
-                      onCommit$={goNext}
+                      onCommit$={commitAnswer}
                     />
                   )}
                   {step.kind === "input" &&
@@ -1355,7 +1789,7 @@ export const AntiTabulaRasa = component$(
                           strength.leave++;
                         }}
                         onKeyDown$={(e) => {
-                          if (e.key === "Enter") goNext();
+                          if (e.key === "Enter") commitAnswer();
                         }}
                         placeholder={step.placeholder}
                         class="carriage-input w-full border-b-2 border-[var(--color-ink)] bg-transparent px-1 py-2 text-lg text-[var(--color-ink)] placeholder:text-[var(--color-ink-muted)] placeholder:italic focus:outline-none"
@@ -1402,7 +1836,7 @@ export const AntiTabulaRasa = component$(
                         }}
                         onKeyDown$={(e) => {
                           if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
-                            goNext();
+                            commitAnswer();
                           }
                         }}
                         placeholder={step.placeholder}
@@ -1427,6 +1861,20 @@ export const AntiTabulaRasa = component$(
                       }
                       onPickSplit$={pickSplit}
                       onToggleLine$={toggleConstraintLine}
+                    />
+                  )}
+                  {step.field && (
+                    <RoomThread
+                      scope={`brief-room-${step.field}`}
+                      lines={room.threads[step.field] ?? []}
+                      cast={room.cast}
+                      busy={room.busy?.field === step.field ? room.busy : null}
+                      canFile={
+                        !!room.pressed[step.field] &&
+                        room.pressed[step.field] ===
+                          store.answers[step.field].trim()
+                      }
+                      onFile$={fileAsIs}
                     />
                   )}
                   {step.kind === "import" && (
@@ -1498,7 +1946,7 @@ export const AntiTabulaRasa = component$(
                             class="text-xs text-[var(--color-ink-muted)] italic"
                             style="font-family: var(--font-serif);"
                           >
-                            .txt, .md, .html accepted — optional
+                            .txt, .md, .html accepted, optional
                           </span>
                         )}
                       </div>
@@ -1680,7 +2128,7 @@ export const AntiTabulaRasa = component$(
 
               {(mode !== "refine" || store.step !== STEPS.length - 1) && (
                 <button
-                  onClick$={goNext}
+                  onClick$={commitAnswer}
                   class={
                     mode === "refine"
                       ? "btn-paper shrink-0"
@@ -1711,7 +2159,7 @@ export const AntiTabulaRasa = component$(
  * shrink the folio, the neighbouring departments show at the edges: the
  * previous question with the answer you gave it, and the next question waiting
  * its turn. Both are jump targets, so the space carries navigation as well as
- * context — and the stack reads as paper moving through a machine, which is
+ * context, and the stack reads as paper moving through a machine, which is
  * the conceit of the whole surface.
  */
 function GhostSheet({
@@ -1725,7 +2173,7 @@ function GhostSheet({
   value: string;
   onJump$: PropFunction<() => void>;
 }) {
-  // No neighbour on the first and last sheets — hold the space anyway so the
+  // No neighbour on the first and last sheets, hold the space anyway so the
   // question does not jump vertically as the writer walks the folio.
   if (!step) return <div class="h-5" aria-hidden="true" />;
 
@@ -1750,7 +2198,7 @@ function GhostSheet({
       </span>
       {value.trim() && (
         <span style="font-family: var(--font-serif);">
-          {" — "}
+          {": "}
           <span class="text-[var(--color-ink)]">{value.trim()}</span>
         </span>
       )}

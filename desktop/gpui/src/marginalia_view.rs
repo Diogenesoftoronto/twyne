@@ -1582,7 +1582,7 @@ mod interaction {
         cx.update_window(handle, |_, window, cx| {
             window.activate_window();
             open_reply(&view, window, cx);
-            window.input("  Café — keep the final é.  ", cx);
+            window.input("  Café, keep the final é.  ", cx);
             window.press("ctrl-enter", cx);
             let pending = view.read(cx).pending_request().unwrap().clone();
             assert_eq!(view.read(cx).saved_record().comments, original.comments);
@@ -1595,13 +1595,13 @@ mod interaction {
                     .last()
                     .unwrap()
                     .text,
-                "  Café — keep the final é.  "
+                "  Café, keep the final é.  "
             );
             assert_eq!(pending.candidate.comments[1], foreign);
             assert!(!pending.candidate.reply_drafts.contains_key(FOLIO));
             assert_eq!(
                 view.read(cx).capture_reply_drafts(cx)[FOLIO][NOTE],
-                "  Café — keep the final é.  "
+                "  Café, keep the final é.  "
             );
             assert!(
                 !events
@@ -1928,7 +1928,7 @@ mod interaction {
         cx.update_window(handle, |_, window, cx| {
             window.activate_window();
             open_reply(&view, window, cx);
-            window.input("Held on the Board — café", cx);
+            window.input("Held on the Board: café", cx);
             let held = view.read(cx).inputs[&key(&target())].clone();
             let handed = view.update(cx, |view, cx| {
                 view.reply_input(&target(), window, cx).unwrap()

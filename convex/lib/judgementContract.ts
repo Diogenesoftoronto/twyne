@@ -23,7 +23,7 @@ export function directJudgementKey(
 /**
  * Convex field names must be printable ASCII and may not start with "$", but
  * Choice and Score answers are keyed by the writer-facing labels (a persona
- * named "Ally — already agrees"). Such answers cross the function boundary as
+ * named "Ally, already agrees"). Such answers cross the function boundary as
  * JSON instead; {@link unpackAnswers} restores them on the other side.
  */
 export function packAnswers(answers: Record<string, unknown>): {

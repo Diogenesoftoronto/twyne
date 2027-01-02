@@ -19,18 +19,18 @@ import { normalizeAiSettings } from "../../utils/ai-client";
 /**
  * First-run onboarding for writers arriving from the landing page.
  *
- *   choice  — "Want to make an account, or just check things out?" Either path
+ *   choice  asks "Want to make an account, or just check things out?" Either path
  *             continues into the room; an account is offered, never required.
  *             Signed-in writers skip this and land on setup.
- *   account — optional sign in / sign up, then back to setup.
- *   setup   — a deliberately small step. The only *basic* setting is "bring
+ *   account is optional sign in / sign up, then back to setup.
+ *   setup   is a deliberately small step. The only *basic* setting is "bring
  *             your own key", and it shows up only for unauthenticated,
  *             local-first writers (signed-in writers use the shared server, so
  *             there is nothing to ask). Everything else (interview style,
  *             citation style, full provider/apparatus config) is tucked behind
  *             a "more detail" button so the default path stays minimal.
  *
- * "Begin" hands off to /dossier/create — the interview itself.
+ * "Begin" hands off to /dossier/create, the interview itself.
  *
  * This route exists so the unauthenticated "Start your brief" CTA has a real
  * place to land: a bare /onboarding path would otherwise be swallowed by the
@@ -101,7 +101,7 @@ export default component$(() => {
     }
 
     // Signed-in writers (including anyone who just created an account on the
-    // account step) don't need the "make an account?" choice — send them to
+    // account step) don't need the "make an account?" choice. Send them to
     // setup. Only while still on the choice/account phases so we never yank a
     // guest out of a step they're already on.
     if (userId && (store.phase === "choice" || store.phase === "account")) {
@@ -170,7 +170,7 @@ export default component$(() => {
     );
   }
 
-  // ── Choice — make an account, or just check things out? ──────
+  // ── Choice: make an account, or just check things out? ──────
   if (store.phase === "choice") {
     return (
       <div class="min-h-screen flex items-center justify-center bg-[var(--color-paper)] px-5 py-12">
@@ -193,7 +193,7 @@ export default component$(() => {
           >
             Twyne is local-first: your brief and drafts live in this browser, no
             account needed. Sign in any time to back them up and write across
-            devices — you can always do it later.
+            devices. You can always do it later.
           </p>
 
           <div class="mt-8 grid gap-3 sm:grid-cols-2">
@@ -232,7 +232,7 @@ export default component$(() => {
     );
   }
 
-  // ── Account — optional sign in / sign up ─────────────────────
+  // ── Account: optional sign in / sign up ─────────────────────
   if (store.phase === "account") {
     return (
       <div class="min-h-screen flex items-center justify-center bg-[var(--color-paper)] px-5 py-12">
@@ -268,7 +268,7 @@ export default component$(() => {
             class="mt-5 w-full text-center text-[0.85rem] text-[var(--color-ink-light)] underline decoration-[var(--color-vermilion)] decoration-1 underline-offset-4 hover:text-[var(--color-ink)] focus-ring"
             style="font-family: var(--font-typewriter);"
           >
-            Skip — just check things out →
+            Skip, just check things out →
           </button>
           <button
             onClick$={backToChoice$}
@@ -283,7 +283,7 @@ export default component$(() => {
     );
   }
 
-  // ── Setup — minimal by default ───────────────────────────────
+  // ── Setup: minimal by default ───────────────────────────────
   // The only basic setting is BYOK, and only for local-first (unauthenticated)
   // writers. Everything else is optional, behind "more detail".
   const isLocalFirst = !auth.value.user;
@@ -307,7 +307,7 @@ export default component$(() => {
             class="mt-2 text-[0.95rem] text-[var(--color-ink-light)]"
             style="font-family: var(--font-serif);"
           >
-            Defaults are fine — you can change everything later in Preferences.
+            Defaults are fine. You can change everything later in Preferences.
           </p>
         </div>
 

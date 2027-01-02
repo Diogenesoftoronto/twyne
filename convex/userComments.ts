@@ -2,12 +2,12 @@
  * Writer-authored inline comments. The CommentMark in the manuscript
  * holds the id; the body, replies, and resolve state live in these
  * tables. Mirrors `personaNotes`/`personaReplies` but for human
- * comments — kept as a separate table so the data model is clean
+ * comments; kept as a separate table so the data model is clean
  * (user comments are not editorial feedback, even when the UI looks
  * the same).
  *
  * All mutations are auth-gated to the calling user. No userId
- * arguments — the Convex auth guideline is non-negotiable.
+ * arguments. The Convex auth guideline is non-negotiable.
  */
 
 import { mutation, query } from "./_generated/server";

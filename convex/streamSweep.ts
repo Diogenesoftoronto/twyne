@@ -17,7 +17,7 @@ const STALE_AFTER_MS = 60 * 60 * 1000;
 
 /**
  * Bounded so the sweep is always one small transaction. If a backlog ever
- * exceeds this, the next run takes the next slice — the cron is far more
+ * exceeds this, the next run takes the next slice. The cron is far more
  * frequent than the backlog could grow.
  */
 const MAX_PER_RUN = 200;

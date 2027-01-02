@@ -89,6 +89,10 @@ import { ShareDialog } from "../../components/collaboration/share-dialog";
 import { PersonasPanel } from "../../components/personas/personas-panel";
 import { RubricPanel } from "../../components/rubric/rubric-panel";
 import { CommentsPanel } from "../../components/comments/comments-panel";
+import {
+  SHOW_APPARATUS_NOTE,
+  type ManuscriptNote,
+} from "../../components/editor/note-editing";
 import { CitationsPanel } from "../../components/citations/citations-panel";
 import {
   EditorialBoardOverlay,
@@ -197,7 +201,7 @@ interface LayoutStore {
   rightPanelOpen: boolean;
   /** Panel state to restore when zen mode is turned back off. Null when not in zen mode. */
   panelsBeforeZen: { left: boolean; right: boolean } | null;
-  /** True while zen mode is active — drives masthead/toolbar hiding. */
+  /** True while zen mode is active; drives masthead/toolbar hiding. */
   zenActive: boolean;
   /** The dossier was just filed on the way here; its stamp finishes on the desk. */
   filedOnArrival: "filed" | "revised" | null;
@@ -238,7 +242,7 @@ interface LayoutStore {
  * ──────────────────────────────────────────────────────────────── */
 
 /**
- * The writer's room — the full editorial desk: the Drawer of folios on
+ * The writer's room, the full editorial desk: the Drawer of folios on
  * the left, the manuscript in the centre, and the Editorial Board (Cast,
  * Rubric, Marginalia, Apparatus, Versions) on the right. The Apparatus runs research
  * agents in the background, debounced on the draft.
@@ -395,20 +399,29 @@ export default component$(() => {
   const editorialMigrationStarted = useSignal(false);
   const folioSwitchRequest = useSignal(0);
   const sharedOpenGeneration = useSignal(0);
+  const requestedNote = useSignal<ManuscriptNote>();
   const hasStory = useSignal(false);
   const hasSet = useSignal(false);
+  const opensApparatus = location.url.searchParams.get("panel") === "citations";
   const opensVersionHistory =
     location.url.searchParams.get("panel") === "history";
   const store = useStore<LayoutStore>({
-    rightPanel: opensVersionHistory ? "history" : "personas",
+    rightPanel: opensApparatus
+      ? "citations"
+      : opensVersionHistory
+        ? "history"
+        : "personas",
     leftSidebarOpen: false,
     // Begin with the manuscript, not the entire editorial apparatus. The
     // board remains one click away and retains its unread badges.
-    rightPanelOpen: opensVersionHistory,
+    rightPanelOpen: opensVersionHistory || opensApparatus,
     panelsBeforeZen: null,
     // Arriving through the folder's Desk divider keeps the folder in view so
     // the leaf turn reads as one motion; a plain visit still opens in Zen.
-    zenActive: !opensVersionHistory && !location.url.searchParams.has("folio"),
+    zenActive:
+      !opensApparatus &&
+      !opensVersionHistory &&
+      !location.url.searchParams.has("folio"),
     filedOnArrival: null,
     hydrated: false,
     brief: null,
@@ -810,7 +823,7 @@ export default component$(() => {
           pendingDraftFolioId = folioId;
           unacknowledgedDrafts.set(folioId, html);
           // When the editor flushes its derive because the page is going away,
-          // there is no later tick to coalesce into — write it out now.
+          // there is no later tick to coalesce into, so write it out now.
           if (pageLeaving || document.visibilityState === "hidden") {
             flushLocalPersistNow(true);
           } else {
@@ -824,7 +837,7 @@ export default component$(() => {
         window.removeEventListener("twyne:content", contentHandler),
       );
 
-      // A hidden tab is a reliable cue that the writer is leaving — flush the
+      // A hidden tab is a reliable cue that the writer is leaving. Flush the
       // pending draft synchronously instead of waiting on the coalesce window.
       window.addEventListener("pagehide", onLocalPersistPageHide);
       window.addEventListener("pageshow", onLocalPersistPageShow);
@@ -1023,6 +1036,17 @@ export default component$(() => {
         setVisiblePanel("personas");
       };
       window.addEventListener("twyne:persona-reply", onPersonaReply);
+
+      const onShowNote = (event: Event) => {
+        store.rightPanel = "citations";
+        store.rightPanelOpen = true;
+        setVisiblePanel("citations");
+        requestedNote.value = {
+          ...(event as CustomEvent<ManuscriptNote>).detail,
+        };
+      };
+      window.addEventListener(SHOW_APPARATUS_NOTE, onShowNote);
+      cleanup(() => window.removeEventListener(SHOW_APPARATUS_NOTE, onShowNote));
 
       // A margin card's expand button: show its full thread on the board.
       const onOpenFullThread = (event: Event) => {
@@ -2187,7 +2211,7 @@ export default component$(() => {
                       // IndexedDB and may have created a folio for it. Without
                       // this the dialog just closed: the editor kept showing the
                       // old manuscript, and its next autosave wrote that back
-                      // over the import — so importing appeared to do nothing.
+                      // over the import, so importing appeared to do nothing.
                       stopBackgroundWork();
                       const [folios, activeId] = await Promise.all([
                         loadFoliosFromIdb(),
@@ -2497,6 +2521,12 @@ export default component$(() => {
             <div class={store.rightPanel === "citations" ? "h-full" : "hidden"}>
               {!editorialLoading && (
                 <CitationsPanel
+                  editor={manuscriptEditor.value ?? null}
+                  requestedNote={requestedNote}
+                  onCoverClose$={() => {
+                    store.rightPanelOpen = false;
+                    setVisiblePanel(null);
+                  }}
                   key={`citations-${store.activeFolioId ?? "none"}`}
                   activeFolio={
                     store.folios.find(

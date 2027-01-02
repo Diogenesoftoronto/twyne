@@ -33,6 +33,7 @@ import {
   SCENE_WORLD_MIN_CREDIT_MICROS,
 } from "../src/utils/scene-media-credit";
 import { SCENE_READING_SYSTEM } from "../src/utils/scene-media-contract";
+import { prompt as renderNamed } from "../src/utils/prompts";
 import { createAiTraceId } from "../src/utils/ai-deterministic-evals";
 import {
   utcDayFromTimestamp,
@@ -56,6 +57,8 @@ const MAX_PICTURE_PROMPT_CHARS = 6_000;
 const MAX_READING_PROMPT_CHARS = 16_000;
 /** A generated picture is a few MB at most; base64 adds a third. */
 const MAX_READING_IMAGE_BASE64 = 8 * 1024 * 1024;
+/** The line naming a reference picture: a filename and a page number. */
+const MAX_REFERENCE_ABOUT_CHARS = 400;
 
 async function account(ctx: ActionCtx) {
   const identity = await ctx.auth.getUserIdentity();
@@ -289,6 +292,86 @@ export const reading = action({
           },
         ],
         temperature: 0.2,
+        maxRetries: 0,
+        abortSignal: AbortSignal.timeout(60_000),
+      });
+      await recordAttempt(
+        ctx,
+        link.identity.tokenIdentifier,
+        "scene-reading",
+        route.model,
+        "completed",
+        {
+          inputTokens: result.usage.inputTokens,
+          outputTokens: result.usage.outputTokens,
+        },
+      );
+      return { text: result.text };
+    } catch (error) {
+      await recordAttempt(
+        ctx,
+        link.identity.tokenIdentifier,
+        "scene-reading",
+        route.model,
+        "failed",
+      );
+      throw error;
+    }
+  },
+});
+
+/**
+ * Reads the words off a picture or scanned page a writer filed as reference
+ * for a brief, for writers without a provider of their own.
+ *
+ * It spends credit like the other pictures here, under the same ceiling as a
+ * picture comparison, and is counted with them in My Desk. The limit has its
+ * own bucket so a six-page scan cannot use up the allowance for scenes.
+ */
+export const referenceText = action({
+  args: {
+    about: v.string(),
+    imageBase64: v.string(),
+    mediaType: v.string(),
+  },
+  returns: v.object({ text: v.string() }),
+  handler: async (ctx, args) => {
+    if (args.about.length > MAX_REFERENCE_ABOUT_CHARS)
+      throw new Error("That picture's name is too long.");
+    if (!args.imageBase64 || args.imageBase64.length > MAX_READING_IMAGE_BASE64)
+      throw new Error("That picture is too large to read.");
+    if (!/^image\/(png|jpeg|webp|gif)$/.test(args.mediaType))
+      throw new Error("Unsupported picture type.");
+    const link = await account(ctx);
+    await consumeRateLimit(ctx, {
+      action: "reference:picture",
+      identifier: link.identity.tokenIdentifier,
+      ...RATE_LIMITS.scenePicture,
+    });
+    const { route, provider } = await hostedRoute(
+      link,
+      "vision",
+      "scene-reading",
+      SCENE_READING_BUDGET_MICROS,
+    );
+    try {
+      const result = await generateText({
+        model: provider.chat(route.model),
+        system: renderNamed("reference-picture-system"),
+        messages: [
+          {
+            role: "user",
+            content: [
+              { type: "text", text: args.about },
+              {
+                type: "image",
+                image: args.imageBase64,
+                mediaType: args.mediaType,
+              },
+            ],
+          },
+        ],
+        temperature: 0,
         maxRetries: 0,
         abortSignal: AbortSignal.timeout(60_000),
       });

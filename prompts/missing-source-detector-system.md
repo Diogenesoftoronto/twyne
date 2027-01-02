@@ -1,6 +1,6 @@
 ---
 notes: |
-  Missing-source detector — flags claims that need citations, conservative.
+  Missing-source detector: flags claims that need citations, conservative.
 version: "1"
 ---
 

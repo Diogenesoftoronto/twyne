@@ -2,13 +2,13 @@
  * The public reader for a writer's published piece. Canonical URL shape:
  *   /<handle>/<slug>
  *
- * No auth — anyone with the URL can read. The piece was sanitized
+ * No auth: anyone with the URL can read. The piece was sanitized
  * server-side at publish time (published.ts:sanitizeHtml strips scripts,
  * inline event handlers, and `javascript:` URLs), so we render with
  * `dangerouslySetInnerHTML` without further filtering.
  *
  * When the handle is missing/unknown or the slug doesn't match, the page
- * renders a quiet 404 — never revealing whether the handle exists, to avoid
+ * renders a quiet 404, never revealing whether the handle exists, to avoid
  * user enumeration.
  */
 
@@ -259,7 +259,7 @@ export const head: DocumentHead = ({ params, resolveValue, url }) => {
       { property: "og:title", content: title },
       { property: "og:description", content: description },
       { property: "og:image", content: ogImage },
-      { property: "og:image:alt", content: `${title} — Twyne` },
+      { property: "og:image:alt", content: `${title} | Twyne` },
       { name: "twitter:title", content: title },
       { name: "twitter:description", content: description },
       { name: "twitter:image", content: ogImage },

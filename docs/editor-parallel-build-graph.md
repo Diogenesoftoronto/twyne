@@ -133,7 +133,7 @@ unrelated changes made by the user or another worker.
 
 ## Agent contracts
 
-### CR — Command and keybinding registry
+### CR: Command and keybinding registry
 
 - **Role:** worker
 - **Depends on:** none
@@ -153,7 +153,7 @@ unrelated changes made by the user or another worker.
   - Platform shortcut labels render correctly
   - Registry supports filtering by command group and search query
 
-### FR — Find and Replace
+### FR: Find and Replace
 
 - **Role:** worker
 - **Depends on:** none
@@ -174,7 +174,7 @@ unrelated changes made by the user or another worker.
   - Match counter and wraparound navigation
   - Search decorations never alter manuscript HTML or undo history
 
-### OL — Document outline and table of contents
+### OL: Document outline and table of contents
 
 - **Role:** worker
 - **Depends on:** none
@@ -192,7 +192,7 @@ unrelated changes made by the user or another worker.
   - Stable identifiers for duplicate headings
   - Clicking an entry moves focus to the heading
 
-### DR — Section drag and reorder
+### DR: Section drag and reorder
 
 - **Role:** worker
 - **Depends on:** OL
@@ -207,7 +207,7 @@ unrelated changes made by the user or another worker.
   - Nested sections move with their parent
   - Invalid self-drops are rejected
 
-### NT — Inline footnotes and endnotes
+### NT: Inline footnotes and endnotes
 
 - **Role:** worker
 - **Depends on:** none
@@ -226,7 +226,7 @@ unrelated changes made by the user or another worker.
   - Numbering remains derived from document order
   - Editing survives HTML round-trip and reopening
 
-### HF — Inline headers and footers
+### HF: Inline headers and footers
 
 - **Role:** worker
 - **Depends on:** existing page-chrome contract
@@ -240,7 +240,7 @@ unrelated changes made by the user or another worker.
   - Keyboard focus and cancellation are predictable
   - Empty values restore the existing fallback behavior
 
-### MA — LaTeX math
+### MA: LaTeX math
 
 - **Role:** worker
 - **Depends on:** none
@@ -260,7 +260,7 @@ unrelated changes made by the user or another worker.
   - Block math is atomic for pagination
   - Assets work without a runtime CDN dependency
 
-### TC — Table core UX
+### TC: Table core UX
 
 - **Role:** worker
 - **Depends on:** none
@@ -280,7 +280,7 @@ unrelated changes made by the user or another worker.
   - Actions correctly disable when unavailable
   - Table attributes survive HTML round-trip
 
-### TS — Table cell formatting
+### TS: Table cell formatting
 
 - **Role:** worker
 - **Depends on:** P2, TC
@@ -302,7 +302,7 @@ unrelated changes made by the user or another worker.
 Repeating table header rows across physical pages is a separate pagination-v2
 slice. It requires row-level fragmentation and must not block the main table UX.
 
-### IB — Image backend
+### IB: Image backend
 
 - **Role:** worker
 - **Depends on:** none
@@ -321,7 +321,7 @@ slice. It requires row-level fragmentation and must not block the main table UX.
   - Unsupported type and oversize uploads are rejected
   - Deletion removes both metadata and stored file
 
-### CG — Convex codegen
+### CG: Convex codegen
 
 - **Role:** coordinator
 - **Depends on:** IB
@@ -332,7 +332,7 @@ slice. It requires row-level fragmentation and must not block the main table UX.
 rtk bunx convex codegen
 ```
 
-### IU — Image frontend and NodeView
+### IU: Image frontend and NodeView
 
 - **Role:** worker
 - **Depends on:** CG
@@ -353,7 +353,7 @@ rtk bunx convex codegen
   - Failed uploads remain recoverable
   - Alt text is discoverable and exportable
 
-### KB — Shortcut dialog and Manual renderer
+### KB: Shortcut dialog and Manual renderer
 
 - **Role:** worker
 - **Depends on:** CR
@@ -367,7 +367,7 @@ rtk bunx convex codegen
   - Registry is the only source of shortcut labels
   - Keyboard navigation and dismissal work
 
-### SM — Slash command menu
+### SM: Slash command menu
 
 - **Role:** worker
 - **Depends on:** CR

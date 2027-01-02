@@ -98,7 +98,7 @@ export default component$<{
           Stamps the writer's palette onto <html> before the first paint.
           It has to be an inline script rather than a component: Qwik
           server-renders the document, so any QRL resumes long after the
-          browser has already painted the default cream — which is exactly
+          browser has already painted the default cream, which is exactly
           the flash this avoids. The source lives in `utils/theme.ts` so it
           cannot drift from `applyTheme`.
         */}
@@ -124,7 +124,7 @@ export default component$<{
             href={`${import.meta.env.BASE_URL}manifest.json`}
           />
         )}
-        {/* Editorial type stack — Libre Baskerville (display), Lora (body),
+        {/* Editorial type stack (Libre Baskerville (display), Lora (body),
             DM Sans (UI), Special Elite (typewriter). Fraunces remains loaded
             for manuscripts that persisted the former display-font mark. */}
         <link rel="preconnect" href="https://fonts.googleapis.com" />

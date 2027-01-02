@@ -15,8 +15,8 @@ import type { BibEntry } from "./bibliography";
 import { lockBrowserGlobalsForTestFile } from "./test-browser-globals-lock";
 
 /**
- * These tests exercise the folio sync path — "gracefully sending information
- * through the folio" — without a real browser or Convex backend. We give the
+ * These tests exercise the folio sync path, "gracefully sending information
+ * through the folio" without a real browser or Convex backend. We give the
  * module a minimal `window`, mock the IndexedDB + Lix layers it reads from, and
  * inject a fake Convex client to observe (or fail) the outgoing mutation.
  */
@@ -67,9 +67,9 @@ Object.defineProperty(globalThis, "localStorage", {
 const SAMPLE_FOLIOS = [
   { id: "f1", name: "Draft", type: "draft", createdAt: 1, updatedAt: 2 },
 ];
-/** Mutable view of the folio store — tests shrink it to model a deletion. */
+/** Mutable view of the folio store. Tests shrink it to model a deletion. */
 let foliosStore = [...SAMPLE_FOLIOS];
-/** Mutable view of the active-folio pointer — cleared when its folio leaves. */
+/** Mutable view of the active-folio pointer, cleared when its folio leaves. */
 let activeFolioIdForTest: string | null = "f1";
 const SAMPLE_HTML = "<p>hello from the folio</p>";
 let contentWrites = 0;
@@ -199,7 +199,7 @@ mock.module("./idb", () => ({
   loadPersonasFromIdb: async () => [],
   loadDraftHtmlFromIdb: async () => "",
   loadLixBlobFromIdb: async () => lixBlobFromIdb,
-  // Write paths convex-sync imports but our tests never hit — safe no-ops.
+  // Write paths convex-sync imports but our tests never hit. These are safe no-ops.
   saveFoliosToIdb: async (folios: typeof SAMPLE_FOLIOS) => {
     foliosStore = [...folios];
   },
@@ -357,7 +357,7 @@ function makeClient(
     mutation: async (ref, args) => {
       // `recordWritingActivity` fires an unrelated telemetry ping through the
       // same client. It is throttled to once every two minutes, so whether it
-      // lands inside a given test depends on which test ran first — recording
+      // lands inside a given test depends on which test ran first. Recording
       // it here made the sync assertions order-dependent. Only sync mutations
       // are interesting to these tests.
       //
@@ -524,7 +524,7 @@ describe("folio sync (convex-sync)", () => {
     expect(calls.length).toBe(1);
 
     // The server never acknowledged that payload, so the next push has to
-    // assume it holds nothing — diffing against an unlanded push is how a
+    // assume it holds nothing. Diffing against an unlanded push is how a
     // draft goes missing.
     failing = false;
     folioHtml = "<p>written while the network was down</p>";
@@ -1160,7 +1160,7 @@ describe("folio sync (convex-sync)", () => {
     expect(client.mutationCalls[0].removedPersonaNoteIds).toBeUndefined();
 
     // The writer clears the note. The next push must tell the server the note
-    // is gone — otherwise pullAll would resurrect it as a ghost.
+    // is gone, otherwise pullAll would resurrect it as a ghost.
     lixFiles.set("/folios/f1/persona-notes.json", []);
     markDirty(["personaNotes"]);
     await flushNow();
@@ -1229,7 +1229,7 @@ describe("folio sync (convex-sync)", () => {
       { folioId: "f1", html: SAMPLE_HTML },
     ]);
 
-    // The folio leaves the archive. Only folios is marked dirty — a ruthless
+    // The folio leaves the archive. Only folios is marked dirty, a ruthless
     // deletion UI wouldn't bother pointing at each folio-scoped section.
     foliosStore = [];
     activeFolioIdForTest = null;

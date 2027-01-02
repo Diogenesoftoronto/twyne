@@ -1,5 +1,5 @@
 /**
- * The in-flow tool catalog — the only components a tool spec may name.
+ * The in-flow tool catalog; the only components a tool spec may name.
  *
  * Built on json-render's core: the catalog validates every spec (a model's
  * output is never rendered until it passes), and its SpecStream compiler turns
@@ -7,8 +7,8 @@
  * while it streams. There is no Qwik renderer upstream; `tool-renderer.tsx`
  * maps each component name to its Qwik component.
  *
- * Specs are seeded deterministically — the writer's own sentence, their
- * sentence lengths, their claim — and a model only ever *adds* to the
+ * Specs are seeded deterministically. The writer's own sentence, their
+ * sentence lengths, their claim, and a model only ever *adds* to the
  * fields listed in {@link STREAMABLE_PATHS}.
  */
 import {
@@ -149,7 +149,7 @@ const PROPS_FOR: Record<ToolComponent, z.ZodType> = {
 };
 
 /**
- * Validate a spec — including one a model produced — before it is shown.
+ * Validate a spec, including one a model produced, before it is shown.
  * json-render checks the component is in the catalog, but checks props only
  * loosely, so each element's props are also held to its own component's
  * schema here.
@@ -174,12 +174,12 @@ export const STREAMABLE_PATHS: Partial<Record<ToolComponent, string>> = {
 
 /**
  * Prompt fragment telling a model how to stream into a seeded spec. One JSON
- * Patch per line, append-only, to exactly one path — anything else is dropped.
+ * Patch per line, append-only, to exactly one path, anything else is dropped.
  */
 export function streamingInstructions(component: ToolComponent, max: number) {
   const path = STREAMABLE_PATHS[component];
   if (!path) return "";
-  return `Respond with JSONL only: one RFC 6902 JSON Patch operation per line, nothing else — no prose, no code fences.
+  return `Respond with JSONL only: one RFC 6902 JSON Patch operation per line, nothing else; no prose, no code fences.
 Each line must be exactly: {"op":"add","path":"${path}","value":"<text>"}
 Write at most ${max} lines.`;
 }

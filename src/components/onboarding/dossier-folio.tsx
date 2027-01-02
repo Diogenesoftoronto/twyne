@@ -3,7 +3,7 @@ import type { DossierFilingState } from "../../utils/dossier-filing";
 import { WorkflowStamp } from "../ui/workflow-stamp";
 
 /**
- * The folio — the one frame both authoring surfaces are filed into.
+ * The folio: the one frame both authoring surfaces are filed into.
  *
  * The form and the conversation used to be two different pages that happened
  * to share a colour palette: the form was a card floating on a `min-h-screen`
@@ -15,13 +15,13 @@ import { WorkflowStamp } from "../ui/workflow-stamp";
  * route chrome filed into its top edge, the live dossier on the left leaf, and
  * whatever the writer is actually working in on the right. Because both
  * surfaces emit the identical frame in the identical position, switching them
- * only swaps the leaves — and the right leaf is keyed so the swap feeds in
+ * only swaps the leaves, and the right leaf is keyed so the swap feeds in
  * like paper rather than blinking.
  *
  * This is deliberately an *inline* component (a plain function, not
  * `component$`) taking its three regions as JSX props rather than as slots.
  * Projected content that contains a component does not pick up prop changes
- * from the projecting parent — the live dossier froze on whichever field was
+ * from the projecting parent. The live dossier froze on whichever field was
  * active when it first mounted. Rendering inline keeps the leaves inside the
  * caller's own reactivity, where they belong.
  */
@@ -37,7 +37,7 @@ interface DossierFolioProps {
   dossier: JSXOutput;
   /** The right leaf: the question, or the transcript. */
   leaf: JSXOutput;
-  /** Rendered outside the folio — transient overlays like the sending pip. */
+  /** Rendered outside the folio, transient overlays like the sending pip. */
   overlays?: JSXOutput;
   /** Persistence state, reflected by the paper outline and filing stamp. */
   filingState?: DossierFilingState;

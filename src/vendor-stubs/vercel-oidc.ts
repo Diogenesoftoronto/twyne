@@ -4,8 +4,8 @@
  * The `ai` SDK statically pulls in `@ai-sdk/gateway`, which imports
  * `@vercel/oidc`. That package reads `process.version` / `process.env`
  * at module-eval time and crashes in the browser ("process is not
- * defined"). Twyne is BYOK — it calls providers directly and never uses
- * the Vercel AI Gateway — so this stub satisfies the import surface
+ * defined"). Twyne is BYOK: it calls providers directly and never uses
+ * the Vercel AI Gateway, so this stub satisfies the import surface
  * without ever touching `process`. The token getters throw only if
  * actually called (they never are).
  */

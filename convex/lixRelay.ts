@@ -1,7 +1,7 @@
 "use node";
 
 /**
- * Lix server protocol relay — the bridge between browsers running Lix sync
+ * Lix server protocol relay: the bridge between browsers running Lix sync
  * and the shared Lix blobs stored in Convex file storage.
  *
  * When a Pro user shares a folio, its Lix blob is promoted to a server-hosted
@@ -19,7 +19,7 @@
  *      via an internal mutation (and delete the old file).
  *
  * Blobs live in Convex file storage (not `v.bytes()` in a table row) so they
- * are not subject to the typical row-size limits — a long document's Lix
+ * are not subject to the typical row-size limits. A long document's Lix
  * state can be tens of KB to several hundred KB.
  */
 import { internalAction } from "./_generated/server";

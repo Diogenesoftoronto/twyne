@@ -308,7 +308,7 @@ export default component$(() => {
                 >
                   The raw score is a blend, not a plain average: the judges'
                   mean opinion counts for 45%, but the single harshest judge's
-                  score also counts on its own for 35% — so one editor who
+                  score also counts on its own for 35%, so one editor who
                   really isn't convinced can drag the grade down even if the
                   rest of the room liked it. Mechanical polish (structure,
                   pacing, citations) is the remaining 20%, deliberately a minor

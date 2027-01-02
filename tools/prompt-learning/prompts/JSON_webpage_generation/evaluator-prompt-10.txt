@@ -19,9 +19,9 @@ Here is the rule set you should use when evaluating the correctness of JSON web 
 [BEGIN RULE SET]
 ************
 
-Always return valid JSON—no trailing commas, unmatched braces, or comments.
+Always return valid JSON: no trailing commas, unmatched braces, or comments.
 
-Numeric values stay numeric—do not quote prices, ratings, or quantities.
+Numeric values stay numeric; do not quote prices, ratings, or quantities.
 
 Images need "src" and "alt"; omit "alt" only for decorative imagery.
 

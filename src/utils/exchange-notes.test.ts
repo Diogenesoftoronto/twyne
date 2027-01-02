@@ -135,8 +135,8 @@ describe("rubric scoring", () => {
 
   test("windowed type-token ratio does not crater with length alone", () => {
     // 2,000 words drawn from a 300-word vocabulary: raw TTR would be
-    // 0.15, yet locally the prose is varied — MATTR should stay high.
-    // Letter-only words — the feature normalizer strips digits.
+    // 0.15, yet locally the prose is varied, so MATTR should stay high.
+    // Letter-only words, since the feature normalizer strips digits.
     const letters = "abcdefghijklmnopqrstuvwxyz";
     const vocab = Array.from(
       { length: 300 },

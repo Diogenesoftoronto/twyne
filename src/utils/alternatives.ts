@@ -1,5 +1,5 @@
 /**
- * Alternatives — the writer locks a span and browses replacements that drop
+ * Alternatives: the writer locks a span and browses replacements that drop
  * into the same slot.
  *
  * What is offered depends on how much is locked:

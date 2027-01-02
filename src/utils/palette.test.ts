@@ -69,7 +69,7 @@ describe("highlights stay readable", () => {
   });
 
   test("the ink list still carries the accents that failed as text", () => {
-    // Losing them entirely would be the wrong fix — they are the persona
+    // Losing them entirely would be the wrong fix; they are the persona
     // colours, and a chip is not a paragraph.
     const ids = INK_SWATCHES.map((s) => s.id);
     expect(ids).toContain("mustard");

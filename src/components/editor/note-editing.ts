@@ -9,7 +9,16 @@ export interface InlineNoteReference {
   number: number;
   pos: number;
   text: string;
+  sourceId?: string;
 }
+
+export type ManuscriptNote = Omit<InlineNoteReference, "pos">;
+
+export function noteKey(note: Pick<ManuscriptNote, "kind" | "number">): string {
+  return `${note.kind}-${note.number}`;
+}
+
+export const SHOW_APPARATUS_NOTE = "twyne:show-apparatus-note";
 
 export type InlineNoteDirection = "previous" | "next";
 
@@ -57,6 +66,7 @@ export function collectInlineNotes(
       kind,
       number,
       pos,
+      ...(node.attrs.sourceId ? { sourceId: node.attrs.sourceId } : {}),
       text: typeof node.attrs.text === "string" ? node.attrs.text : "",
     });
     return true;
@@ -65,13 +75,27 @@ export function collectInlineNotes(
   return notes;
 }
 
+// Each marker refreshes on every transaction. ProseMirror documents are
+// immutable, so all markers in a given revision can share one traversal.
+const notesByPosition = new WeakMap<
+  ProseMirrorNode,
+  Map<number, InlineNoteReference>
+>();
+
 export function findInlineNote(
   doc: ProseMirrorNode,
   position: NotePosition,
 ): InlineNoteReference | null {
   const pos = resolvePosition(position);
   if (pos === null) return null;
-  return collectInlineNotes(doc).find((note) => note.pos === pos) ?? null;
+  let byPosition = notesByPosition.get(doc);
+  if (!byPosition) {
+    byPosition = new Map(
+      collectInlineNotes(doc).map((note) => [note.pos, note]),
+    );
+    notesByPosition.set(doc, byPosition);
+  }
+  return byPosition.get(pos) ?? null;
 }
 
 export function updateInlineNote(
@@ -79,6 +103,7 @@ export function updateInlineNote(
   position: NotePosition,
   patch: { text?: string; kind?: InlineNoteKind },
 ): boolean {
+  if (!editor.isEditable) return false;
   const current = noteNodeAt(editor.state.doc, position);
   if (!current) return false;
   const { pos, node } = current;
@@ -107,6 +132,7 @@ export function deleteInlineNote(
   editor: Editor,
   position: NotePosition,
 ): boolean {
+  if (!editor.isEditable) return false;
   const current = noteNodeAt(editor.state.doc, position);
   if (!current) return false;
   const { pos, node } = current;
@@ -155,4 +181,23 @@ export function navigateInlineNote(
   const target = adjacentInlineNote(editor.state.doc, position, direction);
   if (!target) return null;
   return focusInlineNoteReference(editor, target.pos) ? target : null;
+}
+
+/** Resolve against the live document, even during the structure refresh debounce. */
+export function openInlineNote(editor: Editor, note: ManuscriptNote): boolean {
+  if (editor.isDestroyed) return false;
+  const current = collectInlineNotes(editor.state.doc).find(
+    (item) => noteKey(item) === noteKey(note),
+  );
+  if (
+    !current ||
+    current.sourceId !== note.sourceId ||
+    current.text !== note.text
+  )
+    return false;
+  const marker = editor.view.nodeDOM(current.pos);
+  if (!(marker instanceof HTMLElement)) return false;
+  marker.scrollIntoView({ block: "center", behavior: "instant" });
+  marker.click();
+  return true;
 }

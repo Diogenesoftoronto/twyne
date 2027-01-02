@@ -179,7 +179,7 @@ describe("research CLI commands", () => {
       },
     ]);
     expect(captured.stdout()).toBe(
-      "Survey — https://example.com/survey (Research Institute · 2026-10-23)\nDiscussion — https://example.com/discussion\n",
+      "Survey: https://example.com/survey (Research Institute · 2026-10-23)\nDiscussion: https://example.com/discussion\n",
     );
   });
 

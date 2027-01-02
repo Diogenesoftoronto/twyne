@@ -99,7 +99,7 @@ export const WriterProfileSettings = component$(() => {
   });
 
   // ── Writer handle (public identity) ──────────────────────────────
-  // The handle is the writer's addressable name on Twyne — it appears in
+  // The handle is the writer's addressable name on Twyne. It appears in
   // share URLs (/<handle>/<slug>) and profile pages (/<handle>). Claimed
   // once per account; additional aliases require a separate request. The
   // availability check is debounced and runs server-side via
@@ -471,7 +471,7 @@ export const WriterProfileSettings = component$(() => {
           Twyne address
         </h2>
         <p class="text-xs text-[var(--color-ink-light)] mb-4">
-          Your alias is your public address on Twyne — it appears in your share
+          Your alias is your public address on Twyne; it appears in your share
           URLs (
           <code
             style={{ fontFamily: "var(--font-typewriter)" }}
@@ -644,7 +644,7 @@ export const WriterProfileSettings = component$(() => {
               does not reserve the alias or charge credits.
             </p>
             {store.additionalAliasRequests.map((alias) => (
-              <p key={alias}>/{alias} — pending review</p>
+              <p key={alias}>/{alias}: pending review</p>
             ))}
           </div>
         )}

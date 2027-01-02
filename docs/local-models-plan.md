@@ -1,4 +1,4 @@
-# Local & shipped models — brief plan
+# Local & shipped models: brief plan
 
 Status: proposal. Measurements come from Keating's on-device ledger
 (`~/Projects/keating/scripts/on-device-site`).
@@ -27,7 +27,7 @@ calls the server for it.
   - Never mix vectors from different models in one index.
   - Key the index by `modelId`.
 
-## Offline is degraded — say so
+## Offline is degraded. Say so
 
 - Add a single "Offline mode" notice in settings and in the editor status area. It lists what changes:
   - KEV notes are shorter and less reliable than hosted Jev.
@@ -45,7 +45,7 @@ calls the server for it.
 
 ## Waitlist + survey
 
-- A waitlist form on the pricing page ("Trained models — join the waitlist") that stores email, plan, and one
+- A waitlist form on the pricing page ("Trained models: join the waitlist") that stores email, plan, and one
   optional line about what they write.
   - Use a Convex table `waitlist` with the fields: `email`, `userId?`, `source`, `createdAt`, `surveySentAt?`.
 - Later: send a short survey (corpus size, languages, desktop vs hosted, price anchor) to the list in one batch.

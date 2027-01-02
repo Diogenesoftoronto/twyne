@@ -113,7 +113,7 @@ export const SuggestionPanel = component$<SuggestionPanelProps>((props) => {
                   onClick$={props.onClose$}
                   class="persona-note__tool focus-ring"
                   aria-label="Close proposed edit"
-                  title="Close — decide later"
+                  title="Close: decide later"
                 >
                   <CloseIcon />
                 </button>
@@ -172,8 +172,8 @@ export const SuggestionPanel = component$<SuggestionPanelProps>((props) => {
                 onClick$={props.onStrike$}
                 disabled={suggestion.busy}
                 class="suggestion-card__strike focus-ring"
-                aria-label="Strike — keep your wording"
-                title="Strike — keep your wording"
+                aria-label="Strike: keep your wording"
+                title="Strike: keep your wording"
               >
                 <StrikeIcon />
               </button>

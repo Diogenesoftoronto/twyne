@@ -22,7 +22,7 @@ export interface Persona {
    */
   criticalMethod?: string;
   /**
-   * Rich voice specification — diction, sentence rhythm, signature moves, and
+   * Rich voice specification: diction, sentence rhythm, signature moves, and
    * what this editor never does. Injected into the system prompt so the five
    * personas read as genuinely different writers. Optional and backward
    * compatible: when absent, the generic shared wording is used.
@@ -31,8 +31,8 @@ export interface Persona {
   /** Recurring rhetorical habits that make this editor recognizable. */
   signatureMoves?: string[];
   /**
-   * Visible tics on the page — an opening word, a punctuation habit, a
-   * sign-off — so a note can be attributed at a glance, before it is read.
+   * Visible tics on the page (an opening word, a punctuation habit, a
+   * sign-off), so a note can be attributed at a glance, before it is read.
    */
   hallmarks?: string[];
   /** Words, tones, structures, and other-persona behaviors this editor avoids. */
@@ -47,12 +47,14 @@ export interface Persona {
   speechVoice?: string;
   /**
    * Per-provider voice overrides, keyed by {@link AiProviderType}. Providers
-   * name voices in incompatible ways — OpenAI uses names like "onyx", Fish
-   * Audio uses a 32-character voice-model id — so a single field cannot serve
+   * name voices in incompatible ways. OpenAI uses names like "onyx", Fish
+   * Audio uses a 32-character voice-model id, so a single field cannot serve
    * both. {@link Persona.speechVoice} is the fallback when a provider has no
-   * entry here.
+   * entry here. `hosted` is the ElevenLabs voice (a public name or a designed
+   * voice id) used by Not Organic's hosted narration, so a designed character
+   * voice never leaks into a BYOK provider that cannot speak it.
    */
-  speechVoices?: Partial<Record<AiProviderType, string>>;
+  speechVoices?: SpeechVoiceMap;
   /** Optional per-persona generation prefs (honored on the BYOK client path). */
   providerId?: string;
   model?: string;
@@ -119,7 +121,7 @@ export interface RubricCriterion {
 /**
  * One line of the writer's rubric configuration.
  *
- * The spine — the criteria Twyne ships — stays fixed so a score means the same
+ * The spine (the criteria Twyne ships) stays fixed so a score means the same
  * thing from one pass to the next, and so the trend line is honest. What the
  * writer controls is the weighting, whether a spine criterion is shown at all,
  * and any number of criteria of their own that the room will judge alongside
@@ -272,7 +274,7 @@ export interface RoomAnalysis {
   timestamp: number;
 }
 
-/* ── Document chrome — page layout, header, footer, running metadata ── */
+/* ── Document chrome: page layout, header, footer, running metadata ── */
 
 export type DocWidth = "narrow" | "normal" | "wide";
 export type DocMargin = "tight" | "normal" | "roomy";
@@ -311,7 +313,7 @@ export interface LayoutSettings {
   /**
    * Symmetric side margin, in rem. Falls back to {@link margin} when
    * undefined, and is itself the fallback for the independent left/right
-   * values below — documents written before the ruler existed have only this.
+   * values below. Documents written before the ruler existed have only this.
    */
   marginX?: number;
   /** Left page margin, in rem. Falls back to {@link marginX}. */
@@ -333,7 +335,7 @@ export interface LayoutSettings {
    * before pagination existed; {@link resolvePageSetup} fills in Letter.
    */
   paper?: PaperSize;
-  /** Sheet orientation. Absent on pre-pagination documents — defaults to portrait. */
+  /** Sheet orientation. Absent on pre-pagination documents, which default to portrait. */
   orientation?: Orientation;
   /**
    * Whether the editor renders discrete page sheets or one continuous
@@ -343,7 +345,7 @@ export interface LayoutSettings {
   pagination?: PaginationMode;
   /**
    * Display unit for the ruler readout only. Margins are *stored* in rem
-   * regardless — this changes how they are shown, never how they are saved.
+   * regardless. This changes how they are shown, never how they are saved.
    */
   marginUnit?: MarginUnit;
   /** Opening ornament is presentation only; the manuscript retains its text. */
@@ -428,7 +430,7 @@ export const PAPER_SIZE_IN: Record<PaperSize, { w: number; h: number }> = {
  * CSS reference pixels per inch. Fixed by the CSS spec, and the value
  * Chrome's print engine uses when it lays out `@page`. This is the single
  * bridge between the rem-denominated margins the writer drags and the
- * inch-denominated sheet they print on — every conversion between the two
+ * inch-denominated sheet they print on. Every conversion between the two
  * goes through here so the two units cannot drift apart.
  */
 export const CSS_PX_PER_IN = 96;
@@ -463,7 +465,7 @@ export function resolvePageSetup(layout: LayoutSettings): ResolvedPageSetup {
     orientation,
     // Continuous is the default *view*: writers draft by scrolling, and
     // sheet view is the thing you switch to when you care what the page
-    // looks like. Export does not read this fallback — print is paginated
+    // looks like. Export does not read this fallback; print is paginated
     // whether or not the document ever expressed an opinion. See
     // `exchange.ts`, which resolves the print page model separately.
     pagination: layout.pagination ?? "continuous",
@@ -616,7 +618,7 @@ export interface CitationInsertionResult {
 
 /**
  * What kind of thing in a draft the Apparatus decides needs backing up.
- * The extractor (not a regex) chooses this per passage — works include
+ * The extractor (not a regex) chooses this per passage. Works include
  * films, books, songs and plays; statistics are numeric claims; quotes
  * are attributed speech, however the draft found it.
  */
@@ -675,12 +677,12 @@ export interface DocumentMeta {
  *
  * Everything here is derived once, from the ProseMirror document, at the point
  * the editor already has it in hand. Listeners must not re-derive prose or
- * word counts by running regexes back over `html` — that used to happen three
+ * word counts by running regexes back over `html`. That used to happen three
  * separate times per keystroke, each allocating a fresh copy of the entire
  * manuscript.
  */
 export interface DraftContentDetail {
-  /** Serialized manuscript HTML — the form that gets persisted. */
+  /** Serialized manuscript HTML, the form that gets persisted. */
   html: string;
   /** Plain text, blocks separated by a blank line (Tiptap's default). */
   text: string;
@@ -714,7 +716,7 @@ export interface DossierAttachment {
 /**
  * A typed follow-up question the interviewer generates from what it has
  * already learned. The seven prose fields say what the piece is; probes
- * sharpen the parts a paragraph of prose left soft — and because the answers
+ * sharpen the parts a paragraph of prose left soft, and because the answers
  * are structured rather than free text, the judges can use them directly.
  */
 export type ProbeKind = "choice" | "multi" | "blanks" | "scale";
@@ -921,6 +923,9 @@ export interface DossierCheckResult {
 
 /* ── AI Provider & BYOK Configuration ───────────────────────────── */
 
+/** Per-provider voice ids, plus `hosted` for Not Organic narration. */
+export type SpeechVoiceMap = Partial<Record<AiProviderType | "hosted", string>>;
+
 export type AiProviderType =
   | "openai"
   | "anthropic"
@@ -937,11 +942,11 @@ export type AiProviderType =
   | "fishaudio"
   // Voice only, spoken in the browser: Supertonic runs fully on-device via
   // WebGPU/WASM (transformers.js) with the model downloaded once. No key, no
-  // server, no account — the free/offline voice. Auto-registered by the
-  // browser bridge, never configured by hand.
+  // server, no account. It is the free, offline voice. Auto-registered by the
+  // browser bridge. It is never configured by hand.
   | "supertonic"
   // Desktop-only: native LiteRT-LM (OpenBMB MiniCPM5-2B) served on loopback by the
-  // Electrobun shell. Auto-registered, never added by hand — see desktop-bridge.
+  // Electrobun shell. Auto-registered, never added by hand. See desktop-bridge.
   | "litert";
 
 export interface AiProviderConfig {
@@ -1234,15 +1239,15 @@ export interface SceneMediaSettings {
 }
 
 /**
- * The judgement model — the one that answers typed questions (yes/no, pick
+ * The judgement model, the one that answers typed questions (yes/no, pick
  * one, rate) for the rubric, quick review, margin tools and passage triage.
  * It never writes prose; it returns calibrated probabilities.
  *
  *   twyne     Jev through Twyne's account (the default)
  *   typesafe  Jev on the writer's own TypeSafe key, relayed by Twyne's server
  *             because TypeSafe's API does not accept browser requests
- *   endpoint  any server speaking the same `/v1/systemone` API — Kev on this
- *             computer, on Modal or RunPod — called straight from the browser
+ *   endpoint  any server speaking the same `/v1/systemone` API (Kev on this
+ *             computer, on Modal or RunPod), called straight from the browser
  */
 export interface JudgementSettings {
   source: "twyne" | "typesafe" | "endpoint";
@@ -1276,7 +1281,7 @@ export interface ProviderMeta {
   defaultApiKey?: string;
   /**
    * Speaks and listens but cannot think. A voice-only provider is never
-   * offered to the persona, rubric or interview features, and — crucially —
+   * offered to the persona, rubric or interview features, and, crucially,
    * having one configured does not make {@link hasConfiguredAiProvider} true,
    * because those features would then take the BYOK path and find no model.
    */
@@ -1363,7 +1368,7 @@ export const PROVIDER_METAS: ProviderMeta[] = [
   },
   {
     type: "litert",
-    label: "Local — MiniCPM5-2B",
+    label: "Local: MiniCPM5-2B",
     defaultModels: ["minicpm5-2b"],
     needsBaseUrl: true,
   },
@@ -1378,7 +1383,7 @@ export const PROVIDER_METAS: ProviderMeta[] = [
   },
   {
     type: "supertonic",
-    label: "Browser — offline voice (Supertonic)",
+    label: "Browser (offline voice, Supertonic)",
     defaultModels: ["supertonic-tts"],
     needsBaseUrl: false,
     apiKeyOptional: true,

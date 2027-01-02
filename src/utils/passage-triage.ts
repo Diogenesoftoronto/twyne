@@ -2,15 +2,15 @@
  * Deciding which parts of a draft deserve attention, and what kind.
  *
  * The room currently treats a draft as uniform: convene, and every persona
- * reads the whole thing. But a draft is not uniform — most paragraphs are
+ * reads the whole thing. But a draft is not uniform: most paragraphs are
  * fine, a few are load-bearing, and one or two are quietly broken. Spending
  * the same frontier budget on each is why the room is slow and why its output
  * is padded with notes about paragraphs that did not need one.
  *
  * Triage fixes the allocation. One cheap pass marks every passage with what it
  * needs and how much the piece rests on it; the expensive passes then go only
- * where both are high. The gate in `note-gate.ts` handles the other end —
- * whether what came back was worth showing.
+ * where both are high. The gate in `note-gate.ts` handles the other end,
+ * deciding whether what came back was worth showing.
  *
  * Two engines answer the same question here, so the label set is defined once
  * and shared. Jev gives a calibrated distribution; Needle, running offline as
@@ -29,8 +29,8 @@ import {
 
 /**
  * What a passage needs, in the writer's terms. These map onto surfaces Twyne
- * already has, which is the constraint that keeps the list honest — a label
- * with nowhere to go is a label that produces noise.
+ * already has. That constraint keeps the list honest: a label with nowhere
+ * to go is a label that produces noise.
  */
 export const TRIAGE_KINDS = [
   "nothing", // leave it alone
@@ -44,11 +44,11 @@ export type TriageKind = (typeof TRIAGE_KINDS)[number];
 
 /** Phrasings the model picks between. Order matches `TRIAGE_KINDS`. */
 const TRIAGE_OPTIONS = [
-  "Nothing — this passage is fine as it stands",
-  "Advice — a specific change would clearly improve it",
-  "Question — something is ambiguous that only the writer can resolve",
-  "Evidence — it makes a claim that wants a source",
-  "Cut — it repeats, pads, or does not earn its space",
+  "Nothing: this passage is fine as it stands",
+  "Advice: a specific change would clearly improve it",
+  "Question: something is ambiguous that only the writer can resolve",
+  "Evidence: it makes a claim that wants a source",
+  "Cut: it repeats, pads, or does not earn its space",
 ];
 
 const OPTION_TO_KIND = new Map<string, TriageKind>(
@@ -62,7 +62,7 @@ const OPTION_TO_KIND = new Map<string, TriageKind>(
  */
 export const MAX_PASSAGES_PER_BATCH = 24;
 
-/** Below this, a passage is a fragment — a heading, a one-line transition. */
+/** Below this, a passage is a fragment, such as a heading or a one-line transition. */
 const MIN_PASSAGE_CHARS = 80;
 
 export interface Passage {
@@ -104,7 +104,7 @@ export function splitPassages(text: string): Passage[] {
 /**
  * Each passage becomes its own `state` key, and two questions referring to it
  * by name. The full draft goes in alongside so "does this repeat something"
- * and "is this load-bearing" are answerable — neither is decidable from the
+ * and "is this load-bearing" are answerable. Neither is decidable from the
  * passage alone, which is the whole reason this is not a regex.
  */
 export function buildTriageState(
@@ -185,7 +185,7 @@ export function readTriage(
 
 /**
  * The passages worth spending a frontier call on. `budget` is the caller's,
- * not a constant here — the room knows how many personas it is about to fan
+ * not a constant here, because the room knows how many personas it is about to fan
  * out to and what that costs.
  */
 export function selectForAttention(
@@ -207,7 +207,7 @@ export function selectForAttention(
  *
  * Offline results carry `confidence: null` and `criticality: null`, so
  * `priority` collapses to a constant and the ordering is arbitrary. That is
- * the honest outcome — without a criticality signal there is no ranking to
+ * the honest outcome. Without a criticality signal there is no ranking to
  * make, and pretending otherwise would put a made-up number in front of the
  * writer.
  */

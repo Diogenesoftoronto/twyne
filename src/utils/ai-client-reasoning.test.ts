@@ -3,8 +3,8 @@
  *
  * A model whose chat template always opens a `<think>` block used to cost two
  * calls for every note: the first reply was discarded on sight of the tag and
- * asked for again. These tests pin the replacement rule — regenerate only when
- * nothing visible survived — because the failure it guards against is silent.
+ * asked for again. These tests pin the replacement rule: regenerate only when
+ * nothing visible survived, because the failure it guards against is silent.
  * Nothing breaks; the app is simply twice as slow and twice as expensive on
  * exactly the models that can least afford it.
  */
@@ -65,7 +65,7 @@ mock.module("ai", () => ({
   },
 }));
 
-// Keep the trace exporter out of it — these tests are about call counts —
+// Keep the trace exporter out of it. These tests are about call counts,
 // while preserving every other export for files that share this worker.
 mock.module("./ai-evals", () => ({
   ...realAiEvals,
@@ -74,7 +74,7 @@ mock.module("./ai-evals", () => ({
 
 // `ai-orchestrator.test.ts` also mocks ./ai-client process-globally, so a
 // plain `./ai-client` import here can resolve to that mock instead of the
-// real module. Import a private instance — same pattern ai-orchestrator.test.ts
+// real module. Import a private instance, same pattern as ai-orchestrator.test.ts
 // and ai-client-browser.test.ts use to stay immune to cross-file mocks.
 const {
   runClientAgent,

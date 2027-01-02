@@ -4,5 +4,5 @@ notes: |
 version: "1"
 ---
 
-PARTICULARS (specific commitments the writer made during the interview — treat these as binding as the brief above)
+PARTICULARS (specific commitments the writer made during the interview; treat these as binding as the brief above)
 {probeLines}

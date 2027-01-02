@@ -94,7 +94,7 @@ describe("model bundle download state", () => {
     seed("config.json", 10);
     seed("onnx/model.onnx", 20);
     seed("voices/F1.bin", 30);
-    // The bundle id never matches a stored key — only the URL prefix does.
+    // The bundle id never matches a stored key. Only the URL prefix does.
     expect(await isModelBundleDownloaded(BUNDLE_ID, manifest)).toBe(true);
     const state = await modelDownloadState(BUNDLE_ID, manifest);
     expect(state.phase).toBe("ready");

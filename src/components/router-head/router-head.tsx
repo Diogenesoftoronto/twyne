@@ -17,13 +17,13 @@ export const RouterHead = component$(() => {
   const ogImage = TWYNE_SOCIAL_IMAGE;
   const pageUrl = canonicalUrl(loc.url, loc.params.handle);
 
-  // Keys (name or property) a route already declared — render site-wide
+  // Keys (name or property) a route already declared, render site-wide
   // social defaults only when the route hasn't overridden them.
   const declared = new Set(
     head.meta.map((m) => m.property ?? m.name).filter(Boolean) as string[],
   );
 
-  const title = head.title || "Twyne — An Editorial Room for Writers";
+  const title = head.title || "Twyne: An Editorial Room for Writers";
   const description =
     (head.meta.find((m) => m.name === "description")?.content as string) ??
     "Twyne is a writer-first editing room. Start from an interview, then draft with a brief, editorial personas, rubric review, and citation detection.";
@@ -73,7 +73,7 @@ export const RouterHead = component$(() => {
         href="/apple-touch-icon.png"
       />
       {/*
-        Browser chrome color. `media` lets the browser pick without any JS —
+        Browser chrome color. `media` lets the browser pick without any JS;
         the light entry is the default and the dark one only applies when the
         OS asks for dark. The color tracks the OS scheme only; an explicit
         preset pick in the appearance settings is not mirrored here.

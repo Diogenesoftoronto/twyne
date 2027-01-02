@@ -1,6 +1,6 @@
 ---
 notes: |
-  Source-summarize system prompt — summarizes from title/URL only, is honest
+  Source-summarize system prompt: summarizes from title/URL only, is honest
   about what cannot be known without the full text.
 version: "1"
 ---

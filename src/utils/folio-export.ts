@@ -1,8 +1,8 @@
 /**
  * Assemble the full export payload for a folio.
  *
- * Both places a writer can export from — the File menu and the page-layout
- * tool — need the same set of parts: the manuscript, the brief, the
+ * Both places a writer can export from (the File menu and the page-layout
+ * tool) need the same set of parts: the manuscript, the brief, the
  * bibliography scoped to this folio, optionally the editors' marginalia, the
  * citation style, and the page setup. Gathering them in one place is what
  * stops the two paths from drifting into producing different documents from
@@ -47,7 +47,7 @@ export function shouldIncludePersonaComments(
  * The freshest manuscript available.
  *
  * The open editor answers a synchronous event with its current HTML, which is
- * ahead of IndexedDB by however long the save debounce has left to run — so an
+ * ahead of IndexedDB by however long the save debounce has left to run, so an
  * export never omits the last sentence the writer typed before reaching for
  * the menu. Falls back to the stored copy when no editor is mounted.
  */

@@ -1,6 +1,6 @@
 ---
 notes: |
-  Rubric-review user body — explains the scores, doesn't re-score.
+  Rubric-review user body: explains the scores, doesn't re-score.
 version: "1"
 ---
 

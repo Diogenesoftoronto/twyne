@@ -1,5 +1,5 @@
 /**
- * Admin roster. The blog stream is fed by admin authors — when
+ * Admin roster. The blog stream is fed by admin authors; when
  * a signed-in admin publishes a folio, the resulting row in
  * `published` carries `kind: "blog"` and shows up on `/blog`
  * alongside anything they re-publish.
@@ -13,7 +13,7 @@
  * Auth model: every mutation reads the caller from
  * `ctx.auth.getUserIdentity()` and stores their
  * `tokenIdentifier` as the row's `userId`. There is no
- * `userId` argument — the Convex auth guideline is
+ * `userId` argument. The Convex auth guideline is
  * non-negotiable.
  */
 
@@ -36,7 +36,7 @@ export const isCurrentUserAdmin = query({
 
 /**
  * Bootstrap the admin roster. Succeeds only when no admins
- * exist yet — the first person to sign up and call this
+ * exist yet, so the first person to sign up and call this
  * becomes the inaugural admin. After that, new admins are
  * added via `add`, which requires an existing admin caller.
  */
@@ -110,7 +110,7 @@ export const remove = mutation({
   },
 });
 
-/** Public-facing list — used by the /blog page footer (if needed). */
+/** Public-facing list, used by the /blog page footer (if needed). */
 export const list = query({
   args: {},
   handler: async (ctx) => {

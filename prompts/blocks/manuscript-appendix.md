@@ -5,7 +5,7 @@ notes: |
 version: "1"
 ---
 
-The writer has already drafted the following manuscript. Read it before asking — orient the dossier around what is already on the page rather than starting from a blank brief.
+The writer has already drafted the following manuscript. Read it before asking, and orient the dossier around what is already on the page rather than starting from a blank brief.
 
 --- BEGIN MANUSCRIPT ---
 {manuscript}

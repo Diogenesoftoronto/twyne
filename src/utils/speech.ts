@@ -1,5 +1,5 @@
 /**
- * Reading aloud — the editors get voices.
+ * Reading aloud: the editors get voices.
  *
  * The provider plumbing for this already existed and had no callers:
  * `runClientVoiceSpeech` (BYOK) in `ai-client.ts` and the Pro-gated
@@ -25,7 +25,12 @@
 
 import type { ConvexClient } from "convex/browser";
 import { api } from "../../convex/_generated/api";
-import type { AiProviderType, AiSettings, Persona } from "../types";
+import type {
+  AiProviderType,
+  AiSettings,
+  Persona,
+  SpeechVoiceMap,
+} from "../types";
 import { PERSONAS } from "./personas";
 import { loadPersonasFromIdb } from "./idb";
 import type { AppError } from "../types/application-errors";
@@ -42,7 +47,9 @@ import {
 import { segmentSpeechText } from "./speech-segments";
 import {
   HOSTED_SPEECH_MODEL,
+  DESIGNED_HOSTED_VOICES,
   HOSTED_SPEECH_VOICES,
+  hostedSpeechModelFor,
   resolveHostedSpeechVoice,
 } from "./hosted-speech";
 import type {
@@ -62,18 +69,18 @@ export interface SpeakRequest {
   /** Fallback voice name, e.g. "onyx". */
   voice?: string;
   /**
-   * Per-provider voice overrides. Providers name voices incompatibly — an
+   * Per-provider voice overrides. Providers name voices incompatibly: an
    * OpenAI voice names do not identify Fish Audio models, so the right
    * provider-specific id is chosen once the provider is known, not by the
    * caller.
    */
-  voices?: Partial<Record<AiProviderType, string>>;
-  /** Voice direction — a persona's lore paragraph works well here. */
+  voices?: SpeechVoiceMap;
+  /** Voice direction: a persona's lore paragraph works well here. */
   instructions?: string;
   /**
    * Display name for a transport that announces what it is reading, e.g.
    * "Marguerite" while stepping through the room. Not used to resolve a voice
-   * — that is `author`'s job — because the two differ: the room's verdict is
+   * that is `author`'s job, because the two differ: the room's verdict is
    * labelled "The Room's Verdict" and has no author in the cast at all.
    */
   label?: string;
@@ -88,7 +95,7 @@ export interface SpeakRequest {
   /**
    * Is there an account behind `client`? The hosted path is sign-in *and*
    * Pro gated, so calling it while signed out only ever yields "Not signed
-   * in" — a useless thing to show a writer who is reading aloud on their own
+   * in". That is a useless thing to show a writer who is reading aloud on their own
    * key and never asked for the hosted path at all.
    */
   signedIn?: boolean;
@@ -296,11 +303,11 @@ function remember(clip: ResolvedClip): void {
 /**
  * Pick the voice name for whichever provider will actually serve this request.
  * Falls back to the generic name when the provider has no specific entry, and
- * to nothing at all when there is no provider — in which case the synthesis
+ * to nothing at all when there is no provider, in which case the synthesis
  * call is about to fail anyway.
  */
 export function pickVoiceForProvider(
-  voices: Partial<Record<AiProviderType, string>> | undefined,
+  voices: SpeechVoiceMap | undefined,
   fallback: string | undefined,
   providerType: AiProviderType | undefined,
 ): string | undefined {
@@ -359,7 +366,9 @@ function resolveVoice(
       );
     }
     return resolveHostedSpeechVoice(
-      selected ?? settings.perFeature["voice-narration"]?.voice,
+      req.voices?.hosted ??
+        selected ??
+        settings.perFeature["voice-narration"]?.voice,
     );
   }
   if (provider === "supertonic") {
@@ -427,14 +436,22 @@ export async function currentSpeechVoiceMenu(): Promise<SpeechVoiceMenu | null> 
       resolve,
     );
     return id
-      ? [{ id, label: resolved ? persona.name : `${persona.name} · ${id}` }]
+      ? [
+          {
+            id,
+            label:
+              resolved || Object.hasOwn(DESIGNED_HOSTED_VOICES, id)
+                ? persona.name
+                : `${persona.name} · ${id}`,
+          },
+        ]
       : [];
   });
 
   if (!resolved && !req.plain) {
     return {
       provider: "ElevenLabs via Not Organic",
-      model: HOSTED_SPEECH_MODEL,
+      model: hostedSpeechModelFor(selected),
       selected,
       options: uniqueVoiceOptions([
         ...castOptions,
@@ -554,15 +571,15 @@ const SILENCE =
 /**
  * Claim playback permission for the shared audio element.
  *
- * Autoplay policy grants `play()` only while a user gesture is still "fresh"
- * — about five seconds in Chrome. Synthesising a paragraph routinely takes
+ * Autoplay policy grants `play()` only while a user gesture is still "fresh",
+ * about five seconds in Chrome. Synthesising a paragraph routinely takes
  * longer than that, so by the time the clip came back the gesture had expired
  * and `play()` rejected with NotAllowedError. Every press failed, which is
  * indistinguishable from the feature being broken.
  *
  * Once an element has played from within a gesture it stays unlocked for the
- * life of the page, so this runs synchronously on the press — before any
- * await — and never needs to run again.
+ * life of the page, so this runs synchronously on the press, before any
+ * await, and never needs to run again.
  */
 let unlocked = false;
 export function unlockSpeechPlayback(): void {
@@ -616,7 +633,7 @@ export function stopSpeech(): void {
  *
  * Distinct from {@link stopSpeech}, which discards the position. A writer who
  * pauses a five-minute reading to answer the door expects to come back to the
- * same sentence, not to the top of the draft — and re-reading from the top
+ * same sentence, not to the top of the draft; re-reading from the top
  * would also re-bill the synthesis if the clip had fallen out of the cache.
  */
 export function pauseSpeech(): void {
@@ -654,7 +671,7 @@ export function togglePauseSpeech(): void {
 /**
  * Owner id for a reading of the whole room, so a transport keeps hold of the
  * queue as it moves from one editor's memo to the next. Shared by the two
- * places the analysis is shown — the panel's modal and the full page — which
+ * places the analysis is shown: the panel's modal and the full page, which
  * are never on screen at once, and which should behave identically.
  */
 export const ANALYSIS_READING_ID = "analysis-room";
@@ -713,9 +730,7 @@ export async function restartSpeechWithVoice(voice: string): Promise<void> {
       ? {
           ...item,
           voice: nextVoice,
-          voices: providerType
-            ? { ...item.voices, [providerType]: nextVoice }
-            : item.voices,
+          voices: { ...item.voices, [providerType ?? "hosted"]: nextVoice },
         }
       : item,
   );
@@ -817,7 +832,7 @@ async function synthesize(
         audio: new Blob([bytes], { type: res.mimeType }),
         mimeType: res.mimeType,
         provider: res.provider ?? "notorganic",
-        model: res.model ?? (req.plain ? "audio" : HOSTED_SPEECH_MODEL),
+        model: res.model ?? (req.plain ? "audio" : hostedSpeechModelFor(hostedVoice)),
         voice: res.voice ?? hostedVoice,
       };
     } catch (err) {
@@ -1012,7 +1027,33 @@ export async function speak(req: SpeakRequest): Promise<void> {
 }
 
 /**
- * Read several passages in turn — the room's memos, one editor after another.
+ * Read a passage aloud and wait for it to finish.
+ *
+ * {@link speak} resolves as soon as the clip starts, which is right for a
+ * button and wrong for anything that has to take turns with the reading: a
+ * microphone opened then would record the app's own voice. Resolves false
+ * when the passage could not be read at all, so a caller can carry on in
+ * silence; a reading the writer cut short still counts as heard.
+ */
+export async function speakToEnd(req: SpeakRequest): Promise<boolean> {
+  if (typeof window === "undefined" || !req.text.trim()) return false;
+  // A second speak() under a sounding id means "pause", not "read".
+  if (state.id === req.id) stopSpeech();
+  await speak(req);
+  return new Promise<boolean>((resolve) => {
+    const settle = () => {
+      const failed = state.id === req.id && state.status === "error";
+      if (state.id === req.id && state.status !== "idle" && !failed) return;
+      window.removeEventListener("twyne:speech", settle);
+      resolve(!failed);
+    };
+    window.addEventListener("twyne:speech", settle);
+    settle();
+  });
+}
+
+/**
+ * Read several passages in turn: the room's memos, one editor after another.
  *
  * Each passage keeps its own voice, so the queue is a list of ordinary
  * requests rather than one concatenated blob of text: that is what lets the
@@ -1053,8 +1094,8 @@ async function playCurrent(): Promise<void> {
 
   // Everything from here is inside the try. Resolving the cast voice and
   // reading the AI settings both used to happen *before* the state was set to
-  // loading and outside any catch, so a failure in either — an unreadable
-  // IndexedDB, settings that have never been written — rejected this promise
+  // loading and outside any catch, so a failure in either: an unreadable
+  // IndexedDB, or settings that have never been written, rejected this promise
   // with the UI still showing idle. The writer pressed read and got nothing
   // at all, which looks exactly like a broken button.
   setState("loading", req.id);

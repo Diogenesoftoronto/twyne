@@ -263,7 +263,7 @@ describe("readBriefAssessment", () => {
 });
 
 /**
- * "Is this a real non-negotiable?" — the question the writer asked for. It
+ * "Is this a real non-negotiable?" That is the question the writer asked for. It
  * matters mechanically: the note gate vetoes on these, so a preference
  * recorded as a constraint silently suppresses good advice, and an
  * uncheckable one makes the veto fire at random.

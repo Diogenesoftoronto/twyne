@@ -7,15 +7,15 @@
  * pushes/pulls change-sets through the /lsp/* relay (convex/http.ts).
  *
  * Roles:
- *   owner     — full control (invite, remove, change roles, delete)
- *   editor    — read + write the document (Lix push/pull)
- *   commenter — read-only document access + presence (no push allowed)
+ *   owner:    full control (invite, remove, change roles, delete)
+ *   editor:   read + write the document (Lix push/pull)
+ *   commenter: read-only document access + presence (no push allowed)
  *
  * Every function reads the caller from `ctx.auth.getUserIdentity()`. There is
- * no userId argument — the Convex auth guideline is non-negotiable.
+ * no userId argument; the Convex auth guideline is non-negotiable.
  *
  * Pro gating: only Pro subscribers can share a folio. Collaborators who are
- * invited don't need Pro — the owner's subscription covers the shared doc.
+ * invited don't need Pro; the owner's subscription covers the shared doc.
  * (This matches the product copy: "Multiuser is a feature of Pro.")
  */
 import {
@@ -161,7 +161,7 @@ export const shareFolio = action({
     if (!identity) throw new Error("Not signed in");
     const userId = identity.tokenIdentifier;
 
-    // Pro gate — only subscribers can promote a local doc to shared.
+    // Pro gate: only subscribers can promote a local doc to shared.
     const isPro = await userIsPro(
       ctx,
       identity.subject || identity.tokenIdentifier,
@@ -403,7 +403,7 @@ export const acceptInvitation = mutation({
     const identity = await requireIdentity(ctx);
     const userId = identity.tokenIdentifier;
 
-    // Find pending invitations — either by userId or by email.
+    // Find pending invitations, either by userId or by email.
     const pending = await ctx.db
       .query("collaborators")
       .withIndex("by_lixId", (q) => q.eq("lixId", lixId))

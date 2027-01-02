@@ -11,7 +11,7 @@ import type { UserCommentReply } from "../../utils/user-comments";
 import type { ImageUploadAdapter } from "../../utils/image-upload";
 import type { CompositorTab } from "../../utils/compositor-toolbar";
 import type { DocumentOutlineModel } from "../../utils/document-outline";
-import type { NoteKind } from "./extensions/endnote-node";
+import type { InlineNoteReference } from "./note-editing";
 import type { ImageNodeAttributes } from "./extensions/image-node";
 import type { SelectedCellFormat } from "./extensions/table-cell-format";
 import type { TableToolbarSnapshot } from "./table-core";
@@ -68,12 +68,7 @@ export interface SuggestionPopover {
 }
 
 /** A note collected live from the document, in reading order and numbered per kind. */
-export interface EditorNote {
-  kind: NoteKind;
-  number: number;
-  text: string;
-  pos: number;
-}
+export type EditorNote = InlineNoteReference;
 
 /** A writer-authored inline comment and its reply thread. */
 export interface UserCommentPopover {
@@ -204,7 +199,7 @@ export interface TwyneEditorProps {
   initialContent?: string;
   /** The folio this draft belongs to. Used to scope user comments. */
   activeFolioId?: string;
-  /** The full active folio — carries layout, header, and footer. */
+  /** The full active folio, carries layout, header, and footer. */
   activeFolio?: Folio | null;
   /** The current project brief, used to derive running-header metadata. */
   brief?: import("../../types").ProjectBrief | null;

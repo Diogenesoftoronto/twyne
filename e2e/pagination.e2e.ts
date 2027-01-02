@@ -126,7 +126,7 @@ test.describe("paginated canvas", () => {
         const r = el.getBoundingClientRect();
         if (r.height === 0) continue;
         // Position relative to the canvas padding box, which is page 0's
-        // sheet top — the same origin the engine's grid is defined on.
+        // sheet top, the same origin the engine's grid is defined on.
         const top = r.top - canvasTop;
         const bottom = r.bottom - canvasTop;
         // A block taller than the content box legitimately overflows; that is
@@ -206,7 +206,7 @@ test.describe("paginated canvas", () => {
     await page.waitForTimeout(800);
     const a4 = await pageCount(page);
 
-    // A4 is taller than Letter, so the same prose needs no more pages — and
+    // A4 is taller than Letter, so the same prose needs no more pages, and
     // the count must actually have been recomputed rather than frozen.
     expect(a4).toBeGreaterThan(0);
     expect(
@@ -256,7 +256,7 @@ test.describe("paginated canvas", () => {
       return { top, period, offsetInPage: top % period };
     });
 
-    // It starts a page, so its offset within the page is the top margin —
+    // It starts a page, so its offset within the page is the top margin.
     // small relative to the sheet, not somewhere down the middle of it.
     expect(split.offsetInPage).toBeLessThan(split.period * 0.25);
   });
@@ -287,7 +287,7 @@ test.describe("paginated canvas", () => {
     expect(count).toBeGreaterThan(1);
     expect(await page.locator(".twyne-page-sheet").count()).toBe(count);
     // Page numbers are real text from the engine's integer, not a CSS
-    // counter — `counter(page)` is unreadable outside an @page margin box.
+    // counter, since `counter(page)` is unreadable outside an @page margin box.
     await expect(page.locator(".twyne-page-number").first()).toHaveText("1");
   });
 });

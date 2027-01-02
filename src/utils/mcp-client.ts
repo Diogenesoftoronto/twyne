@@ -1,8 +1,8 @@
 /**
  * MCP client for the writer's own servers.
  *
- * Twyne connects to MCP servers from the browser, which is the right default —
- * the bearer token never leaves the device, and it works signed-out. It is also
+ * Twyne connects to MCP servers from the browser, which is the right default.
+ * The bearer token never leaves the device, and it works signed-out. It is also
  * the half that fails most often, because a browser will not call an endpoint
  * that does not opt in via CORS, and most hosted MCP servers do not. Worse, the
  * failure is deliberately opaque: a blocked cross-origin request throws a
@@ -61,7 +61,7 @@ const CONNECT_TIMEOUT_MS = 20_000;
 /**
  * A cross-origin block surfaces as a bare TypeError with no response. A real
  * HTTP error (401, 404, 500) reaches us with a status and should not trigger a
- * relay retry — relaying would just repeat the same rejection from a different
+ * relay retry: relaying would just repeat the same rejection from a different
  * address.
  */
 function looksLikeCorsFailure(error: unknown): boolean {
@@ -329,8 +329,8 @@ export interface McpContentBlock {
 
 /**
  * MCP tool results carry `structuredContent` when the tool declares an output
- * schema, and a content block array otherwise — where JSON is commonly stringified
- * into a text block. Callers want the data, so try structured first and parse
+ * schema, and a content block array otherwise (where JSON is commonly stringified
+ * into a text block). Callers want the data, so try structured first and parse
  * text blocks as a fallback.
  */
 export function readToolResult(result: unknown): {

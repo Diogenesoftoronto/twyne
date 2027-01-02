@@ -270,7 +270,7 @@ export const CompositorPanel = component$<CompositorPanelProps>((props) => {
             </button>
 
             {/* Highlight: a toggle for the last colour used, plus a caret to
-                change it. Splitting the two is what makes multicolor usable —
+                change it. Splitting the two is what makes multicolor usable,
                 Highlight has been configured `multicolor: true` since the
                 editor was written, and the toolbar only ever called the bare
                 toggle, so the capability shipped unreachable. */}
@@ -321,7 +321,7 @@ export const CompositorPanel = component$<CompositorPanelProps>((props) => {
               )}
             </div>
 
-            {/* Text colour, from the darker palette — every entry clears
+            {/* Text colour, from the darker palette; every entry clears
                 WCAG AA against the manuscript's paper. */}
             <div class="flex items-center relative">
               <button
@@ -557,7 +557,7 @@ export const CompositorPanel = component$<CompositorPanelProps>((props) => {
                       type="button"
                       disabled={!store.hasSelection}
                       aria-label={`${mode} case`}
-                      title={`${mode} case${store.hasSelection ? "" : " — select some text first"}`}
+                      title={`${mode} case${store.hasSelection ? "" : ": select some text first"}`}
                       onClick$={() => applyTextCase(mode as TextCase)}
                       class="flex-1 text-[0.65rem] py-1 border border-[var(--color-paper-3)] text-[var(--color-ink-light)] disabled:opacity-30 disabled:cursor-not-allowed"
                       style="border-radius: 1px;"
@@ -847,7 +847,7 @@ export const CompositorPanel = component$<CompositorPanelProps>((props) => {
             aria-label="Notes"
           >
             <button
-              title="Insert endnote — collected under Notes on export"
+              title="Insert endnote: collected under Notes on export"
               aria-label="Insert endnote"
               aria-pressed={store.noteInputKind === "endnote"}
               onClick$={() => {
@@ -861,7 +861,7 @@ export const CompositorPanel = component$<CompositorPanelProps>((props) => {
               <span class="compositor-tool-label">endnote</span>
             </button>
             <button
-              title="Insert footnote — collected under Footnotes on export"
+              title="Insert footnote: collected under Footnotes on export"
               aria-label="Insert footnote"
               aria-pressed={store.noteInputKind === "footnote"}
               onClick$={() => {
@@ -993,7 +993,7 @@ export const CompositorPanel = component$<CompositorPanelProps>((props) => {
             </button>
           </div>
 
-          {/* Layout popover — one control for width, margin, running header, page numbers */}
+          {/* Layout popover: one control for width, margin, running header, page numbers */}
           <div
             class="compositor-group relative"
             data-compositor-tab="view"
@@ -1464,8 +1464,8 @@ export const CompositorPanel = component$<CompositorPanelProps>((props) => {
                   </label>
                 </fieldset>
 
-                {/* Header, footer and page numbers are one subject — the
-                    running heads — and used to be interleaved with the margin
+                {/* Header, footer and page numbers are one subject. The
+                    running heads, and used to be interleaved with the margin
                     guides and each other. */}
                 <fieldset
                   class="layout-section disabled:opacity-60"
@@ -1559,7 +1559,7 @@ export const CompositorPanel = component$<CompositorPanelProps>((props) => {
                     }}
                   />
                 </label>
-                {/* Page setup and "print it" belong together — this is the
+                {/* Page setup and "print it" belong together; this is the
                     panel where the writer just decided what the page looks
                     like, so it is where they look to commit it to paper. */}
                 <button

@@ -1,5 +1,5 @@
 /**
- * The blog post reader. Public — anyone with a URL can read.
+ * The blog post reader. Public: anyone with a URL can read.
  * Scoped to admin "blog" pieces. Non-admin pieces are readable at the
  * writer's own /<handle>/<slug> URL; the blog reader 404s for non-blog
  * kinds, so a writer's personal share link never accidentally surfaces
@@ -85,7 +85,7 @@ export default component$(() => {
       // the slug points to a personal "post" we surface a
       // 404 rather than render the wrong context. The
       // `listBlog` lookup uses a type cast for the same
-      // reason as the index page — see that file for the
+      // reason as the index page. See that file for the
       // full note.
       const listBlog = (
         api.published as unknown as {
@@ -152,7 +152,7 @@ export const head: DocumentHead = ({ params, resolveValue, url }) => {
       { property: "og:title", content: title },
       { property: "og:description", content: description },
       { property: "og:image", content: ogImage },
-      { property: "og:image:alt", content: `${title} — Twyne` },
+      { property: "og:image:alt", content: `${title} | Twyne` },
       { name: "twitter:title", content: title },
       { name: "twitter:description", content: description },
       { name: "twitter:image", content: ogImage },

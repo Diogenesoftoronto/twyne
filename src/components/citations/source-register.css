@@ -1,0 +1,485 @@
+/* One register for the board and the full page, set like the landing tour. */
+.source-panel,
+.source-page {
+  --source-rule: color-mix(
+    in srgb,
+    var(--color-paper-3) 80%,
+    var(--color-ink-light)
+  );
+  --source-green: color-mix(
+    in srgb,
+    var(--color-accent-green) 75%,
+    var(--color-ink)
+  );
+  container-type: inline-size;
+  color: var(--color-ink);
+  font-family: var(--font-serif);
+}
+.source-panel {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-paper);
+}
+.source-scroll {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.9rem;
+}
+.source-columns,
+.source-section,
+.source-group {
+  display: grid;
+  align-content: start;
+  align-items: start;
+  min-width: 0;
+  gap: 1.35rem;
+}
+.source-columns {
+  grid-template-columns: minmax(0, 1fr);
+}
+.source-group {
+  gap: 0.48rem;
+}
+@container (min-width: 42rem) {
+  .source-columns:has(> :nth-child(2)) {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  }
+}
+.source-toolbar,
+.source-heading,
+.source-keys,
+.source-actions,
+.source-actions button,
+.source-log-toggle,
+.source-desk,
+.source-copy-all,
+.source-style {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.source-toolbar {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding: 0.55rem 0.9rem;
+  border-bottom: 1px solid var(--source-rule);
+}
+.source-heading {
+  font: 600 0.7rem/1.4 var(--font-typewriter);
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--color-ink-light);
+}
+.source-heading span {
+  font-weight: 400;
+  letter-spacing: 0.04em;
+}
+.source-heading span::before {
+  content: "· ";
+}
+.source-heading::after {
+  content: "";
+  flex: 1;
+  border-top: 1px dotted var(--source-rule);
+}
+.source-keys,
+.source-style {
+  gap: 0.15rem;
+}
+.source-keys > *,
+.source-style button,
+.source-actions button,
+.source-desk,
+.source-copy-all,
+.source-detected :is(button, a) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font: 0.72rem/1.2 var(--font-typewriter);
+  min-height: 2rem;
+  min-width: 2rem;
+  color: var(--color-ink-light);
+  cursor: pointer;
+}
+.source-keys > :hover,
+.source-actions button:hover,
+.source-copy-all:hover,
+.source-desk:hover,
+.source-detected :is(button, a):hover {
+  color: var(--color-vermilion);
+  background: var(--color-paper-2);
+}
+.source-keys select {
+  width: auto;
+  background: transparent;
+  border: none;
+}
+.source-keys .source-auto {
+  padding-inline: 0.45rem;
+  margin-inline: 0.25rem;
+  border: 1px dashed var(--source-rule);
+}
+.source-auto[aria-pressed="true"] {
+  color: var(--color-vermilion);
+  border: 1px solid;
+  font-weight: bold;
+}
+.source-panel button:disabled,
+.source-page button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+.source-notice,
+.source-idle {
+  color: var(--color-ink-light);
+  font: 0.85rem/1.4 var(--font-serif);
+  padding: 0.3rem 0.9rem 0.65rem;
+}
+.source-notice {
+  color: var(--color-vermilion-2);
+}
+.source-empty {
+  border-block: 1px dashed var(--source-rule);
+  padding: 1.65rem 0.65rem;
+  text-align: center;
+  color: var(--color-ink-light);
+  font: italic 0.88rem/1.55 var(--font-serif);
+}
+.source-empty > span:first-child {
+  color: var(--color-cobalt);
+}
+.source-empty p {
+  font: 600 0.9rem/1.6 var(--font-display);
+}
+
+.source-record,
+.source-detected,
+.source-note {
+  border: 1px solid var(--color-paper-3);
+  background: var(--color-paper-soft);
+  min-width: 0;
+  width: 100%;
+  text-align: left;
+}
+.source-record {
+  position: relative;
+}
+.source-line {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 3.35rem;
+  padding: 0.63rem 0.7rem;
+  color: var(--color-ink);
+}
+.source-record summary,
+.source-note {
+  cursor: pointer;
+  list-style: none;
+}
+.source-record summary::-webkit-details-marker {
+  display: none;
+}
+.source-record:has(.source-mark) summary {
+  padding-right: 3.1rem;
+}
+.source-record:has(details[open]),
+.source-record:hover,
+.source-detected:hover,
+.source-note:hover {
+  border-color: var(--source-rule);
+}
+.source-record:focus-within,
+.source-note:focus {
+  outline: 1px solid var(--color-cobalt);
+  outline-offset: 1px;
+}
+.source-line > span:last-child {
+  color: var(--color-ink-light);
+}
+.source-record details[open] summary > span:last-child,
+.source-log-toggle[aria-expanded="true"] > span:last-child {
+  transform: rotate(180deg);
+}
+
+.source-kind {
+  flex: none;
+  align-self: flex-start;
+  margin-top: 0.12rem;
+  padding: 0.16rem 0.35rem;
+  font: 600 0.61rem/1.25 var(--font-typewriter);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-paper-soft);
+  background: var(--color-cobalt);
+}
+.source-kind[data-kind="DOI"],
+.source-kind[data-kind="ISBN"] {
+  background: var(--source-green);
+}
+.source-kind[data-kind="PDF"],
+.source-kind[data-kind="endnote"] {
+  background: var(--color-vermilion-2);
+}
+.source-kind[data-kind="Author"],
+.source-kind[data-kind="Text"] {
+  background: var(--color-periwinkle);
+}
+.source-kind[data-kind="footnote"],
+.source-kind[data-kind="Ref."] {
+  background: var(--color-mustard);
+  color: #191714;
+}
+.source-note .source-kind {
+  font-size: 0.75rem;
+  min-width: 2.1rem;
+  text-align: center;
+}
+.source-copy {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.source-copy strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font: 600 0.84rem/1.4 var(--font-display);
+}
+.source-copy > span {
+  display: block;
+  color: var(--color-ink-light);
+  font: 0.8rem/1.35 var(--font-serif);
+  margin-top: 0.14rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.source-note .source-copy strong {
+  font: 0.92rem/1.4 var(--font-serif);
+}
+.source-detected .source-copy strong {
+  font: 0.78rem/1.4 var(--font-typewriter);
+}
+.source-page .source-copy strong,
+.source-record details[open] .source-copy strong,
+.source-note:focus .source-copy strong {
+  display: block;
+}
+.source-verdict {
+  flex: none;
+  color: var(--color-ink-light);
+  white-space: nowrap;
+  font: 0.7rem/1.4 var(--font-typewriter);
+}
+.source-verdict:is([data-verdict="Cited"], [data-verdict="Supports"]),
+.source-detected .source-save:disabled {
+  color: var(--source-green);
+  font-weight: bold;
+  opacity: 1;
+}
+.source-verdict[data-verdict="Review"] {
+  color: var(--color-vermilion);
+  font-weight: bold;
+}
+.source-mark {
+  position: absolute;
+  top: 0.63rem;
+  right: 0.3rem;
+  display: grid;
+  place-items: center;
+  min-width: 2.3rem;
+  min-height: 2rem;
+  border-left: 1px dotted var(--source-rule);
+  color: var(--color-cobalt);
+  font: 600 0.86rem var(--font-typewriter);
+  cursor: pointer;
+}
+.source-mark:hover,
+.source-mark:focus-visible {
+  background: var(--color-cobalt);
+  color: var(--color-paper-soft);
+}
+.source-detected {
+  gap: 0.25rem;
+  padding-block: 0.45rem;
+}
+.source-detected .source-kind {
+  align-self: center;
+  margin: 0 0.3rem 0 0;
+}
+.source-detected .source-save {
+  color: var(--color-cobalt);
+}
+.source-detail {
+  margin: 0 0.75rem;
+  border-top: 1px dotted var(--source-rule);
+  padding-block: 0.6rem 0.3rem;
+  font: 0.9rem/1.5 var(--font-serif);
+  overflow-wrap: anywhere;
+  color: var(--color-ink-light);
+}
+.source-citation {
+  color: var(--color-ink);
+  padding-left: 0.8rem;
+  text-indent: -0.8rem;
+}
+.source-detail > * + * {
+  margin-top: 0.45rem;
+}
+.source-detail b {
+  font: 0.66rem var(--font-typewriter);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-cobalt);
+}
+.source-abstract ul {
+  list-style: disc;
+  padding-left: 1rem;
+}
+.source-actions {
+  flex-wrap: wrap;
+}
+.source-actions .source-remove {
+  margin-left: auto;
+}
+.source-research {
+  flex: none;
+  max-height: 38%;
+  overflow-y: auto;
+  border-top: 1px solid var(--source-rule);
+}
+.source-research .apparatus-monitor-card__head {
+  min-height: 2.45rem;
+  padding-block: 0.18rem;
+}
+.source-research .apparatus-monitor-card__summary {
+  font-size: 0.82rem;
+}
+.source-research .apparatus-signal-desk .dept-label {
+  display: none;
+}
+.editorial-steering-card .editorial-overlay-card__head {
+  width: 100%;
+  padding: 0.72rem 0.9rem;
+  text-align: left;
+  cursor: pointer;
+  color: var(--color-ink-light);
+}
+.editorial-steering-card .editorial-overlay-card__head:hover {
+  background: var(--color-paper-soft);
+}
+.editorial-steering-card .steering-hint {
+  flex: 1;
+  min-width: 0;
+  font: italic 0.84rem var(--font-serif);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* The full folio has the same marks, with space to read the citations. */
+.source-page {
+  max-width: 65rem;
+  margin: auto;
+  padding: clamp(1rem, 4vw, 3rem) clamp(0.85rem, 4vw, 2rem);
+}
+.source-masthead {
+  display: flex;
+  justify-content: space-between;
+  align-items: first baseline;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  padding-bottom: 1rem;
+  border-bottom: 3px double var(--color-ink);
+}
+.source-masthead h1 {
+  font: 700 clamp(1.85rem, 6cqi, 3.25rem) / 1.15 var(--font-display);
+  letter-spacing: -0.04em;
+  margin-top: 0.4rem;
+}
+.source-folio {
+  margin-top: 0.5rem;
+  font-style: italic;
+  overflow-wrap: anywhere;
+}
+.source-style button {
+  padding: 0.35rem 0.65rem;
+  border: 1px solid transparent;
+}
+.source-style button[aria-pressed="true"] {
+  color: var(--color-vermilion);
+  border-color: currentColor;
+}
+.source-page .source-toolbar {
+  padding-inline: 0;
+  margin-bottom: 1.4rem;
+}
+.source-page .source-columns {
+  gap: 2rem;
+}
+.source-page :is(.source-record, .source-note, .source-detected) {
+  background: var(--color-paper);
+}
+.source-page .source-heading {
+  margin-bottom: 0.25rem;
+}
+.source-log {
+  border-block: 1px solid var(--source-rule);
+  margin-top: 2rem;
+  padding: 0.55rem 0;
+}
+.source-log-toggle {
+  width: 100%;
+  cursor: pointer;
+  text-align: left;
+  gap: 0.7rem;
+  min-height: 2.25rem;
+}
+.source-log-status {
+  flex: 1;
+  font-style: italic;
+  font-size: 0.92rem;
+}
+.source-log-details {
+  padding: 0.6rem 1rem;
+  font-size: 0.9rem;
+}
+@container (max-width: 24rem) {
+  .source-line {
+    gap: 0.34rem;
+    padding-inline: 0.45rem;
+  }
+  .source-detected {
+    gap: 0.1rem;
+  }
+  .source-panel .source-toolbar {
+    padding-inline: 0.6rem;
+  }
+  .source-scroll {
+    padding: 0.65rem;
+  }
+  .source-keys,
+  .source-style {
+    gap: 0;
+  }
+  .source-keys .source-auto {
+    padding-inline: 0.25rem;
+    margin-inline: 0.1rem;
+  }
+  .source-verdict {
+    font-size: 0.64rem;
+  }
+  .source-kind {
+    padding-inline: 0.24rem;
+  }
+  .source-copy strong {
+    font-size: 0.79rem;
+  }
+  .source-heading {
+    letter-spacing: 0.06em;
+  }
+}

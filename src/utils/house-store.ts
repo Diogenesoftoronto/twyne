@@ -87,7 +87,7 @@ export async function replaceHouseState(
   return state;
 }
 
-/** Load, apply `change`, save — the one path every edit below takes. */
+/** Load, apply `change`, save: the one path every edit below takes. */
 let pendingUpdate: Promise<unknown> = Promise.resolve();
 function update(
   change: (state: HouseState, now: number) => HouseState,

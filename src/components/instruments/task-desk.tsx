@@ -509,7 +509,7 @@ export const TaskDesk = component$((props: TaskDeskProps) => {
                 <ul>
                   {task.sources.map((ref) => (
                     <li key={`${ref.sourceId}:${ref.uri}`}>
-                      {ref.label} — {ref.uri}
+                      {ref.label}: {ref.uri}
                     </li>
                   ))}
                 </ul>

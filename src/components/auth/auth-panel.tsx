@@ -108,7 +108,7 @@ export const AuthPanel = component$<{ returnTo?: string }>((props) => {
         class="mt-1 text-[12px] leading-5 text-[var(--color-ink-light)]"
         style="font-family: var(--font-serif); font-style: italic;"
       >
-        New here? You can create an account on the next page—you'll confirm your
+        New here? You can create an account on the next page; you'll confirm your
         email address before entering Twyne. The same account holds your plan,
         your credit and your published writing.
       </p>

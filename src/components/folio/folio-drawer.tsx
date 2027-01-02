@@ -51,7 +51,7 @@ interface DragState {
 
 /*
  * Drag bookkeeping runs in sync$ handlers: the browser only exposes the drag
- * data, and only honours preventDefault, during the event itself — before any
+ * data, and only honours preventDefault, during the event itself, before any
  * lazily loaded handler could run. They keep their state on the elements'
  * data attributes; the async drop handler then reads what was captured.
  */

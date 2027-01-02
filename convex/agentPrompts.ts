@@ -1,7 +1,7 @@
 "use node";
 
 /**
- * The room of editors — system prompt builder and the local fallback
+ * The room of editors: system prompt builder and the local fallback
  * generator. The Convex action in `convex/agents.ts` calls into this module
  * when no remote provider is configured, or when the configured provider
  * fails. The prompt builder is also reused by the LLM-backed code path so
@@ -35,7 +35,7 @@ export interface AgentPersona {
   backstory?: string;
   /** The editor's specific theory and method of criticism. */
   criticalMethod?: string;
-  /** Rich voice spec — distinct diction/rhythm/signature for this editor. */
+  /** Rich voice spec: distinct diction/rhythm/signature for this editor. */
   voice?: string;
   /** Recurring rhetorical habits that make the editor recognizable. */
   signatureMoves?: string[];
@@ -67,7 +67,7 @@ export interface AgentRequest {
   /** The user's follow-up question, if this is a reply. */
   userMessage?: string;
   /**
-   * Prose summary of how the draft has been moving — paragraphs added and
+   * Prose summary of how the draft has been moving, with paragraphs added and
    * cut, net words, the most recent new material. Lets an editor respond to
    * the writer's direction rather than to a cold snapshot.
    */
@@ -164,7 +164,7 @@ function buildVoiceBlock(persona: AgentPersona): string {
   if (persona.sampleLines && persona.sampleLines.length > 0) {
     lines.push(
       `Lines in your register, for calibration (do not reuse them verbatim):\n${persona.sampleLines
-        .map((l) => `  — ${l}`)
+        .map((l) => `  - ${l}`)
         .join("\n")}`,
     );
   }
@@ -183,6 +183,141 @@ export function buildPersonaPrompt(persona: AgentPersona): string {
     personaFocus: persona.focus,
     voice: buildVoiceBlock(persona),
   });
+}
+
+/* ── The room ──────────────────────────────────────────────────── */
+
+/**
+ * Why an editor was given the floor: to press on a thin answer, to answer
+ * what the writer asked, or to follow a colleague who handed the rest on.
+ */
+export type BriefRoomIntent = "press" | "answer" | "follow";
+
+/** Where the room is sitting: over the brief, or beside an open draft. */
+export type RoomStage = "brief" | "desk";
+
+/**
+ * One editor's turn in the room. This is a different request from
+ * {@link AgentRequest}: the thing being answered is one line from the writer,
+ * and the reply is a line in a conversation, not a filed note.
+ *
+ * At the brief there is no draft yet, and the line is an answer to one
+ * question. At the desk the draft travels with it and there is no question at
+ * hand; `fieldLabel` and `question` are then empty.
+ */
+export interface BriefRoomTurn {
+  persona: AgentPersona;
+  intent: BriefRoomIntent;
+  /** Absent means the brief, which is where the room first sat. */
+  stage?: RoomStage;
+  /** The brief entry at hand, as the writer sees it named. */
+  fieldLabel: string;
+  question: string;
+  /** What the writer wrote: an answer to press on, or their own question. */
+  answer: string;
+  /** The one thing the answer is missing, when a reading of it found one. */
+  gap?: string;
+  /** Entries already filled, keyed by their visible label. */
+  brief: Record<string, string>;
+  /** Earlier lines in this thread, oldest first. */
+  thread?: Array<{ speaker: string; text: string }>;
+  /** Reference material the writer filed, already bounded by the caller. */
+  reference?: string;
+  /** Desk only: the draft as it stands, already bounded by the caller. */
+  manuscript?: string;
+  /** Editors this one may hand the rest to, each as "Name, Role". */
+  colleagues?: string[];
+}
+
+const BRIEF_ROOM_LIMITS = {
+  answer: 2_000,
+  gap: 400,
+  entry: 1_000,
+  threadLines: 6,
+  threadLine: 600,
+  reference: 12_000,
+  manuscript: 14_000,
+  colleagues: 6,
+  colleague: 120,
+} as const;
+
+function roomTask(intent: BriefRoomIntent, stage: RoomStage): string {
+  if (intent === "follow") return "blocks/room-follow";
+  if (stage === "desk") return "blocks/desk-room-answer";
+  return intent === "answer"
+    ? "blocks/brief-room-answer"
+    : "blocks/brief-room-press";
+}
+
+/** Identity and voice, then the room's task in place of the protocol. */
+export function buildBriefRoomSystem(
+  persona: AgentPersona,
+  intent: BriefRoomIntent,
+  options: { stage?: RoomStage; colleagues?: string[] } = {},
+): string {
+  const stage = options.stage ?? "brief";
+  // An editor who was handed the floor may not hand it on again.
+  const colleagues =
+    intent === "follow"
+      ? []
+      : (options.colleagues ?? [])
+          .map((name) => name.trim().slice(0, BRIEF_ROOM_LIMITS.colleague))
+          .filter(Boolean)
+          .slice(0, BRIEF_ROOM_LIMITS.colleagues);
+  return [
+    buildPersonaPrompt(persona),
+    renderNamed(stage === "desk" ? "desk-room-system" : "brief-room-system", {
+      task: renderNamed(roomTask(intent, stage)).trim(),
+      handoff: colleagues.length
+        ? renderNamed("blocks/room-handoff", {
+            colleagues: colleagues.join("; "),
+          }).trim()
+        : "",
+    }),
+  ]
+    .join("\n\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trimEnd();
+}
+
+export function buildBriefRoomPrompt(turn: BriefRoomTurn): string {
+  const limits = BRIEF_ROOM_LIMITS;
+  const desk = turn.stage === "desk";
+  const entries = Object.entries(turn.brief)
+    .filter(([, value]) => value.trim())
+    .map(
+      ([label, value]) => `- ${label}: ${value.trim().slice(0, limits.entry)}`,
+    );
+  const thread = (turn.thread ?? [])
+    .slice(-limits.threadLines)
+    .map(
+      (line) =>
+        `${line.speaker}: ${line.text.trim().slice(0, limits.threadLine)}`,
+    );
+  const wrote = `"""\n${turn.answer.trim().slice(0, limits.answer)}\n"""`;
+  const blocks = desk
+    ? [
+        `BRIEF\n${entries.length ? entries.join("\n") : "(no brief filed)"}`,
+        `MANUSCRIPT\n"""\n${turn.manuscript?.trim().slice(0, limits.manuscript) || "(nothing written yet)"}\n"""`,
+        turn.reference?.trim()
+          ? `REFERENCE MATERIAL\n${turn.reference.trim().slice(0, limits.reference)}`
+          : "",
+        thread.length ? `EARLIER IN THE ROOM\n${thread.join("\n")}` : "",
+        `THE WRITER SAID\n${wrote}`,
+      ]
+    : [
+        `BRIEF SO FAR\n${entries.length ? entries.join("\n") : "(nothing filed yet)"}`,
+        `QUESTION AT HAND (${turn.fieldLabel})\n${turn.question}`,
+        `THE WRITER WROTE\n${wrote}`,
+        turn.intent === "press" && turn.gap?.trim()
+          ? `WHAT IS MISSING (a reading of the answer, not the writer's words)\n${turn.gap.trim().slice(0, limits.gap)}`
+          : "",
+        thread.length ? `EARLIER ON THIS QUESTION\n${thread.join("\n")}` : "",
+        turn.reference?.trim()
+          ? `REFERENCE MATERIAL\n${turn.reference.trim().slice(0, limits.reference)}`
+          : "",
+      ];
+  return blocks.filter(Boolean).join("\n\n");
 }
 
 /**
@@ -231,7 +366,7 @@ export function buildUserPrompt(req: AgentRequest): string {
 - Success signal: ${brief.answers.successSignal}
 
 `
-    : `PROJECT BRIEF: none filed — the writer is working without a dossier. Read for clarity and intent.\n\n`;
+    : `PROJECT BRIEF: none filed, so the writer is working without a dossier. Read for clarity and intent.\n\n`;
 
   // Typed follow-ups the writer answered during the interview. These are the
   // commitments they made in a single tap rather than a paragraph, so they are
@@ -293,7 +428,7 @@ Speak to this person directly. Honour their requested feedback pressure and adhe
     : "";
 
   const draftBlock = req.draftText.trim()
-    ? `DRAFT (the manuscript as it stands — ${wordCount(req.draftText)} words)
+    ? `DRAFT (the manuscript as it stands, ${wordCount(req.draftText)} words)
 """
 ${clampForContext(req.draftText, DRAFT_CONTEXT_CHARS)}
 """
@@ -310,14 +445,14 @@ ${clampForContext(req.draftText, DRAFT_CONTEXT_CHARS)}
   // read. Only rendered when a caller supplies them (the background room
   // does; an explicit convene may) so the ordinary prompt is unchanged.
   const trajectoryBlock = req.trajectory?.trim()
-    ? `SINCE YOUR LAST READ (how the draft has been moving — context for your note, not its subject)
+    ? `SINCE YOUR LAST READ (how the draft has been moving; context for your note, not its subject)
 ${req.trajectory.trim()}
 
 `
     : "";
 
   const newMaterialBlock = req.newMaterial?.trim()
-    ? `NEW MATERIAL (written since you last read — this is what you are reading now)
+    ? `NEW MATERIAL (written since you last read; this is what you are reading now)
 """
 ${clampForContext(req.newMaterial.trim(), 3000)}
 """
@@ -335,7 +470,7 @@ ${clampForContext(req.newMaterial.trim(), 3000)}
         `TASK: You are scoring this draft for the rubric, not writing a note to the writer. No tools are available; do not quote passages through a tool. Read the whole draft, decide, and answer exactly as the JUDGE TASK below asks.`
       : instruction === "feedback"
         ? req.newMaterial?.trim()
-          ? `TASK: The writer is mid-draft and has just written the NEW MATERIAL above. Give one short note, in your voice, on that new material specifically — you are reading over their shoulder, not filing a report. First call quote_passage with the sentence you are responding to (choose it from the new material), then write the note.
+          ? `TASK: The writer is mid-draft and has just written the NEW MATERIAL above. Give one short note, in your voice, on that new material specifically. You are reading over their shoulder, not filing a report. First call quote_passage with the sentence you are responding to (choose it from the new material), then write the note.
 
 Keep it to 40-120 words: this is a passing remark while the writer is still working, so earn the interruption. Do not summarise the whole draft, do not repeat notes you would have given on earlier passages, and do not open with pleasantries. If the new material genuinely needs nothing from you, say so in one sentence rather than inventing a concern.`
           : `TASK: Give the writer a single focused note, in your voice, on this draft. First call quote_passage with the sentence you are responding to, then write the note.`
@@ -344,7 +479,7 @@ Keep it to 40-120 words: this is a passing remark while the writer is still work
           : instruction === "riff"
             ? `TASK: The writer wants a free-association riff. Call quote_passage for the passage that starts the riff, then write a short parallel passage in your voice that the writer can use as a counterweight.`
             : instruction === "analyze"
-              ? `TASK: Write a FULL-PAGE analysis of the whole document, entirely in your voice. Stay strictly within your remit — do not do the other editors' jobs. Use quote_passage to ground every claim in an exact passage.
+              ? `TASK: Write a FULL-PAGE analysis of the whole document, entirely in your voice. Stay strictly within your remit; do not do the other editors' jobs. Use quote_passage to ground every claim in an exact passage.
 
 Organize the memo according to YOUR editorial doctrine rather than a shared five-part template. The shape should itself be recognizable as yours: the sceptic may build a case around a premise and counterargument; the patron may trace the draft's living current; the scholar may distinguish classes of evidentiary debt; the copy chief may move through recurrent sentence failures; the reader may narrate the experience of reading in sequence. Cover the strongest passage, the most consequential weakness, the important moments in the draft, and one decisive next move, but choose the order and rhetoric your persona would naturally use.
 
@@ -377,7 +512,7 @@ Respond to the original task above. Repair only what these directions identify; 
  * The writer's answered probes, as a prompt block. Empty string when there are
  * none, so callers can concatenate it unconditionally.
  *
- * Exported so the rubric judges can include it too — every judge builds its
+ * Exported so the rubric judges can include it too; every judge builds its
  * prompt through `buildUserPrompt`, but the standalone judges (evidence,
  * integrity, target fit) do not, and these commitments matter most to them.
  */
@@ -390,7 +525,7 @@ export function probeParticularsBlock(brief: ProjectBrief | null): string {
     .map((p) => `- ${probeSummaryLine(p)}`)
     .filter((l) => !l.endsWith("→ "));
   if (lines.length === 0) return "";
-  return `PARTICULARS (specific commitments the writer made during the interview — treat these as binding as the brief above)
+  return `PARTICULARS (specific commitments the writer made during the interview; treat these as binding as the brief above)
 ${lines.join("\n")}
 
 `;
@@ -398,12 +533,14 @@ ${lines.join("\n")}
 
 function attachmentsBlock(brief: ProjectBrief | null): string {
   const prose = proseExcerpt(brief?.existingProse);
-  const proseBlock = prose ? `EXISTING PROSE (writer-supplied background)\n${prose}\n\n` : "";
+  const proseBlock = prose
+    ? `EXISTING PROSE (writer-supplied background)\n${prose}\n\n`
+    : "";
   if (!brief?.attachments?.length) return proseBlock;
 
   let remainingTotal = 2000;
   const lines = brief.attachments.map((attachment) => {
-    const header = `- [${attachment.kind === "link" ? "link" : "doc"}] "${attachment.title}" — ${attachment.why}`;
+    const header = `- [${attachment.kind === "link" ? "link" : "doc"}] "${attachment.title}": ${attachment.why}`;
     if (attachment.kind !== "document" || !attachment.text?.trim()) {
       return header;
     }
@@ -440,7 +577,7 @@ export const DRAFT_CONTEXT_CHARS = 48_000;
 /**
  * Keep a draft whole when it fits. When it does not, keep its opening and
  * ending and, between them, evenly spaced excerpts from the middle, each
- * marked with what was skipped — so a long manuscript is sampled throughout
+ * marked with what was skipped, so a long manuscript is sampled throughout
  * rather than losing its middle wholesale.
  */
 export function clampForContext(text: string, maxChars: number): string {
@@ -544,7 +681,7 @@ export interface MemoForSynthesis {
 /**
  * System prompt for the room's synthesis: a managing editor who has read all
  * five memos and must hand the writer a single verdict. Not one of the five
- * personas — a neutral chair who weighs them.
+ * personas: a neutral chair who weighs them.
  */
 export function buildSynthesisSystemPrompt(): string {
   return `You are the Managing Editor of "Twyne," a 1955-style magazine bullpen. Five editors have each filed a full analysis of the same draft. Your job is to synthesise their memos into one editorial verdict for the writer: where the room agrees, where it sharply disagrees, and what the writer should do first. You are even-handed and decisive. Do not impersonate the five editors; speak as the chair who weighs them. Quote an editor by name when their point is the crux.`;
@@ -572,7 +709,7 @@ export function buildSynthesisPrompt(
  * features already produced; does not re-score.
  */
 export function buildRubricReviewSystemPrompt(): string {
-  return `You are the Chief Critic of "Twyne." The galley-proof rubric has already scored this draft — judges' scores and a static-feature breakdown are given. Your job is to write the full-page narrative review that explains the grade in plain, honest prose and gives the writer a concrete revision plan. Do not invent new scores; interpret the ones you are given. Be candid; this is editorial pressure, not a self-esteem mirror.`;
+  return `You are the Chief Critic of "Twyne." The galley-proof rubric has already scored this draft; judges' scores and a static-feature breakdown are given. Your job is to write the full-page narrative review that explains the grade in plain, honest prose and gives the writer a concrete revision plan. Do not invent new scores; interpret the ones you are given. Be candid; this is editorial pressure, not a self-esteem mirror.`;
 }
 
 export function buildRubricReviewPrompt(input: {
@@ -590,7 +727,7 @@ export function buildRubricReviewPrompt(input: {
     ? `PROJECT BRIEF\n- Audience: ${input.brief.answers.audience}\n- Goal: ${input.brief.answers.goal}\n- Success signal: ${input.brief.answers.successSignal}\n\n`
     : "";
   const judgeBlock = input.judges
-    .map((j) => `- ${j.personaId}: ${j.score}/10 — ${j.rationale}`)
+    .map((j) => `- ${j.personaId}: ${j.score}/10, ${j.rationale}`)
     .join("\n");
   const staticBlock = input.staticFeedback.map((f) => `- ${f}`).join("\n");
   return `${briefBlock}${attachmentsBlock(input.brief)}GRADE: ${input.combined}/100 (${input.grade}). Judge mean ${input.judgeMean.toFixed(1)}/10, harshest judge ${input.minJudge.toFixed(1)}/10, static features ${input.staticTotal.toFixed(1)}/10.
@@ -613,8 +750,8 @@ Write the review (400–600 words): explain what the grade means for a piece lik
  * Dedicated LLM judge: does the draft's evidence actually support its claims,
  * or is it citation-shaped noise (a `[3]` here, a "studies show" there) that
  * reads as supported without buying anything? A keyword/citation-density
- * count can't tell a grounded claim from a padded one, so this is judged —
- * the density heuristic only runs as the offline/local fallback.
+ * count can't tell a grounded claim from a padded one, so this is judged.
+ * The density heuristic only runs as the offline/local fallback.
  */
 export function buildEvidenceJudgeSystemPrompt(): string {
   return renderNamed("evidence-judge-system");
@@ -659,21 +796,21 @@ export function buildIntegrityJudgePrompt(input: {
 
 /**
  * Dedicated LLM judge: is this content about the right thing, for the right
- * reader, at all? Deliberately blind to craft — that is what makes it usable
+ * reader, at all? Deliberately blind to craft; that is what makes it usable
  * as a gate on the static shape metrics, which are blind to *content* and so
  * happily award 10/10 to fluent prose about the wrong subject.
  */
 export function buildTargetFitJudgeSystemPrompt(): string {
   return `You are a commissioning editor who judges exactly one thing: whether a draft is about the right thing for the reader and purpose it was commissioned for.
 
-You are deliberately blind to craft. Prose quality, rhythm, structure, grammar and vocabulary are NOT your concern — other judges handle those. A beautifully written, impeccably paced piece about the wrong subject, or aimed at the wrong reader, scores 1 from you. A rough, ungainly draft that is squarely on the commissioned subject and lands with the commissioned reader scores 8 or 9.
+You are deliberately blind to craft. Prose quality, rhythm, structure, grammar and vocabulary are NOT your concern; other judges handle those. A beautifully written, impeccably paced piece about the wrong subject, or aimed at the wrong reader, scores 1 from you. A rough, ungainly draft that is squarely on the commissioned subject and lands with the commissioned reader scores 8 or 9.
 
-Be especially alert to a draft that gestures at the brief's vocabulary without doing the brief's work — repeating the goal's keywords, name-checking the audience, or restating the premise is not the same as serving it.`;
+Be especially alert to a draft that gestures at the brief's vocabulary without doing the brief's work: repeating the goal's keywords, name-checking the audience, or restating the premise is not the same as serving it.`;
 }
 
 /**
  * Pull the four commission fields out of a brief, with explicit "not stated"
- * wording rather than silent blanks — the judge must be able to tell the
+ * wording rather than silent blanks: the judge must be able to tell the
  * difference between "the writer said nothing" and "the writer said this".
  */
 export function targetFitCommission(brief: ProjectBrief | null): {
@@ -728,7 +865,7 @@ Respond as JSON, and only JSON, in this exact shape:
  * without Twyne having to anticipate it.
  */
 export function buildCustomCriterionSystemPrompt(): string {
-  return `You are an exacting editor judging a draft against ONE criterion, supplied by the writer. Judge that criterion and nothing else — not prose quality, not structure, not relevance, unless the criterion itself asks about them. Other judges cover those.
+  return `You are an exacting editor judging a draft against ONE criterion, supplied by the writer. Judge that criterion and nothing else; not prose quality, not structure, not relevance, unless the criterion itself asks about them. Other judges cover those.
 
 The writer chose this standard deliberately. Take it seriously and literally, including when it is idiosyncratic. If the criterion is too vague to assess against this draft, say so plainly in the rationale and score 5 rather than inventing a verdict.`;
 }
@@ -745,10 +882,10 @@ export function buildCustomCriterionPrompt(input: {
 Name: ${input.label}
 What it asks: ${
     input.description.trim() ||
-    "(the writer gave no further detail — judge the name as written)"
+    "(the writer gave no further detail; judge the name as written)"
   }
 
-CONTEXT (background only — do not judge these)
+CONTEXT (background only; do not judge these)
 - Format: ${input.format}
 - Audience: ${input.audience}
 - Goal: ${input.goal}

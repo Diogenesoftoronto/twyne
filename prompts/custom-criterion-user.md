@@ -9,7 +9,7 @@ THE CRITERION
 Name: {label}
 What it asks: {description}
 
-CONTEXT (background only — do not judge these)
+CONTEXT (background only; do not judge these)
 
 - Format: {format}
 - Audience: {audience}

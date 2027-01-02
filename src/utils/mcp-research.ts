@@ -94,7 +94,7 @@ async function getPool(
   }
 }
 
-/** Drop every connection — called when settings change or on sign-out. */
+/** Drop every connection, called when settings change or on sign-out. */
 export async function resetMcpPool(): Promise<void> {
   const current = pool;
   pool = null;
@@ -124,7 +124,7 @@ const SEARCH_NAME_HINTS = [
 /**
  * The tool most likely to answer "find me sources for this claim".
  *
- * A configured name always wins — auto-detection is a convenience, not a
+ * A configured name always wins. Auto-detection is a convenience, not a
  * substitute for the writer knowing their own server.
  */
 export function pickSearchTool(handle: McpServerHandle): McpToolInfo | null {
@@ -195,7 +195,7 @@ function stringArgName(tool: McpToolInfo): string | null {
 
 /**
  * Map Twyne's (query, context, maxResults) onto whatever this tool declares.
- * Unknown required arguments are left out — the server's own error is a better
+ * Unknown required arguments are left out, since the server's own error is a better
  * message than a guess.
  */
 export function shapeArguments(
@@ -440,7 +440,7 @@ function resourceTitle(resource: McpResourceInfo): string {
 
 /**
  * List the documents the writer's servers expose, without reading them.
- * Templates are reported but not expanded — they need arguments Twyne does not
+ * Templates are reported but not expanded, because they need arguments Twyne does not
  * have until someone asks for a specific document.
  */
 export async function listMcpDocuments(

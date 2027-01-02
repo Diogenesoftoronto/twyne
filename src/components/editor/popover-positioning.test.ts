@@ -154,7 +154,7 @@ describe("manuscript margin card positioning", () => {
 
 describe("popover positioning", () => {
   test("places the card just below the sentence in a tall viewport", () => {
-    // Sentence near the top of a tall viewport — full 520px ideal
+    // Sentence near the top of a tall viewport, full 520px ideal
     // height fits below without clipping. (belowTop = 58,
     // spaceBelow = 1000 - 8 - 58 = 934 ≥ 520.)
     const geom = computePopoverGeometry({
@@ -209,7 +209,7 @@ describe("popover positioning", () => {
     // bottom offset: vh - rect.top + margin = 600 - 120 + 8 = 488
     expect(geom.bottom).toBe(488);
     // maxH clamps to spaceAbove: rect.top - margin - margin = 120 - 16 = 104
-    // (Actually: spaceAbove = rect.top - margin = 112 — the margin between
+    // (Actually: spaceAbove = rect.top - margin = 112. The margin between
     // the anchor's top and the viewport top; then minus margin again for
     // the card-to-viewport padding below margin.)
     expect(geom.maxH).toBeLessThanOrEqual(112);
@@ -227,7 +227,7 @@ describe("popover positioning", () => {
     // belowTop = 508, spaceBelow = 700 - 8 - 508 = 184
     // spaceAbove = 200 - 8 = 192 (slightly more than below)
     // flip rule: spaceBelow (184) < idealH (520) ✓; spaceAbove (192)
-    // > spaceBelow (184) ✓ → flip above. (This is intentional — the
+    // > spaceBelow (184) ✓ → flip above. (This is intentional; the
     // editor picks the roomier side.)
     // Since spaceAbove only narrowly exceeds spaceBelow, surface
     // both branches by testing the rule explicitly.

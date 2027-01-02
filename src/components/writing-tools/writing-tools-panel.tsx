@@ -5,7 +5,6 @@ import {
   type NoSerialize,
 } from "@qwik.dev/core";
 import type { Editor } from "@tiptap/core";
-import { Link } from "@qwik.dev/router";
 import { copyDesk } from "../copy/copy-desk";
 import { CopyPanel } from "../copy/copy-panel";
 import { useCopyNews } from "../copy/copy-news";
@@ -43,11 +42,6 @@ export const WritingToolsPanel = component$<{
   const copy = section.value === "copy";
   return (
     <div class="flex h-full min-h-0 flex-col bg-[var(--color-paper-2)]">
-      <div class="flex justify-end px-4 pt-2">
-        <Link href="/help/review/" class="review-guide-link focus-ring">
-          <Icon name="page" /> Review guide
-        </Link>
-      </div>
       <nav class="writing-tools-tabs" aria-label="Tools sections">
         {(["copy", "writing"] as const).map((tab) => (
           <button

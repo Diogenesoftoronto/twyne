@@ -138,7 +138,7 @@ function materialPreview(state: ToolsState): string {
     sections.push(
       `Source pair ${index + 1}\nCurrent claim: ${pair.claim}${pair.previousClaim ? `\nEarlier wording: ${pair.previousClaim}` : ""}\nSource excerpt: ${pair.source}`,
     );
-  return sections.join("\n\n———\n\n");
+  return sections.join("\n\n* * *\n\n");
 }
 
 export const WritingTools = component$<{ embedded?: boolean }>(
@@ -431,7 +431,7 @@ export const WritingTools = component$<{ embedded?: boolean }>(
 
     useStylesScoped$(`
     .tools { min-height:100vh; background:var(--color-paper); color:var(--color-ink); padding:2rem 1rem 4rem; font-family:var(--font-serif); text-align:left; }
-    .tools.embedded { min-height:0; min-width:0; padding:1rem; background:transparent; }
+    .tools.embedded { min-height:0; min-width:0; padding:.85rem 1rem 1.25rem; background:transparent; }
     .embedded .tools-grid { grid-template-columns:minmax(0,1fr); gap:1.25rem; }
     .embedded .results { border-top:1px solid var(--color-paper-3); padding-top:1rem; }
     .embedded .controls { border-top:1px solid var(--color-paper-3); padding-top:1rem; }
@@ -445,17 +445,20 @@ export const WritingTools = component$<{ embedded?: boolean }>(
     .controls { display:grid; gap:1.25rem; min-width:0; }
     .controls > *, .controls label { min-width:0; }
     .controls :is(input,textarea) { width:100%; min-width:0; }
-    .lens-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,10.5rem),1fr)); gap:.5rem; border:0; padding:0; margin:0; min-width:0; }
-    .lens-grid legend { font-size:.9rem; font-weight:550; margin-bottom:.5rem; padding:0; }
-    .lens-card { display:grid; gap:.25rem; align-content:start; text-align:left; padding:.65rem .75rem; border:1px solid var(--color-paper-3); border-radius:2px; background:var(--color-paper); color:var(--color-ink); cursor:pointer; }
-    .lens-card { transition:background-color 150ms ease, border-color 150ms ease, color 150ms ease; }
-    .lens-card:hover, .lens-card:focus-visible { border-color:var(--color-ink-light); background:var(--color-paper-soft); }
-    .lens-card:active { background:var(--color-paper-3); }
-    .lens-card[aria-pressed="true"]:hover { border-color:var(--color-vermilion-2); background:var(--color-paper-2); }
-    .lens-card[aria-pressed="true"] { border-color:var(--color-vermilion-2);  background:var(--color-paper-soft); }
-    .lens-card__label { display:flex; align-items:center; gap:.5rem; font-family:var(--font-display); font-weight:650; font-size:.9rem; line-height:1.3; }
+    .lens-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,11.5rem),1fr)); column-gap:1.5rem; border:0; padding:0; margin:0; min-width:0; }
+    .lens-grid legend, label, .kicker { font:.625rem/1.4 var(--font-typewriter); letter-spacing:.2em; text-transform:uppercase; color:var(--color-ink-muted); }
+    .lens-grid legend { margin-bottom:.35rem; padding:0; }
+    .lens-card { position:relative; display:flex; align-items:center; text-align:left; margin:0 -.5rem; padding:.45rem .5rem; border:1px solid transparent; border-bottom-color:var(--color-paper-3); border-radius:2px; background:none; color:var(--color-ink); cursor:pointer; }
+    .lens-card { transition:color 150ms ease, background-color 150ms ease, box-shadow 150ms ease, transform 150ms ease; }
+    .lens-card :global(svg) { color:var(--color-ink-muted); flex-shrink:0; }
+    .lens-card:hover, .lens-card:focus-visible { color:var(--color-vermilion); }
+    .lens-card:hover :global(svg), .lens-card:focus-visible :global(svg) { color:var(--color-vermilion); }
+    .lens-card[aria-pressed="true"] { z-index:1; border-color:var(--color-ink); background:var(--color-paper-soft); box-shadow:2px 2px 0 var(--color-ink); transform:translate(-1px,-1px); }
+    .lens-card[aria-pressed="true"] :global(svg) { color:var(--color-vermilion); }
+    .lens-card__label { display:flex; align-items:center; gap:.55rem; font-family:var(--font-display); font-weight:650; font-size:.9rem; line-height:1.3; }
     .lens-card__desc { font-size:.78rem; line-height:1.45; color:var(--color-ink-light); }
-    label { display:grid; gap:.4rem; font-size:.9rem; font-weight:550; }
+    label { display:grid; gap:.4rem; }
+    label :is(textarea,input) { font:1rem/1.5 var(--font-serif); letter-spacing:0; text-transform:none; color:var(--color-ink); }
     input,textarea { min-height:2.75rem; }
     textarea { min-height:6rem; resize:vertical; font-weight:400; line-height:1.5; }
     button,a { touch-action:manipulation; } button { min-height:2.75rem; }
@@ -468,8 +471,8 @@ export const WritingTools = component$<{ embedded?: boolean }>(
     .research-fields { display:grid; gap:.75rem; }
     .results { overflow-wrap:anywhere; border-top:3px solid var(--color-ink); padding-top:1rem; min-width:0; }
     .check-selector { margin-bottom:1rem; }
-    .check-selector .check-purpose { margin-top:.75rem; margin-bottom:0; }
-    .check-purpose { color:var(--color-ink-light); font-size:.875rem; margin-bottom:.75rem; max-width:65ch; }
+    .check-selector .check-purpose { margin-top:.85rem; margin-bottom:0; }
+    .check-purpose { color:var(--color-ink-light); font-size:.9rem; font-style:italic; margin-bottom:.75rem; max-width:65ch; }
     .finding { padding:1.25rem 0; border-bottom:1px solid var(--color-paper-3); }
     blockquote { margin:.75rem 0; padding:.25rem 0 .25rem 1rem; border-left:2px solid var(--color-paper-3); font-family:var(--font-serif); white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.65; }
     .review { font-size:.75rem; color:var(--color-ink-light); margin:.5rem 0; }

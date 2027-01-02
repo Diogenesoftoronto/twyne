@@ -2,7 +2,7 @@
  * The choices the formatting controls offer.
  *
  * Kept out of the editor component because they are data, not markup, and
- * because the export path needs the same font stacks — a manuscript set in
+ * because the export path needs the same font stacks: a manuscript set in
  * Special Elite has to print in Special Elite.
  */
 
@@ -139,7 +139,7 @@ export function recase(text: string, mode: TextCase): string {
   }
 
   // Title case. Split on whitespace but keep it, so the original spacing
-  // survives — a writer selecting a line with a double space did not ask for
+  // survives: a writer selecting a line with a double space did not ask for
   // it to be tidied.
   const parts = text.split(/(\s+)/);
   const wordIndexes = parts

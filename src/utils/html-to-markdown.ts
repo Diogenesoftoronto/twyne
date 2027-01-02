@@ -3,7 +3,7 @@
  *
  * The implementation this replaces called `stripHtml` on its first line and
  * then ran regexes over the resulting plain text. Every inline mark the writer
- * had applied — bold, italic, strikethrough, links, inline code, highlights —
+ * had applied (bold, italic, strikethrough, links, inline code, highlights)
  * was gone before the conversion began, and the only structure that survived
  * was whatever happened to look like a heading or a bullet once the tags were
  * removed. A writer who struck a sentence through and exported to Markdown got
@@ -127,8 +127,8 @@ interface ListFrame {
  * Convert an HTML fragment to Markdown.
  *
  * GFM is the target: strikethrough, task lists and pipe tables all assume it.
- * Constructs with no Markdown spelling — superscript, subscript, the endnote
- * markers — are passed through as inline HTML, which GFM permits and which is
+ * Constructs with no Markdown spelling (superscript, subscript, the endnote
+ * markers) are passed through as inline HTML, which GFM permits and which is
  * strictly better than dropping them.
  */
 export function htmlToMarkdown(html: string): string {

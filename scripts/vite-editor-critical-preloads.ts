@@ -3,7 +3,7 @@ import { join } from "node:path";
 import type { Plugin } from "vite";
 
 /**
- * `virtual:editor-critical-preloads` — the client bundles the manuscript
+ * `virtual:editor-critical-preloads`: the client bundles the manuscript
  * editor needs to render, as /build/ URLs for `<link rel="modulepreload">`.
  *
  * The editor's render tree mounts only after the workspace is read, and

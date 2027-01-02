@@ -165,11 +165,11 @@ export const MANUSCRIPT_CRAFT_GUIDES = {
       {
         title: "Add a footnote and come back to it",
         instruction:
-          "Put the cursor after the passage and choose Insert, then Footnote or Endnote. Write the note in the dialog and confirm. To revisit it, activate the reference on the page, or focus it and press Enter. Note text edits the note; Kind converts a footnote to an endnote or back. Previous and Next step through the notes, Reference jumps to the passage, Delete removes it. Footnotes and endnotes collect separately beneath the manuscript.",
+          "Place the cursor after a passage and choose Insert, then Footnote or Endnote. For a saved source, choose †+ in the Apparatus. Click the number in the text or focus it and press Enter to edit the note. Use the arrows to move between notes and the menu to switch kinds. Apparatus opens the linked source or shows the note on the board. Escape returns to the number in the text.",
         image: "/assets/manual/craft/notes-edit.webp",
-        alt: "Actual Footnote 1 editor beside its manuscript reference, with editable note text, a Footnote kind selector, and Previous, Reference, Next, and Delete controls.",
-        width: 1000,
-        height: 650,
+        alt: "Footnote 2 open beside the salt trade passage, with the Apparatus button and the matching source and footnote on the board.",
+        width: 1280,
+        height: 450,
       },
       {
         title: "Set an equation inline or on its own line",

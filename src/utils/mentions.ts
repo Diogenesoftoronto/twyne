@@ -1,6 +1,6 @@
 /**
  * Generic @-mention support for marginalia comments. Personas are the only
- * mentionable kind today; human collaborators are a planned addition — they
+ * mentionable kind today; human collaborators are a planned addition, and they
  * slot in by appending another `Mentionable[]` to the candidate list (see
  * `CommentsPanel`'s `collaborators` prop), no changes needed here.
  */
@@ -18,8 +18,8 @@ export interface Mentionable {
 /**
  * The `@partial` immediately before the caret.
  *
- * Group 1 is the boundary before the `@` — start-of-text or a character that
- * can't be part of a word — so `foo@example.com` never opens the picker.
+ * Group 1 is the boundary before the `@`: start-of-text or a character that
+ * can't be part of a word, so `foo@example.com` never opens the picker.
  * Group 2 is the partial name itself. Spaces deliberately terminate the
  * query: collaborator names like "Ally Reyes" are still reachable by typing
  * `@Ally`, and letting a space continue the query would mean the dropdown
@@ -49,7 +49,7 @@ export function activeMentionQuery(
 
 export interface AppliedMention {
   text: string;
-  /** Where the caret belongs afterwards — just past the inserted name. */
+  /** Where the caret belongs afterwards, just past the inserted name. */
   caret: number;
 }
 
@@ -68,7 +68,7 @@ export function applyMention(
   if (!match) return { text: value, caret: at };
 
   // The match is `boundary? + "@" + partial`, so the `@` sits exactly one
-  // character before the partial — the boundary itself must survive.
+  // character before the partial; the boundary itself must survive.
   const start = at - match[2].length - 1;
   const inserted = `@${name} `;
   return {

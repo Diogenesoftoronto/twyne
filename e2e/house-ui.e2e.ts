@@ -223,10 +223,10 @@ test("the House file, brief and desk follow the selected folio across the binder
     path: info.outputPath("brief.png"),
     animations: "disabled",
   });
-  await page.locator(".brief-folder-tools summary").click();
   await page.getByRole("button", { name: "Use conversation" }).click();
-  await expect(page.locator(".brief-folder-tools summary")).toHaveText(
-    "Conversation",
+  await expect(page.locator(".brief-folder-tools")).toHaveAttribute(
+    "data-mode",
+    "conversational",
   );
   await expect(binder.locator('[aria-current="page"]')).toHaveText("Brief");
   await binder.getByRole("link", { name: "Desk" }).click();
@@ -281,7 +281,7 @@ test("the House file, brief and desk follow the selected folio across the binder
   await expect(
     page.getByRole("button", { name: "Next", exact: true }),
   ).toBeInViewport();
-  await expect(page.locator(".brief-folder-tools summary")).toBeInViewport();
+  await expect(page.locator(".brief-folder-tools")).toBeInViewport();
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({
     path: info.outputPath("phone.png"),

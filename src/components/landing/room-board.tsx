@@ -91,7 +91,7 @@ export const RoomBoard = component$<RoomBoardProps>(
             {tab === "personas" && (
               <div class="room-panel" key="personas">
                 <header class="room-panel__head">
-                  <h3>The Cast</h3>
+                  <h3>The Room</h3>
                   <p>{PREVIEW_BRIEF.answers.workingTitle}</p>
                 </header>
                 <div class="room-cast-bar">

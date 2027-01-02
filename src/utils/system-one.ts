@@ -1,5 +1,5 @@
 /**
- * TypeSafe "System One" (Jev) — typed questions and answers.
+ * TypeSafe "System One" (Jev): typed questions and answers.
  *
  * Jev does not generate text. It answers a fixed set of questions about some
  * state, and returns a calibrated probability distribution for each one. That
@@ -15,7 +15,7 @@
  *
  * Costs, measured against the live API rather than quoted from the docs: the
  * full 11-criterion rubric spine batched into one request took 378 ms and
- * 1,401 input tokens — $0.0000588, or roughly 17,000 rubric passes per dollar.
+ * 1,401 input tokens, $0.0000588, or roughly 17,000 rubric passes per dollar.
  * Output tokens are free. This is cheap enough to run on a typing pause.
  */
 
@@ -48,7 +48,7 @@ export type SystemOneQuestion = NoulQuestion | ChoiceQuestion | ScoreQuestion;
 
 /**
  * One request. Independent questions over the same `state` run in parallel
- * and barely change latency, so batch aggressively — but they cannot see each
+ * and barely change latency, so batch aggressively, but they cannot see each
  * other's answers. A second round-trip is only justified when an answer is
  * needed to *fetch* new evidence.
  *
@@ -101,7 +101,7 @@ export interface SystemOneResponse {
   usage: SystemOneUsage;
 }
 
-/** Input tokens only — output is not billed. */
+/** Input tokens only; output is not billed. */
 export const USD_PER_INPUT_TOKEN = 0.042 / 1_000_000;
 
 export function estimateCost(usage: SystemOneUsage): number {
@@ -141,7 +141,7 @@ export function isScore(a: SystemOneAnswer | undefined): a is ScoreAnswer {
 }
 
 /**
- * Whether a Score's distribution is bimodal — mass at both ends with a trough
+ * Whether a Score's distribution is bimodal: mass at both ends with a trough
  * in the middle, which is exactly where the weighted mean lands.
  *
  * This is not hypothetical. A measured answer came back `score: 1.43`,
@@ -198,7 +198,7 @@ export function scoreOutOf(answer: ScoreAnswer, max: number): number {
  * quietly reinvent it:
  *
  * - For a Noul there is no confidence field at all. A Noul near 0.5 means
- *   *equally likely yes or no* — it does not mean "medium intensity". Reading
+ *   *equally likely yes or no*; it does not mean "medium intensity". Reading
  *   a Noul as a magnitude is the most common way to misuse this API.
  * - For Choice and Score, confidence measures how concentrated the probability
  *   distribution is. It is **not** a correctness estimate and **not**

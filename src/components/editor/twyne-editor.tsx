@@ -182,7 +182,7 @@ import {
   syncCommentMarkResolution,
 } from "./extensions/comment-mark";
 import { removePersonaNoteMarkById } from "./extensions/persona-note-mark";
-import type { NoteKind } from "./extensions/endnote-node";
+import { collectInlineNotes, noteKey, openInlineNote } from "./note-editing";
 import {
   alternativesController,
   alternativesSnapshot,
@@ -256,7 +256,6 @@ import {
   type ImageUploadAdapter,
 } from "../../utils/image-upload";
 import type {
-  EditorNote,
   EditorStore,
   NotePopover,
   TwyneEditorProps,
@@ -437,7 +436,7 @@ export const TwyneEditor = component$(
       min-height: 100%;
     }
     /* Zen mode: quiet the manuscript down to plain text while writing.
-       The marks (and their data) are untouched — only the visual
+       The marks (and their data) are untouched, only the visual
        highlighting and hover previews are suppressed, so nothing is lost
        on toggle-off. */
     .twyne-editor.zen-mode .twyne-persona-note {
@@ -1070,9 +1069,9 @@ export const TwyneEditor = component$(
           // `onUpdate` fires on every keystroke, so nothing O(document) may run
           // in it directly. Two schedulers sit behind it:
           //
-          //   scheduleLiveMeta  throttled, cheap  — keeps the word count moving
+          //   scheduleLiveMeta  throttled, cheap, keeps the word count moving
           //                                         while the writer types
-          //   scheduleDerive    debounced, heavy  — one `getHTML()` feeding
+          //   scheduleDerive    debounced, heavy, one `getHTML()` feeding
           //                                         persistence, comments, the
           //                                         Lix mirror and citations
           //
@@ -1107,12 +1106,12 @@ export const TwyneEditor = component$(
             reconcileCommentsDebounced();
             mirrorDraft(html);
 
-            const citations = detectCitations(text);
-            if (citations.length > 0) {
-              window.dispatchEvent(
-                new CustomEvent("twyne:citations", { detail: citations }),
-              );
-            }
+            // An empty scan clears the last reference when it is removed.
+            window.dispatchEvent(
+              new CustomEvent("twyne:citations", {
+                detail: detectCitations(text),
+              }),
+            );
 
             // Consumers read the derived fields off the detail. None of them
             // should run regexes back over `html` to recover prose or counts.
@@ -1138,7 +1137,7 @@ export const TwyneEditor = component$(
 
           // A debounce that never fires is lost work. If the writer closes the
           // tab mid-window, derive now so the route can persist the last
-          // keystrokes — it flushes straight to disk once the page is hidden.
+          // keystrokes: it flushes straight to disk once the page is hidden.
           const flushDerive = () => {
             if (deriveTimer) runDerive(editor);
           };
@@ -1195,7 +1194,7 @@ export const TwyneEditor = component$(
           // is the sole reader, and it only runs when `sharedLixId` is set. Solo
           // writers were paying for a full DOMParser re-parse plus one SQLite
           // round trip per block, on the main thread, every time they paused
-          // typing — to populate rows nobody read. The accept-suggestion flow
+          // typing: to populate rows nobody read. The accept-suggestion flow
           // syncs on demand right before it needs the blocks, so it stays correct
           // either way.
           let mirrorTimer: ReturnType<typeof setTimeout> | null = null;
@@ -1582,8 +1581,8 @@ export const TwyneEditor = component$(
           // ProseMirror's own keymap selects the document on Mod-A, but only
           // when the key reaches it: once focus sits on a toolbar button, the
           // page margin, or a widget inside the manuscript, the browser falls
-          // through to a page-wide selection instead. Capture at the document —
-          // ahead of every other listener — so the outcome is deterministic
+          // through to a page-wide selection instead. Capture at the document,
+          // ahead of every other listener, so the outcome is deterministic
           // wherever the writer is working:
           //   field (input/textarea/select), another editable, or a dialog
           //                                → native selection there
@@ -1657,7 +1656,7 @@ export const TwyneEditor = component$(
             store.selectedImage = editor.isActive("image")
               ? (editor.getAttributes("image") as ImageNodeAttributes)
               : null;
-            // Current values, as opposed to on/off states — the pickers show
+            // Current values, as opposed to on/off states. The pickers show
             // what is applied here rather than merely whether anything is.
             const attrs = editor.getAttributes("textStyle");
             store.currentColor = attrs.color ?? null;
@@ -1680,33 +1679,26 @@ export const TwyneEditor = component$(
             store.currentKeepWithNext =
               paragraphAttrs.keepWithNext === true ||
               editor.isActive("heading");
-            // History availability — driven by the Tiptap history
+            // History availability: driven by the Tiptap history
             // extension, which the StarterKit includes by default.
             // `can().undo()` / `can().redo()` are safe on every transaction.
             store.canUndo = editor.can().undo();
             store.canRedo = editor.can().redo();
           };
           // `transaction` already covers selection-only changes, so registering
-          // `selectionUpdate` too just ran this — and its four `editor.can()`
-          // dry-run transactions — a second time per keystroke.
+          // `selectionUpdate` too just ran this, and its four `editor.can()`
+          // dry-run transactions: a second time per keystroke.
           editor.on("transaction", refreshActive);
 
           // Walk the doc for endnote/footnote atoms so the bottom-of-manuscript
-          // notes panel stays in sync — numbered per kind, in reading order,
+          // notes panel stays in sync, numbered per kind, in reading order,
           // matching the CSS-counter numbering of the inline markers.
           const refreshNotes = () => {
-            const notes: EditorNote[] = [];
-            let endnoteCount = 0;
-            let footnoteCount = 0;
-            editor.state.doc.descendants((node, pos) => {
-              if (node.type.name !== "endnote") return;
-              const kind: NoteKind =
-                node.attrs.kind === "footnote" ? "footnote" : "endnote";
-              const number =
-                kind === "footnote" ? ++footnoteCount : ++endnoteCount;
-              notes.push({ kind, number, text: node.attrs.text ?? "", pos });
-            });
+            const notes = collectInlineNotes(editor.state.doc);
             store.notes = notes;
+            window.dispatchEvent(
+              new CustomEvent("twyne:manuscript-notes", { detail: notes }),
+            );
           };
 
           const refreshOutline = () => {
@@ -1715,7 +1707,7 @@ export const TwyneEditor = component$(
 
           // The outline rail, the notes panel and the diagram renderer each walk
           // or re-render the whole document. None of them has to keep up with
-          // the keyboard — they only have to be right once the writer pauses.
+          // the keyboard: they only have to be right once the writer pauses.
           // Previously all three ran on every transaction, so moving the caret
           // through a long manuscript re-walked it twice and re-ran Mermaid.
           const STRUCTURE_DEBOUNCE_MS = 300;
@@ -1950,7 +1942,7 @@ export const TwyneEditor = component$(
             );
             if (token !== threadRequest.value || !noteSpan.isConnected) return;
             const pop = buildNotePopoverFromRect(anchorRect, attrs, true);
-            // One conversation at a time — but never throw away a reply the
+            // One conversation at a time, but never throw away a reply the
             // writer has started.
             store.userCommentPopover = null;
             store.suggestionPopover = null;
@@ -1981,7 +1973,7 @@ export const TwyneEditor = component$(
             const pageRect = el
               .closest<HTMLElement>(".page-canvas")
               ?.getBoundingClientRect();
-            // A proposed rewrite is read beside its passage, like any note —
+            // A proposed rewrite is read beside its passage, like any note,
             // never over a dimmed page.
             const geom = computeMarginCardGeometry({
               vw: window.innerWidth,
@@ -2038,7 +2030,7 @@ export const TwyneEditor = component$(
           // Non-blocking rules:
           //   1. A short hover-intent delay avoids accidental previews;
           //      a grace period keeps them reachable across the margin.
-          //   2. Typing disarm — once the writer types (or deletes /
+          //   2. Typing disarm; once the writer types (or deletes /
           //      hits Enter), the next hover is suppressed. We re-arm
           //      only on real mouse motion (>3px), filtering the
           //      synthetic mousemove that scroll-under-cursor fires.
@@ -2152,7 +2144,7 @@ export const TwyneEditor = component$(
             noteHover.cancel();
             const target = e.target as HTMLElement;
 
-            // Anchor chip first — must preventDefault so clicking the
+            // Anchor chip first, must preventDefault so clicking the
             // chip doesn't also place the caret.
             const chip = target.closest(
               ".twyne-mark-anchor",
@@ -2183,7 +2175,7 @@ export const TwyneEditor = component$(
               return;
             }
 
-            // Plain click on a marked span — defer to ProseMirror for
+            // Plain click on a marked span, defer to ProseMirror for
             // caret placement. Only act to close stray cards (click-away).
             if (!target.closest(".persona-note-card")) {
               const inNote = !!target.closest(".twyne-persona-note");
@@ -2243,7 +2235,7 @@ export const TwyneEditor = component$(
             noteHover.cancel();
             // Ambient life (the desk lamp, idle wobble) rests for the burst.
             markTyping();
-            // An unpinned preview (no thread, not replying) closes — but a
+            // An unpinned preview (no thread, not replying) closes, but a
             // pinned card or one that's mid-thread stays open so the
             // conversation can continue.
             const p = store.notePopover;
@@ -2343,6 +2335,16 @@ export const TwyneEditor = component$(
           store.editor = editor;
           cleanup(registerVoiceEditor(editor));
           if (editorSignal) editorSignal.value = noSerialize(editor);
+
+          // Return from the full Apparatus to this folio's numbered marker.
+          const params = new URLSearchParams(window.location.search);
+          const noteTarget = params.get("note");
+          if (noteTarget && params.get("folio") === activeFolioId) {
+            const note = store.notes.find(
+              (item) => noteKey(item) === noteTarget,
+            );
+            if (note) requestAnimationFrame(() => openInlineNote(editor, note));
+          }
           const tableToolbarController = createTableToolbarController(
             editor,
             (snapshot, cellFormat) => {
@@ -2355,7 +2357,7 @@ export const TwyneEditor = component$(
           // Tiptap's Table extension only ships a column-resize handle
           // (the 3px vertical strip on the right edge of each cell).
           // Header rows are tall by default and the writer often wants
-          // them shorter — so we attach a thin horizontal grip along
+          // them shorter: so we attach a thin horizontal grip along
           // the bottom of each <th> in the first row and translate
           // vertical mouse drags into row.style.height.
           const REFRESH = () => refreshRowResizeHandles(el);
@@ -2399,6 +2401,7 @@ export const TwyneEditor = component$(
             const content = (e as CustomEvent).detail as string;
             editor.commands.setContent(content, { emitUpdate: false });
             applyDocumentMeta(store.meta, editor.getText());
+            refreshNotes();
           };
           window.addEventListener("twyne:load-folio", onLoadFolio);
 
@@ -2425,18 +2428,25 @@ export const TwyneEditor = component$(
           const onInsertCitation = (event: Event) => {
             const detail = (event as CustomEvent<CitationInsertionDetail>)
               .detail;
-            if (!detail?.sourceId || !detail.text) return;
+            if (
+              !detail?.sourceId ||
+              !detail.text ||
+              readOnly ||
+              !editor.isEditable
+            )
+              return;
 
             let target = detail.anchor
               ? findTextRange(editor.state.doc, detail.anchor)
               : null;
-            if (!target && detail.sourceUrl) {
+            if (!target && !detail.anchor && detail.sourceUrl) {
               target = findTextRange(editor.state.doc, detail.sourceUrl);
             }
             if (
               !target &&
               detail.allowSelectionFallback &&
-              !editor.state.selection.empty
+              !editor.state.selection.empty &&
+              editor.state.selection.$to.parent.inlineContent
             ) {
               target = {
                 from: editor.state.selection.from,
@@ -2466,7 +2476,7 @@ export const TwyneEditor = component$(
               .chain()
               .focus()
               .setTextSelection(target.to)
-              .setFootnote({ text: detail.text })
+              .setFootnote({ text: detail.text, sourceId: detail.sourceId })
               .run();
             window.dispatchEvent(
               new CustomEvent<CitationInsertionResult>(
@@ -2560,8 +2570,8 @@ export const TwyneEditor = component$(
           // ── Inline reply thread, mirrored from the personas panel ──
           // The popover is a live conversation: the panel sends the writer's
           // optimistic reply, the persona's response, an in-flight flag, and
-          // any error string. We patch the popover in place — but only when
-          // the open popover is for the same note — so the writer sees the
+          // any error string. We patch the popover in place, but only when
+          // the open popover is for the same note, so the writer sees the
           // thread right where they wrote it.
           const onReplyThread = (e: Event) => {
             const detail = (e as CustomEvent).detail as {
@@ -3673,7 +3683,7 @@ export const TwyneEditor = component$(
       );
     });
 
-    /** Apply or clear the highlighter. Colours are hex literals — see palette.ts. */
+    /** Apply or clear the highlighter. Colours are hex literals, see palette.ts. */
     const applyHighlight = $((hex: string | null) => {
       const chain = store.editor?.chain().focus();
       if (!chain) return;
@@ -3804,7 +3814,7 @@ export const TwyneEditor = component$(
           chain.setTextAlign("justify").run();
           break;
         case "clearFormatting":
-          // Marks and block type both — "clear formatting" that left a
+          // Marks and block type both, "clear formatting" that left a
           // heading a heading would not match anyone's expectation.
           chain.unsetAllMarks().unsetParagraphFormat().clearNodes().run();
           break;

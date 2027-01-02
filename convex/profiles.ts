@@ -1,5 +1,5 @@
 /**
- * Writer handles — first-class public identity.
+ * Writer handles: first-class public identity.
  *
  * A handle is a writer's addressable name on Twyne: it appears in share URLs
  * (`/<handle>/<slug>`), profile pages (`/<handle>`), and is the only
@@ -38,7 +38,7 @@ const HANDLE_RE = /^[a-z0-9](?:[a-z0-9]|-(?=[a-z0-9])){1,28}[a-z0-9]$/;
 
 /**
  * Top-level route segments reserved by the app. A writer can't claim any of
- * these — they would shadow a real Twyne route. Keep synced with
+ * these. They would shadow a real Twyne route. Keep synced with
  * `src/routes/`.
  */
 export const RESERVED_HANDLES: ReadonlySet<string> = new Set([

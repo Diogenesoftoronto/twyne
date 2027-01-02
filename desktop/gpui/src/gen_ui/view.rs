@@ -703,7 +703,7 @@ impl ToolView {
             };
             let text = support_text(&slot.label, hint, slot.filled, colors);
             let accessible_label = if let Some(hint) = hint.filter(|_| !slot.filled) {
-                format!("{} — {hint}", slot.label)
+                format!("{}: {hint}", slot.label)
             } else {
                 slot.label.clone()
             };

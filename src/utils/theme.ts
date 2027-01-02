@@ -1,6 +1,6 @@
 import { recordPreferenceChange } from "./preference-outbox";
 /**
- * Appearance preferences — which palette the room is printed in.
+ * Appearance preferences: which palette the room is printed in.
  *
  * Two halves, deliberately separated:
  *
@@ -15,7 +15,7 @@ import { recordPreferenceChange } from "./preference-outbox";
  * Storage is localStorage, read synchronously so `THEME_BOOTSTRAP_SCRIPT` can
  * stamp the document before first paint. `roomSettings` in Convex carries the
  * same value for cross-device sync, but it is loaded far too late to prevent
- * a flash — local is the source of truth for rendering.
+ * a flash. Local is the source of truth for rendering.
  *
  * Note this themes *chrome only*. Colors the writer applied to their text are
  * literal hex baked into the document (see `palette.ts`), because they have to
@@ -29,7 +29,7 @@ export const THEME_STORAGE_KEY = "twyne.appearance.theme";
 /**
  * When this device last changed the theme. Compared against the account
  * record's `updatedAt` so signing in on a second machine does not overwrite a
- * palette you just picked here — newer wins, in either direction.
+ * palette you just picked here. Newer wins, in either direction.
  */
 export const THEME_SYNC_STAMP_KEY = "twyne.appearance.syncedAt";
 
@@ -64,7 +64,7 @@ export const THEME_TOKENS: readonly ThemeTokenDefinition[] = [
     id: "paper",
     cssVar: "--color-paper",
     label: "Paper",
-    description: "The page itself — the ground everything sits on.",
+    description: "The page itself: the ground everything sits on.",
   },
   {
     id: "paper-2",
@@ -106,7 +106,7 @@ export const THEME_TOKENS: readonly ThemeTokenDefinition[] = [
     id: "vermilion",
     cssVar: "--color-vermilion",
     label: "Accent",
-    description: "The masthead red — buttons, marks, emphasis.",
+    description: "The masthead red: buttons, marks, emphasis.",
   },
 ];
 
@@ -242,7 +242,7 @@ export function isValidHexColor(value: unknown): value is string {
 
 /**
  * Coerce arbitrary stored/synced JSON into a usable preference. Unknown preset
- * ids and non-hex token values are dropped rather than thrown on — a corrupt
+ * ids and non-hex token values are dropped rather than thrown on. A corrupt
  * blob should cost you your theme, not the app.
  */
 export function normalizeThemePreference(value: unknown): ThemePreference {
@@ -287,12 +287,12 @@ export function readThemePreference(): ThemePreference {
     if (!raw) return { ...DEFAULT_THEME_PREFERENCE };
     return normalizeThemePreference(JSON.parse(raw));
   } catch {
-    // Corrupted blob — wipe and fall back rather than leaving the writer
+    // Corrupted blob: wipe and fall back rather than leaving the writer
     // stuck with a theme they cannot change.
     try {
       storage.removeItem(THEME_STORAGE_KEY);
     } catch {
-      /* storage may be locked down (private mode) — ignore. */
+      /* storage may be locked down (private mode); ignore. */
     }
     return { ...DEFAULT_THEME_PREFERENCE };
   }
@@ -311,7 +311,7 @@ export function writeThemePreference(
     );
     if (sync) recordPreferenceChange("appearance", preference);
   } catch {
-    /* storage full or disabled — the preference is a hint, not a requirement. */
+    /* storage full or disabled; the preference is a hint, not a requirement. */
   }
 }
 
@@ -352,8 +352,8 @@ export function resolvedThemeTokens(
 /**
  * A custom palette is the one place a writer can make the app unreadable, so
  * the settings panel reports the ink-on-paper ratio. The contrast maths lives
- * in `palette.ts`, which already checks document colors the same way — one
- * definition of "readable", not two that can drift.
+ * in `palette.ts`, which already checks document colors the same way, so there
+ * is one definition of "readable", not two that can drift.
  */
 export const WCAG_AA_CONTRAST = 4.5;
 
@@ -368,7 +368,7 @@ export function themeContrast(
 /**
  * Inlined verbatim into `<head>` so the document is stamped before the first
  * paint. It cannot be a component: Qwik server-renders `<html>`, and any QRL
- * resumes long after the browser has already painted the default palette —
+ * resumes long after the browser has already painted the default palette,
  * which is exactly the flash this avoids. Kept in this module so it can't
  * drift from `applyTheme`.
  */

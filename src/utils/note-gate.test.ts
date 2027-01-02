@@ -25,11 +25,11 @@ const at = (
   legend: levels
     ? Object.fromEntries(levels.map((desc, i) => [String(i), desc]))
     : {
-        "0": "Useless — restates the draft",
-        "1": "Vague — gestures at a problem without locating it",
-        "2": "Fair — names a real issue but shallowly",
-        "3": "Helpful — names a real issue and why it matters",
-        "4": "Incisive — names something the writer could not have seen alone",
+        "0": "Useless: restates the draft",
+        "1": "Vague: gestures at a problem without locating it",
+        "2": "Fair: names a real issue but shallowly",
+        "3": "Helpful: names a real issue and why it matters",
+        "4": "Incisive: names something the writer could not have seen alone",
       },
   probabilities: Object.fromEntries(
     [0, 1, 2, 3, 4].map((i) => [String(i), i === level ? 1 : 0]),
@@ -116,7 +116,7 @@ describe("readNoteVerdict", () => {
   test("one weak dimension sinks a note whose mean is fine", () => {
     const v = readNoteVerdict({
       helpful: at(4), // 10
-      actionable: at(0), // 0 — the writer cannot act on it
+      actionable: at(0), // 0: the writer cannot act on it
       servesGoal: at(4), // 10
     });
     expect(v.overall).toBeCloseTo(6.667, 2);
@@ -126,7 +126,7 @@ describe("readNoteVerdict", () => {
 
   test("explains the failure with the level description, not the number", () => {
     const v = readNoteVerdict({ helpful: at(4), actionable: at(1) });
-    // "Vague — gestures at a problem…" tells a model what to fix; "2.1" does not.
+    // "Vague: gestures at a problem…" tells a model what to fix; "2.1" does not.
     expect(v.reasons[0]).toContain("actionable: ");
     expect(v.reasons[0]).toContain("gestures at a problem");
   });
@@ -159,7 +159,7 @@ describe("the constraint veto", () => {
 
   test("does not fire on a coin flip", () => {
     // A Noul at 0.5 means genuinely uncertain. Discarding good advice on a
-    // coin flip is worse than showing it and letting the writer judge — they
+    // coin flip is worse than showing it and letting the writer judge. They
     // are the one who wrote the constraint.
     const v = readNoteVerdict({
       ...good,
@@ -274,7 +274,7 @@ describe("bestAttempt", () => {
     },
   });
 
-  test("keeps the best, not the last — a rewrite can come back worse", () => {
+  test("keeps the best, not the last: a rewrite can come back worse", () => {
     const best = bestAttempt([attempt("first", 7), attempt("second", 4)]);
     expect(best?.note).toBe("first");
   });

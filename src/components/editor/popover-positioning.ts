@@ -1,9 +1,9 @@
 /**
  * Pure positioning math for the persona-note popover. Lives in its
  * own module so the editor can import it (no Qwik dependency) and
- * so the placement rules — "prefer below the sentence, flip fully
+ * so the placement rules, "prefer below the sentence, flip fully
  * above when the bottom would clip (never overlap the marked text),
- * and clamp height to the available room on whichever side wins" —
+ * and clamp height to the available room on whichever side wins",
  * are unit-testable without a Tiptap editor.
  */
 
@@ -156,7 +156,7 @@ export function computeMarginCardGeometry(
  *  1. Prefer just below the sentence (`rect.bottom + margin`).
  *  2. If the ideal card would clip the viewport bottom and there is
  *     strictly *more* room above than below, flip above. The flipped
- *     card is bottom-anchored so it grows upward from `rect.top - margin` —
+ *     card is bottom-anchored so it grows upward from `rect.top - margin`,
  *     this matters because the card's final height is content-dependent,
  *     so a top-anchored flip would jitter as content streams in.
  *  3. Whichever side wins, clamp `maxH` to the available space so the
@@ -178,7 +178,7 @@ export function computePopoverGeometry(view: PopoverView): PopoverGeometry {
   const spaceAbove = Math.max(0, aboveBottomCoord - margin);
 
   // Default: below. Only flip above if below can't fit AND above is strictly
-  // roomier. Equal falls through to below — keeps behavior stable when the
+  // roomier. Equal falls through to below, keeps behavior stable when the
   // anchor is roughly mid-viewport.
   const flipAbove = spaceBelow < idealH && spaceAbove > spaceBelow;
 

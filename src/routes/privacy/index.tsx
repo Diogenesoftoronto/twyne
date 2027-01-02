@@ -89,8 +89,8 @@ export default component$(() => {
       </p>
       <p class="doc-p">
         Authentication records may include your Not Organic DID and handle,
-        display name, account id, session tokens, and — when you connect a PDS
-        for publishing — your ATProto handle and OAuth tokens or token
+        display name, account id, session tokens, and, when you connect a PDS
+        for publishing, your ATProto handle and OAuth tokens or token
         identifiers. These records are used for login, account security, sync,
         publishing, and support.
       </p>

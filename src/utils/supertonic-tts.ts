@@ -1,9 +1,9 @@
 /**
- * Supertonic — the browser's own voice.
+ * Supertonic: the browser's own voice.
  *
  * Supertonic is a full neural TTS model that runs on-device through
  * transformers.js (WebGPU when available, WASM otherwise). It is the
- * free/offline voice: no API key, no server, no account — the writer
+ * free/offline voice: no API key, no server, no account; the writer
  * downloads the voice pack once and the reading costs nothing after that.
  *
  * Download-and-evict lives in `models-cache.ts`. This module is the thin
@@ -161,7 +161,7 @@ async function loadPipeline(
   if (pipelinePromise) return pipelinePromise;
   pipelinePromise = (async () => {
     installSupertonicFetchHook();
-    // The pack must be on disk already — the caller gates on that.
+    // The pack must be on disk already; the caller gates on that.
     const tts = (await pipeline("text-to-speech", SUPERTONIC_MODEL_ID, {
       device,
       progress_callback: () => {},

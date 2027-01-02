@@ -1,6 +1,6 @@
 ---
 notes: |
-  Header + footer for the writer profile block — explains how to use it
+  Header and footer for the writer profile block; explains how to use it
   without exposing it.
 version: "1"
 ---

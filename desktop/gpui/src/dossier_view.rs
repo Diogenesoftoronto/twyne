@@ -1825,7 +1825,7 @@ impl DossierView {
                                 .italic()
                                 .text_size(px(12.))
                                 .text_color(rgb(colors.ink_muted))
-                                .child(".txt, .md, .html accepted — optional"),
+                                .child(".txt, .md, .html accepted (optional)"),
                         )
                     }),
             )
@@ -2193,7 +2193,7 @@ impl DossierView {
                             if value.trim().is_empty() {
                                 step.question.to_owned()
                             } else {
-                                format!("{} — {}", step.question, value.trim())
+                                format!("{}: {}", step.question, value.trim())
                             }
                         }),
                 ),

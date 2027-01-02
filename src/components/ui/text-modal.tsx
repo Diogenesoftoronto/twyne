@@ -8,14 +8,14 @@ import {
 import { drawMermaid } from "../editor/mermaid-theme";
 
 /**
- * Modal for collecting a multi-line text payload — notes, footnotes,
+ * Modal for collecting a multi-line text payload, notes, footnotes,
  * mermaid source, anything a single-line input can't hold. The textarea
  * autofocuses and grows to fill the available height, with Cmd/Ctrl+Enter
  * to submit and Escape to cancel, so the writer can stay on the keyboard.
  */
 interface TextModalProps {
   open: boolean;
-  /** Section label above the title — e.g. "Insert" or "Add". */
+  /** Section label above the title, e.g. "Insert" or "Add". */
   kicker?: string;
   /** Modal heading. */
   title: string;
@@ -25,7 +25,7 @@ interface TextModalProps {
   inputLabel: string;
   /** Placeholder shown when the textarea is empty. */
   placeholder?: string;
-  /** Hint shown beneath the textarea — syntax reminders, format tips. */
+  /** Hint shown beneath the textarea, syntax reminders, format tips. */
   helpText?: string;
   /** Minimum height of the textarea, in rem. */
   minHeightRem?: number;

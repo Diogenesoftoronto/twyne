@@ -5,14 +5,14 @@
  * requirements, and one list trying to serve all of them is how a palette goes
  * wrong:
  *
- *   - **Ink** — identity and accent. Persona colours, annotation chips,
+ *   - **Ink**: identity and accent. Persona colours, annotation chips,
  *     underlines. Read as a small area of colour against paper, so mustard and
  *     blush belong here even though neither is legible as body text.
- *   - **Text** — colour applied to prose. Every entry clears WCAG AA (4.5:1)
+ *   - **Text**: colour applied to prose. Every entry clears WCAG AA (4.5:1)
  *     against the manuscript's paper, which rules out the light half of the
  *     ink list; the amber and sage here are deliberately darkened cousins of
  *     the accent colours rather than the accents themselves.
- *   - **Highlight** — pale tints that sit *behind* text which must stay
+ *   - **Highlight**: pale tints that sit *behind* text which must stay
  *     readable. A saturated highlighter turns a sentence into a smear. Word
  *     and Docs make the same split for the same reason.
  *
@@ -45,7 +45,7 @@ export interface Swatch {
 }
 
 /**
- * Saturated inks — text colour, persona identity, annotation accents.
+ * Saturated inks: text colour, persona identity, annotation accents.
  *
  * The list this replaced had six entries but only four distinct colours:
  * "wine" pointed at `--color-persona-editor`, which is mustard, and "indigo"

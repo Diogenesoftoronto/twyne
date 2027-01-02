@@ -69,9 +69,9 @@ import type { LeftBehind } from "../../utils/design/left-behind";
  * The folio's "File" menu. Sits in the editor toolbar and gives the
  * writer three groups of operations:
  *
- *   Export      — markdown / html / txt / twyne-backup
- *   Import      — file picker, recognises format from extension
- *   Share       — publish the folio to a public URL, copy the link,
+ *   Export: markdown / html / txt / twyne-backup
+ *   Import: file picker, recognises format from extension
+ *   Share: publish the folio to a public URL, copy the link,
  *                 unpublish, or open the public view
  *
  * Import rewrites the active folio (or, for `.twyne.json` backups,
@@ -106,7 +106,7 @@ interface FolioMenuProps {
 /**
  * Compose the public reader URL for a published piece. Uses the first-class
  * /<handle>/<slug> shape. Returns null when the writer hasn't claimed a
- * handle yet — the caller surfaces a "claim a handle" prompt in that case.
+ * handle yet: the caller surfaces a "claim a handle" prompt in that case.
  */
 function shareUrlFor(
   ownerHandle: string | null | undefined,
@@ -260,7 +260,7 @@ export const FolioMenu = component$<FolioMenuProps>((props) => {
   });
 
   /**
-   * The page setup travels with the payload — without `layout` the exporter
+   * The page setup travels with the payload, without `layout` the exporter
    * silently fell back to DEFAULT_LAYOUT, so a writer who had set their own
    * margins got someone else's page.
    */
@@ -394,7 +394,7 @@ export const FolioMenu = component$<FolioMenuProps>((props) => {
           result.html,
         );
       } else {
-        // No active folio — create one.
+        // No active folio, create one.
         const folio: Folio = {
           id: crypto.randomUUID(),
           name: result.title,
@@ -521,7 +521,7 @@ export const FolioMenu = component$<FolioMenuProps>((props) => {
       publishedNow.value = true;
       // Admin publishes land on the blog feed; everyone else gets a
       // share URL using their claimed handle. A writer without a
-      // claimed handle is prompted to claim one in Settings — the
+      // claimed handle is prompted to claim one in Settings. The
       // piece is still published and readable at the handle-less URL
       // once they claim one (the server denormalizes ownerHandle on
       // the next publish or via claimHandle's backfill).
@@ -530,11 +530,11 @@ export const FolioMenu = component$<FolioMenuProps>((props) => {
         : shareUrlFor(result.ownerHandle, result.slug);
       if (!isAdmin && !result.ownerHandle) {
         shareNotice.value =
-          "Published — claim a writer handle in Settings to get your share URL.";
+          "Published: claim a writer handle in Settings to get your share URL.";
       }
       if (result.requestedBlog && !isAdmin) {
         shareNotice.value =
-          "You're not in the blog roster — published as a private share instead.";
+          "You're not in the blog roster, published as a private share instead.";
       }
       void captureProductEvent("draft_published", {
         destination: result.kind === "blog" ? "twyne_blog" : "twyne_share",
@@ -1059,8 +1059,8 @@ export const FolioMenu = component$<FolioMenuProps>((props) => {
               class="mt-2 text-[13px] leading-5 text-[var(--color-ink-light)]"
               style="font-family: var(--font-serif);"
             >
-              Anyone with the link can read this piece. There is no edit access
-              — it's a public galley, not a co-authoring session. Unpublishing
+              Anyone with the link can read this piece. There is no edit access.
+              It's a public galley, not a co-authoring session. Unpublishing
               takes the page down immediately.
             </p>
 
@@ -1336,7 +1336,7 @@ export const FolioMenu = component$<FolioMenuProps>((props) => {
                     class="text-[12px] text-[var(--color-ink-muted)]"
                     style="font-family: var(--font-typewriter);"
                   >
-                    Connect the repository to publish into — your Not Organic
+                    Connect the repository to publish into; your Not Organic
                     handle (yourname.pds.notorganic.info) or any Bluesky handle.
                   </p>
                   <input

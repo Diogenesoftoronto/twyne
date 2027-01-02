@@ -2,7 +2,7 @@
  * Codex agent runner.
  *
  * The Codex SDK spawns the `codex` CLI as a child process and exchanges JSONL
- * over stdio, so it can only run where processes can be spawned — this package
+ * over stdio, so it can only run where processes can be spawned: this package
  * and the desktop shell, never the browser or a Convex action. That is the
  * reason this lives in twyne-tools rather than src/utils.
  *

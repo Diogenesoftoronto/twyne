@@ -1,7 +1,7 @@
 /**
  * Tools the writer chose to keep.
  *
- * A saved tool is a template — the kind plus whatever the writer tuned — and
+ * A saved tool is a template: the kind plus whatever the writer tuned, and
  * never the passage it was first used on, so it travels between pieces
  * without carrying one draft's words into another. Stored once for the
  * writer, not per folio.
@@ -50,7 +50,7 @@ function int(value: unknown, min: number, max: number): number | undefined {
     : undefined;
 }
 
-/** Plain data only — Qwik store proxies fail IndexedDB's structured clone. */
+/** Plain data only; Qwik store proxies fail IndexedDB's structured clone. */
 export function normalizeSavedTool(value: unknown): SavedTool | null {
   if (!value || typeof value !== "object") return null;
   const raw = value as Record<string, unknown>;

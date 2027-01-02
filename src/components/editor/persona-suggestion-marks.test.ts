@@ -7,7 +7,7 @@ import { removePersonaNoteMarkById } from "./extensions/persona-note-mark";
  * The PersonaNoteMark and SuggestionMark are the editor-side
  * counterparts to the inline note popovers. Like the CommentMark
  * they round-trip their data attributes through Tiptap; unlike
- * comments, they are not driven by a Tiptap command — the editor
+ * comments, they are not driven by a Tiptap command; the editor
  * applies the mark programmatically when a note arrives.
  *
  * These tests pin the parseHTML / renderHTML contract. The

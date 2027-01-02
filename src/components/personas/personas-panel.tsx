@@ -114,6 +114,8 @@ import {
   MIN_MARKUP_WORDS,
 } from "../../utils/draft-thresholds";
 import { ApplicationNotice } from "../ui/application-notice";
+import { Icon } from "../ui/icon";
+import { RoomTalk } from "./room-talk";
 import { SpeakButton } from "../ui/speak-button";
 import { SpeechTransport } from "../ui/speech-transport";
 import { EditorialLoader } from "../ui/editorial-loader";
@@ -174,7 +176,7 @@ interface PersonasStore {
   >;
   /**
    * Notes still being written, keyed by persona id, and the reply still being
-   * written, keyed by note id. Both hold the stream snapshot so far — text,
+   * written, keyed by note id. Both hold the stream snapshot so far, text,
    * reasoning, and which of the two is currently arriving.
    *
    * Kept apart from `feedback` and `repliesByNote` on purpose: those are the
@@ -233,7 +235,41 @@ interface PersonasStore {
   analysisCopiedId: string | null;
   /** Live status of the background room, for the footer indicator. */
   backgroundRoom: BackgroundRoomSnapshot | null;
+  /** What the stream shows: everything, the notes, or the talk around them. */
+  stream: RoomStream;
 }
+
+/**
+ * A note is a room message pinned to a passage; talk is everything else said
+ * between the writer and the editors. One stream holds both.
+ */
+type RoomStream = "all" | "notes" | "talk";
+
+const ROOM_STREAMS: ReadonlyArray<{
+  id: RoomStream;
+  icon: "list" | "quote" | "chat";
+  label: string;
+  title: string;
+}> = [
+  {
+    id: "all",
+    icon: "list",
+    label: "Everything",
+    title: "Notes and talk together",
+  },
+  {
+    id: "notes",
+    icon: "quote",
+    label: "Notes",
+    title: "Only the notes pinned to passages",
+  },
+  {
+    id: "talk",
+    icon: "chat",
+    label: "Talk",
+    title: "Only what you and the editors have said to each other",
+  },
+];
 
 interface PersonasPanelProps {
   brief: ProjectBrief | null;
@@ -412,6 +448,7 @@ export const PersonasPanel = component$(
       analysisCollapsed: {},
       analysisCopiedId: null,
       backgroundRoom: null,
+      stream: "all",
     });
 
     // A margin card's expand button opens the same full-note sheet as the
@@ -811,7 +848,7 @@ export const PersonasPanel = component$(
           try {
             const personasForServer = store.personas.map(toAgentPersona);
             // Watch the hosted notes being written. Same cards, same store as
-            // the BYOK path fills — the panel cannot tell which one ran.
+            // the BYOK path fills. The panel cannot tell which one ran.
             const streamId = crypto.randomUUID();
             const unsubscribe = client.onUpdate(
               api.personaNoteStreams.list,
@@ -1001,7 +1038,7 @@ export const PersonasPanel = component$(
         );
       } finally {
         store.isGenerating = false;
-        // Whatever happened — filed, failed, or refused — nothing is still
+        // Whatever happened: filed, failed, or refused; nothing is still
         // being written, and a half-sentence left on screen would say otherwise.
         store.streamingNotes = {};
       }
@@ -1154,7 +1191,7 @@ export const PersonasPanel = component$(
           if (store.analysisCopiedId === id) store.analysisCopiedId = null;
         }, 1500);
       } catch {
-        // Clipboard may be unavailable (permissions, insecure context) — no-op.
+        // Clipboard may be unavailable (permissions, insecure context), no-op.
       }
     });
 
@@ -1178,7 +1215,7 @@ export const PersonasPanel = component$(
      * who should not have to hunt for the next speaker icon five times.
      *
      * Each memo keeps its own id, so the memo's own button lights up as the
-     * queue reaches it — the two controls stay in agreement.
+     * queue reaches it. The two controls stay in agreement.
      */
     const readRoomAloud = $(async () => {
       const analysis = store.analysis;
@@ -1424,8 +1461,8 @@ export const PersonasPanel = component$(
                   instruction: "elaborate",
                 },
                 settings2,
-                // The reply lands in two places at once — the panel's thread
-                // and the inline card in the manuscript — so the partial goes
+                // The reply lands in two places at once; the panel's thread
+                // and the inline card in the manuscript, so the partial goes
                 // out on the same event bus the finished one uses.
                 (snapshot) => {
                   store.streamingReplies = {
@@ -1613,8 +1650,8 @@ export const PersonasPanel = component$(
       window.addEventListener("twyne:request-persona-thread", onRequestThread);
 
       // Notes the room left on its own while the writer was working. They join
-      // the same feed as convened notes — `origin: "background"` is what makes
-      // them render quietly — and pin inline like any other note.
+      // the same feed as convened notes, `origin: "background"` is what makes
+      // them render quietly, and pin inline like any other note.
       const onBackgroundNotes = (e: Event) => {
         const notes = (e as CustomEvent).detail as PersonaFeedback[];
         if (!Array.isArray(notes) || notes.length === 0) return;
@@ -1829,7 +1866,7 @@ export const PersonasPanel = component$(
       },
     );
 
-    /** Per-note "ask for a fix" — uses the note's anchor sentence. */
+    /** Per-note "ask for a fix", uses the note's anchor sentence. */
     const askForFix = $(async (note: PersonaFeedback) => {
       const persona = store.personas.find((p) => p.id === note.personaId);
       if (!persona || !note.anchor) return;
@@ -1907,14 +1944,14 @@ export const PersonasPanel = component$(
       <>
         <div class="flex h-full min-h-0 flex-col overflow-y-auto bg-[var(--color-paper-2)]">
           {/* ── Header ─────────────────────────────────────────── */}
-          <div class="border-b border-[var(--color-paper-3)] bg-[var(--color-paper-soft)] px-4 py-3">
+          <div class="sticky top-0 z-10 border-b border-[var(--color-paper-3)] bg-[var(--color-paper-soft)] px-4 py-3">
             <div class="flex min-w-0 items-center justify-between gap-3">
               <div class="min-w-0">
                 <h2
                   class="truncate text-lg text-[var(--color-ink)]"
                   style="font-family: var(--font-display); font-weight: 600;"
                 >
-                  The Cast
+                  The Room
                 </h2>
                 <p
                   class="mt-0.5 truncate text-[0.7rem] text-[var(--color-ink-light)]"
@@ -1924,13 +1961,52 @@ export const PersonasPanel = component$(
                   {brief?.answers.format ? ` · ${brief.answers.format}` : ""}
                 </p>
               </div>
+              <button
+                type="button"
+                class="room-fold focus-ring"
+                aria-expanded={!store.controlsCollapsed}
+                aria-label={
+                  store.controlsCollapsed ? "Show controls" : "Hide controls"
+                }
+                title={
+                  store.controlsCollapsed
+                    ? "Show the cast and controls"
+                    : "Fold the cast and controls away for more room"
+                }
+                onClick$={() => {
+                  store.controlsCollapsed = !store.controlsCollapsed;
+                }}
+              >
+                <Icon name="chevron-down" size={15} />
+              </button>
+              <div
+                class="room-stream"
+                role="group"
+                aria-label="Show in the room"
+              >
+                {ROOM_STREAMS.map((option) => (
+                  <button
+                    key={option.id}
+                    type="button"
+                    class="room-stream__key focus-ring"
+                    aria-pressed={store.stream === option.id}
+                    aria-label={option.label}
+                    title={option.title}
+                    onClick$={() => {
+                      store.stream = option.id;
+                    }}
+                  >
+                    <Icon name={option.icon} size={15} />
+                  </button>
+                ))}
+              </div>
               {store.lastProvider && (
                 <span
                   class="provider-pill"
                   data-provider={store.lastProvider}
                   title={
                     store.lastProvider === "local"
-                      ? "No LLM provider configured — using the local fallback. Set RIVET_ENDPOINT, ANTHROPIC_API_KEY, or OPENAI_API_KEY to upgrade."
+                      ? "No LLM provider configured, using the local fallback. Set RIVET_ENDPOINT, ANTHROPIC_API_KEY, or OPENAI_API_KEY to upgrade."
                       : `Served by ${store.lastProvider}.`
                   }
                 >
@@ -1942,34 +2018,10 @@ export const PersonasPanel = component$(
             </div>
           </div>
 
-          {/* ── Collapse toggle — hide the cast & controls to read notes ── */}
-          <button
-            onClick$={() => {
-              store.controlsCollapsed = !store.controlsCollapsed;
-            }}
-            class="focus-ring w-full flex items-center justify-between px-4 py-1.5 border-b border-[var(--color-paper-3)] text-[11px] text-[var(--color-ink-light)] hover:text-[var(--color-ink)]"
-            style="font-family: var(--font-typewriter);"
-            aria-expanded={!store.controlsCollapsed}
-            title={
-              store.controlsCollapsed
-                ? "Show the cast & controls"
-                : "Collapse the cast & controls for more room"
-            }
-          >
-            <span>
-              {store.controlsCollapsed ? "▸ Show controls" : "▾ Hide controls"}
-            </span>
-            {store.controlsCollapsed && store.feedback.length > 0 && (
-              <span class="text-[var(--color-ink-muted)]">
-                {store.feedback.length} note
-                {store.feedback.length === 1 ? "" : "s"}
-              </span>
-            )}
-          </button>
 
           {/* ── Cast and room controls ───────────────────────────── */}
           {!store.controlsCollapsed && (
-            <div class="border-b border-[var(--color-paper-3)] px-3 pb-2.5 pt-2.5">
+            <div class="room-controls border-b border-[var(--color-paper-3)] px-4 py-3">
               <div class="flex items-center justify-between gap-2">
                 <div class="flex min-w-0 items-center gap-2">
                   <span class="dept-label shrink-0" style="margin: 0;">
@@ -1987,7 +2039,7 @@ export const PersonasPanel = component$(
                           data-reading={store.streamingNotes[persona.id] ? "" : undefined}
                           style={{ "--reading-progress": readingProgress(store.streamingNotes[persona.id]) }}
                           aria-label={`Talk with ${persona.name}, ${persona.role}`}
-                          title={`${persona.name} · ${persona.role} — talk it through`}
+                          title={`${persona.name} · ${persona.role}: talk it through`}
                           onClick$={() => openLiveVoice(persona.name)}
                         >
                           {store.streamingNotes[persona.id] && <ReadingRing />}
@@ -2013,7 +2065,7 @@ export const PersonasPanel = component$(
                 </a>
               </div>
 
-              <div class="mt-2 grid grid-cols-2 gap-2" data-consequence={aiConsequenceFor(store.aiSettings)}>
+              <div class="mt-3 grid grid-cols-2 gap-2" data-consequence={aiConsequenceFor(store.aiSettings)}>
                 <button
                   onClick$={requestFeedback}
                   disabled={store.isGenerating}
@@ -2046,7 +2098,7 @@ export const PersonasPanel = component$(
                 )}
               </div>
 
-              <div class="mt-1" data-consequence={aiConsequenceFor(store.aiSettings)}>
+              <div class="room-controls__notes mt-2" data-consequence={aiConsequenceFor(store.aiSettings)}>
                 <button
                   onClick$={() => {
                     if (store.analysis && !store.isAnalyzing) {
@@ -2065,13 +2117,6 @@ export const PersonasPanel = component$(
                       ? "❡ Open full analysis ↗"
                       : "❡ Run full analysis ↗"}
                 </button>
-                <p
-                  class="mt-0.5 text-[10px] leading-snug text-[var(--color-ink-muted)]"
-                  style="font-family: var(--font-serif); font-style: italic;"
-                >
-                  Notes: a short remark each. Edits: sentence rewrites to
-                  accept. Analysis: a full memo each.
-                </p>
                 {/* One docket for the three actions above: they all send
                     the draft the same way. */}
                 <p class="room-route mt-1">
@@ -2275,7 +2320,7 @@ export const PersonasPanel = component$(
           {/* ── The feed's own header. Striking the room is a delete, not a
             third way to ask the editors for something, so it sits with the
             notes it clears rather than under the buttons that make them. ── */}
-          {store.feedback.length > 0 && !store.isGenerating && (
+          {store.stream !== "talk" && store.feedback.length > 0 && !store.isGenerating && (
             <div class="flex items-center gap-3 border-b border-[var(--color-paper-3)] px-4 py-1.5">
               <span
                 class="panel-meta uppercase text-[var(--color-ink-muted)]"
@@ -2294,8 +2339,8 @@ export const PersonasPanel = component$(
                 aria-pressed={store.groupByPersona}
                 title={
                   store.groupByPersona
-                    ? "Showing latest note per editor — click to show all"
-                    : "Showing every note — click to group by editor"
+                    ? "Showing latest note per editor, click to show all"
+                    : "Showing every note, click to group by editor"
                 }
               >
                 {store.groupByPersona ? "▾ grouped" : "▸ all notes"}
@@ -2309,18 +2354,23 @@ export const PersonasPanel = component$(
                 aria-pressed={store.compactView}
                 title={
                   store.compactView
-                    ? "Notes clamped — click to read in full"
-                    : "Showing full notes — click to clamp them"
+                    ? "Notes clamped: click to read in full"
+                    : "Showing full notes, click to clamp them"
                 }
               >
                 {store.compactView ? "▸ compact" : "▾ full"}
               </button>
-              <HoldToConfirm onConfirm$={clearRoom} consequence="erase" label="Strike the room — clears every note and pin" hint="hold to erase" class="panel-meta focus-ring">clear ✕</HoldToConfirm>
+              <HoldToConfirm onConfirm$={clearRoom} consequence="erase" label="Strike the room: clears every note and pin" hint="hold to erase" class="panel-meta focus-ring">clear ✕</HoldToConfirm>
             </div>
           )}
 
-          {/* ── Marginalia — feedback feed ──────────────────────── */}
-          <div class="flex-1 space-y-3 px-4 py-3">
+          {/* ── Marginalia: feedback feed ──────────────────────── */}
+          <div
+            class={[
+              "space-y-3 px-4 py-3",
+              store.stream === "talk" ? "hidden" : "flex-1",
+            ]}
+          >
             {/* Notes being written, above the filed ones. Each editor fills
               their own card as they go, so the wait is spent reading rather
               than watching a spinner. These are not notes yet: no reply box,
@@ -2435,7 +2485,7 @@ export const PersonasPanel = component$(
             )}
 
             {store.feedback.length === 0 && !store.isGenerating && (
-              <div class="px-4 py-6 text-center">
+              <div class="room-empty px-4 py-2 text-center">
                 <p
                   class="text-xl"
                   style="font-family: var(--font-display); color: var(--color-vermilion);"
@@ -2624,7 +2674,7 @@ export const PersonasPanel = component$(
                       type="button"
                       class="persona-note__tool focus-ring"
                       aria-label="File without asking for an answer"
-                      title="File only — no answer"
+                      title="File only: no answer"
                       disabled={!store.replyDraft.trim() || store.isReplying}
                       onClick$={() => {
                         if (feedback.noteId) submitReply(feedback.noteId, false);
@@ -2703,7 +2753,7 @@ export const PersonasPanel = component$(
                             class="board-key board-key--icon board-key--keep"
                             aria-label="Intentional"
                             onClick$={() => decideNote(feedback, "intentional")}
-                            title="Intentional — the editors won't raise it again unless the passage changes"
+                            title="Intentional: the editors won't raise it again unless the passage changes"
                           >
                             <CheckIcon />
                           </button>
@@ -2712,7 +2762,7 @@ export const PersonasPanel = component$(
                             class="board-key board-key--icon"
                             aria-label="Later"
                             onClick$={() => decideNote(feedback, "later")}
-                            title="Later — come back after the draft; the editors won't repeat it meanwhile"
+                            title="Later: come back after the draft; the editors won't repeat it meanwhile"
                           >
                             <LaterIcon />
                           </button>
@@ -2802,7 +2852,7 @@ export const PersonasPanel = component$(
                 const bodyClamped =
                   store.compactView && !store.expandedFeedback.has(noteKey);
                 // A note the room left unasked is a remark over the shoulder,
-                // not a filed report — so it gets lighter chrome and says where
+                // not a filed report, so it gets lighter chrome and says where
                 // it came from, and never looks like work the writer requested.
                 const isPassing = feedback.origin === "background";
                 const decision = store.decisions.find(
@@ -3174,6 +3224,18 @@ export const PersonasPanel = component$(
               return [...cards, sheet];
             })()}
           </div>
+
+          {/* ── The talk around the notes, and the line to speak on ── */}
+          <RoomTalk
+            folioId={activeFolioId}
+            cast={store.personas}
+            brief={brief}
+            manuscript={store.manuscript}
+            showThread={store.stream !== "notes"}
+            onSaid$={$(() => {
+              if (store.stream === "notes") store.stream = "all";
+            })}
+          />
         </div>
 
         {/* ── Full-page cast analysis: a real expanded view, not a sidebar inset ── */}
@@ -3418,7 +3480,7 @@ async function readCurrentDraftText(): Promise<string> {
 /**
  * One line describing what the background room is doing. Deliberately states
  * how much more writing it is waiting for, so the cadence never feels
- * arbitrary — a writer who can see "180 more words" understands the room, and
+ * arbitrary: a writer who can see "180 more words" understands the room, and
  * a writer watching a silent panel does not.
  */
 function backgroundRoomLabel(s: BackgroundRoomSnapshot): string {
@@ -3426,7 +3488,7 @@ function backgroundRoomLabel(s: BackgroundRoomSnapshot): string {
     case "reading":
       return "The room is reading your new pages…";
     case "error":
-      return "The room stopped reading — it will try again";
+      return "The room stopped reading. It will try again";
     case "armed": {
       return "The room will read when you pause";
     }

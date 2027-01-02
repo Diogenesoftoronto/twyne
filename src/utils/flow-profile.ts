@@ -160,7 +160,7 @@ export function thresholdsFor(p: FlowProfile): FlowThresholds {
   return t;
 }
 
-/** 0.2..1.8 — how much this writer uses help of this kind. Neutral at 1. */
+/** 0.2..1.8: how much this writer uses help of this kind. Neutral at 1. */
 export function kindWeight(p: FlowProfile, kind: string): number {
   const s = p.kinds[kind];
   if (!s) return 1;
@@ -168,7 +168,7 @@ export function kindWeight(p: FlowProfile, kind: string): number {
   return clamp(rate * 2, 0.2, 1.8);
 }
 
-/** The writer's usual hours, strongest first — for the inspector. */
+/** The writer's usual hours, strongest first, for the inspector. */
 export function writingHours(p: FlowProfile, top = 3): number[] {
   return p.hours
     .map((minutes, hour) => ({ minutes, hour }))

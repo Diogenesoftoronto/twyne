@@ -4,7 +4,7 @@
  * Jev is hosted and needs a credential, so it cannot be called from the
  * browser. The credential belongs to **Not Organic**, not to this deployment:
  * Not Organic is the account/control plane, so it owns provider keys, per
- * customer metering, and entitlement — exactly as it already does for chat,
+ * customer metering, and entitlement, exactly as it already does for chat,
  * embeddings, images, audio and Tavus. Twyne holds no TypeSafe key in
  * production; it presents a DPoP-bound product assertion and calls
  * `POST /v1/judgement`, the same shape `providerIdentity.ts` uses for
@@ -51,7 +51,7 @@ import {
 } from "./lib/notorganic";
 
 /**
- * Direct TypeSafe endpoint. Local development only — see the module header.
+ * Direct TypeSafe endpoint. Local development only. See the module header.
  * `TYPESAFE_BASE_URL` points it elsewhere when set, which is how a test stands
  * a stub in for Jev; it has no effect on the Not Organic path.
  */
@@ -66,7 +66,7 @@ const DEFAULT_MODEL = "jev-latest";
 /**
  * The provider-side route. `judgement` is a logical model the gateway resolves
  * to a concrete Jev version, the same indirection as the `fast`/`balanced`
- * aliases — so a Jev upgrade is a gateway deploy, not a release in every
+ * aliases, so a Jev upgrade is a gateway deploy, not a release in every
  * product that asks questions.
  */
 const JUDGEMENT_PATH = "/v1/judgement";
@@ -175,7 +175,7 @@ async function askNotOrganic(
     return { ok: true, body: result };
   } catch (error) {
     // `providerJsonRequest` puts the upstream status in its message. Map the
-    // ones a caller can act on and swallow the rest — the detail can echo the
+    // ones a caller can act on and swallow the rest. The detail can echo the
     // request, which here is the writer's own draft.
     const message = error instanceof Error ? error.message : "";
     if (message.includes("(429)")) return { ok: false, error: "rate limited" };
@@ -289,7 +289,7 @@ export const ask = action({
 });
 
 /**
- * The same judgement for a caller the server already trusts — the owner of a
+ * The same judgement for a caller the server already trusts: the owner of a
  * personal access token, or the editors' review and research during a note.
  * Spends the owner's quota and rate limit exactly as {@link ask} would.
  */

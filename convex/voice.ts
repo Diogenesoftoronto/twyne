@@ -6,7 +6,8 @@ import { makeFunctionReference } from "convex/server";
 import { consumeRateLimit, RATE_LIMITS } from "./lib/rateLimit";
 import { userIsPro } from "./lib/entitlement";
 import {
-  HOSTED_SPEECH_MODEL,
+  DESIGNED_SPEECH_MODEL,
+  hostedSpeechModelFor,
   resolveHostedSpeechVoice,
 } from "../src/utils/hosted-speech";
 import { mapElevenLabsTimestamps } from "../src/utils/speech-alignment";
@@ -100,7 +101,9 @@ export const synthesizeSpeech = action({
         throw new Error(
           "Link your Not Organic account before using hosted narration.",
         );
-      const model = args.plain ? "audio" : HOSTED_SPEECH_MODEL;
+      const model = args.plain
+        ? "audio"
+        : hostedSpeechModelFor(resolveHostedSpeechVoice(args.voice));
       const token = await issueNotOrganicAccessToken({
         ...link,
         feature: "voice-narration",
@@ -147,7 +150,11 @@ export const synthesizeSpeech = action({
                   include_timestamps: true,
                   // ElevenLabs accepts audio tags in the input, not OpenAI's freeform
                   // instructions or speed parameters. Never read those directions aloud.
-                  voice_settings: { stability: 0.5, similarity_boost: 0.75 },
+                  // v3 (designed cast voices) has no similarity_boost.
+                  voice_settings:
+                    model === DESIGNED_SPEECH_MODEL
+                      ? { stability: 0.5 }
+                      : { stability: 0.5, similarity_boost: 0.75 },
                 },
           ),
         });
@@ -287,7 +294,7 @@ const MAX_TRANSCRIBE_BYTES = 12 * 1024 * 1024;
  *
  * Uses the identity check and rate limiter, with its legacy Pro gate and
  * transcription key. The audio arrives base64-encoded
- * because Convex actions take JSON — the client keeps the original Blob locally,
+ * because Convex actions take JSON. The client keeps the original Blob locally,
  * so nothing is lost by re-encoding for the wire.
  */
 export const transcribeSpeech = action({

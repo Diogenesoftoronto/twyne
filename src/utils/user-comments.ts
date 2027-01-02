@@ -1,15 +1,15 @@
 /**
- * Writer-authored inline comments — local persistence. The CommentMark
+ * Writer-authored inline comments: local persistence. The CommentMark
  * in the manuscript holds the id; the body, replies, and resolve state
  * live in Lix at `/user-comments.json`. The same shape gets pushed to
  * Convex via `convex-sync.ts:pushLocalSnapshot`, so the cross-device
  * sync is automatic.
  *
- * The shape is deliberately flat — comments and replies are denormalised
+ * The shape is deliberately flat, so comments and replies are denormalised
  * so the editor can render without a join.
  *
  * This is the single source of truth for "the room's comments on the
- * manuscript" — the inline CommentMark popover and the right-rail
+ * manuscript." The inline CommentMark popover and the right-rail
  * Marginalia panel both read and write here. The legacy `/comments.json`
  * shape is migrated on first load.
  */
@@ -46,7 +46,7 @@ export interface UserComment {
    * Key into the local `voice-notes` IndexedDB store when this note was
    * spoken. The comment's `text` is the transcript; this is the recording it
    * came from, which carries the hesitation and emphasis the transcript
-   * drops. Local-only by design — audio does not sync.
+   * drops. Local-only by design; audio does not sync.
    */
   audioId?: string;
   audioDurationMs?: number;
@@ -114,7 +114,7 @@ export async function saveUserComments(comments: UserComment[]): Promise<void> {
 
 /**
  * Drop every writer-authored thread from the Lix store. Used
- * by "File a new piece" — without this, the threads would
+ * by "File a new piece"; without this, the threads would
  * orphan against the (now empty) folios and turn into ghost
  * notes the next time the writer opens the editor. Returns
  * the number of threads cleared so the caller can show a
@@ -167,7 +167,7 @@ export async function appendUserCommentReply(
   if (canAppend && !canAppend(idx < 0 ? undefined : all[idx])) return all;
   const now = Date.now();
   if (idx < 0) {
-    // The parent comment hasn't been persisted yet — usually because the
+    // The parent comment hasn't been persisted yet, usually because the
     // editor opened the popover the same instant it set the mark, and the
     // upsert and the reply are racing. Rather than silently drop the
     // writer's reply, file a placeholder parent that owns the reply. The

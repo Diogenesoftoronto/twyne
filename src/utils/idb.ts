@@ -11,7 +11,7 @@ async function recordPreference(
   (await import("./preference-outbox")).recordPreferenceChange(...args);
 }
 /**
- * IndexedDB layer for Twyne. Browser-only — every public function
+ * IndexedDB layer for Twyne. Browser-only: every public function
  * returns safe defaults (empty array / null) when `window` is undefined.
  *
  * Schema lives in a single `twyne` database. Object stores:
@@ -461,7 +461,7 @@ async function tx<T>(
 /**
  * Detach a value from Qwik's reactive store before it reaches IndexedDB.
  *
- * Anything read out of a `useStore` — including nested arrays and objects —
+ * Anything read out of a `useStore` (including nested arrays and objects)
  * is a Proxy, and structured clone rejects Proxies with DataCloneError. The
  * write helpers here swallow errors, so the write would silently vanish.
  * Plain values clone as-is; only a clone failure falls back to a JSON copy.
@@ -515,7 +515,7 @@ export async function saveFoliosToIdb(folios: Folio[]): Promise<void> {
       for (const f of folios) store.put(toStorable(f));
     });
   } catch {
-    /* swallow — write failure shouldn't crash the writer */
+    /* swallow: write failure shouldn't crash the writer */
   }
 }
 
@@ -575,6 +575,7 @@ export async function removeFolioWorkspaceFromIdb(id: string): Promise<void> {
         "rubric-criteria",
         "rubric-history",
         "room-analysis",
+        "room-log",
         "set-scenes:v1",
         "set:v1:folio",
         "set-prints:v1:folio",
@@ -1597,7 +1598,7 @@ export async function loadAiSettingsFromIdb(): Promise<AiSettings | null> {
  * Announce that the AI settings changed.
  *
  * The orchestrator memoises the settings for the life of the page, so a key
- * added on the Settings route was invisible to every feature until a reload —
+ * added on the Settings route was invisible to every feature until a reload.
  * which is how a writer with a perfectly good OpenAI key ended up on the
  * hosted path being told they were not signed in. An event rather than a
  * direct call because `ai-orchestrator` already imports this module.

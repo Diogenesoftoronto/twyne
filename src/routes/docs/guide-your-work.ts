@@ -76,7 +76,7 @@ export const YOUR_WORK_GUIDES = {
         instruction:
           "When the source compiles, Apply source makes it the manuscript. Proof typesets the pages when you open it; −, + and Fit change the view, and Preview PDF exports it. Go back to Source to adjust. The status line says the save is on this device; it does not promise the change has reached your account.",
         image: asset("typeset-proof"),
-        alt: "A locally typeset proof with headings, a quote and a list, zoom controls, Fit, Preview PDF, and the Source applied — saved on this device status.",
+        alt: "A locally typeset proof with headings, a quote and a list, zoom controls, Fit, Preview PDF, and the Source applied, saved on this device status.",
         width: 1098,
         height: 788,
       },

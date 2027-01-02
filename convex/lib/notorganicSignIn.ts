@@ -1,5 +1,5 @@
 /**
- * Not Organic sign-in — the only way into a Twyne account.
+ * Not Organic sign-in: the only way into a Twyne account.
  *
  * The browser runs PKCE against `id.notorganic.info` and posts the returned
  * code + verifier here. The code is redeemed server-side (no gateway CORS, no

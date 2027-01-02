@@ -221,35 +221,65 @@
     {
       "file": "apparatus-manuscript.webp",
       "chapter": "apparatus",
-      "route": "/apparatus/",
-      "width": 576,
-      "height": 490,
-      "bytes": 19216,
-      "sha256": "a2fec7cdf7a2a59b61f1d130463c8a1ce16d8aa90173bdfcfb2bd13a29044ab4",
-      "description": "Actual URL and author-year detection and staged saved bibliography in MLA.",
-      "staged": "Saved source metadata is staged. URL/author-year detection and MLA/APA/Chicago formatting use the actual local app functions. No live source search."
+      "route": "/editor/?panel=citations",
+      "width": 496,
+      "height": 744,
+      "bytes": 27954,
+      "sha256": "e5089da45cb843cce07aefa83a442b3c862153b284bf8b251f36bacc06b08571",
+      "description": "Board in MLA with evidence status, a manual footnote and a detected link from the note.",
+      "staged": "Saved source metadata is staged. URL/author-year detection and MLA/APA/Chicago formatting use the actual local app functions. No live source search.",
+      "source": "artifacts/qa-recordings/2026-12-12/apparatus/before-guide.png",
+      "sourceSha256": "31fdff814bd63f9bcf61f3ad7280c2dd9fd4263eb9f444a22a32c3b773f26efc",
+      "capturedAt": "2026-12-12T07:32:56.148Z",
+      "capturedOn": "2026-12-12",
+      "format": "webp",
+      "replay": "e2e/apparatus.e2e.ts",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      }
     },
     {
       "file": "apparatus-apa.webp",
       "chapter": "apparatus",
       "route": "/apparatus/",
-      "width": 576,
-      "height": 490,
-      "bytes": 19664,
-      "sha256": "92fcd6cd6c72b34b56513aa77891a315c6287d4c21cd87ca32e131002b3238b3",
-      "description": "Actual local APA formatting of saved sample references.",
-      "staged": "Saved source metadata is staged. URL/author-year detection and MLA/APA/Chicago formatting use the actual local app functions. No live source search."
+      "width": 1016,
+      "height": 968,
+      "bytes": 54854,
+      "sha256": "fac2da18409311e22925f59b7d14115a10bc7e16210501b1fc21a6d9e7887085",
+      "description": "APA bibliography with a numbered link back to the newly cited passage.",
+      "staged": "Saved source metadata is staged. URL/author-year detection and MLA/APA/Chicago formatting use the actual local app functions. No live source search.",
+      "source": "artifacts/qa-recordings/2026-12-12/apparatus/page-guide.png",
+      "sourceSha256": "867b95b64ac184b06d8ce2131286f5667cda7cd916e7f96b1cd2979bec23cc9b",
+      "capturedAt": "2026-12-12T07:33:09.983Z",
+      "capturedOn": "2026-12-12",
+      "format": "webp",
+      "replay": "e2e/apparatus.e2e.ts",
+      "viewport": {
+        "width": 1280,
+        "height": 1100
+      }
     },
     {
       "file": "apparatus-chicago.webp",
       "chapter": "apparatus",
       "route": "/apparatus/",
-      "width": 576,
-      "height": 490,
-      "bytes": 20490,
-      "sha256": "28b5d91dc89e38ac43a402bc1cf8715edff952090ed0d74e5723bbe906c55f50",
-      "description": "Actual local Chicago formatting and Copy all control.",
-      "staged": "Saved source metadata is staged. URL/author-year detection and MLA/APA/Chicago formatting use the actual local app functions. No live source search."
+      "width": 1016,
+      "height": 968,
+      "bytes": 56076,
+      "sha256": "d832b1ce9391cbb6d7591593f0a2ab6c32311868e0755e53689447f12032245c",
+      "description": "Chicago formatting and Copy all alongside the unchanged footnote text.",
+      "staged": "Saved source metadata is staged. URL/author-year detection and MLA/APA/Chicago formatting use the actual local app functions. No live source search.",
+      "source": "artifacts/qa-recordings/2026-12-12/apparatus/chicago-guide.png",
+      "sourceSha256": "f1711ca372a150bcef8565e17d18f07c1ae359f1b115be3fee2dcad566731e21",
+      "capturedAt": "2026-12-12T07:33:10.182Z",
+      "capturedOn": "2026-12-12",
+      "format": "webp",
+      "replay": "e2e/apparatus.e2e.ts",
+      "viewport": {
+        "width": 1280,
+        "height": 1100
+      }
     }
   ],
   "replay": {

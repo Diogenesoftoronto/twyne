@@ -46,7 +46,7 @@ describe("directedResearchTarget", () => {
 
 /**
  * The gates that decide whether the Apparatus calls a model at all. They run
- * before any provider or Convex work, so a fresh module — no folio started —
+ * before any provider or Convex work, so a fresh module (no folio started)
  * exercises them directly: every one of these must refuse *without* spending
  * an AI call, and must say why in words the writer can act on.
  */

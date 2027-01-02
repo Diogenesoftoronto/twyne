@@ -1,6 +1,6 @@
 {
   "name": "twyne",
-  "description": "Twyne — The writer's room, AI-powered editing with a room full of editors",
+  "description": "Twyne: The writer's room, AI-powered editing with a room full of editors",
   "engines": {
     "node": "^20.19.0 || >=22.12.0"
   },
@@ -201,6 +201,7 @@
     "onnxruntime-web": "1.23.2",
     "p5": "2.4.0",
     "parse5": "7.3.0",
+    "pdfjs-dist": "^6.5.438",
     "posthog-js": "^1.455.2",
     "reicon": "1.2.1",
     "resend": "^6.40.0",

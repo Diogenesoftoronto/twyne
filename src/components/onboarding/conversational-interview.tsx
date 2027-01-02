@@ -35,6 +35,8 @@ import { ChatComposer } from "../ui/chat-composer";
 import { useConvexClient } from "../../utils/convex-context";
 import { api } from "../../../convex/_generated/api";
 import { DossierAttachmentsEditor } from "./dossier-attachments-editor";
+import { FiledMaterial, InsertMaterial } from "../ui/insert-material";
+import { referenceNoteForInterview } from "../../utils/reference-intake";
 import { DossierFolio } from "./dossier-folio";
 import { DossierTopBar } from "./dossier-top-bar";
 import { useBriefVoice } from "./use-brief-voice";
@@ -62,9 +64,9 @@ import { reportApplicationDiagnostic } from "../../utils/application-diagnostics
  * the AI synthesises a dossier the writer can review and accept.
  *
  * Two modes:
- *   - "first-run" — no prior brief. The conversation starts from
+ *   - "first-run": no prior brief. The conversation starts from
  *     scratch.
- *   - "refine"    — the writer has a dossier already; the AI
+ *   - "refine": the writer has a dossier already; the AI
  *     cross-references it during the conversation.
  *
  * Model output is rendered as separate reasoning and answer parts. This
@@ -94,7 +96,7 @@ const FIELD_ORDER: Array<keyof ProjectInterviewAnswers> = [
 ];
 
 const OPENING_QUESTION =
-  "Tell me the piece in one sentence — the way you'd describe it to a friend at lunch.";
+  "Tell me the piece in one sentence. The way you'd describe it to a friend at lunch.";
 
 const REFINE_OPENING_QUESTION =
   "Reading your current brief back to you, what feels off, or what has the draft outgrown?";
@@ -304,7 +306,7 @@ export const ConversationalInterview = component$(
     const inputRef = useSignal<HTMLTextAreaElement>();
     const scrollerRef = useSignal<HTMLDivElement>();
     const clientSig = useConvexClient();
-    // The brief as the room currently has it — the synthesis under review, or
+    // The brief as the room currently has it; the synthesis under review, or
     // the running draft it infers while the writer talks.
     const liveAnswers = useComputed$(
       () =>
@@ -320,7 +322,7 @@ export const ConversationalInterview = component$(
     /**
      * Kick the conversation off with the AI's opening question.
      * The AI may answer with a question (normal) or with a synthesis
-     * (rare — the writer has nothing yet, so this would only happen
+     * (rare: the writer has nothing yet, so this would only happen
      * if the writer said "synthesize" with no prior turns; we handle
      * it anyway).
      */
@@ -340,7 +342,7 @@ export const ConversationalInterview = component$(
         ]),
         ...(props.initialVoiceMessages ?? []),
       ];
-      // (The opening question is hard-coded — no AI call needed for
+      // (The opening question is hard-coded. No AI call needed for
       // the first turn.)
     });
 
@@ -386,6 +388,12 @@ export const ConversationalInterview = component$(
           author: "writer",
           text: `My current brief notes:\n${JSON.stringify(props.initialDraftAnswers)}`,
         });
+      }
+      // Material filed mid-conversation has to reach the interviewer on the
+      // very next turn, and a first-run conversation has no brief to carry it.
+      const referenceNote = referenceNoteForInterview(store.attachments);
+      if (referenceNote) {
+        outgoing.unshift({ author: "writer", text: referenceNote });
       }
       const currentBrief: ProjectBrief | null = props.initialBrief
         ? {
@@ -506,7 +514,7 @@ export const ConversationalInterview = component$(
           // the control and just type.
           store.activeProbe = result.probe ?? null;
         } else {
-          // Synthesis — fill any missing field with the writer's
+          // Synthesis: fill any missing field with the writer's
           // own current answer so the dossier is never empty.
           const current = store.liveDraft?.brief ?? props.initialBrief?.answers;
           const brief: ProjectInterviewAnswers = {
@@ -563,7 +571,7 @@ export const ConversationalInterview = component$(
       if (props.initialVoiceMessages?.length) {
         openingSent.value = true;
         void runTurn(
-          "(the writer is ready to review the dossier from the conversation — please synthesise now)",
+          "(the writer is ready to review the dossier from the conversation, please synthesise now)",
           false,
         );
         return;
@@ -575,7 +583,7 @@ export const ConversationalInterview = component$(
 
     /**
      * The writer answered a typed follow-up. Two things happen: the structured
-     * answer is kept for the dossier (that is the whole point — the judges get
+     * answer is kept for the dossier (that is the whole point; the judges get
      * data, not prose), and a readable sentence goes into the transcript so
      * the conversation still reads as a conversation after a tap.
      */
@@ -631,7 +639,7 @@ export const ConversationalInterview = component$(
         briefStrengthViews(liveAnswers.value, strength)[field] ??
         quickFieldStrength(field, liveAnswers.value[field] ?? "");
       await runTurn(
-        `(the writer wants to strengthen the ${FIELD_LABELS[field].toLowerCase()} — it reads as ${view.label.toLowerCase()}: ${view.diagnosis.toLowerCase()}.${view.hint ? ` ${view.hint}` : ""} Ask one sharp question that would fix exactly that.)`,
+        `(the writer wants to strengthen the ${FIELD_LABELS[field].toLowerCase()}. It reads as ${view.label.toLowerCase()}: ${view.diagnosis.toLowerCase()}.${view.hint ? ` ${view.hint}` : ""} Ask one sharp question that would fix exactly that.)`,
         false,
       );
     });
@@ -642,7 +650,7 @@ export const ConversationalInterview = component$(
       // send an empty-ish nudge so the model knows to synthesise
       // rather than ask another question.
       await runTurn(
-        "(the writer is ready to see the dossier — please synthesise now)",
+        "(the writer is ready to see the dossier, please synthesise now)",
         false,
       );
     });
@@ -710,8 +718,8 @@ export const ConversationalInterview = component$(
       : store.liveDraft;
 
     // The left leaf is the shared DossierPreview, so the conversation's own
-    // signal — how sure the room is about a field it inferred rather than was
-    // told — travels as a per-field marker class instead of a bespoke panel.
+    // signal: how sure the room is about a field it inferred rather than was
+    // told: travels as a per-field marker class instead of a bespoke panel.
     const filledFieldCount = countFilledFields(livePanel);
 
     return (
@@ -1065,7 +1073,7 @@ export const ConversationalInterview = component$(
                                     <span class="flex-1">
                                       {value || (
                                         <em class="text-[var(--color-ink-muted)] italic">
-                                          (empty — the room wasn't sure)
+                                          (empty: the room wasn't sure)
                                         </em>
                                       )}
                                     </span>
@@ -1191,9 +1199,17 @@ export const ConversationalInterview = component$(
                       </button>
                     </div>
                   )}
-                  {/* Speaking an answer fills the box rather than sending it —
+                  {/* Speaking an answer fills the box rather than sending it,
                   transcription mishears, and the writer should see their own
                   words before the room does. */}
+                  <FiledMaterial
+                    attachments={store.attachments}
+                    onRemove$={$((id: string) => {
+                      store.attachments = store.attachments.filter(
+                        (item) => item.id !== id,
+                      );
+                    })}
+                  />
                   <ChatComposer
                     value={store.draft}
                     onValueChange$={$((value: string) => {
@@ -1213,6 +1229,16 @@ export const ConversationalInterview = component$(
                         : undefined
                     }
                   >
+                    <InsertMaterial
+                      q:slot="actions"
+                      attachments={store.attachments}
+                      folioId={props.folioId}
+                      disabled={store.loading}
+                      acceptDrops
+                      onInsert$={$((attachment: DossierAttachment) => {
+                        store.attachments = [...store.attachments, attachment];
+                      })}
+                    />
                     <button
                       q:slot="actions"
                       type="button"

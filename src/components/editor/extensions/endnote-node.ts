@@ -9,13 +9,15 @@ export type NoteKind = "endnote" | "footnote";
 export interface EndnoteNodeAttributes {
   text: string;
   kind?: NoteKind;
+  /** The bibliography entry travels with the note through edits and renumbering. */
+  sourceId?: string;
 }
 
 declare module "@tiptap/core" {
   interface Commands<ReturnType> {
     endnoteNode: {
       setEndnote: (attrs: EndnoteNodeAttributes) => ReturnType;
-      setFootnote: (attrs: { text: string }) => ReturnType;
+      setFootnote: (attrs: Omit<EndnoteNodeAttributes, "kind">) => ReturnType;
     };
   }
 }
@@ -53,6 +55,12 @@ export const EndnoteNode = Node.create<EndnoteNodeOptions>({
           return { "data-endnote-text": attributes.text };
         },
       },
+      sourceId: {
+        default: null,
+        parseHTML: (element) => element.getAttribute("data-source-id"),
+        renderHTML: (attributes) =>
+          attributes.sourceId ? { "data-source-id": attributes.sourceId } : {},
+      },
       kind: {
         default: "endnote" as NoteKind,
         parseHTML: (element) =>
@@ -66,9 +74,11 @@ export const EndnoteNode = Node.create<EndnoteNodeOptions>({
   },
 
   parseHTML() {
+    // The generic Superscript mark also parses <sup> (priority 50).
+    // It would consume our empty atoms and silently drop notes on reload.
     return [
-      { tag: 'sup[data-type="endnote"]' },
-      { tag: 'sup[data-type="footnote"]' },
+      { tag: 'sup[data-type="endnote"]', priority: 60 },
+      { tag: 'sup[data-type="footnote"]', priority: 60 },
     ];
   },
 
@@ -95,7 +105,7 @@ export const EndnoteNode = Node.create<EndnoteNodeOptions>({
           return chain()
             .insertContent({
               type: this.name,
-              attrs: { text: attrs.text, kind: attrs.kind ?? "endnote" },
+              attrs: { ...attrs, kind: attrs.kind ?? "endnote" },
             })
             .run();
         },
@@ -105,7 +115,7 @@ export const EndnoteNode = Node.create<EndnoteNodeOptions>({
           return chain()
             .insertContent({
               type: this.name,
-              attrs: { text: attrs.text, kind: "footnote" },
+              attrs: { ...attrs, kind: "footnote" },
             })
             .run();
         },

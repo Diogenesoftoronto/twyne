@@ -5,7 +5,7 @@ import type { InterviewStyle } from "../types";
  *
  * This started as the conversation's contract alone: chrome and composer stay
  * fixed while the transcript consumes the remaining height and is the sole
- * scroll owner. The form was the exception — a `min-h-screen` document that
+ * scroll owner. The form was the exception: a `min-h-screen` document that
  * grew past the window, which pushed the folio's own footer nav below the fold
  * and made a ten-step form feel like a long page instead of a sheet on a desk.
  *
@@ -17,7 +17,7 @@ import type { InterviewStyle } from "../types";
 export const DOSSIER_ROUTE_CLASS =
   "flex h-[100dvh] min-h-0 flex-col overflow-hidden bg-[var(--color-paper)]";
 
-/** @deprecated Prefer {@link DOSSIER_ROUTE_CLASS} — both surfaces share it. */
+/** @deprecated Prefer {@link DOSSIER_ROUTE_CLASS}; both surfaces share it. */
 export const CONVERSATION_ROUTE_CLASS = DOSSIER_ROUTE_CLASS;
 
 /**

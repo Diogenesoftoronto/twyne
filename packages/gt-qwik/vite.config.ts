@@ -5,10 +5,10 @@
  * that `component$` is properly extracted for consumers.
  *
  * Output layout:
- *   dist/index.qwik.mjs   — public package entry (re-exports everything)
- *   dist/runtime.js       — framework-free helpers
- *   dist/qwik.qwik.mjs    — Qwik provider, hook and QRLs
- *   dist/*.d.ts           — declarations emitted by tsc
+ *   dist/index.qwik.mjs: public package entry (re-exports everything)
+ *   dist/runtime.js: framework-free helpers
+ *   dist/qwik.qwik.mjs: Qwik provider, hook and QRLs
+ *   dist/*.d.ts: declarations emitted by tsc
  */
 import { defineConfig } from "vite";
 import { qwikVite } from "@qwik.dev/core/optimizer";

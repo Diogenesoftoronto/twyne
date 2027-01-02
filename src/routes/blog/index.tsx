@@ -1,7 +1,7 @@
 /**
  * The blog index. A reverse-chronological stream of admin-authored
  * posts (`kind: "blog"` in the `published` table). The feed is
- * public — no auth — and fetched by a route loader so post links are present
+ * public, with no auth, and fetched by a route loader so post links are present
  * in the initial HTML. The client retries only when that server read is
  * temporarily unavailable.
  *
@@ -45,7 +45,7 @@ export default component$(() => {
 
     const client = clientSig.value;
     if (!client) {
-      // Convex client isn't ready yet — bail and let the
+      // Convex client isn't ready yet, so bail and let the
       // masthead render an empty state. The retry on sign-in
       // is handled by the ConvexProvider re-mounting the
       // client and the page already being hydrated.
@@ -93,7 +93,7 @@ export const head: DocumentHead = {
     {
       name: "description",
       content:
-        "Updates, experiments, and editorial notes from the Twyne desk — the writer's room where the room of editors is in residence.",
+        "Updates, experiments, and editorial notes from the Twyne desk, the writer's room where the room of editors is in residence.",
     },
     { property: "og:title", content: "Twyne · Field Notes" },
     {

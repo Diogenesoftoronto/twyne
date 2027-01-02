@@ -1,14 +1,14 @@
 import { loadModelBriefForFolio } from "../../../utils/model-context";
 /**
- * The struggle tracker — watches how the writer edits each paragraph, and on
+ * The struggle tracker, watches how the writer edits each paragraph, and on
  * a pause offers one tool in the margin when the edits say they are stuck.
  *
  * What it records per paragraph is counters and, in memory only, the last
  * few committed versions.
  * Nothing is sent anywhere while the writer types. On a pause, a paragraph
  * whose signals cross the threshold goes to Jev for a second opinion, then
- * the chosen tool is seeded from the writer's own material and — for Reader
- * Questions — filled by the writer's model as it streams. Compare a revision
+ * the chosen tool is seeded from the writer's own material and, for Reader
+ * Questions: filled by the writer's model as it streams. Compare a revision
  * never opens by itself: a repeated rewrite only leaves a margin tick, and
  * the writer opens the bench on the sentence they choose.
  *

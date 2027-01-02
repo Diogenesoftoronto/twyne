@@ -1,5 +1,5 @@
 /**
- * The House — how Twyne names and stacks the context around a piece.
+ * The House: how Twyne names and stacks the context around a piece.
  *
  *   House        the writer: default dossier fields and the house charter
  *   Collection   a series of folios sharing a dossier layer and a charter

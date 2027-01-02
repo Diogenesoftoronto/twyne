@@ -400,7 +400,7 @@ mod desktop_view {
                                 };
                                 let val = crate::dossier::answer(&answers, field).to_string();
                                 let is_empty = val.trim().is_empty();
-                                let display_value = if is_empty { "—".to_string() } else { val };
+                                let display_value = if is_empty { "none".to_string() } else { val };
 
                                 let dot_color = if is_empty {
                                     rgb(0xddd0b1) // --color-paper-3

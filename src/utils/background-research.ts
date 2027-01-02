@@ -1,6 +1,6 @@
 import { cancelAccountResearchReview } from "./account-knowledge";
 /**
- * Background agents — the Apparatus runs in the background, watching the
+ * Background agents: the Apparatus runs in the background, watching the
  * draft and building an automatic bibliography without the writer having to
  * ask. The model is intentionally simple:
  *
@@ -25,7 +25,7 @@ import { cancelAccountResearchReview } from "./account-knowledge";
  * Reading the draft needs the writer's model or a signed-in account (Jev).
  * Searching needs a route (`research-route.ts`): the account when signed in,
  * otherwise the writer's own search or AI key. Missing either, the watcher
- * goes idle and says which — the writer still sees their saved sources.
+ * goes idle and says which. The writer still sees their saved sources.
  */
 
 import type { ConvexClient } from "convex/browser";
@@ -176,7 +176,7 @@ export type ResearchTargetStatus =
   | "missed"
   | "error";
 
-/** One claim the watcher decided needs a source — the live row in the panel. */
+/** One claim the watcher decided needs a source: the live row in the panel. */
 export interface ResearchProgressItem {
   key: string;
   kind: string;
@@ -436,7 +436,7 @@ function errorMessage(err: unknown, fallback: string): string {
   return fallback;
 }
 
-/** Re-run the last pass (extract + resolve) right now — a "try again" for
+/** Re-run the last pass (extract + resolve) right now. This is a "try again" for
  *  AI/configuration failures where there's nothing to fix per-claim. Forces
  *  the pass through the idempotency gate so a same-set retry isn't dropped. */
 export function retryBackgroundResearch(): void {
@@ -444,7 +444,7 @@ export function retryBackgroundResearch(): void {
   schedule(lastDraftText, 0, true);
 }
 
-/** Re-run exactly one claim against the provider — used for a claim whose
+/** Re-run exactly one claim against the provider. Used for a claim whose
  *  only stumble was a timeout / network error. */
 export function retryResearchTarget(key: string): void {
   const row = progressItems.find((p) => p.key === key);
@@ -875,7 +875,7 @@ async function judgeSupport(
   return null;
 }
 
-/** Fingerprint of a set of targets — stable identity for the TTL cache. */
+/** Fingerprint of a set of targets, a stable identity for the TTL cache. */
 function fingerprintOf(targets: ResearchTarget[]): string {
   return targets
     .map((t) => targetKey(t))
@@ -910,7 +910,7 @@ export function stopBackgroundResearch(): void {
   setStatus("idle", "idle");
 }
 
-/** Configure the research watcher. Safe to call repeatedly — the latest
+/** Configure the research watcher. Safe to call repeatedly; the latest
  *  args win. */
 export function startBackgroundResearch(args: {
   client: ConvexClient | null;

@@ -192,7 +192,7 @@ export function computeTableToolbarStackPosition(
   let position = computeTableToolbarPosition(anchor, viewport, metrics);
 
   // `computeTableToolbarPosition` clamps into the viewport, which can shove an
-  // "above" stack back down over the table it is meant to float clear of —
+  // "above" stack back down over the table it is meant to float clear of,
   // landing on the first row and eating its clicks. When that happens, drop
   // below the table instead. Overlapping the *bottom* of a tall table is the
   // lesser evil: the row being edited stays reachable.
@@ -331,7 +331,7 @@ export function createTableToolbarController(
 
     // Showing or resizing the stack can change its own height, which moves
     // where it must sit. Re-measure on the next frame and reposition if the
-    // guess was wrong — otherwise an underestimate leaves the panel parked on
+    // guess was wrong, otherwise an underestimate leaves the panel parked on
     // the table's first row until the next unrelated event.
     if (
       resettling ||

@@ -8,7 +8,7 @@ import type { RequestHandler } from "@qwik.dev/router";
  * to the latest GitHub release, so there is no fixed file URL to hardcode.
  * This endpoint asks the GitHub API for the latest release, finds the asset
  * whose name starts with `twyne-desktop-<platform>`, and streams its bytes
- * back with a `Content-Disposition: attachment` header — the visitor never
+ * back with a `Content-Disposition: attachment` header, so the visitor never
  * leaves twyne.love and never sees github.com.
  *
  * The GitHub API answer (not the bytes) is cached in memory for 15 minutes
@@ -22,7 +22,7 @@ import type { RequestHandler } from "@qwik.dev/router";
 
 const REPO = "Diogenesoftoronto/twyne";
 const LATEST_API = `https://api.github.com/repos/${REPO}/releases/latest`;
-/** Fallback when no matching asset can be resolved — keep visitors on our own site. */
+/** Fallback when no matching asset can be resolved, so keep visitors on our own site. */
 const DOWNLOADS_PAGE = "/downloads/";
 /** API answers may be reused this long before re-resolving. */
 const RESOLVE_TTL_MS = 15 * 60_000;
@@ -81,7 +81,7 @@ async function resolveAsset(
       if (asset) found = { name: asset.name, url: asset.browser_download_url };
     }
   } catch {
-    // Network/parse failure — fall through to the downloads page below.
+    // Network/parse failure. Fall through to the downloads page below.
   }
 
   resolveCache.set(platform, {

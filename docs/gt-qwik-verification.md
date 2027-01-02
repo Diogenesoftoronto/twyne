@@ -28,7 +28,7 @@ Adding a workspace initially selected Bun's isolated linker, exposing imports th
 
 French coverage currently comprises nine UI messages in the Settings/language slice. It does not mean the rest of the application is translated. The initial French catalog was authored locally; a paid GT translation workflow and production deployment were not exercised.
 
-## Additional languages and model response policy — September 21, 2026
+## Additional languages and model response policy (September 21, 2026)
 
 Added Spanish (`es`), Simplified Chinese (`zh`), Hindi (`hi`) and Japanese (`ja`) alongside English/French. Each target catalog covers the same nine Settings messages (45 translated messages across five target languages); this is not complete app localization.
 

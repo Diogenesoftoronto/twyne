@@ -96,7 +96,7 @@ export const AnswerStrength = component$<AnswerStrengthProps>((props) => {
           strength.hint,
         ]
           .filter(Boolean)
-          .join(" — ")}
+          .join("; ")}
       >
         {notches}
         <span class="sr-only">{status}. </span>

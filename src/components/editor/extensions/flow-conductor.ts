@@ -1,5 +1,5 @@
 /**
- * The conductor — one place that decides what reaches the writer, and when.
+ * The conductor: one place that decides what reaches the writer, and when.
  *
  * It reads the rhythm of the keys (`flow-state.ts`), fits that reading to
  * this writer (`flow-profile.ts`), gathers what the room, the Apparatus, the
@@ -11,9 +11,9 @@
  *   working        a few margin cards, nearest the cursor first
  *   stuck          the single best thing for this paragraph
  *
- * Jev is asked only at the edges — whether a steady run really is composing,
+ * Jev is asked only at the edges, whether a steady run really is composing,
  * whether a pause really is stuck, and which of the local candidates bear on
- * the paragraph — in one batched request per pause, under the shared System
+ * the paragraph: in one batched request per pause, under the shared System
  * One budget. Without Jev the local readings decide alone.
  *
  * Producers are not changed: this listens to the events they already fire.
@@ -240,7 +240,7 @@ export interface FlowController {
   draftAmendment(id: string): Promise<string | null>;
   /** Leave focus now (Escape, or the writer reaching for the room). */
   release(): void;
-  /** Every live item, shown or waiting — for hover peeks and the tally. */
+  /** Every live item, shown or waiting, for hover peeks and the tally. */
   items(): FlowItem[];
   /** Viewport top of the caret's line, for placing cards with no anchor. */
   cursorTop(): number | null;
@@ -1015,7 +1015,7 @@ export function startFlowConductor(
         state[`echo${i}`] = match.passage.text.slice(0, 900);
         questions[`echo${i}`] = {
           type: "noul",
-          instructions: `${EVIDENCE} Does \`echo${i}\` (an earlier passage by the same writer) bear on \`passage\` — the same subject, argument, image, or a thread the writer could pick up here? Shared words alone are not enough.`,
+          instructions: `${EVIDENCE} Does \`echo${i}\` (an earlier passage by the same writer) bear on \`passage\`: the same subject, argument, image, or a thread the writer could pick up here? Shared words alone are not enough.`,
         };
         questions[`relation${i}`] = {
           type: "choice",
@@ -1108,7 +1108,7 @@ export function startFlowConductor(
       if (lookingForWayIn) {
         questions.stuck = {
           type: "noul",
-          instructions: `${EVIDENCE} The writer has paused over \`passage\` after cutting and rewriting it. Does the passage look unresolved — an argument or scene they are circling — rather than finished?`,
+          instructions: `${EVIDENCE} The writer has paused over \`passage\` after cutting and rewriting it. Does the passage look unresolved (an argument or scene they are circling) rather than finished?`,
         };
         questions.wayIn = {
           type: "choice",

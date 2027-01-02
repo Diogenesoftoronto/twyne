@@ -32,7 +32,7 @@ describe("mentions", () => {
   });
 
   test("detects a mention at the caret, not just at end of text", () => {
-    const value = "Hey @Re — see the note below";
+    const value = "Hey @Re and see the note below";
     expect(activeMentionQuery(value, 7)).toBe("Re");
     // Caret past the mention: no longer an active query.
     expect(activeMentionQuery(value, value.length)).toBeNull();
@@ -64,12 +64,12 @@ describe("mentions", () => {
   });
 
   test("preserves text after the caret and reports the new caret", () => {
-    const value = "Hey @Re — see below";
+    const value = "Hey @Re and see below";
     const result = applyMention(value, "Reader", 7);
-    expect(result.text).toBe("Hey @Reader  — see below");
+    expect(result.text).toBe("Hey @Reader  and see below");
     // Caret lands just past the inserted "@Reader ".
     expect(result.caret).toBe("Hey @Reader ".length);
-    expect(result.text.slice(result.caret)).toBe(" — see below");
+    expect(result.text.slice(result.caret)).toBe(" and see below");
   });
 
   test("rewrites the mention at the caret, not the last one in the note", () => {

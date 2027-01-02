@@ -38,7 +38,7 @@ Nothing was ever charged to these accounts, and there is nothing you need to can
 
 Questions? Reply to this email.
 
-— Twyne`;
+Twyne`;
 
 const legacyUser = v.object({ userId: v.string(), email: v.string() });
 

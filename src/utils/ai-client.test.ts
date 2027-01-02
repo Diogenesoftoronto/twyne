@@ -7,7 +7,7 @@ import type { SpeechAlignmentSnapshot } from "./speech-alignment";
 // `ai-client-reasoning.test.ts` stubs the `ai` SDK process-globally under
 // Bun's full-suite worker, so the import graph below can resolve to that
 // generateText stub instead of the real SDK. Re-register a pass-through mock
-// here — a later mock.module() registration replaces an earlier one, so this
+// here. A later mock.module() registration replaces an earlier one, so this
 // file always sees the real SDK no matter which files ran before it.
 const realAi = await import(
   `${createRequire(import.meta.url).resolve("ai")}?ai-client-test-real`
@@ -16,7 +16,7 @@ mock.module("ai", () => ({ ...realAi }));
 
 // `ai-orchestrator.test.ts` mocks ./ai-client process-globally under Bun's
 // full-suite worker, so a plain `./ai-client` import here can resolve to that
-// three-export mock instead of the real module. Import a private instance —
+// three-export mock instead of the real module. Import a private instance
 // same pattern ai-orchestrator.test.ts and ai-client-browser.test.ts use to
 // stay immune to cross-file mocks.
 const {
@@ -738,7 +738,7 @@ describe("voice-only providers", () => {
 
   test("a transcription-only provider does not make narration resolvable", () => {
     // Google can listen but not speak. `hasConfiguredVoiceProvider` answers
-    // "some voice feature is reachable", which is true here — so reading aloud
+    // "some voice feature is reachable", which is true here, so reading aloud
     // must gate on narration resolving, not on that broader question. Gating
     // on the broad one stranded writers running an LLM plus Google: narration
     // resolved to nothing and the hosted fallback was never tried.

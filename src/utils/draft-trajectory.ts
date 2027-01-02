@@ -1,5 +1,5 @@
 /**
- * The trajectory — a running record of how the draft got where it is.
+ * The trajectory: a running record of how the draft got where it is.
  *
  * The editors read a snapshot. That is why convening feels like starting the
  * conversation over: the room has no idea whether the writer just added three
@@ -45,7 +45,7 @@ export interface ParagraphDiff {
  * Flatten editor HTML into plain text with paragraph breaks preserved.
  *
  * The existing `twyne:content` consumers strip all tags to a single line,
- * which is right for a search query and useless here — the whole point of the
+ * which is right for a search query and useless here. The whole point of the
  * trajectory is knowing which *paragraph* appeared. So block-level closers
  * become blank lines before the tags come out.
  */
@@ -86,8 +86,8 @@ function countWords(text: string): number {
  * Multiset, not set: a draft can legitimately contain the same paragraph twice
  * (a repeated refrain, a duplicated stub the writer is about to fix), and a
  * set-based diff would silently swallow the second copy. Matching by count
- * also makes a pure reorder come out as no change at all, which is correct —
- * moving a paragraph is not new material for the room to read.
+ * also makes a pure reorder come out as no change at all, which is correct,
+ * since moving a paragraph is not new material for the room to read.
  */
 export function diffParagraphs(prev: string, next: string): ParagraphDiff {
   const before = toParagraphs(prev);
@@ -231,7 +231,7 @@ export function trajectoryDigest(
   const newest = recent
     .flatMap((e) => e.excerpts)
     .slice(-4)
-    .map((e) => `  — "${e}"`);
+    .map((e) => `  • "${e}"`);
   if (newest.length > 0) {
     lines.push("", "Most recent new material, in order:", ...newest);
   }

@@ -8,7 +8,7 @@ are listed at the end with their status.
 
 ---
 
-## C4 L1 — System context
+## C4 L1: System context
 
 ```mermaid
 flowchart TD
@@ -32,7 +32,7 @@ flowchart TD
     twyne -->|"spans and events"| obs
 ```
 
-## C4 L2 — Containers
+## C4 L2: Containers
 
 ```mermaid
 flowchart TB
@@ -72,7 +72,7 @@ The important asymmetry: **IndexedDB is the source of truth for the current
 session; Convex is the source of truth across sessions.** Nothing in the editor
 blocks on the network, and a signed-out writer never touches Convex at all.
 
-## C4 L3 — Inside the sync component
+## C4 L3: Inside the sync component
 
 ```mermaid
 flowchart TB
@@ -98,7 +98,7 @@ flowchart TB
 ```
 
 `lastPushed` is the whole trick. It holds the payload the server has
-**acknowledged**, not the one last built — so a push that threw leaves it
+**acknowledged**, not the one last built, so a push that threw leaves it
 untouched and the next push carries the entire gap. It starts null on sign-in,
 which is what makes the account-seeding path send everything.
 
@@ -118,19 +118,19 @@ which is what makes the account-seeding path send everything.
 | Custom personas       | IndexedDB            | `personaEntries` (row per persona)    | snapshot push **and** `putCustomPersonas` | on edit + every 4s               |
 | Room settings         | IndexedDB            | `roomSettings`                        | `putRoomSettings` only                    | on change                        |
 | Theme                 | IndexedDB            | `appearance`                          | `putAppearance` only                      | on change                        |
-| AI / writer settings  | localStorage + IDB   | —                                     | never synced                              | —                                |
+| AI / writer settings  | localStorage + IDB   | n/a                                   | never synced                              | n/a                              |
 | Story wall and names  | IndexedDB            | n/a                                   | never synced (leaves in a Twyne backup)   | n/a                              |
 | Plans of scenes       | IndexedDB            | n/a                                   | never synced (leaves in a Twyne backup)   | n/a                              |
 | Painted views, worlds | IndexedDB            | n/a                                   | never synced, never in a backup           | n/a                              |
 | World Labs key        | none                 | `atlasKeys` (sealed)                  | `atlas.keepKey` only                      | when the writer adds one         |
-| Notes being generated | —                    | `personaNoteStreams`                  | server action                             | ≤ 10/s per persona               |
-| Interview turn        | —                    | `dossierInterviewStreams`             | server action                             | ≤ 10/s                           |
-| Presence              | —                    | `presence`                            | heartbeat                                 | every 3s while collaborating     |
-| Writing streak        | —                    | `writingActivity`                     | `recordActivity`                          | throttled to 2 min               |
-| Published pieces      | —                    | `published` + PDS                     | publish flow                              | on publish                       |
+| Notes being generated | none                 | `personaNoteStreams`                  | server action                             | ≤ 10/s per persona               |
+| Interview turn        | none                 | `dossierInterviewStreams`             | server action                             | ≤ 10/s                           |
+| Presence              | none                 | `presence`                            | heartbeat                                 | every 3s while collaborating     |
+| Writing streak        | none                 | `writingActivity`                     | `recordActivity`                          | throttled to 2 min               |
+| Published pieces      | none                 | `published` + PDS                     | publish flow                              | on publish                       |
 | Lix snapshot blob     | IndexedDB            | `lixBlobs`                            | **nothing** (see finding 9)               | never                            |
 
-## Sequence — signing in
+## Sequence: signing in
 
 ```mermaid
 sequenceDiagram
@@ -139,7 +139,7 @@ sequenceDiagram
     participant C as Convex
 
     B->>IDB: buildLocalSnapshot()
-    Note over B: lastPushed stays null —<br/>nothing has reached the server yet
+    Note over B: lastPushed stays null, since<br/>nothing has reached the server yet
     B->>C: sync.pullAll
     C-->>B: remote snapshot
 
@@ -154,9 +154,9 @@ sequenceDiagram
 ```
 
 There is no CRDT and no operational transform. The merge is per-slice
-newer-wins, and it runs **only at sign-in** — not continuously.
+newer-wins, and it runs **only at sign-in**, not continuously.
 
-## Sequence — steady-state typing
+## Sequence: steady-state typing
 
 ```mermaid
 sequenceDiagram
@@ -165,7 +165,7 @@ sequenceDiagram
     participant C as Convex
 
     E->>S: markDirty() on every keystroke
-    Note over S: first call arms a 4s timer —<br/>later calls are swallowed
+    Note over S: first call arms a 4s timer.<br/>later calls are swallowed
     S->>S: buildLocalSnapshot + buildPushPayload
     S->>S: diff against lastPushed
 
@@ -178,7 +178,7 @@ sequenceDiagram
     end
 ```
 
-## Sequence — a convened room, streaming
+## Sequence: a convened room, streaming
 
 ```mermaid
 sequenceDiagram
@@ -195,7 +195,7 @@ sequenceDiagram
         A->>M: streamText (persona 1..5)
         loop tokens
             M-->>A: text-delta / reasoning-delta
-            Note over A: accumulate every delta —<br/>write at most 10x/sec
+            Note over A: accumulate every delta,<br/>write at most 10x/sec
             A->>C: personaNoteStreams.write
             C-->>P: subscription push → card repaints
         end
@@ -206,7 +206,7 @@ sequenceDiagram
     Note over C: rows the browser never cleared<br/>are swept hourly by age
 ```
 
-The action cannot push to the browser — it returns once, at the end. The
+The action cannot push to the browser; it returns once, at the end. The
 database is the only live channel, which is the entire reason `streamId`
 exists: the client mints it, subscribes, _then_ calls the action.
 
@@ -223,7 +223,7 @@ exists: the client mints it, subscribes, _then_ calls the action.
 | stream sweep              | cron                  | ≤ 400 deletes/hour                                  |
 
 Note that the two `1.5s` and `4s` intervals in `collaboration.ts` and
-`share-dialog.tsx` are **local** polls — Lix state and a dialog refresh — not
+`share-dialog.tsx` are **local** polls (Lix state and a dialog refresh), not
 network writes.
 
 ---
@@ -236,18 +236,18 @@ network writes.
 loop awaited a Convex mutation inside `for await (const part of fullStream)`.
 A convened room was up to ~1,900 transactions; the awaited write also applied
 backpressure to reading the provider stream. Now gated by `createPublishGate`
-at 100ms — the clock-based sibling of the browser's `createFrameCoalescer` —
+at 100ms, the clock-based sibling of the browser's `createFrameCoalescer`,
 which cuts it ~5× with no visible difference, since the reader repaints on a
 frame either way. Terminal snapshots always pass the gate.
 
 **2. `pushAll` re-read the whole replies table inside its own loop.** N replies
 pushed × N collected = quadratic document reads in one transaction, in the path
 that fires every 4s. Past a few hundred replies this stops being slow and
-starts exceeding the transaction read limit — taking the draft sync down with
+starts exceeding the transaction read limit, taking the draft sync down with
 it. Now one `collect` and a `Set`, hoisted out of the loop.
 
 **3. `pushAll` wrote everything, unconditionally.** Every 4s of typing rewrote
-every folio's HTML, every note, every reply, every rubric result — whether or
+every folio's HTML, every note, every reply, every rubric result, whether or
 not any of it had moved. `state.lastSnapshot` was assigned on every push and
 never read. Now `lastPushed`, diffed per section, set only on acknowledgement.
 
@@ -255,15 +255,15 @@ never read. Now `lastPushed`, diffed per section, set only on acknowledgement.
 never ran `clear`. Added `by_updatedAt` indexes to both stream tables, an
 hourly cron, and a bounded sweep.
 
-### Open — worth deciding on before or after the release
+### Open: worth deciding on before or after the release
 
 **5. ~~Four tables hold one giant document each.~~ Fixed.** `folios`,
 `customPersonas` and `bibliographies` each held an entire collection in one
 document: every edit rewrote the whole thing, and the collection could never
 outgrow Convex's 1MB cap. All three are now a row per item
 (`folioEntries`, `personaEntries`, `bibliographyEntries`), behind one accessor
-in `convex/lib/collections.ts`. The wire contract is unchanged — callers still
-hand over and receive whole arrays — so no client protocol changed. Reads fall
+in `convex/lib/collections.ts`. The wire contract is unchanged, and callers still
+hand over and receive whole arrays, so no client protocol changed. Reads fall
 back to the legacy document until the backfill reaches a user; writes migrate
 that user and drop the legacy row. `lixBlobs` still holds an entire SQLite
 database in one `v.bytes()` column, but nothing writes it (finding 9), so it
@@ -277,11 +277,11 @@ last writer wins. It is not currently causing corruption because both write the
 same content from the same local state, but it is two sources of truth for one
 row.
 
-**7. The snapshot sync has no delete channel — now partly closed.** `pushAll`
+**7. The snapshot sync has no delete channel, now partly closed.** `pushAll`
 still only upserts for `briefs`, `folioContent`, `personaNotes`,
 `personaReplies` and `rubricResults`: a row deleted locally without the matching
 `remove*` mutation stays on the server and comes back on the next sign-in. The
-three migrated collections no longer have this problem — their arrays are sent
+three migrated collections no longer have this problem. Their arrays are sent
 whole, so `writeCollection` treats an absent item as deleted and removes its
 row.
 
@@ -297,8 +297,8 @@ change-proposal path noted elsewhere as broken on the pinned SDK.
 
 **10. `streamNote` can never write its `error` status.** There is no try/catch
 around the stream loop, so a mid-generation failure leaves the row at
-`"running"`. Harmless today — the client's `finally` clears both the store and
-the rows — but the branch reads like a handled case and is not one.
+`"running"`. Harmless today, since the client's `finally` clears both the store and
+the rows, but the branch reads like a handled case and is not one.
 
 **11. Streamed text and filed text can disagree under multi-step.** With
 `stopWhen: stepCountIs(3)`, the accumulator sums text-deltas across all steps

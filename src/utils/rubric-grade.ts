@@ -2,18 +2,18 @@
  * Grading the rubric with System One (Jev).
  *
  * Twyne's rubric already had the shape TypeSafe's composite-scoring pattern
- * prescribes — a fixed spine of criteria, user-owned weights, a trend line —
+ * prescribes: a fixed spine of criteria, user-owned weights, a trend line,
  * and was missing only the cheap per-dimension scores underneath. The personas
  * could supply them, but a persona pass is a frontier call per criterion, so
  * it only ever ran on demand.
  *
  * One batched Jev request fills every criterion at once. Measured on the real
- * spine: **378 ms, 1,401 input tokens, $0.0000588** — about 17,000 full passes
+ * spine: **378 ms, 1,401 input tokens, $0.0000588**, or about 17,000 full passes
  * per dollar. That is cheap enough to run on a pause in typing rather than on
  * a button, which is the entire point.
  *
  * The other half of this module matters more than the grading. Every raw
- * answer — score, confidence and the **full probability distribution** — is
+ * answer (score, confidence and the **full probability distribution**) is
  * cached. Weights, thresholds and confidence floors are then applied over that
  * cache by pure functions. Moving a slider re-renders the report with no
  * inference, no network and no cost, which is what makes a threshold something
@@ -67,7 +67,7 @@ const JUDGE_WORDING: Record<string, { label: string; description: string }> = {
   targetFit: {
     label: "Target Fit",
     description:
-      "Whether the draft is about the right thing, for the right reader — independent of how well it is written",
+      "Whether the draft is about the right thing, for the right reader, independent of how well it is written",
   },
   thesis: {
     label: "Thesis & Argument",
@@ -131,7 +131,7 @@ export function buildRubricQuestions(
 
 /**
  * The evidence Jev reads. Separate keys rather than one concatenated blob so
- * the model can tell the draft apart from the brief describing it — a draft
+ * the model can tell the draft apart from the brief describing it. A draft
  * that fails its own stated goal is the single most useful thing `targetFit`
  * can detect, and it cannot detect it if the goal is buried in the prose.
  */
@@ -160,7 +160,7 @@ export interface GradedCriterion {
   /** Level index to probability. The part a scalar throws away. */
   probabilities: Record<string, number>;
   legend: Record<string, string>;
-  /** The mean sits in a trough — see `isBimodal`. */
+  /** The mean sits in a trough; see `isBimodal`. */
   bimodal: boolean;
   /** Highest-mass level, which is not always the one nearest `score`. */
   modal: number;
@@ -214,8 +214,8 @@ export function readRubricAnswers(
  */
 export interface RubricThresholds {
   /**
-   * Hide a criterion whose confidence is below this. Default 0 — show
-   * everything and mark it — because hiding by default teaches the writer
+   * Hide a criterion whose confidence is below this. Default 0 shows
+   * everything and mark it, because hiding by default teaches the writer
    * nothing about why a criterion vanished.
    */
   confidenceFloor: number;
@@ -343,7 +343,7 @@ export type RubricPass =
  * tokens of its own wording and nothing else.
  *
  * Returns a result rather than throwing. This is the second rung of a ladder
- * whose lower rung — the deterministic static score — has already produced a
+ * whose lower rung (the deterministic static score) has already produced a
  * number, so a failure here degrades the report instead of emptying it.
  */
 export async function runRubricPass(

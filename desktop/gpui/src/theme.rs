@@ -194,7 +194,7 @@ impl ThemePreset {
             Self::Broadsheet => "Near-white and high contrast. Maximum legibility, minimum tint.",
             Self::Nightpress => "The composing room after hours. Warm dark, ink reversed out.",
             Self::System => {
-                "Follow the machine — Editorial by day, Nightpress when your OS asks for dark."
+                "Follow the machine: Editorial by day, Nightpress when your OS asks for dark."
             }
         }
     }

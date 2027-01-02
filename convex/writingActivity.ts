@@ -2,7 +2,7 @@
  * Per-day writing activity, for the public "days writing" heatmap on the
  * author profile page. `recordActivity` is called (throttled, client-side)
  * whenever the editor autosaves; `getPublicActivity` reads it back by handle
- * for anyone viewing that writer's profile — same "no userId argument"
+ * for anyone viewing that writer's profile; same "no userId argument"
  * auth contract as `convex/sync.ts`, since recording is always about the
  * calling user's own activity.
  */

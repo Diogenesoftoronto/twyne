@@ -5,7 +5,7 @@ import type { ClientUsageAttemptInput } from "./usage-ledger";
 /**
  * The synthesis module is loaded through a dynamic import inside
  * `runClientVoiceSpeech`, so the mock has to be in place before the branch
- * runs — the library's own test pattern registers it at the top and swaps
+ * runs. The library's own test pattern registers it at the top and swaps
  * the implementation via a mutable variable.
  */
 let synthesizeImpl:
@@ -20,7 +20,7 @@ mock.module("./supertonic-tts", () => ({
 
 // `ai-orchestrator.test.ts` mocks ./ai-client process-globally under Bun's
 // full-suite worker, so a plain `./ai-client` import here can resolve to that
-// two-export mock instead of the real module. Import a private instance —
+// two-export mock instead of the real module. Import a private instance
 // same pattern ai-orchestrator.test.ts uses to stay immune to cross-file mocks.
 const {
   hasConfiguredVoiceProvider,
@@ -47,7 +47,7 @@ function browserOnlySettings(): AiSettings {
 function browserVoiceSettings(): AiSettings {
   const provider: AiProviderConfig = {
     id: BROWSER_TTS_PROVIDER_ID,
-    name: "Browser — offline voice",
+    name: "Browser (offline voice)",
     type: "supertonic",
     apiKey: "browser",
     defaultModel: "supertonic-tts",

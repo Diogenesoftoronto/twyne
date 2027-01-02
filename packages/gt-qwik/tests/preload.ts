@@ -30,6 +30,6 @@ const manifestPath = new URL("../dist/q-manifest.json", import.meta.url);
 try {
   g.__QWIK_MANIFEST__ = JSON.parse(readFileSync(manifestPath, "utf-8"));
 } catch {
-  // dist/ has not been built yet — leave undefined so tests that don't
+  // dist/ has not been built yet; leave undefined so tests that don't
   // render Qwik trees still pass. The SSR test will report a clear error.
 }

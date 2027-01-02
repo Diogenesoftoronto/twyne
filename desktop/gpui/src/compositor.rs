@@ -1409,7 +1409,7 @@ impl CompositorView {
                     self.tool(
                         "compositor-read-aloud",
                         (Some("♪ read"), None),
-                        "Read the selection aloud — or the whole draft when nothing is selected",
+                        "Read the selection aloud, or the whole draft when nothing is selected",
                         false,
                         !self.capabilities.read_aloud,
                         cx,
@@ -2849,9 +2849,9 @@ mod tests {
             window.simulate_next_frame(cx);
             window.render_frame(cx);
             assert!(window.find("compositor-header").visible());
-            window.input("Café — a running head", cx);
+            window.input("Café: a running head", cx);
             // Saving can read the very last edit before a Change subscription commits.
-            assert_eq!(view.read(cx).chrome_text(cx).0, "Café — a running head");
+            assert_eq!(view.read(cx).chrome_text(cx).0, "Café: a running head");
             window.press("tab", cx);
             window.render_frame(cx);
             window.simulate_next_frame(cx);
@@ -2862,7 +2862,7 @@ mod tests {
             assert_eq!(view.read(cx).popup, None);
             assert_eq!(
                 view.read(cx).chrome_text(cx),
-                ("Café — a running head".into(), "Running footer".into())
+                ("Café: a running head".into(), "Running footer".into())
             );
         })
         .unwrap();
@@ -2939,13 +2939,13 @@ mod tests {
             window.press("ctrl-z", cx);
             assert_eq!(editor.read(cx).document().to_html(), "<p>Draft</p>");
             window.click("compositor-endnote", cx);
-            window.input("A & \"B\" — exact note.", cx);
+            window.input("A & \"B\", exact note.", cx);
             window.press("secondary-enter", cx);
         })
         .unwrap();
         cx.update_window(handle, |_, window, cx| {
             let html = editor.read(cx).document().to_html();
-            assert!(html.contains("data-endnote-text=\"A &amp; &quot;B&quot; — exact note.\""));
+            assert!(html.contains("data-endnote-text=\"A &amp; &quot;B&quot;, exact note.\""));
             assert_eq!(view.read(cx).popup, None);
             window.click("compositor-footnote", cx);
             window.input("Footnote content.", cx);

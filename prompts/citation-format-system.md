@@ -1,6 +1,6 @@
 ---
 notes: |
-  Citation-format system prompt — turns messy/incomplete citations into
+  Citation-format system prompt: turns messy/incomplete citations into
   clean bibliographic entries.
 version: "1"
 ---

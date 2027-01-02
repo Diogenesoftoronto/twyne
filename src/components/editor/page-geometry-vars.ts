@@ -14,7 +14,7 @@ export function pageGeometryVars(
   if (resolvePageSetup(layout).pagination === "paginated") {
     // The sheet, not the writer's column preference, decides how wide the
     // canvas is. `--doc-width` is a border-box max-width, so it carries the
-    // full page — margins included — and the padding carves the text column.
+    // full page: margins included, and the padding carves the text column.
     const g = computePageGeometry(layout, rootPx);
     return {
       set: {
