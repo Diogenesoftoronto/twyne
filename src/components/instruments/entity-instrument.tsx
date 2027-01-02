@@ -22,6 +22,7 @@ import {
   type EntityEvidence,
 } from "../../utils/entity-instrument";
 import styles from "./entity-instrument.css?inline";
+import { StoryLead } from "../story/story-lead";
 
 export interface EntityInstrumentProps {
   index: EntityInstrumentIndex;
@@ -171,6 +172,7 @@ export const EntityInstrument = component$<EntityInstrumentProps>((props) => {
               ))}
             </select>
           </label>
+          <StoryLead name={selected.name} variants={selected.variants} />
           <h3>Presence · code</h3>
           <div class="entity-presence">
             {props.index.sections.map((section, at) => (

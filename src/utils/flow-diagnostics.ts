@@ -1,5 +1,5 @@
 /**
- * A plain log of what the conductor decided and why — for developers tuning
+ * A plain log of what the conductor decided and why, for developers tuning
  * the plumbing, and for writers who want to see what Twyne is reading.
  *
  * Only decisions and numbers: mode changes with their signals, Jev calls

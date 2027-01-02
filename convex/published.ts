@@ -13,7 +13,7 @@ import {
  *
  * Reads are public (no auth) so anyone with a URL can view. Writes
  * require auth, and the server-side identity is the only authority on
- * who can publish. There is no `userId` argument — the Convex auth
+ * who can publish. There is no `userId` argument. The Convex auth
  * guideline is non-negotiable on that point.
  */
 
@@ -74,7 +74,7 @@ export const publish = mutation({
     /**
      * "post" (default) for the writer's own share view at
      * /p/[slug]. "blog" only succeeds when the caller is in the
-     * admin roster — non-admins asking for the blog kind fall
+     * admin roster; non-admins asking for the blog kind fall
      * back to "post" with a flag in the response.
      */
     kind: v.optional(v.union(v.literal("post"), v.literal("blog"))),
@@ -119,7 +119,7 @@ async function writePublication(
   // Gate the blog kind on admin status. A non-admin who asks
   // for "blog" gets a "post" with `requestedBlog: true` in
   // the response so the client can show a "you're not an
-  // admin" message. We never silently flip the kind — that
+  // admin" message. We never silently flip the kind; that
   // would mask a privilege confusion.
   let resolvedKind: "post" | "blog" = "post";
   let requestedBlog = false;
@@ -216,7 +216,7 @@ export const unpublish = mutation({
   },
 });
 
-/** Public read — no auth required. */
+/** Public read, no auth required. */
 export const getBySlug = query({
   args: { slug: v.string() },
   handler: async (ctx, { slug }) => {
@@ -240,7 +240,7 @@ export const getBySlug = query({
 });
 
 /**
- * Public read by owner's handle + slug — the canonical reader path. No auth;
+ * Public read by owner's handle + slug: the canonical reader path. No auth;
  * returns null when the handle/slug pair doesn't match a published row.
  */
 export const getByHandleAndSlug = query({
@@ -296,7 +296,7 @@ export const listMine = query({
 
 /**
  * Public list of a writer's published pieces, by handle. Returns "post"
- * pieces only — the blog feed has its own listBlog query. Reverse-chron.
+ * pieces only; the blog feed has its own listBlog query. Reverse-chron.
  * Used by the /<handle> profile page.
  */
 export const listByHandle = query({
@@ -322,7 +322,7 @@ export const listByHandle = query({
   },
 });
 
-/** Public blog feed — admin-authored "blog" pieces, reverse-chron. */
+/** Public blog feed: admin-authored "blog" pieces, reverse-chron. */
 export const listBlog = query({
   args: { limit: v.optional(v.number()) },
   handler: async (ctx, { limit }) => {
@@ -378,7 +378,7 @@ export const listForSitemap = query({
   },
 });
 
-/** Lightweight metadata — used by the share dialog to render a link card. */
+/** Lightweight metadata, used by the share dialog to render a link card. */
 export const getMetadataBySlug = query({
   args: { slug: v.string() },
   handler: async (ctx, { slug }) => {

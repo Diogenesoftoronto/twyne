@@ -1,5 +1,6 @@
 import { afterAll, describe, expect, test } from "bun:test";
-import { DOMParser } from "@xmldom/xmldom";
+// @ts-expect-error jsdom is intentionally untyped in this project's test harness.
+import { JSDOM } from "jsdom";
 import { lockBrowserGlobalsForTestFile } from "./test-browser-globals-lock";
 import { detectFormatFromFilename, exportDocx, importAs } from "./exchange";
 
@@ -7,7 +8,7 @@ const releaseBrowserGlobalsLock = await lockBrowserGlobalsForTestFile();
 const originalDOMParser = globalThis.DOMParser;
 Object.defineProperty(globalThis, "DOMParser", {
   configurable: true,
-  value: DOMParser,
+  value: new JSDOM("").window.DOMParser,
 });
 
 afterAll(() => {

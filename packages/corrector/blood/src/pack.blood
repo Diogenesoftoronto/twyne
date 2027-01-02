@@ -1,0 +1,220 @@
+// The pack: every word, vector, weight and rule, in one little-endian file that
+// is read where it lies.
+//
+// `TWCR`, a version, a count, then for each section a four-letter name, where it
+// starts and how long it is. Sections start on a multiple of four.
+namespace corrector
+
+pub const PACK_VERSION: u32 = 1
+/// No word, no row, no place.
+pub const NONE: u32 = 0xFFFFFFFF
+
+pub fn u16_at(d: [u8], at: u64) -> u32 { std.bytes.load_u16_le(d, at).to_u32() }
+pub fn i16_at(d: [u8], at: u64) -> i32 { std.bytes.load_i16_le(d, at).to_i32() }
+pub fn u32_at(d: [u8], at: u64) -> u32 { std.bytes.load_u32_le(d, at) }
+pub fn i8_at(d: [u8], at: u64) -> i32 { d[at].to_i8().to_i32() }
+
+/// The bytes of a section, or nothing when the pack does not have it.
+pub fn section(pack: [u8], name: [u8]) -> [u8] {
+    if pack.len() < 12 || pack[0..4] != b"TWCR" || u32_at(pack, 4) != PACK_VERSION {
+        return b""
+    }
+    for i in 0..u32_at(pack, 8).to_u64() {
+        let at = 12 + i * 12
+        if at + 12 > pack.len() {
+            return b""
+        }
+        if pack[at..at + 4] == name {
+            let from = u32_at(pack, at + 4).to_u64()
+            let size = u32_at(pack, at + 8).to_u64()
+            return if from + size > pack.len() { b"" } else { pack[from..from + size] }
+        }
+    }
+    b""
+}
+
+/// How many keys share a block of a word list.
+pub const BLOCK: u64 = 16
+
+/// A sorted word list. Each block of sixteen starts with a whole word; the rest
+/// say how much of the word before they keep. A word's number is its place.
+@derive(Copy)
+pub struct WordList {
+    pub count: u64
+    pub starts: [u8]
+    pub bytes: [u8]
+}
+
+/// `count`, then where each block starts, then the blocks.
+pub fn WordList.new(list: [u8]) -> WordList {
+    if list.len() < 4 {
+        return WordList { count: 0, starts: b"", bytes: b"" }
+    }
+    let count = u32_at(list, 0).to_u64()
+    let blocks = (count + BLOCK - 1) / BLOCK
+    WordList { count, starts: list[4..4 + blocks * 4], bytes: list[4 + blocks * 4..list.len()] }
+}
+
+/// Where a block starts in `bytes`.
+pub fn WordList.block_at(l: WordList, block: u64) -> u64 { u32_at(l.starts, block * 4).to_u64() }
+
+/// The number of a word, or NONE.
+pub fn WordList.find(l: WordList, key: [u8]) -> u32 { l.seek(key).0 }
+
+/// The longest word of the list that `text` begins with: its number and its size,
+/// or NONE.
+pub fn WordList.longest(l: WordList, text: [u8]) -> (u32, u64) {
+    let size = text.len()
+    while size > 0 {
+        let (row, known) = l.seek(text[0..size])
+        if row != NONE {
+            return (row, size)
+        }
+        size = std.num.min(known, size - 1)
+    }
+    (NONE, 0)
+}
+
+/// The number of a word, or NONE, and how much of the key the list knows: no word of
+/// the list that the key begins with is longer.
+fn WordList.seek(l: WordList, key: [u8]) -> (u32, u64) {
+    if l.count == 0 {
+        return (NONE, 0)
+    }
+    let bytes = l.bytes
+    // the last block whose first word is not after the key
+    let low: u64 = 0
+    let high = l.starts.len() / 4
+    while low + 1 < high {
+        let mid = (low + high) / 2
+        let at = l.block_at(mid)
+        let size = bytes[at].to_u64()
+        if before(key, bytes[at + 1..at + 1 + size]) {
+            high = mid
+        } else {
+            low = mid
+        }
+    }
+    let at = l.block_at(low)
+    let first = bytes[at].to_u64()
+    let word = bytes[at + 1..at + 1 + first]
+    // `same` is how many bytes of the key the word before agreed with.
+    let same = agree(word, key)
+    if same == key.len() && same == first {
+        return ((low * BLOCK).to_u32(), same)
+    }
+    at += 1 + first
+    let end = std.num.min(l.count, (low + 1) * BLOCK)
+    for i in low * BLOCK + 1..end {
+        let keep = bytes[at].to_u64()
+        let size = bytes[at + 1].to_u64()
+        let from = at + 2
+        at = from + size
+        if keep < same {
+            // The list has moved past anything the key could be.
+            break
+        }
+        if keep > same {
+            continue
+        }
+        let more = agree(bytes[from..from + size], key[keep..key.len()])
+        same = keep + more
+        if same == key.len() && more == size {
+            return (i.to_u32(), same)
+        }
+    }
+    (NONE, same)
+}
+
+/// Word number `i`; nothing past the end.
+pub fn WordList.word(l: WordList, i: u32) -> Vec<u8> {
+    let n = i.to_u64()
+    if n >= l.count {
+        return []
+    }
+    let at = l.block_at(n / BLOCK)
+    let first = l.bytes[at].to_u64()
+    let out = l.bytes[at + 1..at + 1 + first].to_vec()
+    at += 1 + first
+    for _ in 0..n % BLOCK {
+        let keep = l.bytes[at].to_u64()
+        let size = l.bytes[at + 1].to_u64()
+        out.truncate(keep)
+        out.push_bytes(l.bytes[at + 2..at + 2 + size])
+        at += 2 + size
+    }
+    out
+}
+
+/// How many bytes two words share from the start.
+fn agree(a: [u8], b: [u8]) -> u64 {
+    let n = std.num.min(a.len(), b.len())
+    let i: u64 = 0
+    while i < n && a[i] == b[i] {
+        i += 1
+    }
+    i
+}
+
+pub fn before(a: [u8], b: [u8]) -> bool {
+    let i = agree(a, b)
+    if i == b.len() { false } else { i == a.len() || a[i] < b[i] }
+}
+
+test "finds every word and nothing else" {
+    // two blocks: aa to ap, then b
+    let words: Vec<Vec<u8>> = []
+    for c in 0..16 {
+        words.push([0x61, 0x61 + c.to_u8()])
+    }
+    words.push([0x62])
+    let list: Vec<u8> = []
+    list.push_u32_le(17)
+    list.push_u32_le(0)
+    let blocks: Vec<u8> = []
+    for i in 0..17 {
+        if i % 16 == 0 {
+            if i > 0 {
+                list.push_u32_le(blocks.len().to_u32())
+            }
+            blocks.push(words[i].len().to_u8())
+            blocks.push_bytes(words[i])
+        } else {
+            blocks.push_bytes([1, 1, words[i][1]])
+        }
+    }
+    list.push_bytes(blocks)
+    let l = WordList.new(list)
+    for i in 0..17 {
+        assert l.find(words[i]) == i.to_u32()
+        assert l.word(i.to_u32()) == words[i]
+    }
+    assert l.find(b"a") == NONE && l.find(b"aq") == NONE && l.find(b"abc") == NONE && l.find(b"c") == NONE
+    assert WordList.new(b"").find(b"a") == NONE
+    assert l.longest(b"aqua") == (NONE, 0) && l.longest(b"abbey") == (1, 2) && l.longest(b"bed") == (16, 1)
+    assert l.longest(b"ap") == (15, 2) && l.longest(b"") == (NONE, 0) && l.longest(b"cab") == (NONE, 0)
+}
+
+test "the longest word a text begins with" {
+    let words: [str; 9] = ["a", "ab", "abc", "abcde", "abd", "b", "ba", "bab", "babble"]
+    let list: Vec<u8> = []
+    list.push_u32_le(9)
+    list.push_u32_le(0)
+    list.push(1)
+    list.push('a')
+    for i in 1..9 {
+        let keep = agree(words[i - 1], words[i])
+        list.push(keep.to_u8())
+        list.push((words[i].len() - keep).to_u8())
+        list.push_bytes(words[i][keep..words[i].len()])
+    }
+    let l = WordList.new(list)
+    for text in ["abcdx", "abcde", "abcdef", "abe", "ac", "babb", "babbles", "bz", "c", "", "aa", "abdabd"] {
+        // the slow way: every size in turn
+        let size = text.len()
+        while size > 0 && l.find(text[0..size]) == NONE {
+            size -= 1
+        }
+        assert l.longest(text) == (if size == 0 { NONE } else { l.find(text[0..size]) }, size)
+    }
+}

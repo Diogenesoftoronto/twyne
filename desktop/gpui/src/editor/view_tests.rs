@@ -147,9 +147,10 @@ fn mounted_heading_pointer_drag_moves_the_closed_section_and_native_undo_is_exac
         window.render_frame(cx);
         let before = view.read(cx).snapshot();
         let from = window.find("twyne-section-drag-0").bounds().center();
+        // The web's 16.8 px, on whole pixels.
         assert_eq!(
             window.find("twyne-section-drag-0").bounds().size.width,
-            px(8.)
+            px(17.)
         );
         let target = view.read(cx).placed.borrow().get(&vec![4]).unwrap().bounds;
         pointer_drag_start(window, from, cx);
@@ -1228,7 +1229,8 @@ fn long_words_wrap_inside_the_page_with_source_graphemes_and_real_edit_history(
                     assert!(grapheme_ends.contains(&line.range.start));
                     assert!(grapheme_ends.contains(&line.range.end));
                 }
-                for piece in &layout.pieces {
+                // A space at the end of a line may hang over the edge.
+                for piece in layout.pieces.iter().filter(|piece| !piece.whitespace) {
                     assert!(
                         piece.origin.x + piece.width() <= layout.size.width + px(0.1),
                         "{}..{} exceeds {} by {}",
@@ -1867,7 +1869,7 @@ fn native_rich_copy_cut_paste_uses_gpui_clipboard_and_one_undo_boundary(cx: &mut
 }
 
 #[gpui_kit::test]
-fn note_only_rich_clipboard_survives_empty_plain_text_and_cross_cell_cut_preserves_state(
+fn note_only_rich_clipboard_survives_empty_plain_text_and_cells_are_cut_and_filled(
     cx: &mut TestAppContext,
 ) {
     let note = "<sup data-type=\"endnote\" class=\"twyne-endnote\" data-endnote-text=\"An authored note\" data-future-note=\"keep\"></sup>";
@@ -1896,19 +1898,31 @@ fn note_only_rich_clipboard_survives_empty_plain_text_and_cross_cell_cut_preserv
             view.set_document(RichDocument::from_html(table).unwrap(), false, cx);
             view.set_selection(Selection::new(1, 6), cx).unwrap();
         });
-        cx.write_to_clipboard(gpui_kit::ClipboardItem::new_string(
-            "keep previous clipboard".into(),
-        ));
+        // Cutting cells empties them and keeps the table.
         window.press("ctrl-x", cx);
-        assert_eq!(view.read(cx).document().to_html(), table);
-        assert_eq!(view.read(cx).selection(), Selection::new(1, 6));
-        assert!(!view.read(cx).can_undo());
+        let empty = "<table><tbody><tr><td><p></p></td><td><p></p></td></tr></tbody></table>";
+        assert_eq!(view.read(cx).document().to_html(), empty);
         assert_eq!(
             cx.read_from_clipboard().unwrap().text().as_deref(),
-            Some("keep previous clipboard")
+            Some("One\tTwo")
         );
+        // Copied cells go in from the caret's cell on.
+        view.update(cx, |view, cx| {
+            view.set_selection(Selection::caret(0), cx).unwrap()
+        });
+        window.press("ctrl-v", cx);
+        assert_eq!(view.read(cx).document().to_html(), table);
+        // The pasted cells stay chosen, so the next paste fills them all.
         cx.write_to_clipboard(copied);
         window.press("ctrl-v", cx);
+        let cell = format!("<td><p>{note}</p></td>");
+        assert_eq!(
+            view.read(cx).document().to_html(),
+            format!("<table><tbody><tr>{cell}{cell}</tr></tbody></table>")
+        );
+        window.press("ctrl-z", cx);
+        window.press("ctrl-z", cx);
+        window.press("ctrl-z", cx);
         assert_eq!(view.read(cx).document().to_html(), table);
         assert!(!view.read(cx).can_undo());
     })

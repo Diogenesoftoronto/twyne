@@ -132,7 +132,7 @@
 
 /* Live preview inside the LaTeX source editor: same KaTeX output the
    NodeView renders after save, so the writer sees the equation while typing.
-   Purely presentational — saving still goes through the form submit. */
+   Purely presentational: saving still goes through the form submit. */
 .twyne-math-source-preview {
   overflow: auto;
   max-height: 12rem;

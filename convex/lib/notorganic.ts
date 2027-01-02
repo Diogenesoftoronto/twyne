@@ -59,6 +59,7 @@ export const NOTORGANIC_MODEL_ALIASES = [
   "image",
   "audio",
   "speech-eleven-v4",
+  "speech-eleven-v3",
   "realtime",
 ] as const;
 export type NotOrganicModelAlias = (typeof NOTORGANIC_MODEL_ALIASES)[number];
@@ -76,6 +77,7 @@ const NOTORGANIC_ALIAS_CEILINGS_MICROUSD: Record<NotOrganicModelAlias, number> =
     image: 2_000_000,
     audio: 1_000_000,
     "speech-eleven-v4": 1_000_000,
+    "speech-eleven-v3": 1_000_000,
     realtime: 2_000_000,
   };
 

@@ -34,7 +34,7 @@ const FAQS: QA[] = [
   },
   {
     q: "How do I sign in?",
-    a: "Continue with Not Organic. One Not Organic account is your Twyne sign-in, your wallet and plan, and — if you publish there — your PDS repository. Twyne does not use password login.",
+    a: "Continue with Not Organic. One Not Organic account is your Twyne sign-in, your wallet and plan, and (if you publish there) your PDS repository. Twyne does not use password login.",
   },
   {
     q: "Is Twyne free?",

@@ -386,7 +386,7 @@ export const PassageGather = component$<PassageGatherProps>((props) => {
         const text = texts.map((p, i) => `Passage ${i + 1}\n${p}`).join("\n\n");
         state.busy = false;
         void close(() =>
-          openInstrumentDock("tasks", text, undefined, TRANSITION_REQUEST),
+          openInstrumentDock("tasks", text, TRANSITION_REQUEST),
         );
       }
     } catch {

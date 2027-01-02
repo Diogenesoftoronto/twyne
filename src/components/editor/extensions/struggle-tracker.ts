@@ -1,14 +1,14 @@
 import { loadModelBriefForFolio } from "../../../utils/model-context";
 /**
- * The struggle tracker — watches how the writer edits each paragraph, and on
+ * The struggle tracker, watches how the writer edits each paragraph, and on
  * a pause offers one tool in the margin when the edits say they are stuck.
  *
  * What it records per paragraph is counters and, in memory only, the last
  * few committed versions.
  * Nothing is sent anywhere while the writer types. On a pause, a paragraph
  * whose signals cross the threshold goes to Jev for a second opinion, then
- * the chosen tool is seeded from the writer's own material and — for Reader
- * Questions — filled by the writer's model as it streams. Compare a revision
+ * the chosen tool is seeded from the writer's own material and, for Reader
+ * Questions: filled by the writer's model as it streams. Compare a revision
  * never opens by itself: a repeated rewrite only leaves a margin tick, and
  * the writer opens the bench on the sentence they choose.
  *
@@ -70,8 +70,8 @@ import {
   loadWritingToolsNotebook,
   saveWritingToolsNotebook,
 } from "../../../utils/writing-tools-storage";
-import { checkGrammar, isEnglishLanguage } from "../../../utils/grammar";
 import { flowSnapshot } from "./flow-conductor";
+import { copyDesk } from "../../copy/copy-desk";
 import { toolSpec } from "../../in-flow/catalog";
 import {
   checkTrial,
@@ -225,13 +225,6 @@ export function startInFlowTools(
   let previewThread: string | null = null;
   let ledger = emptySentenceLedger();
   let settleTimer: ReturnType<typeof setTimeout> | undefined;
-  const lint = (text: string) => {
-    const language =
-      editor.view.dom.closest("[lang]")?.getAttribute("lang") ?? "en";
-    if (!isEnglishLanguage(language))
-      return Promise.reject(new Error("Harper supports English only"));
-    return checkGrammar(text, language);
-  };
 
   const spansForDoc = (): LedgerSpan[] => {
     const spans: LedgerSpan[] = [];
@@ -274,18 +267,13 @@ export function startInFlowTools(
       )
         continue;
       try {
-        const issues = await lint(entry.text);
-        if (stopped || token !== generation) return;
+        const spelled = await copyDesk()?.spells(entry.text);
+        if (spelled === undefined || stopped || token !== generation) return;
         ledger = {
           ...ledger,
           entries: ledger.entries.map((e) =>
             e.id === entry.id
-              ? settleSentenceWording(
-                  e,
-                  now,
-                  cursor,
-                  !issues.some((i) => /spelling/i.test(i.kind)),
-                )
+              ? settleSentenceWording(e, now, cursor, spelled)
               : e,
           ),
         };

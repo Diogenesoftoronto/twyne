@@ -1,5 +1,5 @@
 /**
- * Words written, by local day and hour — the history the pace and finish
+ * Words written, by local day and hour: the history the pace and finish
  * forecasts read.
  *
  * The flow profile already knows *minutes* per hour; forecasts need *words*,
@@ -117,7 +117,7 @@ export function dayTotal(day: PaceDay | undefined): number {
 
 /**
  * One draft's net words per calendar day, oldest first, ending today.
- * Days with no record count as zero — rest days are part of the pace.
+ * Days with no record count as zero; rest days are part of the pace.
  */
 export function folioDailyGains(
   ledger: PaceLedger,

@@ -2870,7 +2870,7 @@ mod interaction {
         cx.update_window(room.window, |_, window, cx| {
             window.activate_window();
             reply(&room, window, cx);
-            window.input("  Café — keep the final é.  ", cx);
+            window.input("  Café, keep the final é.  ", cx);
             reveal(window, "cast-file-reply-0", cx);
             window.click("cast-file-reply-0", cx);
             let request = room.view.read(cx).pending_request().unwrap().clone();
@@ -2878,11 +2878,11 @@ mod interaction {
             assert_eq!(request.candidate.folios["unimported/foreign"], foreign);
             assert_eq!(
                 request.candidate.folios[FOLIO].replies.last().unwrap().text,
-                "Café — keep the final é."
+                "Café, keep the final é."
             );
             assert_eq!(
                 room.view.read(cx).capture_reply_drafts(cx)[FOLIO][NOTE],
-                "  Café — keep the final é.  "
+                "  Café, keep the final é.  "
             );
             std::fs::create_dir(room.store.path().with_file_name("cast.json.bak")).unwrap();
             let error = room.store.save_request(&request).unwrap_err().to_string();

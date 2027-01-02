@@ -104,6 +104,59 @@ export const MANUSCRIPT_CRAFT_GUIDES = {
       },
     ],
   },
+  "composing-room": {
+    title: "Choose the page by looking at it",
+    summary:
+      "The essay is finished. Now Morgan wants to see it as a book, and has opinions about openings.",
+    note: "Actual app screenshots. The novel is the opening of Pride and Prejudice under a made-up title; the report, the letter, the publisher and the cover are fictional. Every page was typeset in the browser, and no model was asked.",
+    steps: [
+      {
+        title: "Start from a good page",
+        instruction:
+          "Open the composing room with the T in the desk bar. The page on the left is your own, typeset. The templates beside it are set in your words too: a novel, a story for submission, a magazine article, a report and more. Point at one and the big page tries it on. Press it, and it is set; Undo takes it back. The paragraph above says how the piece is set now, and each underlined part of it opens the drawer where that is changed.",
+        image: "/assets/manual/composing-room/01-start-from-a-good-page.webp",
+        alt: "The composing room with a chapter typeset as the page of a novel, the design described in a short paragraph, and below it templates shown as small pages of the same chapter.",
+        width: 1440,
+        height: 900,
+      },
+      {
+        title: "Choose how a chapter opens",
+        instruction:
+          "The keys down the middle open the drawers: type, paragraphs, page, openings, headings, running heads and so on, down to the cover. Openings sets the same first page in several ways, with a numeral, in small capitals, with a large letter. Corner marks show the one in use. Exact values, at the foot of a drawer, has the numbers for when you know what you want.",
+        image: "/assets/manual/composing-room/02-how-a-chapter-opens.webp",
+        alt: "The Openings drawer beside the typeset page, with the same chapter title and first lines set in several ways and corner marks around the chosen one.",
+        width: 1440,
+        height: 900,
+      },
+      {
+        title: "Give figures the look of the page",
+        instruction:
+          "Tables, captions, diagrams and code take their type and colours from the design. A report's table is offered here with three rules, with bands, with every cell ruled and with none, always with its own rows. The diagram on the page follows as well. The small label beside each heading says where the setting comes from: the template, the House, the collection or this piece.",
+        image: "/assets/manual/composing-room/03-figures-that-belong.webp",
+        alt: "A report page with a numbered table and a flow diagram, and beside it a drawer with four ways to rule the table and several ways to set its caption.",
+        width: 1440,
+        height: 900,
+      },
+      {
+        title: "Make the cover",
+        instruction:
+          "The book key lays out the cover as the printer wants it: back, spine and front on one sheet. Choose an arrangement, a pair of colours or a picture of your own, and write the blurb. The spine is as wide as the page count and the paper make it. The barcode comes from an ISBN that has been checked, and the line at the foot gives the full size with what is cut off. Save the sheet as a PDF for the printer, or the front as a picture for shops.",
+        image: "/assets/manual/composing-room/04-the-cover.webp",
+        alt: "A green and straw-coloured book cover laid flat, with a blurb and a barcode on the back, the title on the front, and a drawer of colour pairs beside it.",
+        width: 1440,
+        height: 900,
+      },
+      {
+        title: "Keep what every piece carries",
+        instruction:
+          "The house at the foot of the keys holds the name, the address, the mark and any typefaces you have a licence for. This letter takes its heading from there. Change This piece to The House at the top and the design you set is for everything the House makes. Lock a part, and single pieces can no longer change it.",
+        image: "/assets/manual/composing-room/05-the-house.webp",
+        alt: "A letter typeset with the mark, name and address of a fictional publisher, and the drawer of the House where these are entered and parts of the design can be locked.",
+        width: 1440,
+        height: 900,
+      },
+    ],
+  },
   "notes-and-equations": {
     title: "Notes, equations and a diagram of the route",
     summary:
@@ -112,11 +165,11 @@ export const MANUSCRIPT_CRAFT_GUIDES = {
       {
         title: "Add a footnote and come back to it",
         instruction:
-          "Put the cursor after the passage and choose Insert, then Footnote or Endnote. Write the note in the dialog and confirm. To revisit it, activate the reference on the page, or focus it and press Enter. Note text edits the note; Kind converts a footnote to an endnote or back. Previous and Next step through the notes, Reference jumps to the passage, Delete removes it. Footnotes and endnotes collect separately beneath the manuscript.",
+          "Place the cursor after a passage and choose Insert, then Footnote or Endnote. For a saved source, choose †+ in the Apparatus. Click the number in the text or focus it and press Enter to edit the note. Use the arrows to move between notes and the menu to switch kinds. Apparatus opens the linked source or shows the note on the board. Escape returns to the number in the text.",
         image: "/assets/manual/craft/notes-edit.webp",
-        alt: "Actual Footnote 1 editor beside its manuscript reference, with editable note text, a Footnote kind selector, and Previous, Reference, Next, and Delete controls.",
-        width: 1000,
-        height: 650,
+        alt: "Footnote 2 open beside the salt trade passage, with the Apparatus button and the matching source and footnote on the board.",
+        width: 1280,
+        height: 450,
       },
       {
         title: "Set an equation inline or on its own line",

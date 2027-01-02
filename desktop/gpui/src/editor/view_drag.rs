@@ -123,6 +123,11 @@ impl DragState {
 impl RichEditorView {
     /// Optional actual outer scroller bounds. Drop previews and scroll requests
     /// are clipped to that visible writing surface, not the full document.
+    /// The part of the manuscript in sight, as the host's scroller has it.
+    pub(super) fn drag_viewport(&self) -> Option<Bounds<Pixels>> {
+        self.drag.viewport
+    }
+
     pub fn set_drag_viewport(&mut self, bounds: Option<Bounds<Pixels>>) {
         self.drag.viewport = bounds;
     }
@@ -202,7 +207,7 @@ impl RichEditorView {
         } else {
             Vec::new()
         };
-        self.selecting = false;
+        self.press = None;
         self.clear_comment_hover(cx);
         self.drag.session = Some(Session {
             info: info.clone(),
@@ -634,6 +639,11 @@ fn start(
     })
 }
 
+/// The handle of a section answers the pointer over its heading too.
+pub(super) fn heading_group(path: &[usize]) -> SharedString {
+    format!("twyne-section-{}", path[0]).into()
+}
+
 pub(super) fn heading_handle(
     node: &Node,
     path: &[usize],
@@ -647,6 +657,8 @@ pub(super) fn heading_handle(
     let key_info = info.clone();
     let pointer_focus = focus.clone();
     let key_focus = focus.clone();
+    let colors = *theme::palette(renderer.cx);
+    let quiet = renderer.state.comments_quiet;
     div()
         .id(SharedString::from(format!(
             "twyne-section-drag-{}",
@@ -661,15 +673,37 @@ pub(super) fn heading_handle(
         .key_context("TwyneBlockHandle")
         .track_focus(&focus)
         .absolute()
-        .left(px(-24.))
-        .top(px(3.2 - top))
-        .w(px(8.))
-        .h(px(32.4))
-        .font_family(SERIF_FONT)
-        .text_size(px(18.))
-        .line_height(px(32.4))
+        .left(px(-25.6))
+        .top(px(2.9 - top))
+        .w(px(16.8))
+        .h(px(20.8))
+        .flex()
+        .items_center()
+        .justify_center()
+        .rounded(px(2.))
+        .font_family(theme::MONO_FONT)
+        .text_size(px(10.56))
+        .line_height(px(10.56))
         .whitespace_nowrap()
-        .text_color(rgb(theme::palette(renderer.cx).ink).opacity(0.55))
+        .text_color(rgb(colors.ink_muted))
+        // Page furniture: faint until the pointer is near, and gone in zen.
+        .opacity(if quiet { 0. } else { 0.4 })
+        .group_hover(heading_group(path), move |style| {
+            let style = style.text_color(rgb(colors.ink)).bg(rgb(colors.sidebar));
+            style.opacity(if quiet { 0.6 } else { 1. })
+        })
+        .hover(move |style| {
+            style
+                .opacity(1.)
+                .text_color(rgb(colors.ink))
+                .bg(rgb(colors.rule))
+        })
+        .focus(move |style| {
+            style
+                .opacity(1.)
+                .text_color(rgb(colors.ink))
+                .bg(rgb(colors.rule))
+        })
         .cursor(CursorStyle::OpenHand)
         .child("⋮⋮")
         .on_mouse_down(MouseButton::Left, move |_, window, cx| {

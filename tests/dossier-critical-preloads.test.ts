@@ -32,6 +32,7 @@ test("the form and the conversation load the provider SDKs only on use", async (
     `src/${form}`,
     "src/components/onboarding/conversational-interview.tsx",
     "src/routes/dossier/refine/index.tsx",
+    "src/utils/brief-room.ts",
   ]) {
     const imports = new Bun.Transpiler({ loader: "tsx" }).scanImports(
       await Bun.file(path).text(),

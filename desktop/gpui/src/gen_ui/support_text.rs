@@ -17,7 +17,7 @@ pub fn support_text(label: &str, hint: Option<&str>, filled: bool, colors: Palet
     let hint = if filled {
         String::new()
     } else {
-        hint.map(|hint| collapse_spaces(&format!(" — {hint}"), &mut whitespace))
+        hint.map(|hint| collapse_spaces(&format!(": {hint}"), &mut whitespace))
             .unwrap_or_default()
     };
     div()

@@ -8,11 +8,11 @@ import { withResponseLanguage } from "../src/i18n/model-language";
  * variables and falls back to the local generator if no provider is
  * configured. The provider chain is:
  *
- *   1. Rivet agentOS (RIVET_ENDPOINT) — Rivet's hosted or self-hosted
+ *   1. Rivet agentOS (RIVET_ENDPOINT): Rivet's hosted or self-hosted
  *      agent runtime, OpenAI-compatible API.
- *   2. Anthropic (ANTHROPIC_API_KEY) — direct call via the Vercel AI SDK.
- *   3. OpenAI (OPENAI_API_KEY) — direct call via the Vercel AI SDK.
- *   4. Local deterministic generator — always available, no network.
+ *   2. Anthropic (ANTHROPIC_API_KEY), a direct call via the Vercel AI SDK.
+ *   3. OpenAI (OPENAI_API_KEY): direct call via the Vercel AI SDK.
+ *   4. Local deterministic generator, always available, no network.
  *
  * Setting one of the env vars upgrades the room from mock to real.
  * The local path is what the original Twyne panel used; it is preserved
@@ -40,6 +40,9 @@ import {
   buildTargetFitJudgePrompt,
   targetFitCommission,
   probeParticularsBlock,
+  buildBriefRoomSystem,
+  buildBriefRoomPrompt,
+  type BriefRoomTurn,
   buildCustomCriterionSystemPrompt,
   buildCustomCriterionPrompt,
   type AgentPersona,
@@ -392,8 +395,8 @@ function classifyType(text: string, fallback: FeedbackType): FeedbackType {
 /**
  * Twyne gives every hosted call a generous output ceiling.
  *
- * These call sites used to carry per-feature budgets — 380 tokens for a note,
- * 200 for a judge — sized against how long the visible answer ought to run.
+ * These call sites used to carry per-feature budgets: 380 tokens for a note,
+ * 200 for a judge, sized against how long the visible answer ought to run.
  * On a model that thinks before it answers the budget is spent on the thinking
  * too, and when it runs out mid-thought the answer never arrives: the reply
  * strips to nothing and a template is filed in its place. Nothing about that
@@ -437,7 +440,7 @@ interface NoteStreamTarget {
  * they arrive.
  *
  * Returns the same `{ text, totalUsage }` shape `generateText` gives back, so
- * everything downstream — the empty-result retry, tracing, anchor capture — is
+ * everything downstream (the empty-result retry, tracing, anchor capture) is
  * identical whether or not anyone was watching. Reads `fullStream` rather than
  * `textStream` for the same reason the client does: providers with a native
  * reasoning channel emit `reasoning-delta` parts, while OpenAI-compatible
@@ -530,7 +533,7 @@ async function trackedStreamNote(
  * A note the editorial review would not release: vetoed by the policy gate,
  * or still below the quality bar after its repairs. This is a verdict about
  * one editor's note, not a provider failure, so a room drops that editor and
- * keeps the rest — as the browser's own gate does — instead of failing all
+ * keeps the rest, as the browser's own gate does, instead of failing all
  * five.
  */
 export class EditorialNoteWithheld extends Error {
@@ -880,7 +883,7 @@ async function runLlm(
     let visibleText = stripReasoningTags(text);
     // Reasoning is a mode, not a defect. The thinking is already stripped from
     // what the reader sees, so a model that thinks first has cost us nothing.
-    // Only regenerate when nothing visible survived — an unclosed block, which
+    // Only regenerate when nothing visible survived: an unclosed block, which
     // in practice means the token budget cut the generation short.
     if (!visibleText) {
       const retry = await trackedGenerateText(capture, 2, {
@@ -983,7 +986,7 @@ async function runPlainLlm(
     });
   const { text } = await gen(user);
   let visible = stripReasoningTags(text);
-  // Only an empty result is worth a second call — see runLlm.
+  // Only an empty result is worth a second call. See runLlm.
   if (!visible) {
     const retry = await gen(
       `${user}\n\nClose your <think> block, then write your answer.`,
@@ -1183,8 +1186,8 @@ const projectInterviewAnswersValidator = v.object({
 
 /**
  * A typed interview follow-up. Every field past `id`/`kind`/`prompt` is
- * optional because the shape varies by kind — options for a choice, a template
- * for blanks, bounds for a scale — and Convex validators reject unknown keys,
+ * optional because the shape varies by kind: options for a choice, a template
+ * for blanks, bounds for a scale, and Convex validators reject unknown keys,
  * so anything the client can attach to a brief has to be declared here or the
  * whole call fails validation.
  */
@@ -1325,7 +1328,7 @@ type InterviewTurnResult =
  *
  * The probe instruction is written as "reach for this when prose was vague"
  * rather than "use these sometimes", because a model told to vary its format
- * will vary it decoratively — asking a multiple-choice question it already
+ * will vary it decoratively, asking a multiple-choice question it already
  * knows the answer to. The point of a typed question is to pin down something
  * a paragraph left soft.
  */
@@ -1414,7 +1417,7 @@ function parseInterviewTurnResult(
     : null;
 
   // A probe is an optional garnish on a question, so a malformed one is
-  // dropped rather than failing the turn — the writer still gets asked, just
+  // dropped rather than failing the turn; the writer still gets asked, just
   // in prose. This is why it does not join the strict tag check above.
   const probeSegment = extractTaggedJson(visibleText, "PROBE");
   const probe = probeSegment ? normalizeProbe(probeSegment.value) : null;
@@ -1470,6 +1473,34 @@ const runInterviewTurnArgs = {
    * rediscovering it from scratch.
    */
   startingMaterial: v.optional(v.string()),
+  /**
+   * Present when one editor has the floor in the room instead of the
+   * interviewer, over the brief or beside an open draft: the reply is a
+   * single line in that editor's voice, with no dossier tags. `messages` is
+   * ignored for such a turn.
+   */
+  room: v.optional(
+    v.object({
+      persona: personaValidator,
+      intent: v.union(
+        v.literal("press"),
+        v.literal("answer"),
+        v.literal("follow"),
+      ),
+      stage: v.optional(v.union(v.literal("brief"), v.literal("desk"))),
+      fieldLabel: v.string(),
+      question: v.string(),
+      answer: v.string(),
+      gap: v.optional(v.string()),
+      brief: v.record(v.string(), v.string()),
+      thread: v.optional(
+        v.array(v.object({ speaker: v.string(), text: v.string() })),
+      ),
+      reference: v.optional(v.string()),
+      manuscript: v.optional(v.string()),
+      colleagues: v.optional(v.array(v.string())),
+    }),
+  ),
 };
 
 export const runInterviewTurn = action({
@@ -1501,9 +1532,12 @@ async function runInterviewTurnCore(
     });
   }
 
-  const transcript = (args.messages as InterviewMessage[])
-    .map((m) => `${m.author === "writer" ? "Writer" : "You"}: ${m.text}`)
-    .join("\n");
+  const room = (args.room ?? null) as BriefRoomTurn | null;
+  const transcript = room
+    ? buildBriefRoomPrompt(room)
+    : (args.messages as InterviewMessage[])
+        .map((m) => `${m.author === "writer" ? "Writer" : "You"}: ${m.text}`)
+        .join("\n");
   const temperature = provider.label === "openai" ? 0.6 : 0.4;
   const maxTokens = NO_OUTPUT_CEILING;
   const traceId = createAiTraceId("interview-turn");
@@ -1512,6 +1546,7 @@ async function runInterviewTurnCore(
     mode: args.mode,
     transcript,
     startingMaterial: args.startingMaterial,
+    ...(room ? { room: { editor: room.persona.id, intent: room.intent } } : {}),
   });
   const usageCapture: HostedUsageCapture = {
     ctx,
@@ -1525,11 +1560,16 @@ async function runInterviewTurnCore(
     const generation = {
       model: provider.model,
       system: withResponseLanguage(
-        interviewSystemPrompt(
-          args.mode,
-          (args.currentBrief ?? null) as ProjectBrief | null,
-          args.startingMaterial ?? null,
-        ),
+        room
+          ? buildBriefRoomSystem(room.persona, room.intent, {
+              stage: room.stage,
+              colleagues: room.colleagues,
+            })
+          : interviewSystemPrompt(
+              args.mode,
+              (args.currentBrief ?? null) as ProjectBrief | null,
+              args.startingMaterial ?? null,
+            ),
         args.responseLocale,
       ),
       prompt: transcript,
@@ -1615,6 +1655,18 @@ async function runInterviewTurnCore(
       },
     });
     await flushArize();
+    if (room) {
+      // An editor's line carries no dossier tags, so it is not parsed as one.
+      const line = stripReasoningTags(text).trim();
+      if (!line) throw applicationError("malformed_response");
+      return {
+        kind: "question",
+        text: line,
+        provider: provider.label,
+        model: provider.modelId,
+        traceId,
+      };
+    }
     return parseInterviewTurnResult(
       text,
       provider.label,
@@ -1872,7 +1924,7 @@ const runPersonaArgs = {
 /**
  * Run a single persona agent. Returns the agent's note and metadata.
  * Falls back to the local generator if no provider is configured or the
- * remote call fails — the room never breaks entirely.
+ * remote call fails, and the room never breaks entirely.
  *
  * Security: the hosted LLM (the part that spends provider keys) requires a
  * signed-in account and is rate-limited. Anonymous callers are rejected; signed
@@ -1893,7 +1945,7 @@ async function runPersonaCore(
   caller: HostedCaller,
   args: ObjectType<typeof runPersonaArgs>,
 ): Promise<AgentResponse> {
-  // Rate limit on the host-provider path only — the local generator is
+  // Rate limit on the host-provider path only; the local generator is
   // free, but we gate all calls so a noisy client can't bypass with a
   // draft that's just above MIN_EDITOR_WORDS.
   await consumeRateLimit(ctx, {
@@ -2126,7 +2178,7 @@ const conveneRoomArgs = {
   draftText: v.string(),
   writerProfile: writerProfileValidator,
   anchors: v.optional(v.record(v.string(), v.string())),
-  /** Passages written since the room last read — the background pass. */
+  /** Passages written since the room last read: the background pass. */
   newMaterial: v.optional(v.string()),
   /** Prose digest of how the draft has been moving. */
   trajectory: v.optional(v.string()),
@@ -2144,7 +2196,7 @@ const conveneRoomArgs = {
 };
 
 /**
- * Run the full editorial board in parallel — convene the room. Each
+ * Run the full editorial board in parallel. Convene the room. Each
  * persona reads the same brief + draft and returns a single note. The
  * caller is expected to choose anchor sentences client-side and pass
  * them in `anchors[personaId]`. Falls back to the local generator for
@@ -2204,7 +2256,7 @@ async function conveneRoomCore(
     };
     try {
       // A background pass reads only the new material, so it needs far
-      // fewer tokens than a full convene — and should cost less too.
+      // fewer tokens than a full convene, and should cost less too.
       return await runLlm(
         ctx,
         caller,
@@ -2675,7 +2727,7 @@ const judgeIntegrityArgs = {
 
 /**
  * A dedicated LLM judge for bullshit resistance: confident-sounding prose
- * that doesn't pay rent — vague filler dressed as insight, universal claims,
+ * that doesn't pay rent: vague filler dressed as insight, universal claims,
  * fake specificity, polished-but-empty passages. Regex-based bullshit
  * detection misses the sophisticated forms and false-positives on legitimate
  * emphasis, so this is judged; the regex heuristics in `scoreStaticFeatures`
@@ -2788,7 +2840,7 @@ function localEvidence(
   const audience = brief?.answers.audience || "the intended reader";
   const rationale = `${features.citationCount} citation-like reference${
     features.citationCount === 1 ? "" : "s"
-  } (${density.toFixed(1)} per 1,000 words). This counts shape, not substance — judge locally only; production runs route through the LLM judge to catch padded or fake grounding. For ${audience}, evidence has to earn its claim.`;
+  } (${density.toFixed(1)} per 1,000 words). This counts shape, not substance. Judge locally only; production runs route through the LLM judge to catch padded or fake grounding. For ${audience}, evidence has to earn its claim.`;
   return { score, rationale, provider: "local" };
 }
 
@@ -2812,7 +2864,7 @@ function localIntegrity(draftText: string): {
     features.duplicateParagraphRatio * 100
   ).toFixed(
     0,
-  )}% duplicated paragraphs. Regex misses sophisticated bullshit and false-positives on legitimate emphatic prose — judge locally only; production runs route through the LLM judge.`;
+  )}% duplicated paragraphs. Regex misses sophisticated bullshit and false-positives on legitimate emphatic prose, so judge locally only; production runs route through the LLM judge.`;
   return { score, rationale, provider: "local" };
 }
 
@@ -2842,7 +2894,7 @@ const judgeSufficiencyArgs = {
  * A dedicated LLM judge for one question only: does the draft develop
  * enough on-topic material to justify reaching its stated thesis/goal?
  * Keyword overlap can't tell a well-earned argument from a hollow one, so
- * this is judged, not measured — the keyword heuristic in
+ * this is judged, not measured: the keyword heuristic in
  * `scoreSufficiency` only runs as the offline/local fallback.
  */
 export const judgeSufficiency = action({
@@ -2968,7 +3020,7 @@ const judgeTargetFitArgs = {
 
 /**
  * A dedicated LLM judge for one question only: does this content serve THIS
- * audience, THIS goal, in THIS format — at all? It is deliberately blind to
+ * audience, THIS goal, in THIS format, at all? It is deliberately blind to
  * craft. A beautifully written piece about the wrong subject scores 1 here.
  *
  * This is the gate that stops the static shape metrics (pacing, type-token
@@ -3166,7 +3218,7 @@ async function judgeCustomCriterionCore(
 
 /**
  * Propose criteria fitted to this particular piece. The writer accepts them
- * into their rubric or ignores them — nothing here is applied automatically,
+ * into their rubric or ignores them. Nothing here is applied automatically,
  * which is what keeps the score comparable between passes.
  */
 export const suggestRubricCriteria = action({
@@ -3207,7 +3259,7 @@ export const suggestRubricCriteria = action({
     const system = withResponseLanguage(
       `You design editorial rubrics. Given what a piece is trying to be, you propose the few standards that would actually discriminate between a good version of THAT piece and a mediocre one.
 
-Good criteria are specific to the form and the commission: a reported feature needs different standards from a technical memo, a eulogy, or a comic monologue. Bad criteria are the generic ones every rubric already has — "clarity", "grammar", "structure", "engaging" — and you never propose those.
+Good criteria are specific to the form and the commission: a reported feature needs different standards from a technical memo, a eulogy, or a comic monologue. Bad criteria are the generic ones every rubric already has ("clarity", "grammar", "structure", "engaging"), and you never propose those.
 
 Each criterion must be judgeable from the draft alone by reading it once.`,
       args.responseLocale,
@@ -3509,7 +3561,7 @@ function localJudge(
   if (wc > 350) base += 1;
   if (wc > 800) base += 1;
 
-  // Persona-shaped adjustments — each persona reads different things.
+  // Persona-shaped adjustments: each persona reads different things.
   const id = persona.id;
   let bias = 0;
   let rationale =

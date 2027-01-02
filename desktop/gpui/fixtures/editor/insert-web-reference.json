@@ -1,0 +1,2000 @@
+[
+ {
+  "name": "rule in the middle of a paragraph",
+  "before": "<p>ab¦cd</p><p>end</p>",
+  "object": "rule",
+  "after": "p\"ab\" hr p\"¦cd\" p\"end\""
+ },
+ {
+  "name": "rule at the start of a paragraph",
+  "before": "<p>¦abcd</p><p>end</p>",
+  "object": "rule",
+  "after": "hr p\"¦abcd\" p\"end\""
+ },
+ {
+  "name": "rule at the end of a paragraph",
+  "before": "<p>abcd¦</p><p>end</p>",
+  "object": "rule",
+  "after": "p\"abcd\" hr p\"¦end\""
+ },
+ {
+  "name": "rule in an empty paragraph",
+  "before": "<p>one</p><p>¦</p><p>end</p>",
+  "object": "rule",
+  "after": "p\"one\" hr p\"¦end\""
+ },
+ {
+  "name": "rule in the empty first paragraph",
+  "before": "<p>¦</p><p>end</p>",
+  "object": "rule",
+  "after": "hr p\"¦end\""
+ },
+ {
+  "name": "rule in the empty last paragraph",
+  "before": "<p>one</p><p>¦</p>",
+  "object": "rule",
+  "after": "p\"one\" hr p\"¦\""
+ },
+ {
+  "name": "rule in an empty manuscript",
+  "before": "<p>¦</p>",
+  "object": "rule",
+  "after": "hr p\"¦\""
+ },
+ {
+  "name": "rule at the very end",
+  "before": "<p>one¦</p>",
+  "object": "rule",
+  "after": "p\"one\" hr p\"¦\""
+ },
+ {
+  "name": "rule in the middle of the last paragraph",
+  "before": "<p>on¦e</p>",
+  "object": "rule",
+  "after": "p\"on\" hr p\"¦e\""
+ },
+ {
+  "name": "rule in the middle of a heading",
+  "before": "<h2>ab¦cd</h2><p>end</p>",
+  "object": "rule",
+  "after": "h2\"ab\" hr h2\"¦cd\" p\"end\""
+ },
+ {
+  "name": "rule at the end of a heading",
+  "before": "<h2>abcd¦</h2><p>end</p>",
+  "object": "rule",
+  "after": "h2\"abcd\" hr p\"¦end\""
+ },
+ {
+  "name": "rule at the start of a heading",
+  "before": "<h2>¦abcd</h2><p>end</p>",
+  "object": "rule",
+  "after": "hr h2\"¦abcd\" p\"end\""
+ },
+ {
+  "name": "rule in a centred paragraph",
+  "before": "<p style=\"text-align: center\">ab¦cd</p><p>end</p>",
+  "object": "rule",
+  "after": "p@center\"ab\" hr p@center\"¦cd\" p\"end\""
+ },
+ {
+  "name": "rule in formatted words",
+  "before": "<p>a<strong>b¦c</strong>d</p><p>end</p>",
+  "object": "rule",
+  "after": "p\"a[b:b]\" hr p\"¦[b:c]d\" p\"end\""
+ },
+ {
+  "name": "rule in an item",
+  "before": "<ul><li><p>on¦e</p></li><li><p>two</p></li></ul><p>end</p>",
+  "object": "rule",
+  "after": "ul(li(p\"on\" hr p\"¦e\") li(p\"two\")) p\"end\""
+ },
+ {
+  "name": "rule at the end of an item",
+  "before": "<ul><li><p>one¦</p></li><li><p>two</p></li></ul><p>end</p>",
+  "object": "rule",
+  "after": "ul(li(p\"one\" hr p\"¦\") li(p\"two\")) p\"end\""
+ },
+ {
+  "name": "rule at the start of an item",
+  "before": "<ul><li><p>one</p></li><li><p>¦two</p></li></ul><p>end</p>",
+  "object": "rule",
+  "after": "ul(li(p\"one\") li(p\"\" hr p\"¦two\")) p\"end\""
+ },
+ {
+  "name": "rule in an empty item",
+  "before": "<ul><li><p>one</p></li><li><p>¦</p></li></ul><p>end</p>",
+  "object": "rule",
+  "after": "ul(li(p\"one\") li(p\"\" hr p\"¦\")) p\"end\""
+ },
+ {
+  "name": "rule in an item's second paragraph",
+  "before": "<ul><li><p>one</p><p>tw¦o</p></li></ul><p>end</p>",
+  "object": "rule",
+  "after": "ul(li(p\"one\" p\"tw\" hr p\"¦o\")) p\"end\""
+ },
+ {
+  "name": "rule in a task",
+  "before": "<ul data-type=\"taskList\"><li data-type=\"taskItem\" data-checked=\"false\"><p>on¦e</p></li></ul><p>end</p>",
+  "object": "rule",
+  "after": "tasks(li[ ](p\"on\" hr p\"¦e\")) p\"end\""
+ },
+ {
+  "name": "rule in a quote",
+  "before": "<blockquote><p>on¦e</p></blockquote><p>end</p>",
+  "object": "rule",
+  "after": "quote(p\"on\" hr p\"¦e\") p\"end\""
+ },
+ {
+  "name": "rule in a quote's empty paragraph",
+  "before": "<blockquote><p>one</p><p>¦</p></blockquote><p>end</p>",
+  "object": "rule",
+  "after": "quote(p\"one\" hr p\"¦\") p\"end\""
+ },
+ {
+  "name": "rule in a cell",
+  "before": "<table><tbody><tr><td><p>on¦e</p></td><td><p>two</p></td></tr></tbody></table><p>end</p>",
+  "object": "rule",
+  "after": "table(row(cell(p\"on\" hr p\"¦e\") cell(p\"two\"))) p\"end\""
+ },
+ {
+  "name": "rule in an empty cell",
+  "before": "<table><tbody><tr><td><p>¦</p></td><td><p>two</p></td></tr></tbody></table><p>end</p>",
+  "object": "rule",
+  "after": "table(row(cell(hr p\"¦\") cell(p\"two\"))) p\"end\""
+ },
+ {
+  "name": "rule in code",
+  "before": "<pre><code>on¦e</code></pre><p>end</p>",
+  "object": "rule",
+  "after": "pre\"on\" hr pre\"¦e\" p\"end\""
+ },
+ {
+  "name": "rule at the end of code",
+  "before": "<pre><code>one¦</code></pre><p>end</p>",
+  "object": "rule",
+  "after": "pre\"one\" hr p\"¦end\""
+ },
+ {
+  "name": "rule in empty code",
+  "before": "<pre><code>¦</code></pre><p>end</p>",
+  "object": "rule",
+  "after": "pre\"\" hr p\"¦end\""
+ },
+ {
+  "name": "rule over words",
+  "before": "<p>a‹bc›d</p><p>end</p>",
+  "object": "rule",
+  "after": "p\"a\" hr p\"¦d\" p\"end\""
+ },
+ {
+  "name": "rule over a whole paragraph",
+  "before": "<p>one</p><p>‹two›</p><p>end</p>",
+  "object": "rule",
+  "after": "p\"one\" hr p\"¦end\""
+ },
+ {
+  "name": "rule over words in two paragraphs",
+  "before": "<p>o‹ne</p><p>tw›o</p><p>end</p>",
+  "object": "rule",
+  "after": "p\"o\" hr p\"¦o\" p\"end\""
+ },
+ {
+  "name": "rule over a heading and a paragraph",
+  "before": "<h2>o‹ne</h2><p>tw›o</p><p>end</p>",
+  "object": "rule",
+  "after": "h2\"o\" hr p\"¦o\" p\"end\""
+ },
+ {
+  "name": "rule over words in two items",
+  "before": "<ul><li><p>o‹ne</p></li><li><p>tw›o</p></li><li><p>three</p></li></ul><p>end</p>",
+  "object": "rule",
+  "after": "ul(li(p\"o\" hr p\"¦o\") li(p\"three\")) p\"end\""
+ },
+ {
+  "name": "rule over a paragraph and an item",
+  "before": "<p>o‹ne</p><ul><li><p>tw›o</p></li></ul><p>end</p>",
+  "object": "rule",
+  "after": "p\"o\" hr ul(li(p\"¦o\")) p\"end\""
+ },
+ {
+  "name": "rule before a rule",
+  "before": "<p>one¦</p><hr><p>end</p>",
+  "object": "rule",
+  "after": "p\"one\" hr hr p\"end\" selected:horizontalRule#1"
+ },
+ {
+  "name": "rule over a chosen rule",
+  "before": "*<p>one¦</p><hr><p>end</p>",
+  "object": "rule",
+  "after": "p\"one\" hr hr p\"¦end\""
+ },
+ {
+  "name": "rule over a chosen picture",
+  "before": "*<p>one¦</p><figure data-type=\"image\"><img src=\"data:image/gif;base64,R0lGODlhAQABAAAAACw=\" alt=\"old\"></figure><p>end</p>",
+  "object": "rule",
+  "after": "p\"one\" image() hr p\"¦end\""
+ },
+ {
+  "name": "rule over a chosen last picture",
+  "before": "*<p>one¦</p><figure data-type=\"image\"><img src=\"data:image/gif;base64,R0lGODlhAQABAAAAACw=\" alt=\"old\"></figure>",
+  "object": "rule",
+  "after": "p\"one\" image() hr p\"¦\""
+ },
+ {
+  "name": "page-break in the middle of a paragraph",
+  "before": "<p>ab¦cd</p><p>end</p>",
+  "object": "page-break",
+  "after": "p\"ab\" pageBreak() p\"¦cd\" p\"end\""
+ },
+ {
+  "name": "page-break at the start of a paragraph",
+  "before": "<p>¦abcd</p><p>end</p>",
+  "object": "page-break",
+  "after": "pageBreak() p\"¦abcd\" p\"end\""
+ },
+ {
+  "name": "page-break at the end of a paragraph",
+  "before": "<p>abcd¦</p><p>end</p>",
+  "object": "page-break",
+  "after": "p\"abcd\" pageBreak() p\"¦\" p\"end\""
+ },
+ {
+  "name": "page-break in an empty paragraph",
+  "before": "<p>one</p><p>¦</p><p>end</p>",
+  "object": "page-break",
+  "after": "p\"one\" pageBreak() p\"¦\" p\"end\""
+ },
+ {
+  "name": "page-break in the empty first paragraph",
+  "before": "<p>¦</p><p>end</p>",
+  "object": "page-break",
+  "after": "pageBreak() p\"¦\" p\"end\""
+ },
+ {
+  "name": "page-break in the empty last paragraph",
+  "before": "<p>one</p><p>¦</p>",
+  "object": "page-break",
+  "after": "p\"one\" pageBreak() p\"¦\""
+ },
+ {
+  "name": "page-break in an empty manuscript",
+  "before": "<p>¦</p>",
+  "object": "page-break",
+  "after": "pageBreak() p\"¦\""
+ },
+ {
+  "name": "page-break at the very end",
+  "before": "<p>one¦</p>",
+  "object": "page-break",
+  "after": "p\"one\" pageBreak() p\"¦\""
+ },
+ {
+  "name": "page-break in the middle of the last paragraph",
+  "before": "<p>on¦e</p>",
+  "object": "page-break",
+  "after": "p\"on\" pageBreak() p\"¦e\""
+ },
+ {
+  "name": "page-break in the middle of a heading",
+  "before": "<h2>ab¦cd</h2><p>end</p>",
+  "object": "page-break",
+  "after": "h2\"ab\" pageBreak() h2\"¦cd\" p\"end\""
+ },
+ {
+  "name": "page-break at the end of a heading",
+  "before": "<h2>abcd¦</h2><p>end</p>",
+  "object": "page-break",
+  "after": "h2\"abcd\" pageBreak() p\"¦\" p\"end\""
+ },
+ {
+  "name": "page-break at the start of a heading",
+  "before": "<h2>¦abcd</h2><p>end</p>",
+  "object": "page-break",
+  "after": "pageBreak() h2\"¦abcd\" p\"end\""
+ },
+ {
+  "name": "page-break in a centred paragraph",
+  "before": "<p style=\"text-align: center\">ab¦cd</p><p>end</p>",
+  "object": "page-break",
+  "after": "p@center\"ab\" pageBreak() p@center\"¦cd\" p\"end\""
+ },
+ {
+  "name": "page-break in formatted words",
+  "before": "<p>a<strong>b¦c</strong>d</p><p>end</p>",
+  "object": "page-break",
+  "after": "p\"a[b:b]\" pageBreak() p\"¦[b:c]d\" p\"end\""
+ },
+ {
+  "name": "page-break in an item",
+  "before": "<ul><li><p>on¦e</p></li><li><p>two</p></li></ul><p>end</p>",
+  "object": "page-break",
+  "after": "ul(li(p\"on\" pageBreak() p\"¦e\") li(p\"two\")) p\"end\""
+ },
+ {
+  "name": "page-break at the end of an item",
+  "before": "<ul><li><p>one¦</p></li><li><p>two</p></li></ul><p>end</p>",
+  "object": "page-break",
+  "after": "ul(li(p\"one\" pageBreak() p\"¦\") li(p\"two\")) p\"end\""
+ },
+ {
+  "name": "page-break at the start of an item",
+  "before": "<ul><li><p>one</p></li><li><p>¦two</p></li></ul><p>end</p>",
+  "object": "page-break",
+  "after": "ul(li(p\"one\") li(p\"\" pageBreak() p\"¦two\")) p\"end\""
+ },
+ {
+  "name": "page-break in an empty item",
+  "before": "<ul><li><p>one</p></li><li><p>¦</p></li></ul><p>end</p>",
+  "object": "page-break",
+  "after": "ul(li(p\"one\") li(p\"\" pageBreak() p\"¦\")) p\"end\""
+ },
+ {
+  "name": "page-break in an item's second paragraph",
+  "before": "<ul><li><p>one</p><p>tw¦o</p></li></ul><p>end</p>",
+  "object": "page-break",
+  "after": "ul(li(p\"one\" p\"tw\" pageBreak() p\"¦o\")) p\"end\""
+ },
+ {
+  "name": "page-break in a task",
+  "before": "<ul data-type=\"taskList\"><li data-type=\"taskItem\" data-checked=\"false\"><p>on¦e</p></li></ul><p>end</p>",
+  "object": "page-break",
+  "after": "tasks(li[ ](p\"on\" pageBreak() p\"¦e\")) p\"end\""
+ },
+ {
+  "name": "page-break in a quote",
+  "before": "<blockquote><p>on¦e</p></blockquote><p>end</p>",
+  "object": "page-break",
+  "after": "quote(p\"on\" pageBreak() p\"¦e\") p\"end\""
+ },
+ {
+  "name": "page-break in a quote's empty paragraph",
+  "before": "<blockquote><p>one</p><p>¦</p></blockquote><p>end</p>",
+  "object": "page-break",
+  "after": "quote(p\"one\" pageBreak() p\"¦\") p\"end\""
+ },
+ {
+  "name": "page-break in a cell",
+  "before": "<table><tbody><tr><td><p>on¦e</p></td><td><p>two</p></td></tr></tbody></table><p>end</p>",
+  "object": "page-break",
+  "after": "table(row(cell(p\"on\" pageBreak() p\"¦e\") cell(p\"two\"))) p\"end\""
+ },
+ {
+  "name": "page-break in an empty cell",
+  "before": "<table><tbody><tr><td><p>¦</p></td><td><p>two</p></td></tr></tbody></table><p>end</p>",
+  "object": "page-break",
+  "after": "table(row(cell(pageBreak() p\"¦\") cell(p\"two\"))) p\"end\""
+ },
+ {
+  "name": "page-break in code",
+  "before": "<pre><code>on¦e</code></pre><p>end</p>",
+  "object": "page-break",
+  "after": "pre\"on\" pageBreak() pre\"¦e\" p\"end\""
+ },
+ {
+  "name": "page-break at the end of code",
+  "before": "<pre><code>one¦</code></pre><p>end</p>",
+  "object": "page-break",
+  "after": "pre\"one\" pageBreak() p\"¦\" p\"end\""
+ },
+ {
+  "name": "page-break in empty code",
+  "before": "<pre><code>¦</code></pre><p>end</p>",
+  "object": "page-break",
+  "after": "pre\"\" pageBreak() p\"¦\" p\"end\""
+ },
+ {
+  "name": "page-break over words",
+  "before": "<p>a‹bc›d</p><p>end</p>",
+  "object": "page-break",
+  "after": "p\"a\" pageBreak() p\"¦d\" p\"end\""
+ },
+ {
+  "name": "page-break over a whole paragraph",
+  "before": "<p>one</p><p>‹two›</p><p>end</p>",
+  "object": "page-break",
+  "after": "p\"one\" pageBreak() p\"¦\" p\"end\""
+ },
+ {
+  "name": "page-break over words in two paragraphs",
+  "before": "<p>o‹ne</p><p>tw›o</p><p>end</p>",
+  "object": "page-break",
+  "after": "p\"o\" pageBreak() p\"¦o\" p\"end\""
+ },
+ {
+  "name": "page-break over a heading and a paragraph",
+  "before": "<h2>o‹ne</h2><p>tw›o</p><p>end</p>",
+  "object": "page-break",
+  "after": "h2\"o\" pageBreak() p\"¦o\" p\"end\""
+ },
+ {
+  "name": "page-break over words in two items",
+  "before": "<ul><li><p>o‹ne</p></li><li><p>tw›o</p></li><li><p>three</p></li></ul><p>end</p>",
+  "object": "page-break",
+  "after": "ul(li(p\"o\" pageBreak() p\"¦o\") li(p\"three\")) p\"end\""
+ },
+ {
+  "name": "page-break over a paragraph and an item",
+  "before": "<p>o‹ne</p><ul><li><p>tw›o</p></li></ul><p>end</p>",
+  "object": "page-break",
+  "after": "p\"o\" pageBreak() ul(li(p\"¦o\")) p\"end\""
+ },
+ {
+  "name": "page-break before a rule",
+  "before": "<p>one¦</p><hr><p>end</p>",
+  "object": "page-break",
+  "after": "p\"one\" pageBreak() p\"¦\" hr p\"end\""
+ },
+ {
+  "name": "page-break over a chosen rule",
+  "before": "*<p>one¦</p><hr><p>end</p>",
+  "object": "page-break",
+  "after": "p\"one\" pageBreak() p\"¦\" p\"end\""
+ },
+ {
+  "name": "page-break over a chosen picture",
+  "before": "*<p>one¦</p><figure data-type=\"image\"><img src=\"data:image/gif;base64,R0lGODlhAQABAAAAACw=\" alt=\"old\"></figure><p>end</p>",
+  "object": "page-break",
+  "after": "p\"one\" pageBreak() p\"¦\" p\"end\""
+ },
+ {
+  "name": "page-break over a chosen last picture",
+  "before": "*<p>one¦</p><figure data-type=\"image\"><img src=\"data:image/gif;base64,R0lGODlhAQABAAAAACw=\" alt=\"old\"></figure>",
+  "object": "page-break",
+  "after": "p\"one\" pageBreak() p\"¦\" p\"\""
+ },
+ {
+  "name": "picture in the middle of a paragraph",
+  "before": "<p>ab¦cd</p><p>end</p>",
+  "object": "picture",
+  "after": "p\"ab\" image() p\"¦cd\" p\"end\""
+ },
+ {
+  "name": "picture at the start of a paragraph",
+  "before": "<p>¦abcd</p><p>end</p>",
+  "object": "picture",
+  "after": "image() p\"¦abcd\" p\"end\""
+ },
+ {
+  "name": "picture at the end of a paragraph",
+  "before": "<p>abcd¦</p><p>end</p>",
+  "object": "picture",
+  "after": "p\"abcd\" image() p\"end\" selected:image#0"
+ },
+ {
+  "name": "picture in an empty paragraph",
+  "before": "<p>one</p><p>¦</p><p>end</p>",
+  "object": "picture",
+  "after": "p\"one\" image() p\"end\" selected:image#0"
+ },
+ {
+  "name": "picture in the empty first paragraph",
+  "before": "<p>¦</p><p>end</p>",
+  "object": "picture",
+  "after": "image() p\"end\" selected:image#0"
+ },
+ {
+  "name": "picture in the empty last paragraph",
+  "before": "<p>one</p><p>¦</p>",
+  "object": "picture",
+  "after": "p\"one\" image() p\"\" selected:image#0"
+ },
+ {
+  "name": "picture in an empty manuscript",
+  "before": "<p>¦</p>",
+  "object": "picture",
+  "after": "image() p\"\" selected:image#0"
+ },
+ {
+  "name": "picture at the very end",
+  "before": "<p>one¦</p>",
+  "object": "picture",
+  "after": "p\"one\" image() p\"\" selected:image#0"
+ },
+ {
+  "name": "picture in the middle of the last paragraph",
+  "before": "<p>on¦e</p>",
+  "object": "picture",
+  "after": "p\"on\" image() p\"¦e\""
+ },
+ {
+  "name": "picture in the middle of a heading",
+  "before": "<h2>ab¦cd</h2><p>end</p>",
+  "object": "picture",
+  "after": "h2\"ab\" image() h2\"¦cd\" p\"end\""
+ },
+ {
+  "name": "picture at the end of a heading",
+  "before": "<h2>abcd¦</h2><p>end</p>",
+  "object": "picture",
+  "after": "h2\"abcd\" image() p\"end\" selected:image#0"
+ },
+ {
+  "name": "picture at the start of a heading",
+  "before": "<h2>¦abcd</h2><p>end</p>",
+  "object": "picture",
+  "after": "image() h2\"¦abcd\" p\"end\""
+ },
+ {
+  "name": "picture in a centred paragraph",
+  "before": "<p style=\"text-align: center\">ab¦cd</p><p>end</p>",
+  "object": "picture",
+  "after": "p@center\"ab\" image() p@center\"¦cd\" p\"end\""
+ },
+ {
+  "name": "picture in formatted words",
+  "before": "<p>a<strong>b¦c</strong>d</p><p>end</p>",
+  "object": "picture",
+  "after": "p\"a[b:b]\" image() p\"¦[b:c]d\" p\"end\""
+ },
+ {
+  "name": "picture in an item",
+  "before": "<ul><li><p>on¦e</p></li><li><p>two</p></li></ul><p>end</p>",
+  "object": "picture",
+  "after": "ul(li(p\"on\" image() p\"¦e\") li(p\"two\")) p\"end\""
+ },
+ {
+  "name": "picture at the end of an item",
+  "before": "<ul><li><p>one¦</p></li><li><p>two</p></li></ul><p>end</p>",
+  "object": "picture",
+  "after": "ul(li(p\"one\" image()) li(p\"two\")) p\"end\" selected:image#0"
+ },
+ {
+  "name": "picture at the start of an item",
+  "before": "<ul><li><p>one</p></li><li><p>¦two</p></li></ul><p>end</p>",
+  "object": "picture",
+  "after": "ul(li(p\"one\") li(p\"\" image() p\"¦two\")) p\"end\""
+ },
+ {
+  "name": "picture in an empty item",
+  "before": "<ul><li><p>one</p></li><li><p>¦</p></li></ul><p>end</p>",
+  "object": "picture",
+  "after": "ul(li(p\"one\") li(p\"\" image())) p\"end\" selected:image#0"
+ },
+ {
+  "name": "picture in an item's second paragraph",
+  "before": "<ul><li><p>one</p><p>tw¦o</p></li></ul><p>end</p>",
+  "object": "picture",
+  "after": "ul(li(p\"one\" p\"tw\" image() p\"¦o\")) p\"end\""
+ },
+ {
+  "name": "picture in a task",
+  "before": "<ul data-type=\"taskList\"><li data-type=\"taskItem\" data-checked=\"false\"><p>on¦e</p></li></ul><p>end</p>",
+  "object": "picture",
+  "after": "tasks(li[ ](p\"on\" image() p\"¦e\")) p\"end\""
+ },
+ {
+  "name": "picture in a quote",
+  "before": "<blockquote><p>on¦e</p></blockquote><p>end</p>",
+  "object": "picture",
+  "after": "quote(p\"on\" image() p\"¦e\") p\"end\""
+ },
+ {
+  "name": "picture in a quote's empty paragraph",
+  "before": "<blockquote><p>one</p><p>¦</p></blockquote><p>end</p>",
+  "object": "picture",
+  "after": "quote(p\"one\" image()) p\"end\" selected:image#0"
+ },
+ {
+  "name": "picture in a cell",
+  "before": "<table><tbody><tr><td><p>on¦e</p></td><td><p>two</p></td></tr></tbody></table><p>end</p>",
+  "object": "picture",
+  "after": "table(row(cell(p\"on\" image() p\"¦e\") cell(p\"two\"))) p\"end\""
+ },
+ {
+  "name": "picture in an empty cell",
+  "before": "<table><tbody><tr><td><p>¦</p></td><td><p>two</p></td></tr></tbody></table><p>end</p>",
+  "object": "picture",
+  "after": "table(row(cell(image()) cell(p\"two\"))) p\"end\" selected:image#0"
+ },
+ {
+  "name": "picture in code",
+  "before": "<pre><code>on¦e</code></pre><p>end</p>",
+  "object": "picture",
+  "after": "pre\"on\" image() pre\"¦e\" p\"end\""
+ },
+ {
+  "name": "picture at the end of code",
+  "before": "<pre><code>one¦</code></pre><p>end</p>",
+  "object": "picture",
+  "after": "pre\"one\" image() p\"end\" selected:image#0"
+ },
+ {
+  "name": "picture in empty code",
+  "before": "<pre><code>¦</code></pre><p>end</p>",
+  "object": "picture",
+  "after": "pre\"\" image() p\"end\" selected:image#0"
+ },
+ {
+  "name": "picture over words",
+  "before": "<p>a‹bc›d</p><p>end</p>",
+  "object": "picture",
+  "after": "p\"a\" image() p\"¦d\" p\"end\""
+ },
+ {
+  "name": "picture over a whole paragraph",
+  "before": "<p>one</p><p>‹two›</p><p>end</p>",
+  "object": "picture",
+  "after": "p\"one\" image() p\"end\" selected:image#0"
+ },
+ {
+  "name": "picture over words in two paragraphs",
+  "before": "<p>o‹ne</p><p>tw›o</p><p>end</p>",
+  "object": "picture",
+  "after": "p\"o\" image() p\"¦o\" p\"end\""
+ },
+ {
+  "name": "picture over a heading and a paragraph",
+  "before": "<h2>o‹ne</h2><p>tw›o</p><p>end</p>",
+  "object": "picture",
+  "after": "h2\"o\" image() p\"¦o\" p\"end\""
+ },
+ {
+  "name": "picture over words in two items",
+  "before": "<ul><li><p>o‹ne</p></li><li><p>tw›o</p></li><li><p>three</p></li></ul><p>end</p>",
+  "object": "picture",
+  "after": "ul(li(p\"o\" image() p\"¦o\") li(p\"three\")) p\"end\""
+ },
+ {
+  "name": "picture over a paragraph and an item",
+  "before": "<p>o‹ne</p><ul><li><p>tw›o</p></li></ul><p>end</p>",
+  "object": "picture",
+  "after": "p\"o\" image() ul(li(p\"¦o\")) p\"end\""
+ },
+ {
+  "name": "picture before a rule",
+  "before": "<p>one¦</p><hr><p>end</p>",
+  "object": "picture",
+  "after": "p\"one\" image() hr p\"end\" selected:image#0"
+ },
+ {
+  "name": "picture over a chosen rule",
+  "before": "*<p>one¦</p><hr><p>end</p>",
+  "object": "picture",
+  "after": "p\"one\" image() p\"end\" selected:image#0"
+ },
+ {
+  "name": "picture over a chosen picture",
+  "before": "*<p>one¦</p><figure data-type=\"image\"><img src=\"data:image/gif;base64,R0lGODlhAQABAAAAACw=\" alt=\"old\"></figure><p>end</p>",
+  "object": "picture",
+  "after": "p\"one\" image() p\"end\" selected:image#0"
+ },
+ {
+  "name": "picture over a chosen last picture",
+  "before": "*<p>one¦</p><figure data-type=\"image\"><img src=\"data:image/gif;base64,R0lGODlhAQABAAAAACw=\" alt=\"old\"></figure>",
+  "object": "picture",
+  "after": "p\"one\" image() p\"\" selected:image#0"
+ },
+ {
+  "name": "pictures in the middle of a paragraph",
+  "before": "<p>ab¦cd</p><p>end</p>",
+  "object": "pictures",
+  "after": "p\"ab\" image() image() p\"cd\" p\"end\" selected:image#1"
+ },
+ {
+  "name": "pictures at the start of a paragraph",
+  "before": "<p>¦abcd</p><p>end</p>",
+  "object": "pictures",
+  "after": "image() image() p\"abcd\" p\"end\" selected:image#1"
+ },
+ {
+  "name": "pictures at the end of a paragraph",
+  "before": "<p>abcd¦</p><p>end</p>",
+  "object": "pictures",
+  "after": "p\"abcd\" image() image() p\"end\" selected:image#1"
+ },
+ {
+  "name": "pictures in an empty paragraph",
+  "before": "<p>one</p><p>¦</p><p>end</p>",
+  "object": "pictures",
+  "after": "p\"one\" image() image() p\"end\" selected:image#1"
+ },
+ {
+  "name": "pictures in the empty first paragraph",
+  "before": "<p>¦</p><p>end</p>",
+  "object": "pictures",
+  "after": "image() image() p\"end\" selected:image#1"
+ },
+ {
+  "name": "pictures in the empty last paragraph",
+  "before": "<p>one</p><p>¦</p>",
+  "object": "pictures",
+  "after": "p\"one\" image() image() p\"\" selected:image#1"
+ },
+ {
+  "name": "pictures in an empty manuscript",
+  "before": "<p>¦</p>",
+  "object": "pictures",
+  "after": "image() image() p\"\" selected:image#1"
+ },
+ {
+  "name": "pictures at the very end",
+  "before": "<p>one¦</p>",
+  "object": "pictures",
+  "after": "p\"one\" image() image() p\"\" selected:image#1"
+ },
+ {
+  "name": "pictures in the middle of the last paragraph",
+  "before": "<p>on¦e</p>",
+  "object": "pictures",
+  "after": "p\"on\" image() image() p\"e\" selected:image#1"
+ },
+ {
+  "name": "pictures in the middle of a heading",
+  "before": "<h2>ab¦cd</h2><p>end</p>",
+  "object": "pictures",
+  "after": "h2\"ab\" image() image() h2\"cd\" p\"end\" selected:image#1"
+ },
+ {
+  "name": "pictures at the end of a heading",
+  "before": "<h2>abcd¦</h2><p>end</p>",
+  "object": "pictures",
+  "after": "h2\"abcd\" image() image() p\"end\" selected:image#1"
+ },
+ {
+  "name": "pictures at the start of a heading",
+  "before": "<h2>¦abcd</h2><p>end</p>",
+  "object": "pictures",
+  "after": "image() image() h2\"abcd\" p\"end\" selected:image#1"
+ },
+ {
+  "name": "pictures in a centred paragraph",
+  "before": "<p style=\"text-align: center\">ab¦cd</p><p>end</p>",
+  "object": "pictures",
+  "after": "p@center\"ab\" image() image() p@center\"cd\" p\"end\" selected:image#1"
+ },
+ {
+  "name": "pictures in formatted words",
+  "before": "<p>a<strong>b¦c</strong>d</p><p>end</p>",
+  "object": "pictures",
+  "after": "p\"a[b:b]\" image() image() p\"[b:c]d\" p\"end\" selected:image#1"
+ },
+ {
+  "name": "pictures in an item",
+  "before": "<ul><li><p>on¦e</p></li><li><p>two</p></li></ul><p>end</p>",
+  "object": "pictures",
+  "after": "ul(li(p\"on\" image() image() p\"e\") li(p\"two\")) p\"end\" selected:image#1"
+ },
+ {
+  "name": "pictures at the end of an item",
+  "before": "<ul><li><p>one¦</p></li><li><p>two</p></li></ul><p>end</p>",
+  "object": "pictures",
+  "after": "ul(li(p\"one\" image() image()) li(p\"two\")) p\"end\" selected:image#1"
+ },
+ {
+  "name": "pictures at the start of an item",
+  "before": "<ul><li><p>one</p></li><li><p>¦two</p></li></ul><p>end</p>",
+  "object": "pictures",
+  "after": "ul(li(p\"one\") li(p\"\" image() image() p\"two\")) p\"end\" selected:image#1"
+ },
+ {
+  "name": "pictures in an empty item",
+  "before": "<ul><li><p>one</p></li><li><p>¦</p></li></ul><p>end</p>",
+  "object": "pictures",
+  "after": "ul(li(p\"one\") li(p\"\" image() image())) p\"end\" selected:image#1"
+ },
+ {
+  "name": "pictures in an item's second paragraph",
+  "before": "<ul><li><p>one</p><p>tw¦o</p></li></ul><p>end</p>",
+  "object": "pictures",
+  "after": "ul(li(p\"one\" p\"tw\" image() image() p\"o\")) p\"end\" selected:image#1"
+ },
+ {
+  "name": "pictures in a task",
+  "before": "<ul data-type=\"taskList\"><li data-type=\"taskItem\" data-checked=\"false\"><p>on¦e</p></li></ul><p>end</p>",
+  "object": "pictures",
+  "after": "tasks(li[ ](p\"on\" image() image() p\"e\")) p\"end\" selected:image#1"
+ },
+ {
+  "name": "pictures in a quote",
+  "before": "<blockquote><p>on¦e</p></blockquote><p>end</p>",
+  "object": "pictures",
+  "after": "quote(p\"on\" image() image() p\"e\") p\"end\" selected:image#1"
+ },
+ {
+  "name": "pictures in a quote's empty paragraph",
+  "before": "<blockquote><p>one</p><p>¦</p></blockquote><p>end</p>",
+  "object": "pictures",
+  "after": "quote(p\"one\" image() image()) p\"end\" selected:image#1"
+ },
+ {
+  "name": "pictures in a cell",
+  "before": "<table><tbody><tr><td><p>on¦e</p></td><td><p>two</p></td></tr></tbody></table><p>end</p>",
+  "object": "pictures",
+  "after": "table(row(cell(p\"on\" image() image() p\"e\") cell(p\"two\"))) p\"end\" selected:image#1"
+ },
+ {
+  "name": "pictures in an empty cell",
+  "before": "<table><tbody><tr><td><p>¦</p></td><td><p>two</p></td></tr></tbody></table><p>end</p>",
+  "object": "pictures",
+  "after": "table(row(cell(image() image()) cell(p\"two\"))) p\"end\" selected:image#1"
+ },
+ {
+  "name": "pictures in code",
+  "before": "<pre><code>on¦e</code></pre><p>end</p>",
+  "object": "pictures",
+  "after": "pre\"on\" image() image() pre\"e\" p\"end\" selected:image#1"
+ },
+ {
+  "name": "pictures at the end of code",
+  "before": "<pre><code>one¦</code></pre><p>end</p>",
+  "object": "pictures",
+  "after": "pre\"one\" image() image() p\"end\" selected:image#1"
+ },
+ {
+  "name": "pictures in empty code",
+  "before": "<pre><code>¦</code></pre><p>end</p>",
+  "object": "pictures",
+  "after": "pre\"\" image() image() p\"end\" selected:image#1"
+ },
+ {
+  "name": "pictures over words",
+  "before": "<p>a‹bc›d</p><p>end</p>",
+  "object": "pictures",
+  "after": "p\"a\" image() image() p\"d\" p\"end\" selected:image#1"
+ },
+ {
+  "name": "pictures over a whole paragraph",
+  "before": "<p>one</p><p>‹two›</p><p>end</p>",
+  "object": "pictures",
+  "after": "p\"one\" image() image() p\"end\" selected:image#1"
+ },
+ {
+  "name": "pictures over words in two paragraphs",
+  "before": "<p>o‹ne</p><p>tw›o</p><p>end</p>",
+  "object": "pictures",
+  "after": "p\"o\" image() image() p\"o\" p\"end\" selected:image#1"
+ },
+ {
+  "name": "pictures over a heading and a paragraph",
+  "before": "<h2>o‹ne</h2><p>tw›o</p><p>end</p>",
+  "object": "pictures",
+  "after": "h2\"o\" image() image() p\"o\" p\"end\" selected:image#1"
+ },
+ {
+  "name": "pictures over words in two items",
+  "before": "<ul><li><p>o‹ne</p></li><li><p>tw›o</p></li><li><p>three</p></li></ul><p>end</p>",
+  "object": "pictures",
+  "after": "ul(li(p\"o\" image() image() p\"o\") li(p\"three\")) p\"end\" selected:image#1"
+ },
+ {
+  "name": "pictures over a paragraph and an item",
+  "before": "<p>o‹ne</p><ul><li><p>tw›o</p></li></ul><p>end</p>",
+  "object": "pictures",
+  "after": "p\"o\" image() image() ul(li(p\"o\")) p\"end\" selected:image#1"
+ },
+ {
+  "name": "pictures before a rule",
+  "before": "<p>one¦</p><hr><p>end</p>",
+  "object": "pictures",
+  "after": "p\"one\" image() image() hr p\"end\" selected:image#1"
+ },
+ {
+  "name": "pictures over a chosen rule",
+  "before": "*<p>one¦</p><hr><p>end</p>",
+  "object": "pictures",
+  "after": "p\"one\" image() image() p\"end\" selected:image#1"
+ },
+ {
+  "name": "pictures over a chosen picture",
+  "before": "*<p>one¦</p><figure data-type=\"image\"><img src=\"data:image/gif;base64,R0lGODlhAQABAAAAACw=\" alt=\"old\"></figure><p>end</p>",
+  "object": "pictures",
+  "after": "p\"one\" image() image() p\"end\" selected:image#1"
+ },
+ {
+  "name": "pictures over a chosen last picture",
+  "before": "*<p>one¦</p><figure data-type=\"image\"><img src=\"data:image/gif;base64,R0lGODlhAQABAAAAACw=\" alt=\"old\"></figure>",
+  "object": "pictures",
+  "after": "p\"one\" image() image() p\"\" selected:image#1"
+ },
+ {
+  "name": "equation in the middle of a paragraph",
+  "before": "<p>ab¦cd</p><p>end</p>",
+  "object": "equation",
+  "after": "p\"ab\" blockMath() p\"¦cd\" p\"end\""
+ },
+ {
+  "name": "equation at the start of a paragraph",
+  "before": "<p>¦abcd</p><p>end</p>",
+  "object": "equation",
+  "after": "blockMath() p\"¦abcd\" p\"end\""
+ },
+ {
+  "name": "equation at the end of a paragraph",
+  "before": "<p>abcd¦</p><p>end</p>",
+  "object": "equation",
+  "after": "p\"abcd\" blockMath() p\"end\" selected:blockMath#0"
+ },
+ {
+  "name": "equation in an empty paragraph",
+  "before": "<p>one</p><p>¦</p><p>end</p>",
+  "object": "equation",
+  "after": "p\"one\" blockMath() p\"end\" selected:blockMath#0"
+ },
+ {
+  "name": "equation in the empty first paragraph",
+  "before": "<p>¦</p><p>end</p>",
+  "object": "equation",
+  "after": "blockMath() p\"end\" selected:blockMath#0"
+ },
+ {
+  "name": "equation in the empty last paragraph",
+  "before": "<p>one</p><p>¦</p>",
+  "object": "equation",
+  "after": "p\"one\" blockMath() p\"\" selected:blockMath#0"
+ },
+ {
+  "name": "equation in an empty manuscript",
+  "before": "<p>¦</p>",
+  "object": "equation",
+  "after": "blockMath() p\"\" selected:blockMath#0"
+ },
+ {
+  "name": "equation at the very end",
+  "before": "<p>one¦</p>",
+  "object": "equation",
+  "after": "p\"one\" blockMath() p\"\" selected:blockMath#0"
+ },
+ {
+  "name": "equation in the middle of the last paragraph",
+  "before": "<p>on¦e</p>",
+  "object": "equation",
+  "after": "p\"on\" blockMath() p\"¦e\""
+ },
+ {
+  "name": "equation in the middle of a heading",
+  "before": "<h2>ab¦cd</h2><p>end</p>",
+  "object": "equation",
+  "after": "h2\"ab\" blockMath() h2\"¦cd\" p\"end\""
+ },
+ {
+  "name": "equation at the end of a heading",
+  "before": "<h2>abcd¦</h2><p>end</p>",
+  "object": "equation",
+  "after": "h2\"abcd\" blockMath() p\"end\" selected:blockMath#0"
+ },
+ {
+  "name": "equation at the start of a heading",
+  "before": "<h2>¦abcd</h2><p>end</p>",
+  "object": "equation",
+  "after": "blockMath() h2\"¦abcd\" p\"end\""
+ },
+ {
+  "name": "equation in a centred paragraph",
+  "before": "<p style=\"text-align: center\">ab¦cd</p><p>end</p>",
+  "object": "equation",
+  "after": "p@center\"ab\" blockMath() p@center\"¦cd\" p\"end\""
+ },
+ {
+  "name": "equation in formatted words",
+  "before": "<p>a<strong>b¦c</strong>d</p><p>end</p>",
+  "object": "equation",
+  "after": "p\"a[b:b]\" blockMath() p\"¦[b:c]d\" p\"end\""
+ },
+ {
+  "name": "equation in an item",
+  "before": "<ul><li><p>on¦e</p></li><li><p>two</p></li></ul><p>end</p>",
+  "object": "equation",
+  "after": "ul(li(p\"on\" blockMath() p\"¦e\") li(p\"two\")) p\"end\""
+ },
+ {
+  "name": "equation at the end of an item",
+  "before": "<ul><li><p>one¦</p></li><li><p>two</p></li></ul><p>end</p>",
+  "object": "equation",
+  "after": "ul(li(p\"one\" blockMath()) li(p\"two\")) p\"end\" selected:blockMath#0"
+ },
+ {
+  "name": "equation at the start of an item",
+  "before": "<ul><li><p>one</p></li><li><p>¦two</p></li></ul><p>end</p>",
+  "object": "equation",
+  "after": "ul(li(p\"one\") li(p\"\" blockMath() p\"¦two\")) p\"end\""
+ },
+ {
+  "name": "equation in an empty item",
+  "before": "<ul><li><p>one</p></li><li><p>¦</p></li></ul><p>end</p>",
+  "object": "equation",
+  "after": "ul(li(p\"one\") li(p\"\" blockMath())) p\"end\" selected:blockMath#0"
+ },
+ {
+  "name": "equation in an item's second paragraph",
+  "before": "<ul><li><p>one</p><p>tw¦o</p></li></ul><p>end</p>",
+  "object": "equation",
+  "after": "ul(li(p\"one\" p\"tw\" blockMath() p\"¦o\")) p\"end\""
+ },
+ {
+  "name": "equation in a task",
+  "before": "<ul data-type=\"taskList\"><li data-type=\"taskItem\" data-checked=\"false\"><p>on¦e</p></li></ul><p>end</p>",
+  "object": "equation",
+  "after": "tasks(li[ ](p\"on\" blockMath() p\"¦e\")) p\"end\""
+ },
+ {
+  "name": "equation in a quote",
+  "before": "<blockquote><p>on¦e</p></blockquote><p>end</p>",
+  "object": "equation",
+  "after": "quote(p\"on\" blockMath() p\"¦e\") p\"end\""
+ },
+ {
+  "name": "equation in a quote's empty paragraph",
+  "before": "<blockquote><p>one</p><p>¦</p></blockquote><p>end</p>",
+  "object": "equation",
+  "after": "quote(p\"one\" blockMath()) p\"end\" selected:blockMath#0"
+ },
+ {
+  "name": "equation in a cell",
+  "before": "<table><tbody><tr><td><p>on¦e</p></td><td><p>two</p></td></tr></tbody></table><p>end</p>",
+  "object": "equation",
+  "after": "table(row(cell(p\"on\" blockMath() p\"¦e\") cell(p\"two\"))) p\"end\""
+ },
+ {
+  "name": "equation in an empty cell",
+  "before": "<table><tbody><tr><td><p>¦</p></td><td><p>two</p></td></tr></tbody></table><p>end</p>",
+  "object": "equation",
+  "after": "table(row(cell(blockMath()) cell(p\"two\"))) p\"end\" selected:blockMath#0"
+ },
+ {
+  "name": "equation in code",
+  "before": "<pre><code>on¦e</code></pre><p>end</p>",
+  "object": "equation",
+  "after": "pre\"on\" blockMath() pre\"¦e\" p\"end\""
+ },
+ {
+  "name": "equation at the end of code",
+  "before": "<pre><code>one¦</code></pre><p>end</p>",
+  "object": "equation",
+  "after": "pre\"one\" blockMath() p\"end\" selected:blockMath#0"
+ },
+ {
+  "name": "equation in empty code",
+  "before": "<pre><code>¦</code></pre><p>end</p>",
+  "object": "equation",
+  "after": "pre\"\" blockMath() p\"end\" selected:blockMath#0"
+ },
+ {
+  "name": "equation over words",
+  "before": "<p>a‹bc›d</p><p>end</p>",
+  "object": "equation",
+  "after": "p\"a\" blockMath() p\"¦d\" p\"end\""
+ },
+ {
+  "name": "equation over a whole paragraph",
+  "before": "<p>one</p><p>‹two›</p><p>end</p>",
+  "object": "equation",
+  "after": "p\"one\" blockMath() p\"end\" selected:blockMath#0"
+ },
+ {
+  "name": "equation over words in two paragraphs",
+  "before": "<p>o‹ne</p><p>tw›o</p><p>end</p>",
+  "object": "equation",
+  "after": "p\"o\" blockMath() p\"¦o\" p\"end\""
+ },
+ {
+  "name": "equation over a heading and a paragraph",
+  "before": "<h2>o‹ne</h2><p>tw›o</p><p>end</p>",
+  "object": "equation",
+  "after": "h2\"o\" blockMath() p\"¦o\" p\"end\""
+ },
+ {
+  "name": "equation over words in two items",
+  "before": "<ul><li><p>o‹ne</p></li><li><p>tw›o</p></li><li><p>three</p></li></ul><p>end</p>",
+  "object": "equation",
+  "after": "ul(li(p\"o\" blockMath() p\"¦o\") li(p\"three\")) p\"end\""
+ },
+ {
+  "name": "equation over a paragraph and an item",
+  "before": "<p>o‹ne</p><ul><li><p>tw›o</p></li></ul><p>end</p>",
+  "object": "equation",
+  "after": "p\"o\" blockMath() ul(li(p\"¦o\")) p\"end\""
+ },
+ {
+  "name": "equation before a rule",
+  "before": "<p>one¦</p><hr><p>end</p>",
+  "object": "equation",
+  "after": "p\"one\" blockMath() hr p\"end\" selected:blockMath#0"
+ },
+ {
+  "name": "equation over a chosen rule",
+  "before": "*<p>one¦</p><hr><p>end</p>",
+  "object": "equation",
+  "after": "p\"one\" blockMath() p\"end\" selected:blockMath#0"
+ },
+ {
+  "name": "equation over a chosen picture",
+  "before": "*<p>one¦</p><figure data-type=\"image\"><img src=\"data:image/gif;base64,R0lGODlhAQABAAAAACw=\" alt=\"old\"></figure><p>end</p>",
+  "object": "equation",
+  "after": "p\"one\" blockMath() p\"end\" selected:blockMath#0"
+ },
+ {
+  "name": "equation over a chosen last picture",
+  "before": "*<p>one¦</p><figure data-type=\"image\"><img src=\"data:image/gif;base64,R0lGODlhAQABAAAAACw=\" alt=\"old\"></figure>",
+  "object": "equation",
+  "after": "p\"one\" blockMath() p\"\" selected:blockMath#0"
+ },
+ {
+  "name": "diagram in the middle of a paragraph",
+  "before": "<p>ab¦cd</p><p>end</p>",
+  "object": "diagram",
+  "after": "p\"ab\" mermaidDiagram() p\"¦cd\" p\"end\""
+ },
+ {
+  "name": "diagram at the start of a paragraph",
+  "before": "<p>¦abcd</p><p>end</p>",
+  "object": "diagram",
+  "after": "mermaidDiagram() p\"¦abcd\" p\"end\""
+ },
+ {
+  "name": "diagram at the end of a paragraph",
+  "before": "<p>abcd¦</p><p>end</p>",
+  "object": "diagram",
+  "after": "p\"abcd\" mermaidDiagram() p\"end\" selected:mermaidDiagram#0"
+ },
+ {
+  "name": "diagram in an empty paragraph",
+  "before": "<p>one</p><p>¦</p><p>end</p>",
+  "object": "diagram",
+  "after": "p\"one\" mermaidDiagram() p\"end\" selected:mermaidDiagram#0"
+ },
+ {
+  "name": "diagram in the empty first paragraph",
+  "before": "<p>¦</p><p>end</p>",
+  "object": "diagram",
+  "after": "mermaidDiagram() p\"end\" selected:mermaidDiagram#0"
+ },
+ {
+  "name": "diagram in the empty last paragraph",
+  "before": "<p>one</p><p>¦</p>",
+  "object": "diagram",
+  "after": "p\"one\" mermaidDiagram() p\"\" selected:mermaidDiagram#0"
+ },
+ {
+  "name": "diagram in an empty manuscript",
+  "before": "<p>¦</p>",
+  "object": "diagram",
+  "after": "mermaidDiagram() p\"\" selected:mermaidDiagram#0"
+ },
+ {
+  "name": "diagram at the very end",
+  "before": "<p>one¦</p>",
+  "object": "diagram",
+  "after": "p\"one\" mermaidDiagram() p\"\" selected:mermaidDiagram#0"
+ },
+ {
+  "name": "diagram in the middle of the last paragraph",
+  "before": "<p>on¦e</p>",
+  "object": "diagram",
+  "after": "p\"on\" mermaidDiagram() p\"¦e\""
+ },
+ {
+  "name": "diagram in the middle of a heading",
+  "before": "<h2>ab¦cd</h2><p>end</p>",
+  "object": "diagram",
+  "after": "h2\"ab\" mermaidDiagram() h2\"¦cd\" p\"end\""
+ },
+ {
+  "name": "diagram at the end of a heading",
+  "before": "<h2>abcd¦</h2><p>end</p>",
+  "object": "diagram",
+  "after": "h2\"abcd\" mermaidDiagram() p\"end\" selected:mermaidDiagram#0"
+ },
+ {
+  "name": "diagram at the start of a heading",
+  "before": "<h2>¦abcd</h2><p>end</p>",
+  "object": "diagram",
+  "after": "mermaidDiagram() h2\"¦abcd\" p\"end\""
+ },
+ {
+  "name": "diagram in a centred paragraph",
+  "before": "<p style=\"text-align: center\">ab¦cd</p><p>end</p>",
+  "object": "diagram",
+  "after": "p@center\"ab\" mermaidDiagram() p@center\"¦cd\" p\"end\""
+ },
+ {
+  "name": "diagram in formatted words",
+  "before": "<p>a<strong>b¦c</strong>d</p><p>end</p>",
+  "object": "diagram",
+  "after": "p\"a[b:b]\" mermaidDiagram() p\"¦[b:c]d\" p\"end\""
+ },
+ {
+  "name": "diagram in an item",
+  "before": "<ul><li><p>on¦e</p></li><li><p>two</p></li></ul><p>end</p>",
+  "object": "diagram",
+  "after": "ul(li(p\"on\" mermaidDiagram() p\"¦e\") li(p\"two\")) p\"end\""
+ },
+ {
+  "name": "diagram at the end of an item",
+  "before": "<ul><li><p>one¦</p></li><li><p>two</p></li></ul><p>end</p>",
+  "object": "diagram",
+  "after": "ul(li(p\"one\" mermaidDiagram()) li(p\"two\")) p\"end\" selected:mermaidDiagram#0"
+ },
+ {
+  "name": "diagram at the start of an item",
+  "before": "<ul><li><p>one</p></li><li><p>¦two</p></li></ul><p>end</p>",
+  "object": "diagram",
+  "after": "ul(li(p\"one\") li(p\"\" mermaidDiagram() p\"¦two\")) p\"end\""
+ },
+ {
+  "name": "diagram in an empty item",
+  "before": "<ul><li><p>one</p></li><li><p>¦</p></li></ul><p>end</p>",
+  "object": "diagram",
+  "after": "ul(li(p\"one\") li(p\"\" mermaidDiagram())) p\"end\" selected:mermaidDiagram#0"
+ },
+ {
+  "name": "diagram in an item's second paragraph",
+  "before": "<ul><li><p>one</p><p>tw¦o</p></li></ul><p>end</p>",
+  "object": "diagram",
+  "after": "ul(li(p\"one\" p\"tw\" mermaidDiagram() p\"¦o\")) p\"end\""
+ },
+ {
+  "name": "diagram in a task",
+  "before": "<ul data-type=\"taskList\"><li data-type=\"taskItem\" data-checked=\"false\"><p>on¦e</p></li></ul><p>end</p>",
+  "object": "diagram",
+  "after": "tasks(li[ ](p\"on\" mermaidDiagram() p\"¦e\")) p\"end\""
+ },
+ {
+  "name": "diagram in a quote",
+  "before": "<blockquote><p>on¦e</p></blockquote><p>end</p>",
+  "object": "diagram",
+  "after": "quote(p\"on\" mermaidDiagram() p\"¦e\") p\"end\""
+ },
+ {
+  "name": "diagram in a quote's empty paragraph",
+  "before": "<blockquote><p>one</p><p>¦</p></blockquote><p>end</p>",
+  "object": "diagram",
+  "after": "quote(p\"one\" mermaidDiagram()) p\"end\" selected:mermaidDiagram#0"
+ },
+ {
+  "name": "diagram in a cell",
+  "before": "<table><tbody><tr><td><p>on¦e</p></td><td><p>two</p></td></tr></tbody></table><p>end</p>",
+  "object": "diagram",
+  "after": "table(row(cell(p\"on\" mermaidDiagram() p\"¦e\") cell(p\"two\"))) p\"end\""
+ },
+ {
+  "name": "diagram in an empty cell",
+  "before": "<table><tbody><tr><td><p>¦</p></td><td><p>two</p></td></tr></tbody></table><p>end</p>",
+  "object": "diagram",
+  "after": "table(row(cell(mermaidDiagram()) cell(p\"two\"))) p\"end\" selected:mermaidDiagram#0"
+ },
+ {
+  "name": "diagram in code",
+  "before": "<pre><code>on¦e</code></pre><p>end</p>",
+  "object": "diagram",
+  "after": "pre\"on\" mermaidDiagram() pre\"¦e\" p\"end\""
+ },
+ {
+  "name": "diagram at the end of code",
+  "before": "<pre><code>one¦</code></pre><p>end</p>",
+  "object": "diagram",
+  "after": "pre\"one\" mermaidDiagram() p\"end\" selected:mermaidDiagram#0"
+ },
+ {
+  "name": "diagram in empty code",
+  "before": "<pre><code>¦</code></pre><p>end</p>",
+  "object": "diagram",
+  "after": "pre\"\" mermaidDiagram() p\"end\" selected:mermaidDiagram#0"
+ },
+ {
+  "name": "diagram over words",
+  "before": "<p>a‹bc›d</p><p>end</p>",
+  "object": "diagram",
+  "after": "p\"a\" mermaidDiagram() p\"¦d\" p\"end\""
+ },
+ {
+  "name": "diagram over a whole paragraph",
+  "before": "<p>one</p><p>‹two›</p><p>end</p>",
+  "object": "diagram",
+  "after": "p\"one\" mermaidDiagram() p\"end\" selected:mermaidDiagram#0"
+ },
+ {
+  "name": "diagram over words in two paragraphs",
+  "before": "<p>o‹ne</p><p>tw›o</p><p>end</p>",
+  "object": "diagram",
+  "after": "p\"o\" mermaidDiagram() p\"¦o\" p\"end\""
+ },
+ {
+  "name": "diagram over a heading and a paragraph",
+  "before": "<h2>o‹ne</h2><p>tw›o</p><p>end</p>",
+  "object": "diagram",
+  "after": "h2\"o\" mermaidDiagram() p\"¦o\" p\"end\""
+ },
+ {
+  "name": "diagram over words in two items",
+  "before": "<ul><li><p>o‹ne</p></li><li><p>tw›o</p></li><li><p>three</p></li></ul><p>end</p>",
+  "object": "diagram",
+  "after": "ul(li(p\"o\" mermaidDiagram() p\"¦o\") li(p\"three\")) p\"end\""
+ },
+ {
+  "name": "diagram over a paragraph and an item",
+  "before": "<p>o‹ne</p><ul><li><p>tw›o</p></li></ul><p>end</p>",
+  "object": "diagram",
+  "after": "p\"o\" mermaidDiagram() ul(li(p\"¦o\")) p\"end\""
+ },
+ {
+  "name": "diagram before a rule",
+  "before": "<p>one¦</p><hr><p>end</p>",
+  "object": "diagram",
+  "after": "p\"one\" mermaidDiagram() hr p\"end\" selected:mermaidDiagram#0"
+ },
+ {
+  "name": "diagram over a chosen rule",
+  "before": "*<p>one¦</p><hr><p>end</p>",
+  "object": "diagram",
+  "after": "p\"one\" mermaidDiagram() p\"end\" selected:mermaidDiagram#0"
+ },
+ {
+  "name": "diagram over a chosen picture",
+  "before": "*<p>one¦</p><figure data-type=\"image\"><img src=\"data:image/gif;base64,R0lGODlhAQABAAAAACw=\" alt=\"old\"></figure><p>end</p>",
+  "object": "diagram",
+  "after": "p\"one\" mermaidDiagram() p\"end\" selected:mermaidDiagram#0"
+ },
+ {
+  "name": "diagram over a chosen last picture",
+  "before": "*<p>one¦</p><figure data-type=\"image\"><img src=\"data:image/gif;base64,R0lGODlhAQABAAAAACw=\" alt=\"old\"></figure>",
+  "object": "diagram",
+  "after": "p\"one\" mermaidDiagram() p\"\" selected:mermaidDiagram#0"
+ },
+ {
+  "name": "table in the middle of a paragraph",
+  "before": "<p>ab¦cd</p><p>end</p>",
+  "object": "table",
+  "after": "p\"ab\" table(row(cell(p\"¦\") cell(p\"\")) row(cell(p\"\") cell(p\"\"))) p\"cd\" p\"end\""
+ },
+ {
+  "name": "table at the start of a paragraph",
+  "before": "<p>¦abcd</p><p>end</p>",
+  "object": "table",
+  "after": "table(row(cell(p\"¦\") cell(p\"\")) row(cell(p\"\") cell(p\"\"))) p\"abcd\" p\"end\""
+ },
+ {
+  "name": "table at the end of a paragraph",
+  "before": "<p>abcd¦</p><p>end</p>",
+  "object": "table",
+  "after": "p\"abcd\" table(row(cell(p\"¦\") cell(p\"\")) row(cell(p\"\") cell(p\"\"))) p\"end\""
+ },
+ {
+  "name": "table in an empty paragraph",
+  "before": "<p>one</p><p>¦</p><p>end</p>",
+  "object": "table",
+  "after": "p\"one\" table(row(cell(p\"¦\") cell(p\"\")) row(cell(p\"\") cell(p\"\"))) p\"end\""
+ },
+ {
+  "name": "table in the empty first paragraph",
+  "before": "<p>¦</p><p>end</p>",
+  "object": "table",
+  "after": "table(row(cell(p\"¦\") cell(p\"\")) row(cell(p\"\") cell(p\"\"))) p\"end\""
+ },
+ {
+  "name": "table in the empty last paragraph",
+  "before": "<p>one</p><p>¦</p>",
+  "object": "table",
+  "after": "p\"one\" table(row(cell(p\"¦\") cell(p\"\")) row(cell(p\"\") cell(p\"\"))) p\"\""
+ },
+ {
+  "name": "table in an empty manuscript",
+  "before": "<p>¦</p>",
+  "object": "table",
+  "after": "table(row(cell(p\"¦\") cell(p\"\")) row(cell(p\"\") cell(p\"\"))) p\"\""
+ },
+ {
+  "name": "table at the very end",
+  "before": "<p>one¦</p>",
+  "object": "table",
+  "after": "p\"one\" table(row(cell(p\"¦\") cell(p\"\")) row(cell(p\"\") cell(p\"\"))) p\"\""
+ },
+ {
+  "name": "table in the middle of the last paragraph",
+  "before": "<p>on¦e</p>",
+  "object": "table",
+  "after": "p\"on\" table(row(cell(p\"¦\") cell(p\"\")) row(cell(p\"\") cell(p\"\"))) p\"e\""
+ },
+ {
+  "name": "table in the middle of a heading",
+  "before": "<h2>ab¦cd</h2><p>end</p>",
+  "object": "table",
+  "after": "h2\"ab\" table(row(cell(p\"¦\") cell(p\"\")) row(cell(p\"\") cell(p\"\"))) h2\"cd\" p\"end\""
+ },
+ {
+  "name": "table at the end of a heading",
+  "before": "<h2>abcd¦</h2><p>end</p>",
+  "object": "table",
+  "after": "h2\"abcd\" table(row(cell(p\"¦\") cell(p\"\")) row(cell(p\"\") cell(p\"\"))) p\"end\""
+ },
+ {
+  "name": "table at the start of a heading",
+  "before": "<h2>¦abcd</h2><p>end</p>",
+  "object": "table",
+  "after": "table(row(cell(p\"¦\") cell(p\"\")) row(cell(p\"\") cell(p\"\"))) h2\"abcd\" p\"end\""
+ },
+ {
+  "name": "table in a centred paragraph",
+  "before": "<p style=\"text-align: center\">ab¦cd</p><p>end</p>",
+  "object": "table",
+  "after": "p@center\"ab\" table(row(cell(p\"¦\") cell(p\"\")) row(cell(p\"\") cell(p\"\"))) p@center\"cd\" p\"end\""
+ },
+ {
+  "name": "table in formatted words",
+  "before": "<p>a<strong>b¦c</strong>d</p><p>end</p>",
+  "object": "table",
+  "after": "p\"a[b:b]\" table(row(cell(p\"¦\") cell(p\"\")) row(cell(p\"\") cell(p\"\"))) p\"[b:c]d\" p\"end\""
+ },
+ {
+  "name": "table in an item",
+  "before": "<ul><li><p>on¦e</p></li><li><p>two</p></li></ul><p>end</p>",
+  "object": "table",
+  "after": "ul(li(p\"on\" table(row(cell(p\"¦\") cell(p\"\")) row(cell(p\"\") cell(p\"\"))) p\"e\") li(p\"two\")) p\"end\""
+ },
+ {
+  "name": "table at the end of an item",
+  "before": "<ul><li><p>one¦</p></li><li><p>two</p></li></ul><p>end</p>",
+  "object": "table",
+  "after": "ul(li(p\"one\" table(row(cell(p\"¦\") cell(p\"\")) row(cell(p\"\") cell(p\"\")))) li(p\"two\")) p\"end\""
+ },
+ {
+  "name": "table at the start of an item",
+  "before": "<ul><li><p>one</p></li><li><p>¦two</p></li></ul><p>end</p>",
+  "object": "table",
+  "after": "ul(li(p\"one\") li(p\"\" table(row(cell(p\"¦\") cell(p\"\")) row(cell(p\"\") cell(p\"\"))) p\"two\")) p\"end\""
+ },
+ {
+  "name": "table in an empty item",
+  "before": "<ul><li><p>one</p></li><li><p>¦</p></li></ul><p>end</p>",
+  "object": "table",
+  "after": "ul(li(p\"one\") li(p\"\" table(row(cell(p\"¦\") cell(p\"\")) row(cell(p\"\") cell(p\"\"))))) p\"end\""
+ },
+ {
+  "name": "table in an item's second paragraph",
+  "before": "<ul><li><p>one</p><p>tw¦o</p></li></ul><p>end</p>",
+  "object": "table",
+  "after": "ul(li(p\"one\" p\"tw\" table(row(cell(p\"¦\") cell(p\"\")) row(cell(p\"\") cell(p\"\"))) p\"o\")) p\"end\""
+ },
+ {
+  "name": "table in a task",
+  "before": "<ul data-type=\"taskList\"><li data-type=\"taskItem\" data-checked=\"false\"><p>on¦e</p></li></ul><p>end</p>",
+  "object": "table",
+  "after": "tasks(li[ ](p\"on\" table(row(cell(p\"¦\") cell(p\"\")) row(cell(p\"\") cell(p\"\"))) p\"e\")) p\"end\""
+ },
+ {
+  "name": "table in a quote",
+  "before": "<blockquote><p>on¦e</p></blockquote><p>end</p>",
+  "object": "table",
+  "after": "quote(p\"on\" table(row(cell(p\"¦\") cell(p\"\")) row(cell(p\"\") cell(p\"\"))) p\"e\") p\"end\""
+ },
+ {
+  "name": "table in a quote's empty paragraph",
+  "before": "<blockquote><p>one</p><p>¦</p></blockquote><p>end</p>",
+  "object": "table",
+  "after": "quote(p\"one\" table(row(cell(p\"¦\") cell(p\"\")) row(cell(p\"\") cell(p\"\")))) p\"end\""
+ },
+ {
+  "name": "table in a cell",
+  "before": "<table><tbody><tr><td><p>on¦e</p></td><td><p>two</p></td></tr></tbody></table><p>end</p>",
+  "object": "table",
+  "after": "table(row(cell(p\"on\" table(row(cell(p\"¦\") cell(p\"\")) row(cell(p\"\") cell(p\"\"))) p\"e\") cell(p\"two\"))) p\"end\""
+ },
+ {
+  "name": "table in an empty cell",
+  "before": "<table><tbody><tr><td><p>¦</p></td><td><p>two</p></td></tr></tbody></table><p>end</p>",
+  "object": "table",
+  "after": "table(row(cell(table(row(cell(p\"¦\") cell(p\"\")) row(cell(p\"\") cell(p\"\")))) cell(p\"two\"))) p\"end\""
+ },
+ {
+  "name": "table in code",
+  "before": "<pre><code>on¦e</code></pre><p>end</p>",
+  "object": "table",
+  "after": "pre\"on\" table(row(cell(p\"¦\") cell(p\"\")) row(cell(p\"\") cell(p\"\"))) pre\"e\" p\"end\""
+ },
+ {
+  "name": "table at the end of code",
+  "before": "<pre><code>one¦</code></pre><p>end</p>",
+  "object": "table",
+  "after": "pre\"one\" table(row(cell(p\"¦\") cell(p\"\")) row(cell(p\"\") cell(p\"\"))) p\"end\""
+ },
+ {
+  "name": "table in empty code",
+  "before": "<pre><code>¦</code></pre><p>end</p>",
+  "object": "table",
+  "after": "table(row(cell(p\"¦\") cell(p\"\")) row(cell(p\"\") cell(p\"\"))) p\"end\""
+ },
+ {
+  "name": "table over words",
+  "before": "<p>a‹bc›d</p><p>end</p>",
+  "object": "table",
+  "after": "p\"a\" table(row(cell(p\"¦\") cell(p\"\")) row(cell(p\"\") cell(p\"\"))) p\"d\" p\"end\""
+ },
+ {
+  "name": "table over a whole paragraph",
+  "before": "<p>one</p><p>‹two›</p><p>end</p>",
+  "object": "table",
+  "after": "p\"one\" table(row(cell(p\"¦\") cell(p\"\")) row(cell(p\"\") cell(p\"\"))) p\"end\""
+ },
+ {
+  "name": "table over words in two paragraphs",
+  "before": "<p>o‹ne</p><p>tw›o</p><p>end</p>",
+  "object": "table",
+  "after": "p\"o\" table(row(cell(p\"¦\") cell(p\"\")) row(cell(p\"\") cell(p\"\"))) p\"o\" p\"end\""
+ },
+ {
+  "name": "table over a heading and a paragraph",
+  "before": "<h2>o‹ne</h2><p>tw›o</p><p>end</p>",
+  "object": "table",
+  "after": "h2\"o\" table(row(cell(p\"¦\") cell(p\"\")) row(cell(p\"\") cell(p\"\"))) p\"o\" p\"end\""
+ },
+ {
+  "name": "table over words in two items",
+  "before": "<ul><li><p>o‹ne</p></li><li><p>tw›o</p></li><li><p>three</p></li></ul><p>end</p>",
+  "object": "table",
+  "after": "ul(li(p\"o\" table(row(cell(p\"¦\") cell(p\"\")) row(cell(p\"\") cell(p\"\"))) p\"o\") li(p\"three\")) p\"end\""
+ },
+ {
+  "name": "table over a paragraph and an item",
+  "before": "<p>o‹ne</p><ul><li><p>tw›o</p></li></ul><p>end</p>",
+  "object": "table",
+  "after": "p\"o\" table(row(cell(p\"¦\") cell(p\"\")) row(cell(p\"\") cell(p\"\"))) ul(li(p\"o\")) p\"end\""
+ },
+ {
+  "name": "table before a rule",
+  "before": "<p>one¦</p><hr><p>end</p>",
+  "object": "table",
+  "after": "p\"one\" table(row(cell(p\"¦\") cell(p\"\")) row(cell(p\"\") cell(p\"\"))) hr p\"end\""
+ },
+ {
+  "name": "table over a chosen rule",
+  "before": "*<p>one¦</p><hr><p>end</p>",
+  "object": "table",
+  "after": "p\"one\" table(row(cell(p\"¦\") cell(p\"\")) row(cell(p\"\") cell(p\"\"))) p\"end\""
+ },
+ {
+  "name": "table over a chosen picture",
+  "before": "*<p>one¦</p><figure data-type=\"image\"><img src=\"data:image/gif;base64,R0lGODlhAQABAAAAACw=\" alt=\"old\"></figure><p>end</p>",
+  "object": "table",
+  "after": "p\"one\" table(row(cell(p\"¦\") cell(p\"\")) row(cell(p\"\") cell(p\"\"))) p\"end\""
+ },
+ {
+  "name": "table over a chosen last picture",
+  "before": "*<p>one¦</p><figure data-type=\"image\"><img src=\"data:image/gif;base64,R0lGODlhAQABAAAAACw=\" alt=\"old\"></figure>",
+  "object": "table",
+  "after": "p\"one\" table(row(cell(p\"¦\") cell(p\"\")) row(cell(p\"\") cell(p\"\"))) p\"\""
+ },
+ {
+  "name": "formula in the middle of a paragraph",
+  "before": "<p>ab¦cd</p><p>end</p>",
+  "object": "formula",
+  "after": "p\"ab{inlineMath}¦cd\" p\"end\""
+ },
+ {
+  "name": "formula at the start of a paragraph",
+  "before": "<p>¦abcd</p><p>end</p>",
+  "object": "formula",
+  "after": "p\"{inlineMath}¦abcd\" p\"end\""
+ },
+ {
+  "name": "formula at the end of a paragraph",
+  "before": "<p>abcd¦</p><p>end</p>",
+  "object": "formula",
+  "after": "p\"abcd{inlineMath}¦\" p\"end\""
+ },
+ {
+  "name": "formula in an empty paragraph",
+  "before": "<p>one</p><p>¦</p><p>end</p>",
+  "object": "formula",
+  "after": "p\"one\" p\"{inlineMath}¦\" p\"end\""
+ },
+ {
+  "name": "formula in the empty first paragraph",
+  "before": "<p>¦</p><p>end</p>",
+  "object": "formula",
+  "after": "p\"{inlineMath}¦\" p\"end\""
+ },
+ {
+  "name": "formula in the empty last paragraph",
+  "before": "<p>one</p><p>¦</p>",
+  "object": "formula",
+  "after": "p\"one\" p\"{inlineMath}¦\""
+ },
+ {
+  "name": "formula in an empty manuscript",
+  "before": "<p>¦</p>",
+  "object": "formula",
+  "after": "p\"{inlineMath}¦\""
+ },
+ {
+  "name": "formula at the very end",
+  "before": "<p>one¦</p>",
+  "object": "formula",
+  "after": "p\"one{inlineMath}¦\""
+ },
+ {
+  "name": "formula in the middle of the last paragraph",
+  "before": "<p>on¦e</p>",
+  "object": "formula",
+  "after": "p\"on{inlineMath}¦e\""
+ },
+ {
+  "name": "formula in the middle of a heading",
+  "before": "<h2>ab¦cd</h2><p>end</p>",
+  "object": "formula",
+  "after": "h2\"ab{inlineMath}¦cd\" p\"end\""
+ },
+ {
+  "name": "formula at the end of a heading",
+  "before": "<h2>abcd¦</h2><p>end</p>",
+  "object": "formula",
+  "after": "h2\"abcd{inlineMath}¦\" p\"end\""
+ },
+ {
+  "name": "formula at the start of a heading",
+  "before": "<h2>¦abcd</h2><p>end</p>",
+  "object": "formula",
+  "after": "h2\"{inlineMath}¦abcd\" p\"end\""
+ },
+ {
+  "name": "formula in a centred paragraph",
+  "before": "<p style=\"text-align: center\">ab¦cd</p><p>end</p>",
+  "object": "formula",
+  "after": "p@center\"ab{inlineMath}¦cd\" p\"end\""
+ },
+ {
+  "name": "formula in formatted words",
+  "before": "<p>a<strong>b¦c</strong>d</p><p>end</p>",
+  "object": "formula",
+  "after": "p\"a[b:b]{inlineMath}¦[b:c]d\" p\"end\""
+ },
+ {
+  "name": "formula in an item",
+  "before": "<ul><li><p>on¦e</p></li><li><p>two</p></li></ul><p>end</p>",
+  "object": "formula",
+  "after": "ul(li(p\"on{inlineMath}¦e\") li(p\"two\")) p\"end\""
+ },
+ {
+  "name": "formula at the end of an item",
+  "before": "<ul><li><p>one¦</p></li><li><p>two</p></li></ul><p>end</p>",
+  "object": "formula",
+  "after": "ul(li(p\"one{inlineMath}¦\") li(p\"two\")) p\"end\""
+ },
+ {
+  "name": "formula at the start of an item",
+  "before": "<ul><li><p>one</p></li><li><p>¦two</p></li></ul><p>end</p>",
+  "object": "formula",
+  "after": "ul(li(p\"one\") li(p\"{inlineMath}¦two\")) p\"end\""
+ },
+ {
+  "name": "formula in an empty item",
+  "before": "<ul><li><p>one</p></li><li><p>¦</p></li></ul><p>end</p>",
+  "object": "formula",
+  "after": "ul(li(p\"one\") li(p\"{inlineMath}¦\")) p\"end\""
+ },
+ {
+  "name": "formula in an item's second paragraph",
+  "before": "<ul><li><p>one</p><p>tw¦o</p></li></ul><p>end</p>",
+  "object": "formula",
+  "after": "ul(li(p\"one\" p\"tw{inlineMath}¦o\")) p\"end\""
+ },
+ {
+  "name": "formula in a task",
+  "before": "<ul data-type=\"taskList\"><li data-type=\"taskItem\" data-checked=\"false\"><p>on¦e</p></li></ul><p>end</p>",
+  "object": "formula",
+  "after": "tasks(li[ ](p\"on{inlineMath}¦e\")) p\"end\""
+ },
+ {
+  "name": "formula in a quote",
+  "before": "<blockquote><p>on¦e</p></blockquote><p>end</p>",
+  "object": "formula",
+  "after": "quote(p\"on{inlineMath}¦e\") p\"end\""
+ },
+ {
+  "name": "formula in a quote's empty paragraph",
+  "before": "<blockquote><p>one</p><p>¦</p></blockquote><p>end</p>",
+  "object": "formula",
+  "after": "quote(p\"one\" p\"{inlineMath}¦\") p\"end\""
+ },
+ {
+  "name": "formula in a cell",
+  "before": "<table><tbody><tr><td><p>on¦e</p></td><td><p>two</p></td></tr></tbody></table><p>end</p>",
+  "object": "formula",
+  "after": "table(row(cell(p\"on{inlineMath}¦e\") cell(p\"two\"))) p\"end\""
+ },
+ {
+  "name": "formula in an empty cell",
+  "before": "<table><tbody><tr><td><p>¦</p></td><td><p>two</p></td></tr></tbody></table><p>end</p>",
+  "object": "formula",
+  "after": "table(row(cell(p\"{inlineMath}¦\") cell(p\"two\"))) p\"end\""
+ },
+ {
+  "name": "formula in code",
+  "before": "<pre><code>on¦e</code></pre><p>end</p>",
+  "object": "formula",
+  "after": "pre\"on\" p\"{inlineMath}¦e\" p\"end\""
+ },
+ {
+  "name": "formula at the end of code",
+  "before": "<pre><code>one¦</code></pre><p>end</p>",
+  "object": "formula",
+  "after": "pre\"one\" p\"{inlineMath}¦\" p\"end\""
+ },
+ {
+  "name": "formula in empty code",
+  "before": "<pre><code>¦</code></pre><p>end</p>",
+  "object": "formula",
+  "after": "pre\"\" p\"{inlineMath}¦\" p\"end\""
+ },
+ {
+  "name": "formula over words",
+  "before": "<p>a‹bc›d</p><p>end</p>",
+  "object": "formula",
+  "after": "p\"a{inlineMath}¦d\" p\"end\""
+ },
+ {
+  "name": "formula over a whole paragraph",
+  "before": "<p>one</p><p>‹two›</p><p>end</p>",
+  "object": "formula",
+  "after": "p\"one\" p\"{inlineMath}¦\" p\"end\""
+ },
+ {
+  "name": "formula over words in two paragraphs",
+  "before": "<p>o‹ne</p><p>tw›o</p><p>end</p>",
+  "object": "formula",
+  "after": "p\"o{inlineMath}¦o\" p\"end\""
+ },
+ {
+  "name": "formula over a heading and a paragraph",
+  "before": "<h2>o‹ne</h2><p>tw›o</p><p>end</p>",
+  "object": "formula",
+  "after": "h2\"o{inlineMath}¦o\" p\"end\""
+ },
+ {
+  "name": "formula over words in two items",
+  "before": "<ul><li><p>o‹ne</p></li><li><p>tw›o</p></li><li><p>three</p></li></ul><p>end</p>",
+  "object": "formula",
+  "after": "ul(li(p\"o{inlineMath}¦o\") li(p\"three\")) p\"end\""
+ },
+ {
+  "name": "formula over a paragraph and an item",
+  "before": "<p>o‹ne</p><ul><li><p>tw›o</p></li></ul><p>end</p>",
+  "object": "formula",
+  "after": "p\"o{inlineMath}¦o\" p\"end\""
+ },
+ {
+  "name": "formula before a rule",
+  "before": "<p>one¦</p><hr><p>end</p>",
+  "object": "formula",
+  "after": "p\"one{inlineMath}¦\" hr p\"end\""
+ },
+ {
+  "name": "formula over a chosen rule",
+  "before": "*<p>one¦</p><hr><p>end</p>",
+  "object": "formula",
+  "after": "p\"one\" p\"{inlineMath}¦\" p\"end\""
+ },
+ {
+  "name": "formula over a chosen picture",
+  "before": "*<p>one¦</p><figure data-type=\"image\"><img src=\"data:image/gif;base64,R0lGODlhAQABAAAAACw=\" alt=\"old\"></figure><p>end</p>",
+  "object": "formula",
+  "after": "p\"one\" p\"{inlineMath}¦\" p\"end\""
+ },
+ {
+  "name": "formula over a chosen last picture",
+  "before": "*<p>one¦</p><figure data-type=\"image\"><img src=\"data:image/gif;base64,R0lGODlhAQABAAAAACw=\" alt=\"old\"></figure>",
+  "object": "formula",
+  "after": "p\"one\" p\"{inlineMath}¦\" p\"\""
+ },
+ {
+  "name": "footnote in the middle of a paragraph",
+  "before": "<p>ab¦cd</p><p>end</p>",
+  "object": "footnote",
+  "after": "p\"ab{endnote} ¦cd\" p\"end\""
+ },
+ {
+  "name": "footnote at the start of a paragraph",
+  "before": "<p>¦abcd</p><p>end</p>",
+  "object": "footnote",
+  "after": "p\"{endnote} ¦abcd\" p\"end\""
+ },
+ {
+  "name": "footnote at the end of a paragraph",
+  "before": "<p>abcd¦</p><p>end</p>",
+  "object": "footnote",
+  "after": "p\"abcd{endnote} ¦\" p\"end\""
+ },
+ {
+  "name": "footnote in an empty paragraph",
+  "before": "<p>one</p><p>¦</p><p>end</p>",
+  "object": "footnote",
+  "after": "p\"one\" p\"{endnote} ¦\" p\"end\""
+ },
+ {
+  "name": "footnote in the empty first paragraph",
+  "before": "<p>¦</p><p>end</p>",
+  "object": "footnote",
+  "after": "p\"{endnote} ¦\" p\"end\""
+ },
+ {
+  "name": "footnote in the empty last paragraph",
+  "before": "<p>one</p><p>¦</p>",
+  "object": "footnote",
+  "after": "p\"one\" p\"{endnote} ¦\""
+ },
+ {
+  "name": "footnote in an empty manuscript",
+  "before": "<p>¦</p>",
+  "object": "footnote",
+  "after": "p\"{endnote} ¦\""
+ },
+ {
+  "name": "footnote at the very end",
+  "before": "<p>one¦</p>",
+  "object": "footnote",
+  "after": "p\"one{endnote} ¦\""
+ },
+ {
+  "name": "footnote in the middle of the last paragraph",
+  "before": "<p>on¦e</p>",
+  "object": "footnote",
+  "after": "p\"on{endnote} ¦e\""
+ },
+ {
+  "name": "footnote in the middle of a heading",
+  "before": "<h2>ab¦cd</h2><p>end</p>",
+  "object": "footnote",
+  "after": "h2\"ab{endnote} ¦cd\" p\"end\""
+ },
+ {
+  "name": "footnote at the end of a heading",
+  "before": "<h2>abcd¦</h2><p>end</p>",
+  "object": "footnote",
+  "after": "h2\"abcd{endnote} ¦\" p\"end\""
+ },
+ {
+  "name": "footnote at the start of a heading",
+  "before": "<h2>¦abcd</h2><p>end</p>",
+  "object": "footnote",
+  "after": "h2\"{endnote} ¦abcd\" p\"end\""
+ },
+ {
+  "name": "footnote in a centred paragraph",
+  "before": "<p style=\"text-align: center\">ab¦cd</p><p>end</p>",
+  "object": "footnote",
+  "after": "p@center\"ab{endnote} ¦cd\" p\"end\""
+ },
+ {
+  "name": "footnote in formatted words",
+  "before": "<p>a<strong>b¦c</strong>d</p><p>end</p>",
+  "object": "footnote",
+  "after": "p\"a[b:b]{endnote} ¦[b:c]d\" p\"end\""
+ },
+ {
+  "name": "footnote in an item",
+  "before": "<ul><li><p>on¦e</p></li><li><p>two</p></li></ul><p>end</p>",
+  "object": "footnote",
+  "after": "ul(li(p\"on{endnote} ¦e\") li(p\"two\")) p\"end\""
+ },
+ {
+  "name": "footnote at the end of an item",
+  "before": "<ul><li><p>one¦</p></li><li><p>two</p></li></ul><p>end</p>",
+  "object": "footnote",
+  "after": "ul(li(p\"one{endnote} ¦\") li(p\"two\")) p\"end\""
+ },
+ {
+  "name": "footnote at the start of an item",
+  "before": "<ul><li><p>one</p></li><li><p>¦two</p></li></ul><p>end</p>",
+  "object": "footnote",
+  "after": "ul(li(p\"one\") li(p\"{endnote} ¦two\")) p\"end\""
+ },
+ {
+  "name": "footnote in an empty item",
+  "before": "<ul><li><p>one</p></li><li><p>¦</p></li></ul><p>end</p>",
+  "object": "footnote",
+  "after": "ul(li(p\"one\") li(p\"{endnote} ¦\")) p\"end\""
+ },
+ {
+  "name": "footnote in an item's second paragraph",
+  "before": "<ul><li><p>one</p><p>tw¦o</p></li></ul><p>end</p>",
+  "object": "footnote",
+  "after": "ul(li(p\"one\" p\"tw{endnote} ¦o\")) p\"end\""
+ },
+ {
+  "name": "footnote in a task",
+  "before": "<ul data-type=\"taskList\"><li data-type=\"taskItem\" data-checked=\"false\"><p>on¦e</p></li></ul><p>end</p>",
+  "object": "footnote",
+  "after": "tasks(li[ ](p\"on{endnote} ¦e\")) p\"end\""
+ },
+ {
+  "name": "footnote in a quote",
+  "before": "<blockquote><p>on¦e</p></blockquote><p>end</p>",
+  "object": "footnote",
+  "after": "quote(p\"on{endnote} ¦e\") p\"end\""
+ },
+ {
+  "name": "footnote in a quote's empty paragraph",
+  "before": "<blockquote><p>one</p><p>¦</p></blockquote><p>end</p>",
+  "object": "footnote",
+  "after": "quote(p\"one\" p\"{endnote} ¦\") p\"end\""
+ },
+ {
+  "name": "footnote in a cell",
+  "before": "<table><tbody><tr><td><p>on¦e</p></td><td><p>two</p></td></tr></tbody></table><p>end</p>",
+  "object": "footnote",
+  "after": "table(row(cell(p\"on{endnote} ¦e\") cell(p\"two\"))) p\"end\""
+ },
+ {
+  "name": "footnote in an empty cell",
+  "before": "<table><tbody><tr><td><p>¦</p></td><td><p>two</p></td></tr></tbody></table><p>end</p>",
+  "object": "footnote",
+  "after": "table(row(cell(p\"{endnote} ¦\") cell(p\"two\"))) p\"end\""
+ },
+ {
+  "name": "footnote in code",
+  "before": "<pre><code>on¦e</code></pre><p>end</p>",
+  "object": "footnote",
+  "after": "pre\"on\" p\"{endnote} ¦e\" p\"end\""
+ },
+ {
+  "name": "footnote at the end of code",
+  "before": "<pre><code>one¦</code></pre><p>end</p>",
+  "object": "footnote",
+  "after": "pre\"one\" p\"{endnote} ¦\" p\"end\""
+ },
+ {
+  "name": "footnote in empty code",
+  "before": "<pre><code>¦</code></pre><p>end</p>",
+  "object": "footnote",
+  "after": "pre\"\" p\"{endnote} ¦\" p\"end\""
+ },
+ {
+  "name": "footnote over words",
+  "before": "<p>a‹bc›d</p><p>end</p>",
+  "object": "footnote",
+  "after": "p\"a{endnote} ¦d\" p\"end\""
+ },
+ {
+  "name": "footnote over a whole paragraph",
+  "before": "<p>one</p><p>‹two›</p><p>end</p>",
+  "object": "footnote",
+  "after": "p\"one\" p\"{endnote} ¦\" p\"end\""
+ },
+ {
+  "name": "footnote over words in two paragraphs",
+  "before": "<p>o‹ne</p><p>tw›o</p><p>end</p>",
+  "object": "footnote",
+  "after": "p\"o{endnote} ¦o\" p\"end\""
+ },
+ {
+  "name": "footnote over a heading and a paragraph",
+  "before": "<h2>o‹ne</h2><p>tw›o</p><p>end</p>",
+  "object": "footnote",
+  "after": "h2\"o{endnote} ¦o\" p\"end\""
+ },
+ {
+  "name": "footnote over words in two items",
+  "before": "<ul><li><p>o‹ne</p></li><li><p>tw›o</p></li><li><p>three</p></li></ul><p>end</p>",
+  "object": "footnote",
+  "after": "ul(li(p\"o{endnote} ¦o\") li(p\"three\")) p\"end\""
+ },
+ {
+  "name": "footnote over a paragraph and an item",
+  "before": "<p>o‹ne</p><ul><li><p>tw›o</p></li></ul><p>end</p>",
+  "object": "footnote",
+  "after": "p\"o{endnote} ¦o\" p\"end\""
+ },
+ {
+  "name": "footnote before a rule",
+  "before": "<p>one¦</p><hr><p>end</p>",
+  "object": "footnote",
+  "after": "p\"one{endnote} ¦\" hr p\"end\""
+ },
+ {
+  "name": "footnote over a chosen rule",
+  "before": "*<p>one¦</p><hr><p>end</p>",
+  "object": "footnote",
+  "after": "p\"one\" p\"{endnote} ¦\" p\"end\""
+ },
+ {
+  "name": "footnote over a chosen picture",
+  "before": "*<p>one¦</p><figure data-type=\"image\"><img src=\"data:image/gif;base64,R0lGODlhAQABAAAAACw=\" alt=\"old\"></figure><p>end</p>",
+  "object": "footnote",
+  "after": "p\"one\" p\"{endnote} ¦\" p\"end\""
+ },
+ {
+  "name": "footnote over a chosen last picture",
+  "before": "*<p>one¦</p><figure data-type=\"image\"><img src=\"data:image/gif;base64,R0lGODlhAQABAAAAACw=\" alt=\"old\"></figure>",
+  "object": "footnote",
+  "after": "p\"one\" p\"{endnote} ¦\" p\"\""
+ }
+]

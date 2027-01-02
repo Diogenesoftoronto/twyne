@@ -3,7 +3,7 @@ import type {
   UsageMetrics,
 } from "../../utils/usage-summary";
 
-/** Shared fixtures for Desk stories — small, deterministic, independent. */
+/** Shared fixtures for Desk stories, small, deterministic, independent. */
 
 export function storyTokens(): TokenDimensionTotals {
   const coverage = { reportedEvents: 138, missingEvents: 0 };

@@ -1,8 +1,8 @@
 /**
  * Server-only OpenGraph card renderer.
  *
- * Draws a 1200×630 editorial card for a published piece — Twyne masthead,
- * the article title, its brief summary, and the author byline — on the same
+ * Draws a 1200×630 editorial card for a published piece: Twyne masthead,
+ * the article title, its brief summary, and the author byline, on the same
  * aged-newsprint palette as the site, then rasterizes it to PNG so social
  * scrapers (which don't run JS or accept SVG) get a real image per article.
  *
@@ -17,7 +17,7 @@
 import { join } from "node:path";
 import { Resvg } from "@resvg/resvg-js";
 
-// Editorial palette — kept in sync with the CSS custom properties in
+// Editorial palette, kept in sync with the CSS custom properties in
 // src/global.css (--color-paper, --color-ink, …).
 const PAPER = "#f4ecd8";
 const PAPER_RULE = "#ddd0b1";
@@ -51,7 +51,7 @@ function escapeXml(input: string): string {
 
 /**
  * Greedy word-wrap. Width is estimated from an average glyph-width factor for
- * the font size — good enough for a card, and we cap the line count so an
+ * the font size. It is good enough for a card, and we cap the line count so an
  * over-long title truncates with an ellipsis rather than overflowing.
  */
 function wrapLines(
@@ -154,7 +154,7 @@ function buildSvg({ title, summary, author, kind }: OgCardInput): string {
     )
     .join("");
 
-  const byline = author ? `— ${author}` : "twyne.love";
+  const byline = author ? `by ${author}` : "twyne.love";
 
   return `<?xml version="1.0" encoding="UTF-8"?>
 <svg width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}" xmlns="http://www.w3.org/2000/svg">

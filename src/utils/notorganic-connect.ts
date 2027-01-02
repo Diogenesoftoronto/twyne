@@ -1,5 +1,5 @@
 /**
- * Browser half of "Continue with Not Organic" — the only Twyne sign-in.
+ * Browser half of "Continue with Not Organic": the only Twyne sign-in.
  *
  * PKCE against id.notorganic.info. The browser only keeps the verifier and
  * state; the code is redeemed by Convex (`/sign-in/notorganic`), which verifies

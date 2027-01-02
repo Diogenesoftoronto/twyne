@@ -1,5 +1,5 @@
 /**
- * The writer's working bibliography — a flat list of sources saved from
+ * The writer's working bibliography: a flat list of sources saved from
  * the Apparatus panel or discovered by the research provider. Persisted
  * at `/bibliography.json` inside the Lix blob (per folio) so it travels
  * with the manuscript and syncs through the existing Convex pipeline.
@@ -21,13 +21,15 @@ export interface BibEntry {
   author?: string;
   publisher?: string;
   date?: string;
-  /** Year shortcut for citation builders — mirrors the year inside `date`. */
+  /** Year shortcut for citation builders. Mirrors the year inside `date`. */
   year?: string;
   /** DOI if the provider surfaced one. */
   doi?: string;
   url: string;
+  /** Retain the detected link if formatting supplied a different source URL. */
+  lookupUrl?: string;
   accessedAt: number;
-  /** Writer's working note — never formatted into the citation. */
+  /** Writer's working note, never formatted into the citation. */
   note?: string;
   /** Stable, writer-set key for in-text references (e.g. "smith2024"). */
   citationKey?: string;
@@ -40,7 +42,7 @@ export interface BibEntry {
   why?: string;
   /** Optional page hint for MLA in-text citations. */
   pageHint?: string;
-  /** Who found this — the writer, or a background agent watching the draft. */
+  /** Who found this: the writer, or a background agent watching the draft. */
   provenance?: BibProvenance;
   /** The query a background agent was working from (when provenance = "background"). */
   backgroundQuery?: string;
@@ -186,27 +188,29 @@ function formatUrlAccessed(url: string, ts: number): string {
 /* ── A one-liner the writer can drop in a footnote ───────────── */
 
 export function footnoteCite(e: BibEntry, style: CitationStyle): string {
-  const author = mlaEscape(e.author) || "Anonymous";
+  const author = mlaEscape(e.author);
+  const name = author
+    ? author.split(",")[0]
+    : mlaEscape(e.title) || e.url || "Anonymous";
   const year = e.year ?? e.date?.match(/\d{4}/)?.[0] ?? "n.d.";
   switch (style) {
     case "apa":
     case "chicago":
-      return `(${author.split(",")[0]}, ${year})`;
+      return `(${name}, ${year})`;
     case "mla":
-      return `(${author.split(",")[0]} ${e.pageHint ?? ""})`.trim();
+      return `(${[name, e.pageHint].filter(Boolean).join(" ")})`;
   }
 }
 
 /* ── Dedup helpers ──────────────────────────────────────────────── */
 
-/** Normalize a URL for dedupe — strips trailing slashes, lowercases host. */
+/** Normalize a URL for dedupe. Strips trailing slashes and lowercases the host. */
 export function normalizeUrl(u: string): string {
   try {
     const x = new URL(u);
-    return `${x.host.toLowerCase().replace(/^www\./, "")}${x.pathname}`.replace(
-      /\/+$/,
-      "",
-    );
+    // ISBN and author lookups differ only by their query string.
+    const path = x.pathname.replace(/\/+$/, "");
+    return `${x.host.toLowerCase().replace(/^www\./, "")}${path}${x.search}`;
   } catch {
     return u.replace(/\/+$/, "").toLowerCase();
   }
@@ -239,9 +243,15 @@ export async function mergeBibEntry(entry: BibEntry): Promise<BibEntry[]> {
   if (!hasResolvableUrl(entry.url)) {
     return upsertBibEntry(entry);
   }
-  const existing = await findBibByUrl(entry.url, entry.folioId);
+  const all = await loadBibliography();
+  const existing = findBibliographyEntryByUrl(all, entry.url, entry.folioId);
   if (existing) {
     return upsertBibEntry({ ...existing, ...entry, id: existing.id });
+  }
+  // A replacement URL can occupy the exact offset of a previous detection.
+  // Reusing that ID would silently redirect every footnote to a new source.
+  if (all.some((e) => e.folioId === entry.folioId && e.id === entry.id)) {
+    return upsertBibEntry({ ...entry, id: crypto.randomUUID() });
   }
   return upsertBibEntry(entry);
 }
@@ -279,6 +289,9 @@ export function buildBibEntryFromFormattedCitation(
     year: result.year ?? date?.match(/\d{4}/)?.[0],
     date,
     url: result.url ?? citation.lookupUrl ?? "",
+    ...(result.url && citation.lookupUrl && result.url !== citation.lookupUrl
+      ? { lookupUrl: citation.lookupUrl }
+      : {}),
     doi: result.doi,
     publisher: result.publisher,
     folioId,

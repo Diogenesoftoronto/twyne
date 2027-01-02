@@ -1,0 +1,244 @@
+// A paragraph on the desk, read and ready to be marked.
+
+/// What sort of paragraph it is.
+namespace sort
+
+pub const PARAGRAPH: u8 = 0
+pub const HEADING: u8 = 1
+pub const ITEM: u8 = 2
+pub const VERSE: u8 = 3
+pub const QUOTATION: u8 = 4
+
+namespace corrector
+
+/// Everything the reading needs, laid out once.
+pub struct Desk {
+    pub book: Book
+    pub tagger: Tagger
+    pub gap: Gap
+    pub hands: Hands
+    pub confusables: Confusables
+    /// For each set of confusables, what to say about it.
+    pub sets: [u8]
+    pub rules: Rules
+    pub notes: Notes
+    pub slips: WordList
+    pub slip_fixes: [u8]
+    pub words: Words
+    pub scales: Scales
+    /// The type case: words that could stand for one another.
+    pub case: [u8]
+    /// 0 US, 1 GB, 2 CA, 3 AU
+    pub dialect: u8
+    /// Names from the story and words the writer has kept, sorted.
+    pub kept: Vec<Vec<u8>>
+}
+
+pub fn Desk.new(pack: [u8], dialect: u8) -> Desk {
+    Desk {
+        book: Book.new(pack)
+        tagger: Tagger.new(pack)
+        gap: Gap.new(pack)
+        hands: Hands.new()
+        confusables: Confusables.new(pack)
+        sets: section(pack, b"CNFN")
+        rules: Rules.new(pack)
+        notes: Notes.new(pack)
+        slips: WordList.new(section(pack, b"SLIP"))
+        slip_fixes: section(pack, b"SLPF")
+        words: Words.new()
+        scales: Scales.new(pack)
+        case: section(pack, b"CASE")
+        dialect
+        kept: []
+    }
+}
+
+pub fn Desk.is_kept(desk: Desk, key: [u8]) -> bool {
+    let low: u64 = 0
+    let high = desk.kept.len()
+    while low < high {
+        let mid = (low + high) / 2
+        if before(desk.kept[mid], key) {
+            low = mid + 1
+        } else {
+            high = mid
+        }
+    }
+    low < desk.kept.len() && desk.kept[low] == key
+}
+
+/// A paragraph taken apart. It owns its text, so it can lie beside a desk that
+/// is still learning words.
+pub struct Sheet {
+    pub text: Vec<u8>
+    pub t: Tokens
+    pub r: Reading
+    /// One of `sort`.
+    pub sort: u8
+    /// Its place among the paragraphs in hand.
+    pub number: u32
+}
+
+pub fn Desk.read(mut desk: Desk, text: [u8], what: u8, number: u32) -> Sheet {
+    let t = tokenize(text)
+    let n = t.len()
+    let r = Reading { row: Vec.with_capacity(n), shape: Vec.with_capacity(n), tag: Vec.filled(n, 0), sure: Vec.filled(n, 0) }
+    for i in 0..n {
+        r.row.push(desk.words.row(desk.book, text, t, i).to_u32())
+    }
+    for i in 0..n {
+        r.shape.push(shape_of(t, desk.words, i, r.row[i].to_u64()))
+    }
+    for s in 0..t.sentence_count() {
+        desk.tagger.read(desk.words, mut r, t.sentences[s].to_u64(), t.sentences[s + 1].to_u64())
+    }
+    Sheet { text: text.to_vec(), t: move t, r: move r, sort: what, number }
+}
+
+pub fn Sheet.len(sheet: Sheet) -> u64 { sheet.t.len() }
+
+/// The bytes of token `i`, or nothing past the end.
+pub fn Sheet.bytes(sheet: Sheet, i: u64) -> [u8] { if i < sheet.len() { sheet.t.bytes(sheet.text, i) } else { b"" } }
+
+/// The key of token `i`, or nothing for a mark and past the end.
+pub fn Sheet.key(sheet: Sheet, desk: Desk, i: u64) -> [u8] from { desk } {
+    if i < sheet.len() { desk.words.key(sheet.r.row[i].to_u64()) } else { b"" }
+}
+
+pub fn Sheet.one_of(sheet: Sheet, desk: Desk, i: u64, list: str) -> bool {
+    sheet.t.is_word(i) && listed(list, sheet.key(desk, i))
+}
+
+pub fn Sheet.is_point(sheet: Sheet, i: u64, mark: u32) -> bool { sheet.point(i) && sheet.t.point[i] == mark }
+
+pub fn Sheet.point(sheet: Sheet, i: u64) -> bool { sheet.t.is_point(i) }
+
+pub fn Sheet.speech(sheet: Sheet, i: u64) -> bool { sheet.t.has(i, flag.SPEECH) }
+
+/// Past the end there is nothing, and nothing is `OTHER`.
+pub fn Sheet.tag(sheet: Sheet, i: u64) -> u8 { if i < sheet.r.tag.len() { sheet.r.tag[i] } else { OTHER } }
+
+/// A capital that the start of the sentence does not explain.
+pub fn Sheet.is_name(sheet: Sheet, i: u64) -> bool { sheet.t.has(i, flag.CAP) && !sheet.t.has(i, flag.START) }
+
+pub fn Sheet.found(sheet: Sheet, desk: Desk, i: u64) -> Found { desk.words.found[sheet.r.row[i].to_u64()] }
+
+/// Words between two tokens, marks left out.
+pub fn Sheet.words(sheet: Sheet, from: u64, to: u64) -> u64 {
+    let n: u64 = 0
+    for i in from..to {
+        if sheet.t.kind[i] != kind.POINT {
+            n += 1
+        }
+    }
+    n
+}
+
+/// A finding over the tokens `from..to`.
+pub fn Sheet.finding(sheet: Sheet, what: u64, from: u64, to: u64, sure: u8) -> Finding {
+    Finding { note: what, block: sheet.number, from: sheet.t.start[from], to: sheet.t.end[to - 1], sure }
+}
+
+/// The sentence token `i` is in: its first token, and the one after its last.
+pub fn Sheet.sentence(sheet: Sheet, i: u64) -> (u64, u64) {
+    let s = sheet.t.sentences.view_of()
+    if s.len() < 2 {
+        return (0, sheet.len())
+    }
+    let k: u64 = 0
+    while k + 2 < s.len() && s[k + 1].to_u64() <= i {
+        k += 1
+    }
+    (s[k].to_u64(), s[k + 1].to_u64())
+}
+
+/// The text of the tokens `from..to`, with what stands between them.
+pub fn Sheet.slice(sheet: Sheet, from: u64, to: u64) -> [u8] {
+    sheet.text[sheet.t.start[from].to_u64()..sheet.t.end[to - 1].to_u64()]
+}
+
+/// The first token of the sentence that is not a mark.
+pub fn first_word(sheet: Sheet, from: u64, to: u64) -> u64 {
+    let i = from
+    while i < to && sheet.point(i) {
+        i += 1
+    }
+    i
+}
+
+/// Dress a correction as the words it replaces were dressed.
+pub fn like(sheet: Sheet, from: u64, to: u64, mut fix: Vec<u8>) {
+    let capitals = true
+    let letters: u64 = 0
+    for i in from..to {
+        if sheet.t.kind[i] == kind.WORD {
+            let size = sheet.t.size(i)
+            letters += size
+            if !sheet.t.has(i, flag.CAPS) && !(sheet.t.has(i, flag.CAP) && size == 1) {
+                capitals = false
+            }
+        }
+    }
+    if capitals && letters > 1 {
+        fix = raised(fix)
+    } else if sheet.t.has(from, flag.CAP) && (sheet.t.has(from, flag.START) || !is_i(sheet.bytes(from))) {
+        raise(mut fix)
+    }
+    curl(sheet, mut fix)
+}
+
+/// All in capitals.
+fn raised(word: [u8]) -> Vec<u8> {
+    let out: Vec<u8> = Vec.with_capacity(word.len())
+    let i: u64 = 0
+    while i < word.len() {
+        let (c, n) = decode(word, i)
+        push_char(mut out, upper(c))
+        i += n
+    }
+    out
+}
+
+/// `I` and `I'm` are capitals wherever they stand.
+fn is_i(word: [u8]) -> bool { word[0] == 'I' && (word.len() == 1 || word[1] == '\'' || word[1] == 0xE2) }
+
+/// Curly apostrophes where the paragraph uses them.
+pub fn curl(sheet: Sheet, mut fix: Vec<u8>) {
+    if std.bytes.count_byte(fix, '\'') == 0 || !uses_curly(sheet.text) {
+        return
+    }
+    let out: Vec<u8> = Vec.with_capacity(fix.len() + 2)
+    for b in fix {
+        if b == '\'' {
+            out.push_str("’")
+        } else {
+            out.push(b)
+        }
+    }
+    fix = move out
+}
+
+pub fn uses_curly(text: [u8]) -> bool {
+    let straight = false
+    for i in 0..text.len() {
+        if text[i] == 0xE2 && i + 2 < text.len() && text[i + 1] == 0x80 && text[i + 2] is 0x98 | 0x99 | 0x9C | 0x9D {
+            return true
+        }
+        straight = straight || text[i] is '\'' | '"'
+    }
+    // with no quotation mark at all, the typeset form is the better guess
+    !straight
+}
+
+/// With a small first letter.
+pub fn small(word: [u8]) -> Vec<u8> {
+    if word.is_empty() {
+        return []
+    }
+    let (c, n) = decode(word, 0)
+    let out: Vec<u8> = Vec.with_capacity(word.len())
+    push_char(mut out, lower(c))
+    out.push_bytes(word[n..word.len()])
+    out
+}

@@ -7,7 +7,7 @@ version: "1"
 GOAL: {goal}
 AUDIENCE: {audience}
 
-STATIC SIGNALS (heuristics — they miss sophisticated bullshit and false-positive on legitimate prose, so they only guide you):
+STATIC SIGNALS (heuristics; they miss sophisticated bullshit and false-positive on legitimate prose, so they only guide you):
 {staticNote}
 
 DRAFT:

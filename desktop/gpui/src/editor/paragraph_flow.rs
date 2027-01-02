@@ -1,8 +1,8 @@
 //! Native flow of measured run fragments. Hyphens change display, not source.
 
 use super::{
-    Alignment, Hyphenation, Piece, Pixels, ShapedLine, Size, TextRun, TrackedText, VisualLine,
-    Window, finish_line, point, px, size,
+    Alignment, Hyphenation, Piece, Pixels, ShapedLine, Size, Strut, TextRun, TrackedText,
+    VisualLine, Window, finish_line, point, px, size,
 };
 use std::{collections::VecDeque, sync::Arc};
 use unicode_segmentation::UnicodeSegmentation;
@@ -201,6 +201,8 @@ impl StyledPiece {
         let relative = offset - self.piece.range.start;
         let byte = self.display_byte(relative);
         let source_length = self.piece.range.end - self.piece.range.start;
+        let (inset, trail) = (self.piece.inset, self.piece.trail);
+        let divided = relative < source_length;
         let prefix = self.reshape(
             self.piece.range.start..offset,
             format!(
@@ -218,9 +220,10 @@ impl StyledPiece {
                 })
                 .collect(),
             hyphen,
+            [inset, if divided { px(0.) } else { trail }],
             window,
         );
-        let suffix = (relative < source_length).then(|| {
+        let suffix = divided.then(|| {
             self.reshape(
                 offset..self.piece.range.end,
                 self.piece.shape.text[byte..].to_string(),
@@ -228,6 +231,7 @@ impl StyledPiece {
                     .map(|index| self.display_byte(index) - byte)
                     .collect(),
                 false,
+                [px(0.), trail],
                 window,
             )
         });
@@ -249,6 +253,7 @@ impl StyledPiece {
         display: String,
         boundaries: Vec<usize>,
         hyphen: bool,
+        [inset, trail]: [Pixels; 2],
         window: &mut Window,
     ) -> Self {
         let mut style = self.style.clone();
@@ -262,7 +267,8 @@ impl StyledPiece {
             .as_ref()
             .map(|tracking| Arc::new(TrackedText::new(&shape, tracking.spacing)));
         let width = shape.width
-            + self.piece.inset * 2.
+            + inset
+            + trail
             + tracking
                 .as_ref()
                 .map_or(px(0.), |tracking| tracking.shift_at(shape.text.len()));
@@ -274,6 +280,8 @@ impl StyledPiece {
                 tracking,
                 visual_width: Some(width),
                 discretionary_hyphen: hyphen,
+                inset,
+                trail,
                 ..self.piece.clone()
             },
             ..self.clone()
@@ -295,6 +303,7 @@ struct Pen {
     start: usize,
     width: Pixels,
     base_height: Pixels,
+    strut: Strut,
     reserve: Pixels,
     reserve_height: Pixels,
     align: Alignment,
@@ -365,6 +374,7 @@ impl Pen {
             wrapped,
             self.reserve,
             self.reserve_height,
+            self.strut,
             math_baseline,
         );
     }
@@ -505,6 +515,14 @@ fn fitting_offset(word: &VecDeque<StyledPiece>, breaks: &Hyphenation, available:
     fitting
 }
 
+/// Punctuation that never begins a line.
+fn closes(piece: &Piece) -> bool {
+    !piece.object
+        && piece.shape.text.starts_with([
+            ',', '.', ';', ':', '!', '?', ')', ']', '}', '”', '’', '»', '…',
+        ])
+}
+
 #[allow(clippy::too_many_arguments)]
 pub(super) fn layout(
     items: Vec<FlowItem>,
@@ -512,6 +530,7 @@ pub(super) fn layout(
     width: Pixels,
     align: Alignment,
     base_height: Pixels,
+    strut: Strut,
     reserve: Pixels,
     reserve_height: Pixels,
     end: usize,
@@ -526,6 +545,7 @@ pub(super) fn layout(
         start: 0,
         width,
         base_height,
+        strut,
         reserve,
         reserve_height,
         align,
@@ -539,13 +559,20 @@ pub(super) fn layout(
     while let Some(item) = items.pop_front() {
         match item {
             FlowItem::Break(offset) => pen.advance(offset, offset + 1, false),
-            FlowItem::Piece(styled) if styled.piece.whitespace => {
-                pen.word(vec![*styled], hyphenation, window);
-            }
-            FlowItem::Piece(styled) if styled.piece.object || styled.piece.float_initial => {
-                if !styled.piece.whitespace
-                    && !styled.piece.float_initial
-                    && styled.piece.width() > pen.available()
+            // A space that no longer fits hangs over the edge. It never
+            // begins the next line.
+            FlowItem::Piece(styled) if styled.piece.whitespace => pen.place(*styled),
+            FlowItem::Piece(styled)
+                if (styled.piece.object && styled.piece.note.is_none())
+                    || styled.piece.float_initial =>
+            {
+                // The comma after an equation stays with it.
+                let closing = match items.front() {
+                    Some(FlowItem::Piece(next)) if closes(&next.piece) => next.piece.width(),
+                    _ => px(0.),
+                };
+                if !styled.piece.float_initial
+                    && styled.piece.width() + closing > pen.available()
                     && pen.x > px(0.)
                 {
                     let start = styled.piece.range.start;
@@ -559,11 +586,12 @@ pub(super) fn layout(
                     .or_else(|| hyphenation.word_end(styled.piece.range.start))
                     .unwrap_or(styled.piece.range.end);
                 let mut word = vec![*styled];
+                // A note's number belongs to the word it follows.
                 while let Some(FlowItem::Piece(next)) = items.front()
                     && !next.piece.whitespace
-                    && !next.piece.object
                     && !next.piece.float_initial
-                    && next.piece.range.start < end
+                    && (next.piece.note.is_some()
+                        || (!next.piece.object && next.piece.range.start < end))
                 {
                     let Some(FlowItem::Piece(next)) = items.pop_front() else {
                         unreachable!()

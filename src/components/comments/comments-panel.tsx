@@ -100,7 +100,7 @@ interface CommentsPanelProps {
   initialComments?: UserComment[];
   /**
    * Human collaborators taggable alongside personas. Not wired to a data
-   * source yet — pass the result of `api.collaboration.getCollaborators`
+   * source yet: pass the result of `api.collaboration.getCollaborators`
    * (mapped to `Mentionable`s with `kind: "collaborator"`) once a folio is
    * shared, and the @-mention flow picks them up with no further changes.
    */
@@ -120,7 +120,7 @@ function mentionListId(target: "new" | string): string {
 /**
  * Put the caret back where `applyMention` left it. The textarea's value is
  * driven by the store, so the browser resets the caret to the end on
- * re-render — we have to restore it on the next frame, once Qwik has
+ * re-render: we have to restore it on the next frame, once Qwik has
  * flushed. Without this, tagging someone mid-sentence throws you to the end
  * of the note.
  */
@@ -139,7 +139,7 @@ function restoreMentionCaret(target: "new" | string, caret: number): void {
 /**
  * Should this blur close the mention dropdown? Clicking a suggestion blurs
  * the textarea, and tearing the panel down at that moment is what used to
- * swallow the selection — so ignore blurs that land inside the dropdown.
+ * swallow the selection, so ignore blurs that land inside the dropdown.
  */
 function blurLeavesMentionUi(event: FocusEvent): boolean {
   const next = event.relatedTarget;
@@ -285,7 +285,7 @@ export const CommentsPanel = component$((props: CommentsPanelProps) => {
   const triggerMentions = $((commentId: string, text: string) => {
     // Personas + (eventually) collaborators. Computed inline rather than
     // via a shared helper because Qwik's $() boundaries can't close over
-    // local functions — only serializable values.
+    // local functions: only serializable values.
     const mentionables: Mentionable[] = [
       ...store.personas.map(personaToMentionable),
       ...(collaborators ?? []),
@@ -434,7 +434,7 @@ export const CommentsPanel = component$((props: CommentsPanelProps) => {
         store.askPersonaFor = commentId;
         store.askPersonaId = personaId;
 
-        // Build the message — anchor + thread, mirror the inline-note call shape.
+        // Build the message, anchor + thread, mirror the inline-note call shape.
         const userMessage = [
           comment.anchor ? `On the passage: «${comment.anchor}»` : null,
           `The writer's note: ${comment.text}`,
@@ -443,7 +443,7 @@ export const CommentsPanel = component$((props: CommentsPanelProps) => {
                 .map((r) => `${r.author}: ${r.text}`)
                 .join(" · ")}`
             : null,
-          "Reply as if you are this editor — one paragraph, your voice.",
+          "Reply as if you are this editor, one paragraph, your voice.",
         ]
           .filter(Boolean)
           .join("\n\n");
@@ -803,7 +803,7 @@ export const CommentsPanel = component$((props: CommentsPanelProps) => {
                     onClick$={() => resolveComment(comment.id)}
                     class="icon-btn text-sm hover:text-[var(--color-accent-green)]"
                     aria-label="Strike"
-                    title="Strike — mark as addressed"
+                    title="Strike: mark as addressed"
                   >
                     ✓
                   </button>
@@ -1261,7 +1261,7 @@ const VoiceNotePlayback = component$<{
         class="mt-1 text-[10px] text-[var(--color-ink-muted)]"
         style="font-family: var(--font-typewriter);"
       >
-        The recording isn't on this device — the note above is what was said.
+        The recording isn't on this device; the note above is what was said.
       </p>
     );
   }

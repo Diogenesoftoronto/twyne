@@ -13,7 +13,12 @@ import { DEFAULT_LAYOUT } from "../../types";
 import { exportTypst } from "./export";
 import { prepareTypstAssets } from "./render-assets";
 import { createTypstRenderer } from "@myriaddreamin/typst.ts/renderer";
-import { applyTypstPageSetup, splitProofPages } from "./client";
+import {
+  applyTypstPageSetup,
+  splitProofPages,
+  TYPST_SOURCE_MARKER,
+} from "./client";
+import type { TypstSetting } from "../design/setting";
 import { htmlToTypst, typstToHtml, TYPST_HELPERS } from "./document";
 import { ILLUMINATED_INITIAL_ARTWORK } from "../illuminated-initials";
 import { typstDecorations } from "./decorative-assets";
@@ -121,6 +126,20 @@ async function compile(source: string, trailingMetadata = false) {
   );
 }
 
+/** The design a program carries, as Typst will read it. */
+function settingOf(source: string) {
+  const line = source
+    .split("\n")
+    .find((text) => text.startsWith("#let twyne-setting"))!;
+  return JSON.parse(
+    JSON.parse(line.slice(line.indexOf('"'), line.lastIndexOf('"') + 1)),
+  ) as TypstSetting;
+}
+
+/** The writer's own part of a program. */
+const manuscriptOf = (source: string) =>
+  source.slice(source.indexOf(`\n${TYPST_SOURCE_MARKER}\n`));
+
 async function proseBaselines(source: string) {
   const rendered = await compile(
     source +
@@ -203,12 +222,13 @@ test("nested paragraph spacing remains unchanged", async () => {
       applyTypstPageSetup(htmlToTypst(html), payload),
       serializeTypst(payload).source,
     ]) {
-      const original = source
-        .replace(
-          "leading: 0.8em, spacing: 1.2em",
-          "leading: 0.8em, spacing: 0.45em",
-        )
-        .replaceAll('"16.2"', '"6.075"');
+      // Room between body paragraphs is a value in the design. Whatever it is,
+      // paragraphs inside a list, a quotation or a cell stay as they are.
+      const original = source.replace(
+        /(\\"paragraph\\":\{[^}]*\\"space\\":)[\d.]+/,
+        "$13",
+      );
+      expect(original).not.toBe(source);
       const before = await proseBaselines(original);
       const after = await proseBaselines(source);
       expect(after[1] - after[0]).toBeCloseTo(before[1] - before[0], 4);
@@ -315,10 +335,11 @@ describe("Typst serializer with the real bundled compiler", () => {
         ),
       ]);
       const source = applyTypstPageSetup(payload.typstSource, payload);
-      expect(source).toContain("columns: 2");
-      expect(source).toContain("#set columns(gutter: 24pt)");
-      expect(source).toContain("left: 60pt");
-      expect(source).toContain("twyne-initial-size = 74.25pt");
+      const { page, opening } = settingOf(source).design;
+      expect(page.columns).toBe(2);
+      expect(page.gutter).toBe(24);
+      expect(page.inside).toBe(60);
+      expect(opening.initialSize).toBe(74.25);
       expect((await compile(source)).join("").replace(/\s/g, "")).toContain(
         "“Atlast,thepagecamealive.",
       );
@@ -345,7 +366,7 @@ describe("Typst serializer with the real bundled compiler", () => {
       expect((await compile(document.source)).join("")).toContain(
         "Élan remains intact.",
       );
-      expect(document.source).toContain("background: none");
+      expect(settingOf(document.source).design.page.border).toBe("none");
     }
     const payload = {
       title: "Native",
@@ -353,7 +374,7 @@ describe("Typst serializer with the real bundled compiler", () => {
       typstSource: '= Heading\n\n"At last, native prose.\n\nSecond paragraph.',
       layout: DEFAULT_LAYOUT,
     };
-    expect(typstDecorations(payload).initial?.glyph).toBe("A");
+    expect(Object.keys(typstDecorations(payload).art.initials)).toEqual(["A"]);
     const nativeRendered = await compile(
       applyTypstPageSetup(payload.typstSource, payload),
     );
@@ -370,7 +391,10 @@ describe("Typst serializer with the real bundled compiler", () => {
       title: "Literal manuscript",
       html: el.outerHTML,
     });
-    expect((await compile(source)).join("")).toContain(malicious);
+    // Typst sets the spaces between words itself.
+    expect((await compile(source)).join("").replace(/\s/g, "")).toContain(
+      malicious.replace(/\s/g, ""),
+    );
   });
 
   test("escapes control characters using syntax accepted by Typst", async () => {
@@ -412,8 +436,12 @@ describe("Typst serializer with the real bundled compiler", () => {
       "After the break.",
     ])
       expect(rendered).toContain(value);
-    expect(source).toContain("left: 36pt");
-    expect(source).toContain("right: 48pt");
+    const { page } = settingOf(source).design;
+    expect(page.inside).toBe(36);
+    expect(page.outside).toBe(48);
+    expect([Math.round(page.width), Math.round(page.height)]).toEqual([
+      842, 595,
+    ]);
     expect(rendered.match(/Typeset manuscript/g)).toHaveLength(1);
   });
 
@@ -456,8 +484,9 @@ describe("Typst serializer with the real bundled compiler", () => {
       html: '<p>Inline <span data-type="inline-math" data-latex="\\frac{a}{b}"></span></p><div data-type="block-math" data-latex="x^2 + y^2 = z^2"></div>',
     });
     const source = await prepareTypstAssets(doc.source);
-    expect(source).not.toContain("#twyne-math(");
-    expect(source).toContain('format: "svg"');
+    expect(manuscriptOf(source)).not.toContain("#twyne-math(");
+    expect(manuscriptOf(source).match(/#twyne-equation\(/g)).toHaveLength(2);
+    expect(source).toMatch(/#let twyne-files = \("[^"]+\.svg": bytes\(\(\d/);
     await compile(source);
   });
 
@@ -472,7 +501,7 @@ describe("Typst serializer with the real bundled compiler", () => {
     });
     const rendered = (
       await compile(
-        '#show grid: it => { metadata("grid-cells:" + str(it.children.len())); it }\n' +
+        '#show grid: it => { metadata("grid-cells:" + str(it.children.map(child => if child.func() == grid.header { child.children.len() } else { 1 }).sum(default: 0))); it }\n' +
           source,
       )
     ).join("");
@@ -606,7 +635,8 @@ describe("Typst serializer with the real bundled compiler", () => {
     });
     expect(assets).toHaveLength(1);
     expect(source).toContain('alt: "A landscape"');
-    expect(source).toContain("width: 50%");
+    expect(source).toContain('data-image-width');
+    expect(source.match(/#twyne-image\("\/twyne-asset\//g)).toHaveLength(2);
     expect(source).toContain("Landscape caption");
   });
 
@@ -642,19 +672,19 @@ describe("Typst serializer with the real bundled compiler", () => {
       else Reflect.deleteProperty(globalThis, "window");
     }
   });
-  test("keeps a code block's language and emits the title as a native title", async () => {
+  test("keeps a code block's language and prints a title the text does not have", async () => {
     const withLang = serializeTypst({
       title: "Snippets",
       html: '<pre><code class="language-ts">const a = 1;</code></pre><pre><code>plain</code></pre>',
       layout: DEFAULT_LAYOUT,
     });
-    expect(withLang.source).toContain(
-      '#raw("const a = 1;", lang: "ts", block: true)',
-    );
-    expect(withLang.source).toContain('#raw("plain", block: true)');
-    expect(withLang.source).toContain('#title[#text("Snippets")]');
-    expect(withLang.source).toContain('#set document(title: "Snippets")');
-    expect(withLang.source).not.toContain("#heading(level: 1)");
+    const own = manuscriptOf(withLang.source);
+    expect(own).toContain("```ts\nconst a = 1;\n```");
+    expect(own).toContain("```\nplain\n```");
+    expect(settingOf(withLang.source).piece).toMatchObject({
+      title: "Snippets",
+      titled: false,
+    });
     const rendered = (await compile(withLang.source)).join("");
     expect(rendered).toContain("Snippets");
   });
@@ -701,12 +731,17 @@ describe("Typst serializer with the real bundled compiler", () => {
     const html =
       '<pre data-highlight-lines="2-3"><code class="language-ts">let a = 1;\nlet b = 2;\nlet c = 3;</code></pre>';
     const technical = serializeTypst({ title: "C", html, kit: "technical" });
-    expect(technical.source).toContain(
-      '#twyne-code(lang: "ts", highlight: (2, 3), numbered: true, "let a = 1;',
-    );
     const essay = serializeTypst({ title: "C", html });
-    expect(essay.source).not.toContain("#twyne-code(");
-    expect(essay.source).toContain('#raw("let a = 1;');
+    // Both keep the marked lines; only the technical page numbers them.
+    for (const { source } of [technical, essay])
+      expect(manuscriptOf(source)).toContain(
+        String.raw`\"data-twyne-highlight\":\"2,3\"`,
+      );
+    expect(settingOf(technical.source).design.code).toEqual({
+      ground: "tint",
+      numbered: true,
+    });
+    expect(settingOf(essay.source).design.code.numbered).toBe(false);
     for (const source of [technical.source, essay.source])
       expect((await compile(source)).join("")).toContain("let b = 2;");
   });

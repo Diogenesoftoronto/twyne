@@ -6,7 +6,7 @@
  * These tests exist because the change they cover is the kind that loses a
  * writer's folios quietly: the storage moved, the contract did not, and the
  * only thing standing between the two is the translation below. Every case
- * here is one where a plausible implementation silently drops data — an item
+ * here is one where a plausible implementation silently drops data: an item
  * that round-trips out of order, a legacy document read after it was migrated,
  * a backfill that overwrites newer rows with the copy it found.
  */

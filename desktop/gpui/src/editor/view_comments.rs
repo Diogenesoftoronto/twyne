@@ -205,6 +205,9 @@ pub(super) fn styled_chip(
             display_boundaries: None,
             discretionary_hyphen: false,
             inset: px(0.),
+            trail: px(0.),
+            grounds: Arc::from([]),
+            ink: Hsla::default(),
             comment_ink: Arc::from([]),
             comment_ids: Arc::from([]),
             comment_chip: Some(CommentChip {

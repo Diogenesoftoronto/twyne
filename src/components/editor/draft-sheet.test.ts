@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-// @ts-expect-error — jsdom ships JS only; no @types/jsdom is installed.
+// @ts-expect-error: jsdom ships JS only; no @types/jsdom is installed.
 import { JSDOM } from "jsdom";
 import {
   discardDraftSheet,
@@ -57,7 +57,9 @@ function createDom(url = "https://twyne.test/editor/") {
     runScripts: "outside-only",
   });
   for (const key of ["window", "document", "localStorage"] as const) {
-    previous[key] = Object.getOwnPropertyDescriptor(globalThis, key);
+    // One test may put up several; only the first replaces the real thing.
+    if (!(key in previous))
+      previous[key] = Object.getOwnPropertyDescriptor(globalThis, key);
     Object.defineProperty(globalThis, key, {
       configurable: true,
       writable: true,
@@ -70,6 +72,7 @@ afterEach(() => {
   for (const [key, descriptor] of Object.entries(previous)) {
     if (descriptor) Object.defineProperty(globalThis, key, descriptor);
     else delete (globalThis as Record<string, unknown>)[key];
+    delete previous[key];
   }
   dom?.window.close();
   dom = null;

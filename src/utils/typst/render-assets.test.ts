@@ -1,7 +1,8 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 // @ts-expect-error jsdom is intentionally untyped in this project's test harness.
 import { JSDOM } from "jsdom";
-import { prepareTypstAssets } from "./render-assets";
+import { loadAssets } from "./assets";
+import { linkImages, markMissing, prepareTypstAssets } from "./render-assets";
 import { typstString } from "./string";
 
 const originals = new Map(
@@ -61,4 +62,24 @@ test("an executable unavailable image still rejects asset preparation", async ()
   await expect(
     prepareTypstAssets('#twyne-image("/missing.png", width: 100%, alt: "")'),
   ).rejects.toThrow("could not be loaded");
+});
+
+test("a missing picture can leave a marked place instead of stopping the piece", async () => {
+  const { source, assets } = linkImages(
+    '#twyne-image("/active.png", width: 50%, alt: "Active")\n\n#twyne-image("/missing.png", width: 60%, alt: "The harbour")',
+  );
+  const { signal } = new AbortController();
+  await expect(loadAssets({ assets }, signal)).rejects.toThrow("not be loaded");
+  const missing = new Map<string, string>();
+  const loaded = await loadAssets({ assets }, signal, missing);
+  expect(loaded.map(({ path }) => path)).toEqual([assets[0].path]);
+  expect([...missing.keys()]).toEqual([assets[1].path]);
+  const marked = markMissing(source, missing);
+  expect(marked).toContain(`#twyne-image("${assets[0].path}", width: 50%`);
+  expect(marked).toContain(
+    '#twyne-image(none, why: "An image could not be loaded. Check your connection and try again.", width: 60%, alt: "The harbour")',
+  );
+  const stopped = new AbortController();
+  stopped.abort();
+  await expect(loadAssets({ assets }, stopped.signal, missing)).rejects.toThrow();
 });

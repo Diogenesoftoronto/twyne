@@ -37,7 +37,7 @@ interface ChatComposerProps {
   allowVoice?: boolean;
   /** Accessible name for the text box. */
   label?: string;
-  /** Names the send key where "Send" is the wrong verb — "Steer", say. */
+  /** Names the send key where "Send" is the wrong verb, "Steer", say. */
   sendLabel?: string;
 }
 
@@ -53,7 +53,7 @@ interface ComposerStore {
 }
 
 /**
- * The place a writer speaks from — one surface holding the text, the
+ * The place a writer speaks from, one surface holding the text, the
  * microphone and the send key.
  *
  * Modelled on the composers in modern chat clients, for the ordinary reason
@@ -67,7 +67,7 @@ interface ComposerStore {
  *   - **Dictation lands in the draft, not in a review box.** The old recorder
  *     transcribed into its own textarea with keep/discard buttons. That is the
  *     right shape when the transcript becomes a note directly, but here the
- *     destination is already an editable field the writer is looking at — a
+ *     destination is already an editable field the writer is looking at, a
  *     second one asks them to approve their words twice.
  *   - **Recording happens in the toolbar.** Replacing the composer with the
  *     recorder hides whatever was already typed, and dictation is usually
@@ -227,7 +227,7 @@ export const ChatComposer = component$<ChatComposerProps>((props) => {
             void props.onValueChange$(el.value);
           }}
           onKeyDown$={(e, el) => {
-            // Enter sends, Shift+Enter breaks the line — the convention every
+            // Enter sends, Shift+Enter breaks the line; the convention every
             // chat client shares. ⌘/Ctrl+Enter keeps working for the writers
             // who learned it here first.
             if (e.key !== "Enter") return;
@@ -304,7 +304,7 @@ export const ChatComposer = component$<ChatComposerProps>((props) => {
                     <MicIcon />
                   </button>
                 )}
-                {/* Callers hang extra actions here — "show me what you have",
+                {/* Callers hang extra actions here, "show me what you have",
                     a model picker, an attachment. */}
                 <Slot name="actions" />
               </>

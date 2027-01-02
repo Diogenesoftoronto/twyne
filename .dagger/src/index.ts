@@ -1,5 +1,5 @@
 /**
- * Twyne CI pipeline — Dagger TypeScript module.
+ * Twyne CI pipeline: Dagger TypeScript module.
  *
  * Builds and packages the app in a reproducible container so the exact same
  * flow runs locally (`dagger call all`) and in CI (.github/workflows/ci.yml).
@@ -189,7 +189,7 @@ export class Twyne {
   }
 
   /**
-   * Package a release tarball — mirrors the `release.yml` packaging step.
+   * Package a release tarball, mirroring the `release.yml` packaging step.
    * Returns the `.tar.gz` File; `export` it to disk or attach it to a release.
    */
   @func()
@@ -270,7 +270,7 @@ export class Twyne {
   /**
    * Agent-in-CI seam. Runs an arbitrary command inside the installed project
    * container with an API key wired in as a Dagger secret (never baked into an
-   * image layer). This is the hook a coding agent step extends — e.g. running a
+   * image layer). This is the hook a coding agent step extends, e.g. running a
    * codegen or review task against the built app.
    */
   @func()

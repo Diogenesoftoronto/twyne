@@ -1,5 +1,5 @@
 import { describe, expect, test, beforeAll } from "bun:test";
-// @ts-expect-error — jsdom ships JS only; no @types/jsdom is installed.
+// @ts-expect-error: jsdom ships JS only; no @types/jsdom is installed.
 import { JSDOM } from "jsdom";
 import {
   collectCommentMarkIdsFromHtml,
@@ -49,7 +49,7 @@ describe("reconcileCommentAnchors", () => {
 
   test("a mark with no thread body is headless", () => {
     // The mark was set but persistNewComment hasn't landed
-    // yet (or failed). Transient — the editor's own retry
+    // yet (or failed). Transient: the editor's own retry
     // should resolve it.
     const result = reconcileCommentAnchors([], ["c-pending"]);
     expect(result.live).toEqual([]);
@@ -78,7 +78,7 @@ describe("reconcileCommentAnchors", () => {
   });
 
   test("ghost threads preserve their reply threads", () => {
-    // A ghost is still real work the writer did — the UI must
+    // A ghost is still real work the writer did. The UI must
     // not lose replies when surfacing the orphan.
     const orphan: UserComment = {
       ...sampleThread("c-1"),

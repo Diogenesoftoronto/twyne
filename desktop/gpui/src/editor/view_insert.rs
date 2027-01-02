@@ -71,11 +71,7 @@ impl RichEditorView {
             self.sync_note_popup(false, window, cx);
             self.clear_comment_hover(cx);
             self.comment_focus.borrow_mut().clear();
-            cx.emit(RichEditorEvent::Transacted {
-                before,
-                after: self.snapshot(),
-                revision: self.revision(),
-            });
+            self.transacted(before, None, cx);
             cx.emit(RichEditorEvent::Changed {
                 revision: self.revision(),
             });

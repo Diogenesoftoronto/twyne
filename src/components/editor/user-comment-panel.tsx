@@ -120,7 +120,7 @@ export const UserCommentPanel = component$<UserCommentPanelProps>((props) => {
                 aria-pressed={comment.resolved}
                 aria-label={comment.resolved ? "Reopen" : "Resolve"}
                 title={
-                  comment.resolved ? "Resolved — reopen" : "Mark resolved"
+                  comment.resolved ? "Resolved: reopen" : "Mark resolved"
                 }
                 onClick$={() => onToggleResolved$(comment.id)}
               >
@@ -140,7 +140,7 @@ export const UserCommentPanel = component$<UserCommentPanelProps>((props) => {
                 type="button"
                 class="persona-note__tool focus-ring"
                 aria-label="Open in Comments"
-                title="Open in Comments — ask an editor, see every note"
+                title="Open in Comments: ask an editor, see every note"
                 onClick$={() => {
                   openFullThread({ kind: "comment", id: comment.id });
                   props.onClose$();

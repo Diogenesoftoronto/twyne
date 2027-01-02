@@ -58,7 +58,7 @@ export const ApparatusTab: Story = {
   args: { initialTab: "citations" },
 };
 
-/** The Tools tab: grammar and the writing checks. */
+/** The Tools tab: the copy desk and the writing checks. */
 export const ToolsTab: Story = {
   args: { initialTab: "tools" },
 };

@@ -27,7 +27,7 @@ export type RoomMoment =
   | "graded"
   | "anchors"
   | "verified"
-  | "grammar";
+  | "copy";
 
 /** Every moment, settled: how the room looks when nobody is touring it. */
 export const ALL_MOMENTS: RoomMoment[] = [
@@ -36,7 +36,7 @@ export const ALL_MOMENTS: RoomMoment[] = [
   "graded",
   "anchors",
   "verified",
-  "grammar",
+  "copy",
 ];
 
 /**
@@ -83,11 +83,11 @@ const PREVIEW_PERSONA_NOTES: Record<string, { anchor: string; note: string }> =
   {
     devil: {
       anchor: "¶2",
-      note: "“The city dictates its own grammar.” This assumes the reader already agrees. They do not. One street, one hour, one overheard sentence — or strike it.",
+      note: "“The city dictates its own grammar.” This assumes the reader already agrees. They do not. One street, one hour, one overheard sentence, or strike it.",
     },
     angel: {
       anchor: "¶4",
-      note: "“The absence of context” — this is the line with a pulse. Open the section on it and let everything else be jealous of it.",
+      note: "“The absence of context”. This is the line with a pulse. Open the section on it and let everything else be jealous of it.",
     },
     scholar: {
       anchor: "¶5",
@@ -121,7 +121,7 @@ export type PreviewPersona = (typeof PREVIEW_PERSONAS)[number];
 
 /**
  * A run of manuscript text. Marked runs carry the editor who argued with
- * them; `fix` marks a grammar suggestion; `cite` a footnoted citation.
+ * them; `fix` marks what the copy desk would set; `cite` a footnoted citation.
  */
 export type Run =
   | string
@@ -290,7 +290,7 @@ const PREVIEW_RUBRIC_MARKS: Record<
   structure: { score: 7, feedback: "The turn arrives a section early." },
   evidence: {
     score: 6,
-    feedback: "Thins in the final third — one street, one hour.",
+    feedback: "Thins in the final third, one street, one hour.",
   },
   sufficiency: {
     score: 6,
@@ -311,21 +311,21 @@ export const DEMO_SOURCES = [
   {
     kind: "Web",
     accent: "var(--color-cobalt)",
-    title: "Urban Libraries Council — 2024 usage data",
+    title: "Urban Libraries Council, 2024 usage data",
     detail: "council.libraries.example · captured Aug 12",
     ok: true,
   },
   {
     kind: "DOI",
     accent: "var(--color-sage)",
-    title: "10.1353/lib.2023.0041 — The library as third place",
+    title: "10.1353/lib.2023.0041: The library as third place",
     detail: "Journal of Civic Infrastructure · matches citation",
     ok: true,
   },
   {
     kind: "Footnote",
     accent: "var(--color-mustard)",
-    title: "Smith 2019, p. 142 — original wording",
+    title: "Smith 2019, p. 142, original wording",
     detail: "Quoted wording differs from the manuscript",
     ok: false,
   },

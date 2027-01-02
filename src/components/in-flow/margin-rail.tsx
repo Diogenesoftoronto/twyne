@@ -3,7 +3,7 @@
  *
  * Right margin: the one live tool, pinned level with the passage it is about
  * and joined to it by a hairline, so it reads as a note on *that* passage.
- * Left margin: "Saved tools" — the tools the writer saved — and a faint tick
+ * Left margin: "Saved tools". The tools the writer saved, and a faint tick
  * beside each paragraph they have been working hard at.
  *
  * Both rails sit inside the page canvas, so they scroll with the page. When
@@ -178,7 +178,7 @@ export const MarginRails = component$<{ zen: boolean; readOnly?: boolean }>(
         state.naming = false;
         state.keepError = "";
       } catch {
-        state.keepError = "Couldn't save it — storage refused the write.";
+        state.keepError = "Couldn't save it, storage refused the write.";
       }
     });
 
@@ -217,7 +217,7 @@ export const MarginRails = component$<{ zen: boolean; readOnly?: boolean }>(
             class="in-flow-card__close"
             onClick$={() => inFlowController()?.dismiss()}
             aria-label="Dismiss this tool"
-            title="Dismiss — this passage stays quiet for a while"
+            title="Dismiss: this passage stays quiet for a while"
           >
             ✕
           </button>

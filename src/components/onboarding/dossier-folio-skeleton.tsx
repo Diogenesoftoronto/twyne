@@ -6,7 +6,7 @@ import { DossierTopBar } from "./dossier-top-bar";
  * The folio while the room is still reading the saved brief.
  *
  * Built on the exact `DossierFolio` frame, so when the real form or
- * conversation arrives only the leaves change — nothing in the frame moves.
+ * conversation arrives only the leaves change; nothing in the frame moves.
  * What the app already knows (the chrome, the first question) renders as
  * real text; only what is still being read from storage shimmers.
  *

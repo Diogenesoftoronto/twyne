@@ -1,8 +1,12 @@
 import type { KitId } from "./typst/kits";
+import { designedPage } from "./design/page";
+import type { PrintDesign } from "./design/payload";
+import { readBackup, type StoryBackup } from "./story/shelf";
+import { readSetBackup, type SetBackup } from "./set/backup";
 import { htmlToTypst, typstToHtml } from "./typst/document";
 /**
  * Export and import for the manuscript. Each format is intentionally
- * a small pure function — no I/O, no UI. The UI layer calls these to
+ * a small pure function with no I/O and no UI. The UI layer calls these to
  * produce a `Blob` for download, or to turn an uploaded file into HTML
  * the editor can consume.
  *
@@ -62,7 +66,7 @@ export function stripHtml(html: string): string {
     html
       .replace(/<style[\s\S]*?<\/style>/gi, " ")
       .replace(/<script[\s\S]*?<\/script>/gi, " ")
-      // A manual page break becomes a form feed — the ASCII character that has
+      // A manual page break becomes a form feed, the ASCII character that has
       // meant exactly this since the teletype, and the one thing a plain-text
       // reader might actually act on. Matched before the generic tag strip, or
       // the break would vanish without trace.
@@ -87,7 +91,7 @@ export function stripHtml(html: string): string {
  *
  * Lives in `html-to-markdown.ts` now. It replaced an implementation that
  * called `stripHtml` on its first line, flattening every inline mark the
- * writer had applied before the conversion even began — bold, italic,
+ * writer had applied before the conversion even began (bold, italic,
  * strikethrough, links and highlights all arrived in the exported file as
  * plain prose. Re-exported here so the module's public surface is unchanged.
  */
@@ -413,7 +417,7 @@ ${footer ? `<div class="twyne-chrome f"><span>${escapeHtml(footer)}</span></div>
 
 /**
  * Regex to find inline note nodes (endnotes and footnotes) in the
- * editor HTML. The lookahead keeps it independent of attribute order —
+ * editor HTML. The lookahead keeps it independent of attribute order.
  * TipTap serializes `data-endnote-text` before `data-type`.
  */
 const NOTE_SUP_RE =
@@ -489,7 +493,7 @@ function toSuperscript(n: number): string {
 /**
  * Strip editor-only marks (persona notes, suggestions, comments) from
  * the HTML so the exported manuscript is clean prose. Endnote `<sup>`
- * nodes are preserved — they are handled separately.
+ * nodes are preserved; they are handled separately.
  */
 function stripEditorMarks(html: string): string {
   if (
@@ -509,7 +513,7 @@ function stripEditorMarks(html: string): string {
         /<span[^>]*class="twyne-persona-note"[^>]*>([\s\S]*?)<\/span>/gi,
         "$1",
       )
-      // Remove suggestion spans — keep the original text (not the replacement).
+      // Remove suggestion spans, keeping the original text (not the replacement).
       .replace(
         /<span[^>]*class="twyne-suggestion"[^>]*>([\s\S]*?)<\/span>/gi,
         "$1",
@@ -674,6 +678,8 @@ export interface ExportPayload {
   folios?: Folio[];
   /** Layout of the active folio, drives export/print margins + width. */
   layout?: LayoutSettings;
+  /** The design it is set in, once the House's livery has been read. */
+  design?: PrintDesign;
   /** Optional running header / footer text. */
   header?: string;
   footer?: string;
@@ -681,10 +687,14 @@ export interface ExportPayload {
   marginalia?: PersonaFeedback[];
   /** Replies in the selected persona comment threads. */
   marginaliaReplies?: PersonaReply[];
-  /** Bibliography entries — appended as footnotes in the exported document. */
+  /** Bibliography entries, appended as footnotes in the exported document. */
   bibliography?: BibEntry[];
   /** Citation style for formatting footnotes/endnotes. */
   citationStyle?: CitationStyle;
+  /** The story wall, for a backup only: it gives the ending away. */
+  story?: StoryBackup;
+  /** The plans of its places and who stands where, for a backup only. */
+  set?: SetBackup;
 }
 
 export function exportMarkdown(p: ExportPayload): string {
@@ -702,7 +712,7 @@ export function exportMarkdown(p: ExportPayload): string {
   parts.push(`# ${p.title}`);
   parts.push("");
   if (p.brief) {
-    parts.push("> *Project brief — set before the first paragraph.*");
+    parts.push("> *Project brief: set before the first paragraph.*");
     parts.push("");
     parts.push(`- **Format:** ${p.brief.answers.format}`);
     parts.push(`- **Audience:** ${p.brief.answers.audience}`);
@@ -724,7 +734,7 @@ export function exportMarkdown(p: ExportPayload): string {
   }
   for (const m of p.marginalia ?? []) {
     const author = m.personaName || "Editor";
-    const quote = m.anchor ? `"${m.anchor}" — ` : "";
+    const quote = m.anchor ? `"${m.anchor}": ` : "";
     endEntries.push({ source: author, text: `${quote}${m.feedback}` });
   }
   if (endEntries.length > 0) {
@@ -785,6 +795,13 @@ export function exportHtml(p: ExportPayload): string {
     p.marginaliaReplies ?? [],
     linked,
   );
+  if (p.design?.asked)
+    return designedPage(p, p.design, {
+      title: p.title,
+      html: body,
+      apparatus: endnotes + footnotes + editorComments,
+      comments: comments.length > 0,
+    });
   return wrapStandaloneHtml(p.title, body, {
     layout: p.layout,
     header: p.header,
@@ -793,6 +810,12 @@ export function exportHtml(p: ExportPayload): string {
     apparatus: endnotes + footnotes + editorComments,
     hasEditorComments: comments.length > 0,
   });
+}
+
+/** The page to send: its typefaces inside it, its diagrams drawn. */
+export async function exportHtmlPage(p: ExportPayload): Promise<string> {
+  const { completePage } = await import("./design/page-files");
+  return completePage(exportHtml(p), p);
 }
 
 export function exportPlainText(p: ExportPayload): string {
@@ -815,6 +838,8 @@ export function exportTwyneBackup(p: ExportPayload): string {
       title: p.title,
       brief: p.brief ?? null,
       folios: p.folios ?? [],
+      ...(p.story ? { story: p.story } : {}),
+      ...(p.set ? { set: p.set } : {}),
       content: {
         html: p.html,
         format: "typst",
@@ -830,19 +855,16 @@ export function exportTwyneBackup(p: ExportPayload): string {
  * Export to PDF by printing the standalone HTML.
  *
  * No PDF library. The HTML export carries the writer's page setup as real
- * `@page` rules — paper size, orientation and margins — and a print engine is
+ * `@page` rules (paper size, orientation and margins), and a print engine is
  * the one renderer guaranteed to honour them. Bolting on jsPDF or html2canvas
  * would mean re-implementing pagination, and canvas-based approaches rasterise
  * the text, which loses selection, search and accessible structure.
  *
- * What the stylesheet cannot carry is the page number. `counter(page)` is
- * readable only inside an `@page` margin box, and Chrome implements neither
- * the margin-box selector nor the counter outside it — an earlier version of
- * this exporter emitted `@bottom-center { content: counter(page) }` and it
- * printed nothing, for years. A `position: fixed` header does repeat on every
- * printed page, so the running header works; the number does not, and the
- * honest fix is a second pass that runs the screen engine over the export
- * document and writes literal numbers into it.
+ * `counter(page)` is readable only inside an `@page` margin box. Chrome reads
+ * those boxes since version 131, and a piece with a design puts its running
+ * heads and page numbers there; Firefox and Safari still leave them out. A
+ * piece without one keeps its `position: fixed` header, which every browser
+ * repeats, and prints no numbers. The typeset PDF has both everywhere.
  *
  * The trade is that the writer passes through the browser's print dialog and
  * picks "Save as PDF" there.
@@ -853,9 +875,9 @@ export function exportTwyneBackup(p: ExportPayload): string {
 export async function exportPdf(payload: ExportPayload): Promise<void> {
   if (typeof document === "undefined") return;
 
-  const html = exportHtml(payload);
+  const html = await exportHtmlPage(payload);
   const frame = document.createElement("iframe");
-  // Off-screen rather than display:none — a hidden frame has no layout, and
+  // Off-screen rather than display:none, because a hidden frame has no layout, and
   // print() on a frame that was never laid out yields a blank page.
   frame.setAttribute("aria-hidden", "true");
   frame.style.cssText =
@@ -899,149 +921,35 @@ export async function exportPdf(payload: ExportPayload): Promise<void> {
   }
 }
 
-/** Build a genuine OOXML Word document. The heavy DOCX runtime is loaded only
- * when requested so ordinary writing sessions do not pay for it. */
+/** Build a genuine OOXML Word document in the design the piece is set in. The
+ * heavy DOCX runtime is loaded only when requested so ordinary writing
+ * sessions do not pay for it. */
 export async function exportDocx(payload: ExportPayload): Promise<Blob> {
   if (typeof DOMParser === "undefined") {
     throw new Error("Word export requires a browser document parser.");
   }
-  const { Document, HeadingLevel, Packer, Paragraph, TextRun } = await import(
-    "docx"
-  );
-  const parsed = new DOMParser().parseFromString(
-    `<html><body>${stripEditorMarks(payload.html)}</body></html>`,
-    "text/html",
-  );
-
-  const runsFor = (element: Element): InstanceType<typeof TextRun>[] => {
-    const runs: InstanceType<typeof TextRun>[] = [];
-    const walk = (
-      node: Node,
-      marks: {
-        bold?: boolean;
-        italics?: boolean;
-        underline?: boolean;
-        strike?: boolean;
-        superScript?: boolean;
-        subScript?: boolean;
-      } = {},
-    ) => {
-      if (node.nodeType === 3) {
-        const text = node.textContent ?? "";
-        if (text) {
-          const { underline, ...otherMarks } = marks;
-          runs.push(
-            new TextRun({
-              text,
-              ...otherMarks,
-              ...(underline ? { underline: {} } : {}),
-            }),
-          );
-        }
-        return;
-      }
-      if (node.nodeType !== 1) return;
-      const nodeElement = node as Element;
-      if (nodeElement.tagName === "BR") {
-        runs.push(new TextRun({ break: 1 }));
-        return;
-      }
-      const tag = nodeElement.tagName.toLowerCase();
-      const next = {
-        ...marks,
-        bold: marks.bold || tag === "strong" || tag === "b",
-        italics: marks.italics || tag === "em" || tag === "i",
-        underline: marks.underline || tag === "u",
-        strike: marks.strike || tag === "s" || tag === "del",
-        superScript: marks.superScript || tag === "sup",
-        subScript: marks.subScript || tag === "sub",
-      };
-      for (const child of Array.from(nodeElement.childNodes)) walk(child, next);
-    };
-    for (const child of Array.from(element.childNodes)) walk(child);
-    return runs;
-  };
-
-  const children: InstanceType<typeof Paragraph>[] = [
-    new Paragraph({
-      text: payload.title,
-      heading: HeadingLevel.TITLE,
-    }),
-  ];
-  const parsedBody =
-    parsed.body ?? (parsed.getElementsByTagName("body")[0] as HTMLElement);
-  const bodyElements = Array.from(
-    parsedBody.children ?? parsedBody.childNodes,
-  ).filter((node): node is Element => node.nodeType === 1);
-  for (const element of bodyElements) {
-    const tag = element.tagName.toLowerCase();
-    const heading =
-      tag === "h1"
-        ? HeadingLevel.HEADING_1
-        : tag === "h2"
-          ? HeadingLevel.HEADING_2
-          : tag === "h3"
-            ? HeadingLevel.HEADING_3
-            : undefined;
-    if (tag === "ul" || tag === "ol") {
-      const items = Array.from(element.children ?? element.childNodes).filter(
-        (node): node is Element =>
-          node.nodeType === 1 &&
-          (node as Element).tagName.toLowerCase() === "li",
-      );
-      for (const [index, item] of items.entries()) {
-        const itemRuns = runsFor(item);
-        children.push(
-          new Paragraph({
-            children:
-              tag === "ol"
-                ? [new TextRun(`${index + 1}. `), ...itemRuns]
-                : itemRuns,
-            bullet: tag === "ul" ? { level: 0 } : undefined,
-          }),
-        );
-      }
-      continue;
-    }
-    if (tag === "div" && element.hasAttribute("data-page-break")) {
-      children.push(new Paragraph({ pageBreakBefore: true }));
-      continue;
-    }
-    children.push(
-      new Paragraph({
-        children: runsFor(element),
-        heading,
-        style: tag === "blockquote" ? "Quote" : undefined,
-      }),
+  const { buildWord } = await import("./design/word");
+  const sources = (payload.bibliography ?? [])
+    .filter((entry) => entry.url || entry.doi || entry.title)
+    .map(
+      (entry) =>
+        `<li><p>${escapeHtml(formatCitation(entry, payload.citationStyle ?? "mla"))}</p></li>`,
     );
-  }
-
-  const marginalia = payload.marginalia ?? [];
-  if (marginalia.length > 0) {
-    children.push(
-      new Paragraph({
-        text: "Notes",
-        heading: HeadingLevel.HEADING_2,
-      }),
-    );
-    for (const [index, comment] of marginalia.entries()) {
-      const author = comment.personaName || "Editor";
-      const quote = comment.anchor ? `“${comment.anchor}”: ` : "";
-      children.push(
-        new Paragraph({
-          children: [
-            new TextRun({ text: `${index + 1}. ${author}: `, bold: true }),
-            new TextRun(`${quote}${comment.feedback}`),
-          ],
-        }),
-      );
-    }
-  }
-
-  const document = new Document({ sections: [{ children }] });
-  return new Blob([await Packer.toBlob(document)], {
-    type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  const remarks = (payload.marginalia ?? []).map((comment, index) => {
+    const author = comment.personaName || "Editor";
+    const quote = comment.anchor ? `“${comment.anchor}”: ` : "";
+    return `<p><strong>${index + 1}. ${escapeHtml(author)}: </strong>${escapeHtml(`${quote}${comment.feedback}`)}</p>`;
   });
+  return buildWord(
+    { ...payload, html: stripEditorMarks(payload.html) },
+    {
+      apparatus:
+        (sources.length ? `<h2>Sources</h2><ol>${sources.join("")}</ol>` : "") +
+        (remarks.length ? `<h2>Notes</h2>${remarks.join("")}` : ""),
+      readFont: (file) =>
+        import("./design/font-files").then(({ fetchFont }) => fetchFont(file)),
+    },
+  );
 }
 
 export function exportAs(format: ExportFormat, payload: ExportPayload): Blob {
@@ -1071,7 +979,7 @@ export function exportAs(format: ExportFormat, payload: ExportPayload): Blob {
 export function exportRoomAnalysisMarkdown(analysis: RoomAnalysis): string {
   const parts: string[] = [];
   const title = analysis.briefTitle || "Untitled";
-  parts.push(`# The Full Analysis — ${title}`);
+  parts.push(`# The Full Analysis: ${title}`);
   parts.push("");
   parts.push(`*Filed ${new Date(analysis.timestamp).toLocaleString()}*`);
   parts.push("");
@@ -1113,6 +1021,8 @@ export interface ImportResult {
   typstSource?: string;
   brief?: ProjectBrief | null;
   folios?: Folio[];
+  story?: StoryBackup;
+  set?: SetBackup;
 }
 
 export function detectFormatFromFilename(
@@ -1267,11 +1177,20 @@ export async function importAs(file: File): Promise<ImportResult> {
   const format = detectFormatFromFilename(file.name);
 
   if (format === "docx") {
-    const mammoth = await import("mammoth/mammoth.browser");
-    const result = await mammoth.convertToHtml({
-      arrayBuffer: await file.arrayBuffer(),
-    });
-    const html = result.value;
+    const [mammoth, { wordStyleMap }] = await Promise.all([
+      import("mammoth/mammoth.browser"),
+      import("./design/word"),
+    ]);
+    const arrayBuffer = await file.arrayBuffer();
+    const result = await mammoth.convertToHtml(
+      { arrayBuffer },
+      { styleMap: wordStyleMap(arrayBuffer) },
+    );
+    // A scene break is a sign of its own, not the words that stood for it.
+    const html = result.value.replace(
+      /(<div data-role="scene-break"[^>]*>).*?<\/div>/g,
+      "$1</div>",
+    );
     const title =
       html
         .match(/<h1[^>]*>(.*?)<\/h1>/i)?.[1]
@@ -1321,6 +1240,8 @@ export async function importAs(file: File): Promise<ImportResult> {
           : undefined,
       brief: parsed.brief ?? null,
       folios: parsed.folios ?? undefined,
+      story: readBackup(parsed.story),
+      set: readSetBackup(parsed.set),
     };
   }
 

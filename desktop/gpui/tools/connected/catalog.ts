@@ -67,11 +67,9 @@ export function validateCatalog(raw: unknown): AccountSource[] {
   });
 }
 
+/** An existing choice survives while its basic tool is unchanged, and any new
+ * upstream revision or capability asks the writer again. */
 export function toolDefinition(tool: CatalogTool): string {
-  return JSON.stringify({
-    name: tool.name,
-    title: tool.title,
-    description: tool.description,
-    inputSchema: tool.inputSchema,
-  });
+  const { name, title, description, inputSchema, ...metadata } = tool;
+  return JSON.stringify({ name, title, description, inputSchema, ...metadata });
 }

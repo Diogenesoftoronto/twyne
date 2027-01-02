@@ -1,0 +1,418 @@
+// A verb and what it belongs to: the list of items are, does dogs sleep, the man
+// who have, there is books.
+namespace corrector
+
+/// 1 for *is* and *goes*, 2 for *are* and *go*, 0 for a verb that fits both.
+fn Sheet.verb_number(sheet: Sheet, desk: Desk, j: u64) -> u8 {
+    let key = sheet.key(desk, j)
+    let tag = sheet.tag(j)
+    if listed(" is was has does isn't wasn't hasn't doesn't ", key) {
+        return if tag is VBZ | VBD | VBP { 1 } else { 0 }
+    }
+    if listed(" are were have do aren't weren't haven't don't ", key) {
+        return if tag is VBZ | VBD | VBP { 2 } else { 0 }
+    }
+    if sheet.t.has(j, flag.CAP) || sheet.r.sure[j] < 160 {
+        return 0
+    }
+    let w = sheet.word(desk, j)
+    if w == NONE || desk.is_form(w, form.PAST) {
+        return 0
+    }
+    if tag == VBZ && desk.is_form(w, form.S) {
+        1
+    } else if tag == VBP && desk.is_form(w, form.PLAIN) {
+        2
+    } else {
+        0
+    }
+}
+
+/// Verbs with a word of their own for one and for many.
+const ONE_AND_MANY: [([u8], [u8]); 8] = [
+    (b"is", b"are"),
+    (b"was", b"were"),
+    (b"has", b"have"),
+    (b"does", b"do"),
+    (b"isn't", b"aren't"),
+    (b"wasn't", b"weren't"),
+    (b"hasn't", b"haven't"),
+    (b"doesn't", b"don't"),
+]
+
+/// The verb as the other number wants it.
+fn Sheet.other_number(sheet: Sheet, desk: Desk, j: u64) -> Vec<u8> {
+    let key = sheet.key(desk, j)
+    for (one, many) in ONE_AND_MANY {
+        if key == one {
+            return many.to_vec()
+        }
+        if key == many {
+            return one.to_vec()
+        }
+    }
+    let lexicon = desk.book.lexicon
+    let w = sheet.word(desk, j)
+    desk.show(if sheet.tag(j) == VBZ { lexicon.plain(w) } else { lexicon.verb(w, form.S, desk.dialect) })
+}
+
+/// The verb at `at` does not go with its subject.
+fn Desk.wrong_number(desk: Desk, sheet: Sheet, at: u64, subject: [u8], group: [u8]) -> Finding {
+    sheet.corrected(note.AGREEMENT, at, LIKELY, subject, sheet.dressed(at, sheet.other_number(desk, at)), group)
+}
+
+// ---- the list of items are ----
+
+/// Words that a clause may follow.
+const CLAUSE_STARTS: str = " if when because although while since that where whether unless until before after though but so "
+
+/// Is there a verb with a tense between the last break before `end` and `end`?
+fn Sheet.has_said(sheet: Sheet, from: u64, end: u64) -> bool {
+    let k = end
+    while k > from && !(sheet.tag(k - 1) is COMMA | COLON | DASH) {
+        k -= 1
+        if is_finite(sheet.tag(k)) {
+            return true
+        }
+    }
+    false
+}
+
+/// Can the subject of a clause begin at `s`? The sentence begins at `from`, and its
+/// first word is at `opening`.
+fn Sheet.starts_clause(sheet: Sheet, desk: Desk, from: u64, opening: u64, s: u64) -> bool {
+    if s == opening {
+        return true
+    }
+    if s == from {
+        return false
+    }
+    // In spring, the leaves; but not a list, or a name's other name
+    if sheet.tag(s - 1) == COMMA {
+        if sheet.has_said(from, s - 1) {
+            return true
+        }
+        if !(sheet.tag(opening) is IN | WRB | RB | TO | VBN) {
+            return false
+        }
+        for k in opening..s - 1 {
+            if sheet.tag(k) == COMMA {
+                return false
+            }
+        }
+        return true
+    }
+    if s > from + 4 && sheet.tag(s - 2) == COMMA && sheet.one_of(desk, s - 1, " and ") && sheet.has_said(from, s - 2) {
+        return true
+    }
+    // after the fall of the empire: not a clause at all
+    if s > opening + 1 && sheet.tag(s - 2) != COMMA && sheet.one_of(desk, s - 1, " after before until since ") {
+        return false
+    }
+    sheet.tag(s - 1) is IN | WRB | CC | WDT | RB && sheet.one_of(desk, s - 1, CLAUSE_STARTS)
+}
+
+/// The list of items are; the man who have; there is books.
+fn Desk.mark_agreement(desk: Desk, sheet: Sheet, from: u64, to: u64, mut out: Vec<Finding>) {
+    let opening = first_word(sheet, from, to)
+    for s in from..to {
+        // the man who have
+        if s > from && sheet.tag(s) is WP | WDT && sheet.one_of(desk, s, " who which that ") {
+            desk.mark_relative(sheet, from, s, to, mut out)
+            continue
+        }
+        if !sheet.t.is_word(s) || !sheet.starts_clause(desk, from, opening, s) {
+            continue
+        }
+        // speech in the middle of a sentence
+        if s != opening && sheet.speech(s) && !sheet.speech(s - 1) {
+            continue
+        }
+        // there is books
+        if sheet.tag(s) == EX && s + 2 < to {
+            desk.mark_there(sheet, s, to, mut out)
+        } else {
+            desk.mark_subject(sheet, from, opening, s, to, mut out)
+        }
+    }
+}
+
+/// Past what hangs on a thing: of the men, in it.
+fn Sheet.phrase_end(sheet: Sheet, desk: Desk, start: u64, to: u64) -> Option<u64> {
+    let p = start
+    while p + 1 < to && sheet.tag(p) is IN | TO | RP && sheet.one_of(desk, p, LINKS) {
+        // of the men; of him
+        if sheet.tag(p + 1) == PRP {
+            p += 2
+            continue
+        }
+        let .Some(what) = sheet.thing(desk, p + 1, to) else { return .None }
+        p = what.to
+    }
+    .Some(p)
+}
+
+/// The verb of a clause whose subject begins at `s`.
+fn Desk.mark_subject(desk: Desk, sheet: Sheet, from: u64, opening: u64, s: u64, to: u64, mut out: Vec<Finding>) {
+    let .Some(first) = sheet.thing(desk, s, to) else { return }
+    if first.many == 0 {
+        return
+    }
+    // two years afterwards was the end of it
+    if sheet.one_of(desk, first.to, " afterwards afterward later ago earlier before after since hence ") {
+        return
+    }
+    let .Some(p) = sheet.phrase_end(desk, first.to, to) else { return }
+    // the king and the queen is
+    if sheet.one_of(desk, p, " and ") {
+        if p == first.to {
+            desk.mark_both(sheet, s, p, to, mut out)
+        }
+        return
+    }
+    while p < to && sheet.is_adverb(desk, p) && !sheet.one_of(desk, p, " not ") {
+        p += 1
+    }
+    if !sheet.follows(p, to) {
+        return
+    }
+    let has = sheet.verb_number(desk, p)
+    if has == 0 || has == first.many {
+        return
+    }
+    let verb = sheet.key(desk, p)
+    if has == 2 {
+        // so great confidence have I
+        if sheet.one_of(desk, p + 1, " i we they you he she ") {
+            return
+        }
+        // if the king were; that the man go
+        let bends = verb == b"were" || !listed(" are have do don't aren't haven't ", verb)
+        if bends && sheet.is_wished(desk, from, s + 1) {
+            return
+        }
+        // God have mercy on us
+        if sheet.one_of(desk, first.head, " god lord heaven heavens christ jesus allah ") {
+            return
+        }
+    }
+    let common = listed(" is was has does isn't wasn't hasn't doesn't are were have do aren't weren't haven't don't ", verb)
+    let is_name = sheet.tag(first.head) == NNP
+    if !common {
+        // the dogs barks: only when nothing else could be the verb
+        let next = sheet.tag(p + 1)
+        if (p + 1 < to && (is_verb(next) || is_noun(next) || next == MD)) || (first.to != p && !sheet.is_adverb(desk, p - 1)) {
+            return
+        }
+        // to begin with a name is a guess: Smith have
+        if is_name {
+            return
+        }
+    }
+    let fix = sheet.other_number(desk, p)
+    if fix.is_empty() {
+        return
+    }
+    // the band are, the firm have: many people say it so
+    // and Jobs was, Woods has: a word that opens a sentence may be a name
+    let guess = (is_name && has == 2) || (has == 1 && first.head == s && s == opening && sheet.t.has(s, flag.CAP))
+    let sure = if guess { PERHAPS } else if common && first.to == p && sheet.r.sure[first.head] > 200 { SURE } else { LIKELY }
+    out.push(sheet.corrected(note.AGREEMENT, p, sure, sheet.slice(s, first.to), sheet.dressed(p, move fix), sheet.key(desk, first.head)))
+}
+
+/// My mother and my father was.
+fn Desk.mark_both(desk: Desk, sheet: Sheet, s: u64, and: u64, to: u64, mut out: Vec<Finding>) {
+    if !(sheet.tag(s) is DT | PRPS) || !(sheet.tag(and + 1) is DT | PRPS) || sheet.one_of(desk, s, " each every either neither no any this that ") {
+        return
+    }
+    let .Some(second) = sheet.thing(desk, and + 1, to) else { return }
+    let p = second.to
+    if p + 1 >= to || !sheet.one_of(desk, p, " is was has isn't wasn't hasn't doesn't ") || sheet.r.sure[p] < 128 {
+        return
+    }
+    out.push(desk.wrong_number(sheet, p, sheet.slice(s, p), b"both"))
+}
+
+// ---- does dogs sleep ----
+
+/// What a question asks about, from `p` on, with all that hangs on it.
+fn Sheet.asked_about(sheet: Sheet, desk: Desk, p: u64, to: u64) -> Option<Thing> {
+    if sheet.one_of(desk, p, " anyone anybody someone somebody everyone everybody nobody anything something nothing everything he she it ") {
+        return .Some(Thing { head: p, to: p + 1, many: 1 })
+    }
+    if sheet.one_of(desk, p, " they we you ") {
+        return .Some(Thing { head: p, to: p + 1, many: 2 })
+    }
+    let .Some(who) = sheet.thing(desk, p, to) else { return .None }
+    // do Crested Geckos need: a plural, for all its capital
+    if sheet.tag(who.head) == NNP && std.bytes.ends_with(sheet.bytes(who.head), b"s") {
+        return .None
+    }
+    let .Some(end) = sheet.phrase_end(desk, who.to, to) else { return .None }
+    .Some(Thing { head: who.head, to: end, many: who.many })
+}
+
+/// Does dogs sleep? Where is my keys?
+fn Desk.mark_asked(desk: Desk, sheet: Sheet, from: u64, to: u64, mut out: Vec<Finding>) {
+    let i = first_word(sheet, from, to)
+    let what = i + 1 < to && sheet.tag(i) is WRB | WP && sheet.one_of(desk, i, " what why how where when who ")
+    if what {
+        i += 1
+    }
+    if i + 2 >= to || !sheet.one_of(desk, i, " do does don't doesn't have has haven't hasn't is are was were isn't aren't wasn't weren't ") {
+        return
+    }
+    let key = sheet.key(desk, i)
+    let does = listed(" do does don't doesn't ", key)
+    // have the car washed; were the king here
+    if !(does && what) && key != b"does" && key != b"doesn't" && !sheet.is_question(i, to) {
+        return
+    }
+    let .Some(who) = sheet.asked_about(desk, i + 1, to) else { return }
+    let one = listed(" does doesn't has hasn't is isn't was wasn't ", key)
+    let p = who.to
+    if who.many == 0 || (who.many == 1) == one || p >= to {
+        return
+    }
+    while p < to && sheet.is_adverb(desk, p) {
+        p += 1
+    }
+    // the word that must follow, or the last when nothing does
+    let after = std.num.min(p, to - 1)
+    let next = sheet.tag(after)
+    let fits = if does {
+        next is VB | VBP
+    } else if listed(" have has haven't hasn't ", key) {
+        next == VBN
+    } else {
+        next is VBG | VBN | JJ | IN | DT | RB || (what && next == STOP)
+    }
+    if !fits || sheet.speech(i) != sheet.speech(after) {
+        return
+    }
+    out.push(desk.wrong_number(sheet, i, sheet.slice(i + 1, p), b"asked"))
+}
+
+/// Is there a question mark from `i` on?
+fn Sheet.is_question(sheet: Sheet, i: u64, to: u64) -> bool {
+    for k in i..to {
+        if sheet.is_point(k, 0x3F) {
+            return true
+        }
+    }
+    false
+}
+
+// ---- the man who have ----
+
+/// The verb after the *who*, *which* or *that* at `s`.
+fn Desk.mark_relative(desk: Desk, sheet: Sheet, from: u64, s: u64, to: u64, mut out: Vec<Finding>) {
+    let p = s + 1
+    while p < to && sheet.is_adverb(desk, p) {
+        p += 1
+    }
+    if !sheet.follows(p, to) {
+        return
+    }
+    let verb = sheet.key(desk, p)
+    if !listed(" is was has does isn't wasn't hasn't doesn't are were have do aren't weren't haven't don't ", verb) {
+        return
+    }
+    let has = sheet.verb_number(desk, p)
+    let head = s - 1
+    if has == 0 || !(sheet.tag(head) is NN | NNS) || sheet.r.sure[head] < 128 {
+        return
+    }
+    // the whole phrase, from its first word: and nothing it could belong to before that
+    let a = head
+    while a > from && sheet.t.is_word(a - 1) && sheet.tag(a - 1) is DT | PRPS | JJ | JJR | JJS | NN | NNP | NNPS | NPS | CD | RB | VBN {
+        a -= 1
+    }
+    if a > from {
+        // large-capitalization stocks
+        let hyphened = sheet.t.is_glued(a) && sheet.is_point(a - 1, 0x2D)
+        if hyphened || sheet.tag(a - 1) is IN | CC | COMMA | TO || sheet.one_of(desk, a - 1, " it ") {
+            return
+        }
+    }
+    // produced today; which is that
+    if sheet.one_of(desk, head, " today yesterday tomorrow tonight day way time ") || sheet.one_of(desk, p + 1, " that why how what where when because ") {
+        return
+    }
+    // the only one of the men who has: said both ways
+    let of = sheet.one_of(desk, a, " the these those my our ") || (a > from && sheet.one_of(desk, a - 1, " of "))
+    if of && sheet.lately(desk, from, a + 1, 6, " one ") {
+        return
+    }
+    let .Some(what) = sheet.thing(desk, a, s) else { return }
+    if what.head != head || what.many == 0 || what.many == has || (verb == b"were" && what.many == 1) {
+        return
+    }
+    out.push(desk.wrong_number(sheet, p, sheet.slice(a, s), sheet.key(desk, head)))
+}
+
+// ---- there is books ----
+
+/// There is books, there are a book.
+fn Desk.mark_there(desk: Desk, sheet: Sheet, s: u64, to: u64, mut out: Vec<Finding>) {
+    let p = s + 1
+    if !sheet.one_of(desk, p, " is was isn't wasn't are were aren't weren't ") {
+        return
+    }
+    let has = sheet.verb_number(desk, p)
+    let j = p + 1
+    while j < to && sheet.is_adverb(desk, j) {
+        j += 1
+    }
+    if has == 2 {
+        if sheet.one_of(desk, j, " enough no any some more such plenty ") {
+            return
+        }
+        if sheet.one_of(desk, p, " were weren't ") && sheet.is_wished(desk, sheet.sentence(s).0, s) {
+            return
+        }
+    }
+    let .Some(what) = sheet.thing(desk, j, to) else { return }
+    if has == 1 && what.many == 0 {
+        let .Some(more) = sheet.counted_there(desk, j, what, to) else { return }
+        what = more
+    }
+    if has == 0 || what.many == 0 || what.many == has {
+        return
+    }
+    // a pen and two books
+    if what.to < to && (sheet.tag(what.to) is CC | COMMA || sheet.one_of(desk, what.to, " and or ")) {
+        return
+    }
+    // there are circle outside: the noun, not the verb
+    let head = sheet.word(desk, what.head)
+    if has == 2 && !(sheet.tag(j) is DT | PRPS | NPS | CD) && head != NONE && desk.is_counted(head) {
+        let f = sheet.finding(note.NUMBER, what.head, what.head + 1, LIKELY)
+        f.args = [sheet.bytes(p).to_vec(), sheet.bytes(what.head).to_vec()]
+        f.fixes = [sheet.dressed(what.head, desk.show(desk.book.lexicon.plural(head)))]
+        f.group = sheet.key(desk, what.head).to_vec()
+        out.push(move f)
+        return
+    }
+    out.push(desk.wrong_number(sheet, p, sheet.slice(j, what.to), b"there"))
+}
+
+/// Some books, 2 books, a lot of books: here the noun alone decides whether they
+/// are many. `what` is the phrase that starts at `j`.
+fn Sheet.counted_there(sheet: Sheet, desk: Desk, j: u64, what: Thing, to: u64) -> Option<Thing> {
+    let of = what
+    if sheet.one_of(desk, what.head, " lot lots couple plenty ") && sheet.one_of(desk, what.to, " of ") {
+        let .Some(inner) = sheet.thing(desk, what.to + 1, to) else { return .None }
+        of = inner
+    }
+    let some = (sheet.tag(j) == CD && !sheet.one_of(desk, j, " one ") && sheet.bytes(j) != b"1") || sheet.one_of(desk, j, " some any no many several few such other more a ")
+    if !some || sheet.tag(of.head) != NNS || sheet.r.sure[of.head] < 90 {
+        return .Some(of)
+    }
+    let w = sheet.word(desk, of.head)
+    let key = sheet.key(desk, of.head)
+    if w != NONE && desk.is_counted(desk.book.lexicon.singular(w)) && !listed(EITHER, key) && !listed(SPAN_NOUNS, key) {
+        of.many = 2
+    }
+    .Some(of)
+}

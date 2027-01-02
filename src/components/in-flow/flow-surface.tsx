@@ -6,8 +6,8 @@
  * amendments. Left margin, the archive: what the writer has written before
  * that this passage echoes, and what their dossier already holds.
  *
- * Every card sits level with the passage it speaks to. Hover one — or hover
- * a marked passage in the text — and a proofreader's bracket and a drawn line
+ * Every card sits level with the passage it speaks to. Hover one, or hover
+ * a marked passage in the text, and a proofreader's bracket and a drawn line
  * join the card to its passage, and to every other card on that passage.
  * A connected passage beyond the screen gets a marker at the edge of the
  * text instead, and the connection lingers a moment after the pointer
@@ -16,8 +16,8 @@
  * the comparison and editing actions from their Compare passages control.
  * Nothing here decides what appears; `flow-conductor.ts` does.
  *
- * A comment or a persona note is a conversation. Open it — from its card or
- * from the chip in the text — and the editor's conversation card unfolds in
+ * A comment or a persona note is a conversation. Open it, from its card or
+ * from the chip in the text, and the editor's conversation card unfolds in
  * this card's slot while the card steps aside; the cards below make room.
  * See `utils/margin-surface.ts` for the handshake.
  *
@@ -713,7 +713,7 @@ export const FlowSurface = component$<{ zen: boolean; readOnly?: boolean }>(
       };
 
       // Hovering a marked passage in the text peeks its card, even one that
-      // is waiting — the writer asked by pointing at it.
+      // is waiting: the writer asked by pointing at it.
       const releasePeek = () => {
         clearTimeout(peekTimer);
         peekTimer = setTimeout(() => {
@@ -1205,7 +1205,7 @@ export const FlowSurface = component$<{ zen: boolean; readOnly?: boolean }>(
       else
         state.notices = {
           ...state.notices,
-          [id]: "No model is set up to draft it — write the new wording yourself.",
+          [id]: "No model is set up to draft it, write the new wording yourself.",
         };
     });
 
@@ -1349,7 +1349,7 @@ export const FlowSurface = component$<{ zen: boolean; readOnly?: boolean }>(
               title={
                 change
                   ? "Keep the change and close this"
-                  : "Set aside — it won't come back"
+                  : "Set aside: it won't come back"
               }
             >
               <Icon name="close-circle" size={14} />

@@ -99,7 +99,7 @@ export function createMathSourceEditor(
 
   // Live preview: same renderer the NodeView uses once the edit is saved,
   // debounced so typing doesn't re-render KaTeX per keystroke. The preview
-  // never writes back to the document — saving still goes through the
+  // never writes back to the document, saving still goes through the
   // Tiptap transaction pipeline in `submit`.
   let previewGeneration = 0;
   let previewTimer: ReturnType<typeof setTimeout> | null = null;

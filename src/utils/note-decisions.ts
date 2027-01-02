@@ -103,7 +103,7 @@ export function decisionsDigest(
   if (!standing.length) return "";
   const lines = standing.map(
     (d) =>
-      `- "${d.anchor.slice(0, 160)}" — ${
+      `- "${d.anchor.slice(0, 160)}": ${
         d.kind === "intentional"
           ? "the writer means this as written"
           : "the writer will return to this later"

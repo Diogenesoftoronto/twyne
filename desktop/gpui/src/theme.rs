@@ -194,7 +194,7 @@ impl ThemePreset {
             Self::Broadsheet => "Near-white and high contrast. Maximum legibility, minimum tint.",
             Self::Nightpress => "The composing room after hours. Warm dark, ink reversed out.",
             Self::System => {
-                "Follow the machine — Editorial by day, Nightpress when your OS asks for dark."
+                "Follow the machine: Editorial by day, Nightpress when your OS asks for dark."
             }
         }
     }
@@ -407,6 +407,11 @@ pub(crate) struct NativePalette(Palette);
 impl Global for NativePalette {}
 struct FontsRegistered;
 impl Global for FontsRegistered {}
+
+/// `share` of one colour in another, as the web mixes them.
+pub fn mix(color: gpui_kit::Rgba, into: gpui_kit::Rgba, share: f32) -> gpui_kit::Rgba {
+    into.blend(gpui_kit::Rgba { a: share, ..color })
+}
 
 pub fn palette(cx: &App) -> &Palette {
     cx.try_global::<NativePalette>()

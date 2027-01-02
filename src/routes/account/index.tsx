@@ -1,5 +1,5 @@
 /**
- * Account — who the writer is and what they own: their public Twyne address
+ * Account: who the writer is and what they own: their public Twyne address
  * and profile, their Not Organic identity and achievements, their data, tool
  * access, and account deletion. How the app behaves lives in Preferences
  * (/settings/); what the writer has done lives in My Desk (/desk/).

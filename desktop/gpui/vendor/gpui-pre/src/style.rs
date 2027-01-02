@@ -174,6 +174,15 @@ pub struct GridTemplate {
     pub min_size: GridTemplateMinSize,
 }
 
+/// One column of a grid whose columns differ in width.
+#[derive(Copy, Clone, PartialEq, Debug, JsonSchema, Serialize, Deserialize)]
+pub enum GridTrack {
+    /// A fixed width.
+    Length(Pixels),
+    /// A share of the width the fixed columns leave, as `minmax(0, <n>fr)`.
+    Fraction(f32),
+}
+
 /// The CSS styling that can be applied to an element via the `Styled` trait
 #[derive(Clone, Refineable, Debug)]
 #[refineable(Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
@@ -304,6 +313,10 @@ pub struct Style {
     /// The grid columns of this element
     /// Roughly equivalent to the Tailwind `grid-cols-<number>`
     pub grid_cols: Option<GridTemplate>,
+
+    /// The grid columns of this element, one by one. Takes the place of
+    /// `grid_cols` when set.
+    pub grid_col_tracks: Option<Vec<GridTrack>>,
 
     /// The row span of this element
     /// Equivalent to the Tailwind `grid-rows-<number>`
@@ -811,6 +824,7 @@ impl Default for Style {
             opacity: None,
             grid_rows: None,
             grid_cols: None,
+            grid_col_tracks: None,
             grid_location: None,
 
             #[cfg(debug_assertions)]

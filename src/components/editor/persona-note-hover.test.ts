@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-// @ts-expect-error — jsdom ships JS only; no @types/jsdom is installed.
+// @ts-expect-error: jsdom ships JS only; no @types/jsdom is installed.
 import { JSDOM } from "jsdom";
 import { bindPersonaNoteHover } from "./persona-note-hover";
 

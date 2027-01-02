@@ -10,9 +10,9 @@ export interface PageChromeProps {
   pageH: number;
   /** Gap painted between two sheets, CSS px. */
   gap: number;
-  /** Top page margin, CSS px — where the running header sits. */
+  /** Top page margin, CSS px, where the running header sits. */
   marginTop: number;
-  /** Bottom page margin, CSS px — where the page number sits. */
+  /** Bottom page margin, CSS px, where the page number sits. */
   marginBottom: number;
   /** Left page margin, CSS px. */
   marginLeft: number;
@@ -37,7 +37,7 @@ export interface PageChromeProps {
  *
  * None of this is in the document. The pagination engine guarantees that page
  * *k*'s content top sits at exactly `k * (pageH + gap)`, which means every
- * position here is a multiply rather than a measurement — this component never
+ * position here is a multiply rather than a measurement; this component never
  * reads the DOM and never needs to know where a break actually landed.
  *
  * It renders *behind* the prose (`z-index: 0` against the editor's own stacking

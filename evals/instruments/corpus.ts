@@ -120,7 +120,7 @@ export const missions = [
       "single Undo restores marks and text",
     ],
     automation: "e2e/instruments.e2e.ts",
-    liveRequirement: "Browser and Harper WASM; no hosted model",
+    liveRequirement: "Browser and the corrector's WASM; no hosted model",
   },
   {
     id: "deliberate-drift",

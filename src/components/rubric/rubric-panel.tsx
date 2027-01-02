@@ -476,7 +476,7 @@ export const RubricPanel = component$(
         store.judges = judges;
 
         // 2b. A dedicated LLM judge for content sufficiency vs the stated
-        //     goal — falls back to the keyword heuristic when offline/signed out.
+        //     goal: falls back to the keyword heuristic when offline/signed out.
         const localSufficiency = () => {
           const s = scoreSufficiency(draftText, brief?.answers.goal ?? null);
           return { score: s.score, rationale: s.feedback };
@@ -497,7 +497,7 @@ export const RubricPanel = component$(
 
         // 2c. Dedicated LLM judges for evidence & integrity when we can
         //     reach one. These catch what the static regex/density scorers
-        //     miss — padded citations, fake specificity, sophisticated
+        //     miss: padded citations, fake specificity, sophisticated
         //     bullshit, legitimate emphatic prose flagged as filler.
         const settings2 = normalizeAiSettings(await loadAiSettingsFromIdb());
         if (!current()) return;
@@ -606,7 +606,7 @@ export const RubricPanel = component$(
         //     all. Its score caps the shape-derived criteria below, so fluent
         //     prose about the wrong subject can no longer bank 10/10 on pacing,
         //     vocabulary and paragraph shape. When no judge can run we fall
-        //     back to UNJUDGED_TARGET_FIT (10), which is a no-op — an unjudged
+        //     back to UNJUDGED_TARGET_FIT (10), which is a no-op, an unjudged
         //     draft must never be punished for the absence of a provider.
         let targetFit: { score: number; rationale: string; provider?: string } =
           {
@@ -661,7 +661,7 @@ export const RubricPanel = component$(
 
         // 4. The writer's own criteria, judged alongside the spine. Each is one
         //    call; they run in parallel and a failure drops that criterion
-        //    rather than failing the pass — a broken custom criterion must not
+        //    rather than failing the pass, a broken custom criterion must not
         //    cost the writer the rest of their rubric.
         const customCriteria = await Promise.all(
           activeCustomCriteria(specs).map(async (spec) => {
@@ -914,7 +914,7 @@ export const RubricPanel = component$(
     });
 
     const removeCriterion = $((id: string) => {
-      // Spine entries are disabled, never deleted — that is what keeps one
+      // Spine entries are disabled, never deleted. That is what keeps one
       // pass comparable with the next.
       void persistSpecs(
         store.criteriaSpecs.filter((s) => s.id !== id || s.source === "spine"),
@@ -1116,7 +1116,7 @@ export const RubricPanel = component$(
               )}
             </div>
 
-            {/* The trend line — the rubric as a trajectory, not a snapshot. */}
+            {/* The trend line; the rubric as a trajectory, not a snapshot. */}
             {comparableHistory.length >= 2 && (
               <div class="border-b border-[var(--color-paper-3)] px-4 py-2">
                 <div class="flex items-baseline justify-between">
@@ -1339,7 +1339,7 @@ export const RubricPanel = component$(
 
 /**
  * The score trend. Scaled to the observed range rather than 0-100 so a writer
- * working in a narrow band can actually see their movement — a fixed axis
+ * working in a narrow band can actually see their movement, a fixed axis
  * flattens six passes of real progress into a straight line.
  */
 function Sparkline({ history }: { history: RubricHistoryEntry[] }) {
@@ -1428,7 +1428,7 @@ interface CriteriaEditorProps {
 /**
  * The writer's control over what gets graded.
  *
- * Spine criteria can be switched off and reweighted but not deleted — that is
+ * Spine criteria can be switched off and reweighted but not deleted. That is
  * the deliberate line that keeps a grade from March comparable with one from
  * June. Criteria the writer adds are theirs entirely.
  */
@@ -1613,7 +1613,7 @@ const CriterionRow = component$<{
  * One criterion, as a line rather than a card.
  *
  * The old card put a label, a bar, a paragraph of reasoning and a prescribed
- * next move on screen for all eleven criteria at once — about two thousand
+ * next move on screen for all eleven criteria at once, about two thousand
  * words of 12px type in a 340px column. The mark and the bar are what a
  * writer scans; the reasoning is what they read once they've found the row
  * that matters, so it waits behind a click and arrives at a readable size.
@@ -1724,8 +1724,8 @@ const RubricCriterionRow = component$<{
 /**
  * One judge's verdict.
  *
- * The judges used to be a bulleted list keyed by raw persona id — "devil",
- * "scholar" — with the reasoning set in 12px italic and the Markdown the
+ * The judges used to be a bulleted list keyed by raw persona id, "devil",
+ * "scholar": with the reasoning set in 12px italic and the Markdown the
  * model wrote (its quoted lines from the draft, its emphasis) flattened to
  * plain text. Here each editor is named, coloured like their portrait in the
  * Cast, and their note rendered as what it is.
@@ -1750,7 +1750,7 @@ function JudgeCard({ judge }: { judge: JudgeResult }) {
       }}
     >
       {/* Portrait in the gutter, name against the left margin, the mark
-        stamped against the right — the same masthead the room's notes
+        stamped against the right; the same masthead the room's notes
         use, so a verdict and a note read as the same kind of object. */}
       <div class="desk-card__head persona-critique-head">
         <PersonaMasthead
@@ -1805,7 +1805,7 @@ function buildCriteria(
 
   /**
    * Shape criteria are computed from sentence-length variance, type-token
-   * ratio and paragraph balance — measurements that never read the brief.
+   * ratio and paragraph balance, measurements that never read the brief.
    * Cap them by relevance and say so in the feedback, so a low score reads
    * as "this doesn't count for much here" rather than as a mystery.
    */

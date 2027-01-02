@@ -504,7 +504,23 @@ impl ToTaffy<taffy::style::Style> for Style {
             flex_grow: self.flex_grow,
             flex_shrink: self.flex_shrink,
             grid_template_rows: to_grid_repeat(&self.grid_rows),
-            grid_template_columns: to_grid_repeat(&self.grid_cols),
+            grid_template_columns: match &self.grid_col_tracks {
+                Some(tracks) => tracks
+                    .iter()
+                    .map(|track| {
+                        taffy::GridTemplateComponent::Single(match track {
+                            crate::GridTrack::Length(width) => {
+                                length(round_to_device_pixel(width.0, scale_factor))
+                            }
+                            // minmax(0, <share>fr)
+                            crate::GridTrack::Fraction(share) => {
+                                minmax(length(0.0_f32), fr(*share))
+                            }
+                        })
+                    })
+                    .collect(),
+                None => to_grid_repeat(&self.grid_cols),
+            },
             grid_row: self
                 .grid_location
                 .as_ref()

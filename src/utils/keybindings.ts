@@ -33,15 +33,19 @@ export const EDITOR_KEYBINDINGS = [
     priority: 200,
     context: "Yields to exitCode while the cursor is in a code block.",
   },
-  // Table removals are bound so they appear in the shortcut dialog at all —
+  // Table removals are bound so they appear in the shortcut dialog at all:
   // the floating toolbar scrolls its trailing buttons out of sight, which is
   // how writers ended up with tables they could not delete. Both are covered
   // by undo, so no confirmation step.
   { commandId: "table.delete-row", shortcut: "Mod-Alt-Backspace" },
   { commandId: "table.delete-table", shortcut: "Mod-Alt-Shift-Backspace" },
   { commandId: "review.comment", shortcut: "Mod-Alt-m" },
-  // The thesaurus key in Word and LibreOffice.
+  { commandId: "review.story-file", shortcut: "Mod-Alt-k" },
+  // The spelling and the thesaurus keys in Word and LibreOffice.
+  { commandId: "review.copy-next", shortcut: "F7" },
   { commandId: "review.alternatives", shortcut: "Shift-F7" },
+  { commandId: "view.set-here", shortcut: "Shift-F8" },
+  { commandId: "view.typeset-here", shortcut: "Shift-F9" },
   { commandId: "navigate.find", shortcut: "Mod-f" },
   { commandId: "navigate.replace", shortcut: "Mod-h" },
   { commandId: "navigate.outline", shortcut: "Mod-Shift-o" },
@@ -170,7 +174,7 @@ export function chordMatches(event: ChordEvent, shortcut: string): boolean {
   const wantsShift = parsed.modifiers.includes("Shift");
 
   // `Mod` is the cross-platform primary modifier (⌘ on macOS, Ctrl elsewhere).
-  // `Ctrl` is the literal control key — distinct so a future Linux binding can
+  // `Ctrl` is the literal control key, distinct so a future Linux binding can
   // use it without colliding with `Mod`. Either alone satisfies the event.
   const primary = event.metaKey || event.ctrlKey;
   if (wantsMod && !primary) return false;

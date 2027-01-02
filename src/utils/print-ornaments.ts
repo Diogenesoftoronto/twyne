@@ -103,11 +103,18 @@ export function decoratePrintedOpening(
 
 /** Importing a standalone export restores prose, never its printed artwork. */
 export function removePrintedOrnaments(root: Element): void {
+  // A designed page adds the author's name, a letterhead and the like.
+  for (const element of Array.from(root.getElementsByTagName("*")))
+    if (element.hasAttribute("data-twyne-added"))
+      element.parentNode?.removeChild(element);
   for (const image of Array.from(root.getElementsByTagName("img"))) {
     if (image.hasAttribute("data-twyne-print-ornament"))
       image.parentNode?.removeChild(image);
   }
-  for (const span of Array.from(root.getElementsByTagName("span")).reverse()) {
+  for (const span of [
+    ...Array.from(root.getElementsByTagName("span")),
+    ...Array.from(root.getElementsByTagName("a")),
+  ].reverse()) {
     if (
       !(span.getAttribute("class") ?? "")
         .split(/\s+/)
@@ -116,6 +123,8 @@ export function removePrintedOrnaments(root: Element): void {
             "export-initial",
             "export-initial-glyph",
             "export-initial-prefix",
+            "twyne-lead",
+            "twyne-note-link",
           ].includes(name),
         )
     )

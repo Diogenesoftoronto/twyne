@@ -129,10 +129,42 @@ Each surface has one idea that belongs to a press room: what it is, and what it 
 | Hosted charges | Money is printed in the credit ink under a credit docket. | This is the part that costs. |
 | Tables and tabs | Data tables open with a turning marker. Usage tabs slide their indicator, crossfade their panel, and are a full keyboard tablist. | Ordinary controls, set in the house manner. |
 
+### The story wall
+
+| Surface | The idea | What it communicates |
+|---|---|---|
+| Filing from the line | A slip is torn off the pad beside the words (under them where there is no margin) on the shared arrival, tied to them by a dotted leader. The words are filed before the slip can be read. Typing on lets it fade; pointing at it brings it back. | It is kept. Everything on the slip is a second thought. |
+| Marks in the text | Off until asked for, and painted with the CSS Custom Highlight API. Each kind has its own stroke as well as its own ink: solid for a happening, dotted for a clue, dashed for a claim, double for a fact, heavy for a law. | What is filed here, without the prose moving. |
+| Two rulers and a loom | Changing the lens slides the ruler it reads from down beside its rows, and the underline runs out beneath the lens. The rows themselves only fade in. | Which of the two orders you are reading: what happened, or how it is told. |
+| Carrying a happening or an alibi | The mark follows the hand along the hours, and in Whereabouts to another place, and what breaks is worked out while it is still held. Let go, and it stays up as something tried until it is kept, set aside or put back. A mark that goes back travels to its old hour. | Nothing is filed by dragging. |
+| Carrying a scene | A gap opens in the telling where the scene would go, and what breaks is worked out when it is let go. The manuscript keeps its own order. | You are trying an order, not moving pages. |
+| The reader's place | A hand on the telling ruler. Everything past it lies under tracing paper. | What a reader can know by this page. |
+
+### The set
+
+| Surface | The idea | What it communicates |
+|---|---|---|
+| Following the caret | People walk from mark to mark as the caret moves from sentence to sentence, over the plan and over the small one in the slip and on the board. While somebody is being carried the plan keeps up with the hand instead. | Where everybody is at this sentence, and that they moved to get there. |
+| A slip beside the line | It is laid down on the shared arrival, clear of the sentence, and lets go as the writer types on. Pointing at it, or tabbing into it, holds it. | The set at this moment, looked at and put away. |
+| Choosing a shape | The four walls lift a little under the pointer before they are laid. | This is where drawing the place begins. |
+| Prints | A finished view is a photograph with a white border. It rises when pointed at and stays up while it is the one being looked at. | Which picture is on the big sheet. |
+
+### The copy desk
+
+| Surface | The idea | What it communicates |
+|---|---|---|
+| Marks in the text | A red line under what is wrong, a dashed blue one under what may be better, and that only when the board asks. Painted with the CSS Custom Highlight API. The pencils are put down while the writing flows, and a word is not marked while it is being written. | Somebody read this. The words have not moved. |
+| A slip beside the line | It arrives as other slips do, on a leader from the words it is about, and lets go as the writer types on. F7 goes from mark to mark without the mouse. | One mark, and what can be done about it. |
+| The pencil | One pencil sharpened at both ends, as copy editors had: red puts right, blue only asks. Turning it over changes which half is painted; nothing slides. | Which kind of reading this is, and how much of it is left. |
+| The proof | A correction is drawn before it is made: struck out, written in over a caret, closed up, parted. The line taken goes at once, and the receipt that arrives below it takes it back. | What will change, in the writer's own line. |
+| The strip | The whole piece as one row of sentences, each as tall as it is long, speech set lighter. Pointing at one reads it out; pressing goes to it. The mark on a scale travels to its new place when the piece has changed. | The rhythm of the piece, and where it leaves its own tone. |
+| The type case | Words lie by what they do and not by the alphabet: plainer below, more formal above, cooler left, warmer right. A sort sinks a pixel under the finger. | Where a word would take the sentence. |
+
 ## Performance contract
 
 - Nothing new runs per keystroke beyond `markTyping()` (a timer reset) and, for wet ink, one range append per transaction, painted at most once a frame.
 - The save path (`twyne:draft-saved`) drives drying, so drying costs nothing while the writer is typing.
+- The copy desk reads in a worker, half a second after the last key, and only the paragraphs that changed. Its marks are set for the screen and one either way.
 - The running foot measures headings after the debounced `twyne:content` event. A scroll frame reads `scrollTop` and walks a cached list.
 - The only shader is the verdict's. It runs on a canvas about 1.6× the stamp (never over 256 CSS px) for one ceremony, then loses its context. Nothing renders behind the manuscript on a loop.
 - The desk lamp is a CSS gradient on two registered properties. They are written at most once a frame while the pointer moves, and once a minute for the hour.

@@ -372,7 +372,7 @@ export const head: DocumentHead = ({ params, resolveValue }) => {
   const byline = profile?.displayName
     ? `${profile.displayName} (@${handle})`
     : `@${handle}`;
-  const title = `${byline} — Writing on Twyne`;
+  const title = `${byline}: Writing on Twyne`;
   const description =
     profile?.bio?.trim() || `Published writing by @${handle} on Twyne.`;
 

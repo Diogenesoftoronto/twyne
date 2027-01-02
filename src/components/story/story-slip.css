@@ -1,0 +1,195 @@
+/* A slip torn off a pad and laid beside the line. It is filed before it is
+ * read, so nothing on it is loud: the sort that was chosen, what it is called,
+ * and one sentence. */
+.story-slip {
+  position: fixed;
+  z-index: var(--z-dropdown);
+  display: grid;
+  gap: 0.55rem;
+  box-sizing: border-box;
+  padding: 1rem 0.9rem 0.9rem;
+  overflow: auto;
+  container-type: inline-size;
+  color: var(--color-ink);
+  background: radial-gradient(
+      circle at 6px 0,
+      transparent 2.4px,
+      var(--color-paper) 2.9px
+    )
+    0 0 / 12px 100% repeat-x;
+  filter: drop-shadow(
+      0 1px 0 color-mix(in srgb, var(--color-ink) 30%, transparent)
+    )
+    drop-shadow(
+      0 8px 16px color-mix(in srgb, var(--color-ink) 14%, transparent)
+    );
+  transition: opacity var(--dur-settle) var(--ease-set);
+}
+[data-theme="nightpress"] .story-slip {
+  background: radial-gradient(
+      circle at 6px 0,
+      transparent 2.4px,
+      var(--color-paper-2) 2.9px
+    )
+    0 0 / 12px 100% repeat-x;
+}
+.story-slip.is-leaving {
+  opacity: 0;
+}
+.story-slip.is-leaving:is(:hover, :focus-within) {
+  opacity: 1;
+}
+.story-slip-leader {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-dropdown);
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.story-slip-leader path {
+  fill: none;
+  stroke: var(--color-vermilion);
+  stroke-width: 1;
+  stroke-dasharray: 1 3;
+  stroke-linecap: round;
+}
+.story-slip__case {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+@container (max-width: 294px) {
+  .story-slip__case {
+    flex-wrap: wrap;
+  }
+  .story-slip__kindname {
+    flex-basis: 100%;
+    order: 1;
+  }
+}
+.story-slip__kinds {
+  display: flex;
+  border: 1px solid color-mix(in srgb, var(--color-ink) 38%, transparent);
+}
+.story-slip__kind {
+  display: grid;
+  place-items: center;
+  width: 1.65rem;
+  height: 1.7rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 0.95rem;
+  color: inherit;
+  cursor: pointer;
+  opacity: 0.78;
+  transition:
+    background-color var(--dur-press) var(--ease-set),
+    opacity var(--dur-press) var(--ease-set);
+}
+.story-slip__kind + .story-slip__kind {
+  border-left: 1px solid color-mix(in srgb, var(--color-ink) 22%, transparent);
+}
+.story-slip__kind:hover {
+  opacity: 1;
+}
+.story-slip__kind[aria-checked="true"] {
+  background: var(--color-ink);
+  color: var(--color-paper);
+  opacity: 1;
+}
+.story-slip__kind[aria-checked="true"] .story-sort {
+  color: var(--color-paper);
+}
+.story-slip__kind:focus-visible {
+  outline: 2px solid var(--color-vermilion);
+  outline-offset: 2px;
+  z-index: 1;
+}
+.story-slip__kindname {
+  font: italic 400 0.9rem/1 var(--font-serif);
+}
+.story-slip__tools {
+  display: flex;
+  margin-left: auto;
+  margin-right: -0.4rem;
+}
+.story-slip__label {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.1rem 0;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  border-radius: 0;
+  background: none;
+  font: 700 1.04rem/1.35 var(--font-display);
+  color: inherit;
+  field-sizing: content;
+  resize: none;
+  overflow: hidden;
+}
+.story-slip__label:hover:not(:read-only) {
+  border-bottom-color: color-mix(in srgb, var(--color-ink) 30%, transparent);
+}
+.story-slip__label:focus {
+  outline: none;
+  border-bottom-color: var(--color-vermilion);
+}
+.story-slip__how {
+  margin: 0;
+  font: 400 0.88rem/1.6 var(--font-serif);
+  color: color-mix(in srgb, var(--color-ink-muted) 35%, var(--color-ink));
+}
+.story-slip__how .story-how {
+  margin: 0 0.35rem 0 1px;
+}
+.story-slip__again {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.15rem 0.7rem;
+  padding-top: 0.55rem;
+  border-top: 1px dotted color-mix(in srgb, var(--color-ink) 35%, transparent);
+  font: 400 0.88rem/1.6 var(--font-serif);
+}
+.story-slip__again > span {
+  font-style: italic;
+  color: color-mix(in srgb, var(--color-ink-muted) 50%, var(--color-ink));
+}
+.story-slip__again button {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.25rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+  cursor: pointer;
+}
+.story-slip__again button:hover {
+  background: color-mix(in srgb, var(--color-mustard) 26%, transparent);
+}
+.story-slip__again button:focus-visible {
+  outline: 2px solid var(--color-vermilion);
+  outline-offset: 2px;
+}
+.story-slip.is-sheet {
+  left: 0.5rem;
+  right: 0.5rem;
+  bottom: max(0.5rem, env(safe-area-inset-bottom));
+  max-height: 55dvh;
+}
+@media (prefers-reduced-motion: reduce) {
+  .story-slip {
+    transition: none;
+  }
+}
+[data-motion="still"] .story-slip {
+  transition: none;
+}

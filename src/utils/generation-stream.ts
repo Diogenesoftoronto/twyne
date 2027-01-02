@@ -117,7 +117,7 @@ export function createGenerationStreamAccumulator(): {
 }
 
 /**
- * A snapshot for callers holding finished text and no reasoning — the reset
+ * A snapshot for callers holding finished text and no reasoning. The reset
  * before a retry, and the final value a generation commits to. Lets every
  * consumer of a stream callback take one shape, whether the text arrived a
  * token at a time or all at once.
@@ -143,8 +143,8 @@ export function textSnapshot(
 /**
  * Rebuild a snapshot from a persisted stream row.
  *
- * The server path stores the same three facts the accumulator derives — text,
- * reasoning, which one is arriving — so a note streamed from Convex reaches
+ * The server path stores the same three facts the accumulator derives: text,
+ * reasoning, which one is arriving. So a note streamed from Convex reaches
  * the panel in the shape a note streamed in the browser does, and the view has
  * one case to render instead of two.
  */
@@ -226,7 +226,7 @@ export function createFrameCoalescer<T>(callback: (value: T) => void): {
  *
  * A server action publishing a note in flight pays a database transaction per
  * write, while the browser reading it repaints once per frame no matter how
- * many arrive — so writing at token rate buys the reader nothing and costs the
+ * many arrive, so writing at token rate buys the reader nothing and costs the
  * room a round trip per token, five streams at a time. This decides which
  * snapshots are worth the trip: the first one, a steady cadence after it, and
  * always the last.

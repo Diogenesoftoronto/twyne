@@ -10,7 +10,7 @@
  *
  * `CSS_PX_PER_IN` is fixed by the CSS spec at 96, and it is the same number
  * Chrome's print engine uses when laying out `@page`. That is what makes
- * screen and print agree — but only when the root font size is what we
+ * screen and print agree, but only when the root font size is what we
  * think it is, which is why the export pins `html { font-size: 16px }`
  * while the screen deliberately does not (see `resolvePageSetup`).
  */

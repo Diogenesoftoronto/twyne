@@ -23,6 +23,7 @@ import {
   createSceneWorldTransport,
   createSnapshotPicture,
   normalizeWorldControlKey,
+  sceneWorldTrouble,
   type SceneWorldCapability,
   type SceneWorldControlKey,
   type SceneWorldPerspective,
@@ -232,10 +233,7 @@ export const SceneWorldStage = component$<SceneWorldStageProps>((props) => {
           : `Live on ${token.destination}. Click the viewport to walk; press Esc to return to writing.`;
     } catch (error) {
       ui.status = "error";
-      ui.error =
-        error instanceof Error && error.message
-          ? error.message
-          : "Could not start the interactive world session.";
+      ui.error = await sceneWorldTrouble(error);
     }
   });
 
@@ -269,10 +267,7 @@ export const SceneWorldStage = component$<SceneWorldStageProps>((props) => {
         ui.steerLog = [summary, ...ui.steerLog].slice(0, 4);
         if (kind === "custom") ui.steerDraft = "";
       } catch (error) {
-        ui.error =
-          error instanceof Error && error.message
-            ? error.message
-            : "Could not steer the live world.";
+        ui.error = await sceneWorldTrouble(error);
       } finally {
         ui.steering = false;
       }
@@ -359,29 +354,29 @@ export const SceneWorldStage = component$<SceneWorldStageProps>((props) => {
         <div>
           <h3>{props.compact ? "Live Scene World" : "Walk inside the scene"}</h3>
           {!props.compact && (
-            <p class="scene-bench__method">
-              Explore your passage as an interactive 24fps world with stereo
-              ambient audio powered by Genie 4. Steer it as you write, then
-              capture any view back into your page comparison.
+            <p class="scene-world__method">
+              The scene, as far as the sentence you are on, as a moving place
+              with its sounds, made by Google’s Genie 4 while you walk in it.
+              You can steer it as you write, and keep any view of it.
             </p>
           )}
         </div>
         <div class="scene-world__badges">
-          <span
-            class={[
-              "scene-world__badge",
-              live ? "scene-world__badge--live" : "",
-            ]}
-          >
-            {live && <span class="scene-world__dot" aria-hidden="true" />}
-            {live
-              ? ui.isPreview
-                ? "Preview · 24fps"
-                : "Live · 24fps · 48kHz"
-              : connecting
+          {(live || connecting) && (
+            <span
+              class={[
+                "scene-world__badge",
+                live ? "scene-world__badge--live" : "",
+              ]}
+            >
+              {live && <span class="scene-world__dot" aria-hidden="true" />}
+              {connecting
                 ? "Connecting…"
-                : "Idle"}
-          </span>
+                : ui.isPreview
+                  ? "Preview · 24fps"
+                  : "Live · 24fps · 48kHz"}
+            </span>
+          )}
           {live && (
             <>
               <span class="scene-world__badge">
@@ -402,31 +397,31 @@ export const SceneWorldStage = component$<SceneWorldStageProps>((props) => {
       {!live && (
         <div class="scene-world__setup">
           {!props.capability?.enabled ? (
-            <p class="scene-bench__method">
-              Live Genie 4 worlds are off. Live video streams at ~$0.10/sec, so
-              turn it on in{" "}
+            <p class="scene-world__method">
+              Live worlds are off. They cost about $0.10 for every second they
+              run, so you turn them on yourself, in{" "}
               <a href="/settings#scene-worlds">
                 Settings → Interactive Scene Worlds
               </a>
-              , or try the zero-cost interactive preview below.
+              . The preview below is free, and stays on this device.
             </p>
           ) : !props.capability?.available ? (
-            <p class="scene-bench__method">
+            <p class="scene-world__method">
               {props.capability.unavailableReason ??
                 "Genie 4 is not connected here. You can still try the local interactive preview."}
             </p>
           ) : (
             <>
-              <p class="scene-bench__method">
+              <p class="scene-world__method">
                 Streams from {props.capability.destination}.{" "}
                 {props.capability.costLabel}
               </p>
               {props.capability.source === "twyne" && (
-                <p class="scene-bench__credit">{SCENE_WORLD_CREDIT_WARNING}</p>
+                <p class="scene-world__credit">{SCENE_WORLD_CREDIT_WARNING}</p>
               )}
               {props.capability.availableMicros !== undefined &&
                 worldLowCreditWarning(props.capability.availableMicros) && (
-                  <p class="scene-bench__credit" role="status">
+                  <p class="scene-world__credit" role="status">
                     {worldLowCreditWarning(props.capability.availableMicros)}{" "}
                     <a href="/pricing">Add credit</a>
                   </p>
@@ -444,7 +439,7 @@ export const SceneWorldStage = component$<SceneWorldStageProps>((props) => {
                   ui.perspective = "first-person";
                 }}
               />
-              First-person POV
+              Through somebody’s eyes
             </label>
             <label class="scene-world__check">
               <input
@@ -455,7 +450,7 @@ export const SceneWorldStage = component$<SceneWorldStageProps>((props) => {
                   ui.perspective = "observer";
                 }}
               />
-              Quiet observer
+              Looking on
             </label>
             {props.referencePicture && (
               <label class="scene-world__check">
@@ -466,14 +461,17 @@ export const SceneWorldStage = component$<SceneWorldStageProps>((props) => {
                     ui.seedFromPicture = el.checked;
                   }}
                 />
-                Seed from current Scene Picture
+                Begin from the last picture of this scene
               </label>
             )}
           </div>
 
-          <div class="scene-bench__actions">
+          <div class="scene-world__actions">
             <button
               type="button"
+              data-consequence={
+                props.capability?.source === "provider" ? "provider" : "credit"
+              }
               disabled={connecting || !canStartLive}
               onClick$={() => startWorld(false)}
             >
@@ -483,6 +481,7 @@ export const SceneWorldStage = component$<SceneWorldStageProps>((props) => {
             </button>
             <button
               type="button"
+              data-consequence="local"
               disabled={connecting}
               onClick$={() => startWorld(true)}
             >
@@ -502,7 +501,8 @@ export const SceneWorldStage = component$<SceneWorldStageProps>((props) => {
                       ? (props.referencePicture ?? null)
                       : null,
                     preview: !canStartLive,
-                    autoStart: true,
+                    // One that costs something is only started by its own key.
+                    autoStart: !canStartLive,
                   });
                 }}
               >
@@ -779,7 +779,7 @@ export const SceneWorldStage = component$<SceneWorldStageProps>((props) => {
             </div>
           )}
 
-          <div class="scene-bench__actions">
+          <div class="scene-world__actions">
             {props.onSnapshot$ && (
               <button
                 type="button"
@@ -806,7 +806,7 @@ export const SceneWorldStage = component$<SceneWorldStageProps>((props) => {
                     });
                     await props.onSnapshot$?.(picture);
                     ui.notice =
-                      "Frame captured and sent to Scene Bench comparison.";
+                      "Frame kept with the pictures of this scene, to be read against the page.";
                     await touchActivity();
                   } finally {
                     ui.capturing = false;
@@ -861,12 +861,12 @@ export const SceneWorldStage = component$<SceneWorldStageProps>((props) => {
       )}
 
       {ui.error && (
-        <p class="scene-bench__notice" role="status">
+        <p class="scene-world__notice" role="status">
           {ui.error}
         </p>
       )}
       {ui.notice && !ui.error && (
-        <p class="scene-bench__method" role="status">
+        <p class="scene-world__method" role="status">
           {ui.notice}
         </p>
       )}

@@ -6,19 +6,24 @@ Twyne is a writer-first editing room. It opens with an anti-tabula-rasa intervie
 
 ## The writing desk
 
-| Work                       | What Twyne provides                                                                                  |
-| -------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Define the piece           | A dossier for title, format, audience, purpose, tone, constraints and success.                       |
-| Keep context across pieces | House defaults, collections and a charter of reusable standards.                                     |
-| Draft and revise           | Rich text, native Typst source, paginated proof and recoverable source drafts.                       |
-| Read with other eyes       | Five editorial personas, rubric scoring and threaded margin conversations.                           |
-| Support the prose          | Source discovery, bibliography, citations and spoken notes.                                          |
-| Keep or publish the work   | Local storage, signed-in sync, portable exports and writer-owned ATProto / Standard.site publishing. |
+| Work                       | What Twyne provides                                                                                                 |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Define the piece           | A dossier for title, format, audience, purpose, tone, constraints and success.                                      |
+| Keep context across pieces | House defaults, collections and a charter of reusable standards.                                                    |
+| Draft and revise           | Rich text, native Typst source, paginated proof and recoverable source drafts.                                      |
+| Read with other eyes       | Five editorial personas, rubric scoring and threaded margin conversations.                                          |
+| Support the prose          | Source discovery, bibliography, citations and spoken notes.                                                         |
+| Correct the copy           | A copy desk that reads the whole piece on the writer's own device, with proof marks and a type case of other words. |
+| Build the story            | A story wall for clues, causes, alibis and who knows what; a set that draws a scene and checks the page against it. |
+| Dress the page             | A composing room for type, openings, tables, figures, house templates and covers, carried into every export.        |
+| Keep or publish the work   | Local storage, signed-in sync, portable exports and writer-owned ATProto / Standard.site publishing.                |
 
 Built with Qwik City, Tiptap, Vite, Tailwind CSS and Convex. Account sign-in,
 hosted credits and plans use **Not Organic**. Writing locally does not require
 an account. See [the House and fluid desk guide](docs/flow-and-context.md) for
-context inheritance, margin behavior and sync boundaries.
+context inheritance, margin behavior and sync boundaries, and
+[tools for professional writers](docs/changes/writers-tools.md) for the copy desk,
+the composing room, the story wall and the set: what each is worth and how far it is.
 
 ## The editorial room
 
@@ -70,7 +75,7 @@ on screen. Their notes survive later quick checks and say when they are about
 an earlier version. **Ask them now** reads the current version straight away;
 Twyne also takes the room path when the quick check is unavailable.
 
-In the room reading, the static feature scorer measures shape — sentence-length variance,
+In the room reading, the static feature scorer measures shape: sentence-length variance,
 type-token ratio, paragraph balance. It never reads the brief, so fluent prose
 about the wrong subject used to score 10/10 on three categories.
 
@@ -82,7 +87,7 @@ The criteria themselves are yours to shape. Twyne ships a fixed spine so a
 score in March means the same thing in June; you can disable or reweight any of
 it, add criteria of your own ("stays in second person", "every section ends on
 an image") for the room to judge, or ask it to **suggest criteria** fitted to
-your format — proposals you accept, never applied silently. Customise anything
+your format (proposals you accept, never applied silently). Customise anything
 and a second "by your weights" score appears beside the editorial grade. Every
 pass is recorded, so the panel shows the run of grades rather than a snapshot.
 
@@ -95,7 +100,7 @@ pass is recorded, so the panel shows the run of grades rather than a snapshot.
 | Record a spoken margin note                | microphone + BYOK or hosted **transcription**                          |
 | Answer the interview out loud              | same                                                                   |
 
-Each of the five editors has their own voice, per provider — Fish Audio names
+Each of the five editors has their own voice, per provider. Fish Audio names
 voices by id and OpenAI by name, so the mapping is per-provider rather than one
 shared field. Spoken notes keep **both** the recording and the transcript: the
 transcript threads, resolves and @-mentions like any other note, and you edit it
@@ -115,7 +120,7 @@ override individual features.
   transcription; **Fish Audio** for voice only.
 
 Fish Audio speaks but cannot think, so it is never offered to the persona,
-rubric or interview features — configuring it alone won't make those features
+rubric or interview features, so configuring it alone won't make those features
 try a client path they can't complete. Its `s2.1-pro-free` model works without
 API credit; transcription (`/v1/asr`) does not, and needs a
 [funded API balance](https://fish.audio/app/developers).

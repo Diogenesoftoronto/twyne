@@ -5,8 +5,8 @@
  * first and the expensive one is the escalation; here the expensive engine
  * answers and the cheap one decides whether the answer was any good. That
  * works because the two failures are asymmetric: a frontier model writing
- * vague, unactionable advice is common, and *recognising* vague advice is easy
- * — much easier than producing good advice in the first place.
+ * vague, unactionable advice is common, and *recognising* vague advice is easy,
+ * much easier than producing good advice in the first place.
  *
  * At ~$0.00006 per batched pass, gating every note costs less than the note
  * did by three orders of magnitude, so the gate is affordable even when it
@@ -50,27 +50,27 @@ import {
 
 /** Quality dimensions, worst-first, as the writer would experience them. */
 const HELPFUL_LEVELS = [
-  "Useless — restates the draft or says nothing the writer did not know",
-  "Vague — gestures at a problem without locating it",
-  "Fair — names a real issue but shallowly",
-  "Helpful — names a real issue and why it matters",
-  "Incisive — names something the writer could not have seen alone",
+  "Useless: restates the draft or says nothing the writer did not know",
+  "Vague: gestures at a problem without locating it",
+  "Fair: names a real issue but shallowly",
+  "Helpful: names a real issue and why it matters",
+  "Incisive: names something the writer could not have seen alone",
 ];
 
 const ACTIONABLE_LEVELS = [
-  "Not actionable — the writer cannot tell what to change",
-  "Barely — implies a direction but no concrete move",
-  "Somewhat — a change is implied and could be inferred",
-  "Actionable — a specific change to a specific place",
-  "Immediately actionable — the writer could apply it without rereading",
+  "Not actionable: the writer cannot tell what to change",
+  "Barely: implies a direction but no concrete move",
+  "Somewhat: a change is implied and could be inferred",
+  "Actionable: a specific change to a specific place",
+  "Immediately actionable: the writer could apply it without rereading",
 ];
 
 const SERVES_GOAL_LEVELS = [
-  "Works against the goal — following it would hurt the piece",
-  "Irrelevant to the goal — true but beside the point",
-  "Neutral — a general writing improvement",
-  "Serves the goal — advances what this piece is trying to do",
-  "Strongly serves the goal — moves the piece toward its success signal",
+  "Works against the goal: following it would hurt the piece",
+  "Irrelevant to the goal: true but beside the point",
+  "Neutral: a general writing improvement",
+  "Serves the goal: advances what this piece is trying to do",
+  "Strongly serves the goal: moves the piece toward its success signal",
 ];
 
 export const NOTE_DIMENSIONS = ["helpful", "actionable", "servesGoal"] as const;
@@ -79,16 +79,16 @@ export type NoteDimension = (typeof NOTE_DIMENSIONS)[number];
 /**
  * How much the note reads as the editor who signed it. Worst-first.
  *
- * Deliberately about *manner*, not correctness — the substance is already
+ * Deliberately about *manner*, not correctness; the substance is already
  * covered by the three quality dimensions, and asking one question to judge
  * both produces a number that means neither.
  */
 const ADHERENCE_LEVELS = [
-  "Not this editor — could have come from anyone, or reads as a different editor entirely",
-  "Faint — the subject is within their remit but the manner is not theirs",
-  "Recognisable — broadly their register, with lapses",
-  "In character — reads as this editor on an ordinary day",
-  "Unmistakable — only this editor would have written it, in their own manner",
+  "Not this editor: could have come from anyone, or reads as a different editor entirely",
+  "Faint: the subject is within their remit but the manner is not theirs",
+  "Recognisable: broadly their register, with lapses",
+  "In character: reads as this editor on an ordinary day",
+  "Unmistakable: only this editor would have written it, in their own manner",
 ];
 
 /**
@@ -96,11 +96,11 @@ const ADHERENCE_LEVELS = [
  * and lived experience. Worst-first.
  */
 export const FACT_ADHERENCE_LEVELS = [
-  "Contradictory — directly contradicts or denies the writer's stated facts or background",
-  "Disregarding — ignores stated facts and makes inaccurate or tone-deaf assumptions",
-  "Neutral — neither contradicts nor specifically accounts for stated facts",
-  "Consistent — respects the writer's facts and background without friction",
-  "Deeply grounded — specifically honours the writer's background and lived experience",
+  "Contradictory: directly contradicts or denies the writer's stated facts or background",
+  "Disregarding: ignores stated facts and makes inaccurate or tone-deaf assumptions",
+  "Neutral: neither contradicts nor specifically accounts for stated facts",
+  "Consistent: respects the writer's facts and background without friction",
+  "Deeply grounded: specifically honours the writer's background and lived experience",
 ];
 
 /**
@@ -108,11 +108,11 @@ export const FACT_ADHERENCE_LEVELS = [
  * Worst-first.
  */
 export const FEEDBACK_ADHERENCE_LEVELS = [
-  "Defiant — violates the writer's feedback guidance, pressure, or avoidances",
-  "Mismatched — tone, pressure, or focus clashes noticeably with what the writer requested",
-  "Acceptable — generally compatible with the writer's guidance, with minor lapses",
-  "Attuned — well-matched to the writer's requested pressure, tone, and focus",
-  "Exemplary — precisely embodies how the writer asked to be critiqued",
+  "Defiant: violates the writer's feedback guidance, pressure, or avoidances",
+  "Mismatched: tone, pressure, or focus clashes noticeably with what the writer requested",
+  "Acceptable: generally compatible with the writer's guidance, with minor lapses",
+  "Attuned: well-matched to the writer's requested pressure, tone, and focus",
+  "Exemplary: precisely embodies how the writer asked to be critiqued",
 ];
 
 /* ── Questions ─────────────────────────────────────────────────── */
@@ -120,7 +120,7 @@ export const FEEDBACK_ADHERENCE_LEVELS = [
 /**
  * Independent questions batch into one request and run in parallel, so all
  * five below cost roughly what one costs. They cannot see each other's
- * answers, which is fine — none of them needs to.
+ * answers, which is fine, since none of them needs to.
  */
 export function buildNoteQuestions(opts: {
   /** Skip the constraint veto when the brief declares none. */
@@ -150,7 +150,7 @@ export function buildNoteQuestions(opts: {
     // Asked unconditionally: the passage is always in state, and a note that
     // puts words in the draft's mouth is wrong no matter how helpful it is.
     misquotesPassage: noul(
-      "Does the note attribute to the quoted `passage` words, claims, or positions the passage does not contain? Answer yes only for genuine misquotation — a paraphrase that preserves meaning is not misquotation.",
+      "Does the note attribute to the quoted `passage` words, claims, or positions the passage does not contain? Answer yes only for genuine misquotation. A paraphrase that preserves meaning is not misquotation.",
     ),
   };
 
@@ -168,13 +168,13 @@ export function buildNoteQuestions(opts: {
   // does not decide whether the note is good.
   if (opts.hasPersonaVoice) {
     questions.adherence = scoreQuestion(
-      "Rate how much this note reads as written by the editor described in `advisor`: their diction, rhythm, and characteristic moves. Judge manner only — whether the advice is correct or useful is asked separately.",
+      "Rate how much this note reads as written by the editor described in `advisor`: their diction, rhythm, and characteristic moves. Judge manner only; whether the advice is correct or useful is asked separately.",
       ADHERENCE_LEVELS,
     );
   }
   if (opts.hasAvoidances) {
     // Noul, and shaped like the constraint question, because it is the same
-    // kind of fact: a declared "never". It still does not veto — breaking
+    // kind of fact: a declared "never". It still does not veto, since breaking
     // character is a costume problem, not a correctness problem.
     questions.breaksAvoidance = noul(
       "Does this note do something the editor described in `advisor` explicitly avoids? Answer yes only for a listed avoidance, not for anything merely unusual for them.",
@@ -268,7 +268,7 @@ export interface NoteDimensionScore {
   /** 0–10. */
   score: number;
   confidence: number;
-  /** The level description the score landed nearest — the rewrite feedback. */
+  /** The level description the score landed nearest, which is the rewrite feedback. */
   nearestLevel: string;
 }
 
@@ -298,7 +298,7 @@ export interface NoteVerdict {
   /** Vetoed on brief constraints or severe fact contradiction, regardless of quality. */
   vetoed: boolean;
   pass: boolean;
-  /** Why it failed, in the writer's terms — also the rewrite instruction. */
+  /** Why it failed, in the writer's terms. Also the rewrite instruction. */
   reasons: string[];
   /**
    * What a retry should fix. `null` when nothing needs fixing. Substance,
@@ -460,7 +460,7 @@ export function readNoteVerdict(
     NoteDimensionScore,
   ][]) {
     if (d.score < thresholds.minDimension) {
-      // The level description, not the number: "Vague — gestures at a problem
+      // The level description, not the number: "Vague: gestures at a problem
       // without locating it" tells a model what to fix. "helpful: 2.1" does not.
       reasons.push(`${dim}: ${d.nearestLevel}`);
     }
@@ -644,7 +644,7 @@ export function rewriteInstruction(verdict: NoteVerdict): string {
       break;
     case "voice":
       lines.push(
-        "Keep the observation exactly as it is — it is sound. Rewrite only the manner so it reads as this editor: their diction, their rhythm, their characteristic moves. Do not soften or broaden the point to achieve it.",
+        "Keep the observation exactly as it is; it is sound. Rewrite only the manner so it reads as this editor: their diction, their rhythm, their characteristic moves. Do not soften or broaden the point to achieve it.",
       );
       break;
     case "both":
@@ -734,11 +734,11 @@ export function evaluateFeedbackAdherence(
  * What the gate is allowed to do with a verdict, which depends entirely on who
  * asked for it.
  *
- * `filter` — the room was convened, so the writer asked for notes and not for
+ * `filter`: the room was convened, so the writer asked for notes and not for
  * a critique of the notes. The gate may suppress and retry silently; that is
  * the service being performed.
  *
- * `annotate` — the writer is looking at a note and asked what we make of it.
+ * `annotate`: the writer is looking at a note and asked what we make of it.
  * Hiding it now would be answering a question they did not ask, and would hide
  * the very thing they pointed at. Nothing is suppressed; the verdict becomes a
  * label beside the note.
@@ -773,8 +773,8 @@ export function noteAction(
     return { show: true, rewrite: null };
   }
   if (attempt >= MAX_REWRITES) {
-    // Out of retries. A vetoed note is withheld — it breaks something the
-    // writer declared — but a merely mediocre one is still shown, because a
+    // Out of retries. A vetoed note is withheld (it breaks something the
+    // writer declared), but a merely mediocre one is still shown, because a
     // weak note the writer can ignore beats a silent room.
     return { show: !verdict.vetoed, rewrite: null };
   }

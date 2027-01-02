@@ -1,6 +1,6 @@
 import type { RequestHandler } from "@qwik.dev/router";
 
-const ROBOTS = `# Twyne — robots.txt
+const ROBOTS = `# Twyne robots.txt
 # Public pages are crawlable. Workspace and authentication routes emit a
 # noindex robots meta tag so crawlers can see and honor the instruction.
 

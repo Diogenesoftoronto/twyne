@@ -4,7 +4,7 @@ import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { accountDisplayName } from "../../../utils/account-display";
 
 /**
- * Remote cursors overlay — shows where other collaborators are in the document.
+ * Remote cursors overlay, shows where other collaborators are in the document.
  *
  * Each collaborator with a `cursorPos` gets a thin colored caret widget at
  * that position, plus their name in a small label above it. Selections
@@ -15,8 +15,8 @@ import { accountDisplayName } from "../../../utils/account-display";
  *
  * The caret's `height: 1.4em` is load-bearing for pagination. It is smaller
  * than the manuscript's 1.8 line-height, so a remote caret cannot grow a line
- * box, which is why `setRemoteCursors` — a transaction that does not change
- * the document — never needs to trigger a remeasure. Make the caret taller
+ * box, which is why `setRemoteCursors`, a transaction that does not change
+ * the document: never needs to trigger a remeasure. Make the caret taller
  * and every page break in the folio starts shifting whenever a collaborator
  * moves their cursor. `.remote-cursor { max-height: 1.4em }` in global.css
  * pins the invariant from the other side.
@@ -141,7 +141,7 @@ function buildDecorations(
           }),
         );
       } catch {
-        // Position out of bounds — skip this cursor.
+        // Position out of bounds, skip this cursor.
       }
     }
   }

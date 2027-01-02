@@ -1,5 +1,5 @@
 /**
- * Credit language shared by Scene Bench, its hosted actions, and Settings.
+ * Credit language shared by the set, its hosted actions, and Settings.
  *
  * Twyne does not cap how many pictures a writer makes. It warns: once,
  * plainly, that pictures spend credit quickly, and again whenever the wallet
@@ -10,7 +10,7 @@
 export const SCENE_PICTURE_BUDGET_MICROS = 500_000;
 /** Ceiling for the vision pass that compares a picture with its passage. */
 export const SCENE_READING_BUDGET_MICROS = 50_000;
-/** Below this the bench warns that credit is about to run out. */
+/** Below this the writer is warned that credit is about to run out. */
 export const LOW_CREDIT_MICROS = 1_000_000;
 
 export const SCENE_CREDIT_WARNING =
@@ -35,6 +35,11 @@ export function hostedSceneCostLabel(): string {
   return `Up to ${formatCreditMicros(
     SCENE_PICTURE_BUDGET_MICROS + SCENE_READING_BUDGET_MICROS,
   )} a picture from your credit`;
+}
+
+/** What one comparison alone can cost on Twyne's model. */
+export function hostedSceneReadingCostLabel(): string {
+  return `Up to ${formatCreditMicros(SCENE_READING_BUDGET_MICROS)} from your credit`;
 }
 
 /**

@@ -1,0 +1,122 @@
+# The words writers reach for most, and the more particular ones that could
+# stand in their place. WordNet leaves many of these out.
+# word | n v a r | words, the likeliest first
+say | v | whisper murmur mutter remark declare announce reply answer add shout call insist admit mumble drawl
+ask | v | wonder inquire enquire demand question query plead beg quiz press
+tell | v | inform warn confide explain describe recount relate reveal confess assure
+answer | v | reply respond retort counter return
+shout | v | yell bellow roar bawl holler scream howl bark
+whisper | v | murmur breathe mutter hiss mouth sigh
+walk | v | stroll stride trudge amble saunter plod march wander shuffle pace limp tiptoe
+run | v | sprint dash race bolt jog hurry rush tear scamper flee
+go | v | leave head travel set make proceed depart wander pass move
+come | v | arrive approach appear enter draw reach
+look | v | glance stare gaze peer glimpse squint peek glare study scan
+see | v | notice spot glimpse spy observe catch watch witness
+watch | v | observe study follow eye guard regard
+think | v | wonder reckon suppose consider believe muse ponder brood reflect
+know | v | understand realise recognise grasp sense
+feel | v | sense touch suffer notice stroke
+want | v | wish crave long desire need yearn ache
+like | v | enjoy love admire fancy relish favour
+love | v | adore cherish treasure worship
+hate | v | loathe detest despise abhor resent
+take | v | grab seize snatch carry grasp fetch lift pocket
+get | v | fetch obtain gain win earn receive catch find
+give | v | hand offer pass lend grant present
+put | v | place set lay rest drop stow slip prop
+hold | v | grip clutch clasp cradle grasp cling squeeze
+pull | v | tug drag haul yank tow heave wrench
+push | v | shove thrust press nudge jostle ram
+hit | v | strike slap punch smack thump batter knock slam
+break | v | snap shatter smash crack splinter fracture burst
+cut | v | slice carve hack slash trim snip chop
+throw | v | toss hurl fling pitch lob cast sling
+fall | v | drop tumble collapse topple sink plunge stumble
+move | v | shift stir slide drift edge glide creep
+turn | v | spin twist swivel wheel pivot swing veer
+stand | v | rise wait linger loom tower
+sit | v | perch slump settle lounge squat crouch
+sleep | v | doze nap slumber drowse
+eat | v | devour nibble munch gobble chew wolf pick
+drink | v | sip gulp swig swallow drain slurp
+laugh | v | giggle chuckle snigger cackle snort chortle guffaw
+smile | v | grin smirk beam simper
+cry | v | weep sob wail whimper bawl howl blubber
+breathe | v | gasp pant wheeze sigh inhale
+shake | v | tremble shiver quiver shudder rattle quake
+shine | v | gleam glitter glow sparkle glint shimmer dazzle
+burn | v | blaze smoulder scorch char singe sear flare
+work | v | labour toil slave graft strive
+make | v | build create forge craft shape fashion produce
+start | v | begin open launch
+stop | v | halt cease pause quit end
+help | v | aid assist support serve
+try | v | attempt strive struggle seek
+use | v | employ wield apply exploit
+show | v | reveal display expose present betray
+hide | v | conceal bury cloak mask veil
+find | v | discover locate uncover unearth
+keep | v | hold save store guard preserve
+kill | v | murder slay slaughter execute butcher
+open | v | unlock unfold spread part
+close | v | shut seal lock slam bar
+big | a | large huge vast great immense enormous massive hulking
+small | a | little tiny slight minute miniature petite dainty cramped
+good | a | fine decent sound splendid excellent kind worthy
+bad | a | poor foul rotten dreadful awful wicked grim
+nice | a | pleasant lovely kind charming agreeable delightful
+happy | a | glad cheerful merry joyful content delighted jubilant
+sad | a | unhappy sorrowful gloomy mournful wretched forlorn wistful
+angry | a | furious cross irate livid indignant seething
+afraid | a | frightened scared terrified fearful anxious
+tired | a | weary exhausted drained spent sleepy drowsy
+beautiful | a | lovely handsome graceful radiant striking elegant
+ugly | a | hideous plain unsightly grotesque
+old | a | ancient aged elderly worn weathered antique
+new | a | fresh recent novel modern untried
+young | a | youthful childish green
+cold | a | chilly icy frosty bitter freezing raw frigid
+hot | a | scorching sweltering burning boiling sultry
+dark | a | gloomy dim murky shadowy dusky black unlit
+bright | a | brilliant dazzling vivid radiant glaring
+quiet | a | silent hushed still muted soft
+loud | a | noisy deafening booming thunderous shrill
+fast | a | quick swift rapid brisk fleet
+slow | a | leisurely sluggish unhurried plodding
+hard | a | tough firm solid stiff rigid difficult
+soft | a | gentle tender downy supple mellow
+strong | a | sturdy powerful robust stout mighty
+weak | a | feeble frail faint flimsy
+rich | a | wealthy affluent prosperous lavish
+poor | a | needy penniless destitute meagre shabby
+clean | a | spotless pure fresh immaculate
+dirty | a | filthy grimy soiled grubby squalid
+strange | a | odd peculiar curious eerie uncanny weird
+clear | a | plain obvious evident transparent lucid
+important | a | vital crucial weighty central key
+interesting | a | absorbing gripping curious compelling
+boring | a | dull tedious dreary monotonous
+quickly | r | swiftly rapidly briskly hastily hurriedly
+slowly | r | gradually steadily leisurely
+suddenly | r | abruptly unexpectedly
+quietly | r | softly silently gently
+very | r | extremely deeply terribly truly
+house | n | home cottage villa mansion lodge dwelling
+road | n | street lane track path highway avenue
+noise | n | sound din racket clamour rumble clatter
+smell | n | scent odour stench aroma whiff reek
+light | n | glow gleam glare beam shimmer glimmer
+river | n | stream creek brook
+wind | n | breeze gust gale draught
+rain | n | drizzle downpour shower deluge
+fear | n | dread terror fright alarm panic
+anger | n | rage fury wrath ire
+job | n | task post role trade
+problem | n | difficulty trouble snag obstacle dilemma
+idea | n | thought notion plan scheme
+part | n | piece share portion section
+place | n | spot site corner haunt
+story | n | tale account yarn legend fable
+face | n | features expression visage
+group | n | band crowd party gang cluster

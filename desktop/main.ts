@@ -1,10 +1,10 @@
 /**
- * Twyne desktop — Electrobun main (Bun) process.
+ * Twyne desktop: Electrobun main (Bun) process.
  *
  * Opens a single native window on the hosted Twyne web app. Everything that
  * makes Twyne work (Qwik SSR, Convex sync, Better Auth passkeys, ATProto
  * publishing) is served from the deployed site, so the desktop build ships no
- * application code of its own — it is a branded, self-updating shell.
+ * application code of its own. It is a branded, self-updating shell.
  *
  * If the build was produced with local AI enabled, a native LiteRT-LM server
  * (OpenBMB MiniCPM5) is imported into LiteRT-LM and served on loopback, then

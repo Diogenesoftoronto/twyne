@@ -31,11 +31,11 @@ const passage = (id: string, text = para(id)): Passage => ({
 
 /** The five phrasings the model picks between, in TRIAGE_KINDS order. */
 const OPTIONS = [
-  "Nothing — this passage is fine as it stands",
-  "Advice — a specific change would clearly improve it",
-  "Question — something is ambiguous that only the writer can resolve",
-  "Evidence — it makes a claim that wants a source",
-  "Cut — it repeats, pads, or does not earn its space",
+  "Nothing: this passage is fine as it stands",
+  "Advice: a specific change would clearly improve it",
+  "Question: something is ambiguous that only the writer can resolve",
+  "Evidence: it makes a claim that wants a source",
+  "Cut: it repeats, pads, or does not earn its space",
 ];
 
 const picked = (option: string, confidence = 0.8): SystemOneAnswer => ({
@@ -192,7 +192,7 @@ describe("selectForAttention", () => {
     {
       ...answered("a", OPTIONS[1], 0.9, 0.9), // 0.81
       ...answered("b", OPTIONS[3], 0.6, 0.8), // 0.48
-      ...answered("c", OPTIONS[1], 0.1, 0.5), // 0.05 — below the floor
+      ...answered("c", OPTIONS[1], 0.1, 0.5), // 0.05, below the floor
       ...answered("d", OPTIONS[0], 0.9, 0.9), // nothing
     },
   );

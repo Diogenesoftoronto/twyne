@@ -108,7 +108,6 @@ test("a live brief transcript reaches dossier review from the guided form", asyn
       { once: true },
     );
   });
-  await page.locator(".brief-folder-tools summary").click();
   await page.getByRole("button", { name: "Talk live", exact: true }).click();
   const desk = page.getByRole("complementary", { name: "Live voice desk" });
   await expect(
@@ -135,7 +134,6 @@ test("a live brief transcript reaches dossier review from the guided form", asyn
   await expect(
     page.getByRole("definition").filter({ hasText: "Night-shift librarians" }),
   ).toBeVisible();
-  await page.locator(".brief-folder-tools summary").click();
   await page.getByRole("button", { name: "Use form", exact: true }).click();
   await page.getByRole("button", { name: /^Audience\b/ }).click();
   await expect(page.locator('[data-dossier-step="2"]')).toHaveValue(
@@ -244,11 +242,11 @@ test("the dossier interview recovers a failed answer without duplicating the tur
     true,
   );
   expect(prompts.every((prompt) => !prompt.includes(unsent))).toBe(true);
-  await page.locator(".brief-folder-tools summary").click();
   await page.getByRole("button", { name: "Use form", exact: true }).click();
-  const modeMenu = page.locator(".brief-folder-tools summary");
-  await expect(modeMenu).toHaveText("Form");
-  await modeMenu.click();
+  await expect(page.locator(".brief-folder-tools")).toHaveAttribute(
+    "data-mode",
+    "form",
+  );
   await page.getByRole("button", { name: "Use conversation" }).click();
   await expect(composer).toHaveValue(unsent);
   await expect(page.getByText(question, { exact: true })).toBeVisible();

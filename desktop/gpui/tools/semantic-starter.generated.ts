@@ -12,27 +12,7 @@ export const DEFAULT_INTERVIEW_ANSWERS: ProjectInterviewAnswers = {
 };
 
 export function buildStarterDocument(answers: ProjectInterviewAnswers): string {
-  const normalized = normalizeInterviewAnswers(answers);
-  const title = escapeHtml(normalized.workingTitle);
-
-  return `
-    <h1>${title}</h1>
-    <p><strong>Anti-tabula rasa brief</strong>: this draft starts with context, not emptiness.</p>
-    <h2>Working context</h2>
-    <ul>
-      <li><strong>Format:</strong> ${escapeHtml(normalized.format)}</li>
-      <li><strong>Audience:</strong> ${escapeHtml(normalized.audience)}</li>
-      <li><strong>Goal:</strong> ${escapeHtml(normalized.goal)}</li>
-      <li><strong>Tone:</strong> ${escapeHtml(normalized.tone)}</li>
-      <li><strong>Constraints:</strong> ${escapeHtml(normalized.constraints)}</li>
-      <li><strong>Success signal:</strong> ${escapeHtml(normalized.successSignal)}</li>
-    </ul>
-    <h2>Starter prompt</h2>
-    <blockquote>
-      <p>${escapeHtml(normalized.goal)}</p>
-    </blockquote>
-    <p>Begin the draft here. The room will use the brief above as the anchor.</p>
-  `.trim();
+  return titleHeading(answers);
 }
 
 export function buildImportedMaterialDocument(
@@ -40,11 +20,7 @@ export function buildImportedMaterialDocument(
   raw: string,
   filename?: string,
 ): string {
-  const normalized = normalizeInterviewAnswers(answers);
-  const title = escapeHtml(normalized.workingTitle);
-  const sourceLabel = filename?.trim()
-    ? `Imported from ${escapeHtml(filename.trim())}`
-    : "Imported material";
+  void filename;
   const paragraphs = raw
     .trim()
     .split(/\n{2,}/)
@@ -53,11 +29,15 @@ export function buildImportedMaterialDocument(
     )
     .join("\n");
 
-  return `
-    <h1>${title}</h1>
-    <p><strong>${sourceLabel}</strong>: this material was brought into the room during onboarding.</p>
-    ${paragraphs}
-  `.trim();
+  return `${titleHeading(answers)}\n${paragraphs}`.trim();
+}
+
+function titleHeading(answers: ProjectInterviewAnswers): string {
+  const title = answers.workingTitle.trim();
+  if (!title || title === DEFAULT_INTERVIEW_ANSWERS.workingTitle) {
+    return "<p></p>";
+  }
+  return `<h1>${escapeHtml(title)}</h1><p></p>`;
 }
 
 export function summarizeBrief(brief: ProjectBrief | null): string {
@@ -65,38 +45,17 @@ export function summarizeBrief(brief: ProjectBrief | null): string {
   return `${answers.format} for ${answers.audience}. Goal: ${answers.goal}`;
 }
 
-export function htmlToPlainText(html: string): string {
-  return html
-    .replace(/<style[\s\S]*?<\/style>/gi, " ")
-    .replace(/<script[\s\S]*?<\/script>/gi, " ")
-    .replace(/<\/(p|h[1-6]|li|blockquote|tr|div)>/gi, "\n")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/[ \t]+/g, " ")
-    .replace(/\n{3,}/g, "\n\n")
-    .trim();
-}
-
 function normalizeInterviewAnswers(
   answers: ProjectInterviewAnswers,
 ): ProjectInterviewAnswers {
-  return {
-    workingTitle:
-      answers.workingTitle.trim() || DEFAULT_INTERVIEW_ANSWERS.workingTitle,
-    format: answers.format.trim() || DEFAULT_INTERVIEW_ANSWERS.format,
-    audience: answers.audience.trim() || DEFAULT_INTERVIEW_ANSWERS.audience,
-    goal: answers.goal.trim() || DEFAULT_INTERVIEW_ANSWERS.goal,
-    tone: answers.tone.trim() || DEFAULT_INTERVIEW_ANSWERS.tone,
-    constraints:
-      answers.constraints.trim() || DEFAULT_INTERVIEW_ANSWERS.constraints,
-    successSignal:
-      answers.successSignal.trim() || DEFAULT_INTERVIEW_ANSWERS.successSignal,
-  };
+  // Keep a deliberately blank field blank so the House can supply its default.
+  // Older records may omit keys altogether.
+  return Object.fromEntries(
+    Object.entries(DEFAULT_INTERVIEW_ANSWERS).map(([field, fallback]) => {
+      const value = answers[field as keyof ProjectInterviewAnswers];
+      return [field, typeof value === "string" ? value.trim() : fallback];
+    }),
+  ) as unknown as ProjectInterviewAnswers;
 }
 
 function escapeHtml(value: string): string {

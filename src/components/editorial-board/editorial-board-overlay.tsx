@@ -12,6 +12,7 @@ import {
 } from "@qwik.dev/core";
 import { steerBackgroundResearch } from "../../utils/background-research";
 import { ChatComposer } from "../ui/chat-composer";
+import { Icon } from "../ui/icon";
 import type { ActivityCounts, PanelId } from "../../utils/panel-activity";
 
 export interface EditorialBoardTab {
@@ -32,6 +33,8 @@ interface EditorialBoardOverlayProps {
 }
 
 interface OverlayStore {
+  /** The board has the whole workspace, for a long argument. */
+  wide: boolean;
   steeringCollapsed: boolean;
   steeringDraft: string;
   steeringBusy: boolean;
@@ -47,7 +50,8 @@ interface OverlayStore {
 export const EditorialBoardOverlay = component$<EditorialBoardOverlayProps>(
   (props) => {
     const store = useStore<OverlayStore>({
-      steeringCollapsed: false,
+      wide: false,
+      steeringCollapsed: true,
       steeringDraft: "",
       steeringBusy: false,
       steeringNotice: null,
@@ -85,6 +89,7 @@ export const EditorialBoardOverlay = component$<EditorialBoardOverlayProps>(
           {
             "editorial-overlay--apparatus": props.activeContext === "citations",
             "editorial-overlay--closed": !props.open,
+            "editorial-overlay--wide": store.wide,
           },
         ]}
         aria-label="The Editorial Board"
@@ -112,14 +117,35 @@ export const EditorialBoardOverlay = component$<EditorialBoardOverlayProps>(
       >
         <div class="editorial-overlay__topline">
           <p class="dept-label">The Editorial Board</p>
-          <button
-            type="button"
-            class="editorial-overlay__close focus-ring"
-            onClick$={props.onClose$}
-            aria-label="Close the Editorial Board"
-          >
-            ×
-          </button>
+          <span class="editorial-overlay__keys">
+            <button
+              type="button"
+              class="editorial-overlay__close focus-ring"
+              onClick$={() => {
+                store.wide = !store.wide;
+              }}
+              aria-pressed={store.wide}
+              aria-label={store.wide ? "Narrow the board" : "Widen the board"}
+              title={
+                store.wide
+                  ? "Back beside the manuscript"
+                  : "Give the board the whole page"
+              }
+            >
+              <Icon
+                name={store.wide ? "sidebar-right" : "fullscreen"}
+                size={15}
+              />
+            </button>
+            <button
+              type="button"
+              class="editorial-overlay__close focus-ring"
+              onClick$={props.onClose$}
+              aria-label="Close the Editorial Board"
+            >
+              ×
+            </button>
+          </span>
         </div>
 
         <section
@@ -144,7 +170,7 @@ export const EditorialBoardOverlay = component$<EditorialBoardOverlayProps>(
                     onClick$={() => props.onContext$(tab.id)}
                     aria-pressed={active}
                     aria-label={
-                      unread > 0 ? `${tab.label} — ${unread} new` : tab.label
+                      unread > 0 ? `${tab.label}, ${unread} new` : tab.label
                     }
                   >
                     <span aria-hidden="true">{tab.numeral}</span>
@@ -157,24 +183,30 @@ export const EditorialBoardOverlay = component$<EditorialBoardOverlayProps>(
           </header>
           {props.activeContext === "citations" && (
             <section class="editorial-steering-card">
-              <header class="editorial-overlay-card__head">
-                <p class="dept-label">Steer search</p>
-                <button
-                  type="button"
-                  class="apparatus-disclosure-toggle focus-ring"
-                  onClick$={() => {
-                    store.steeringCollapsed = !store.steeringCollapsed;
-                  }}
-                  aria-expanded={!store.steeringCollapsed}
-                  aria-label={
-                    store.steeringCollapsed
-                      ? "Expand research steering"
-                      : "Collapse research steering"
-                  }
-                >
+              <button
+                type="button"
+                class="editorial-overlay-card__head focus-ring"
+                title="Steer the next research pass"
+                onClick$={() => {
+                  store.steeringCollapsed = !store.steeringCollapsed;
+                }}
+                aria-expanded={!store.steeringCollapsed}
+                aria-label={
+                  store.steeringCollapsed
+                    ? "Expand research steering"
+                    : "Collapse research steering"
+                }
+              >
+                <Icon name="search" size={16} />
+                <span class="dept-label">Steer search</span>
+                <span class="steering-hint">
+                  {store.steeringCollapsed &&
+                    (store.steeringDraft || "Prefer primary sources, trace the original…")}
+                </span>
+                <span aria-hidden="true">
                   {store.steeringCollapsed ? "▸" : "▾"}
-                </button>
-              </header>
+                </span>
+              </button>
               {!store.steeringCollapsed && (
                 <div class="editorial-steering-card__body" data-consequence={destination.value}>
                   <DestinationTag to={destination.value} />

@@ -15,8 +15,8 @@ It imports `src/utils/citations.ts` directly; that module has only a type
 import. Browser storage, research watchers and provider clients are omitted.
 The [probe inputs](probe-input.json) are authored test strings and metadata.
 
-Source URL deduplication ignores protocol, query and hash while retaining path
-case. A merge keeps the existing source ID and spreads the original raw
+Source URL deduplication ignores protocol and hash while retaining the query and
+path case. `capture-observations.ts` records the browser observations again. A merge keeps the existing source ID and spreads the original raw
 builder before JSON serialization. This intentionally clears old author,
 publisher, date, year, DOI, style and formatted-citation fields whose new value
 is undefined, while preserving notes, keys, targets, insertion timestamps and

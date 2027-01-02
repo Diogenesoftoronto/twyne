@@ -69,7 +69,7 @@ function optionalLimit(value: unknown, field: string, max: number): number | und
 /**
  * The five resident editors in the shape `agents.ts` validates. The UI-only
  * fields (colour, glyph, speech voices) are dropped; everything that shapes a
- * note — doctrine, voice, hallmarks, temperature — travels.
+ * note (doctrine, voice, hallmarks, temperature) travels.
  */
 export function builtInEditor(personaId: string) {
   const p = PERSONAS.find((candidate) => candidate.id === personaId);

@@ -2,7 +2,7 @@
  * The rubric's words, in one place.
  *
  * Written for a writer mid-draft: the verdict first, one number only when it
- * helps, then what to do. No statistics vocabulary — "standard deviation" and
+ * helps, then what to do. No statistics vocabulary: "standard deviation" and
  * "type-token ratio" are how the score is computed, not how to fix a draft.
  */
 
@@ -20,7 +20,7 @@ export function gradeVerdict(score: number): string {
   if (score >= 80) return "A strong draft.";
   if (score >= 65) return "Getting there.";
   if (score >= 50) return "A working draft with clear gaps.";
-  return "Early days — the next pass matters most.";
+  return "Early days. The next pass matters most.";
 }
 
 /** One concrete change for a criterion that scored low. */
@@ -72,13 +72,13 @@ export const shapeFeedback = {
     if (spread > 12)
       return `${avg}, but they swing from very short to very long. Even out the extremes.`;
     if (average > 24)
-      return `${avg} — on the long side. Most readers are comfortable around 12 to 22.`;
+      return `${avg}, on the long side. Most readers are comfortable around 12 to 22.`;
     return `${avg}, with a healthy mix of lengths.`;
   },
   vocabulary(distinctRatio: number): string {
     const share = `About ${pct(distinctRatio)}% of your words are different words.`;
     if (distinctRatio < 0.35)
-      return `${share} That's a lot of repetition — look for the words you lean on.`;
+      return `${share} That's a lot of repetition. Look for the words you lean on.`;
     if (distinctRatio > 0.6)
       return `${share} Very varied; check it still reads plainly.`;
     return `${share} A healthy range.`;

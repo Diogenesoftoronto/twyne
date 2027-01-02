@@ -1,0 +1,3953 @@
+[
+ {
+  "name": "words of a paragraph into a paragraph",
+  "from": "<p>one t‹wo t›hree</p>",
+  "into": "<p>ab¦cd</p><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">wo t</p>",
+  "text": "wo t",
+  "after": "p\"abwo t¦cd\" p\"end\""
+ },
+ {
+  "name": "words of a paragraph at the start of a paragraph",
+  "from": "<p>one t‹wo t›hree</p>",
+  "into": "<p>¦ab</p><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">wo t</p>",
+  "text": "wo t",
+  "after": "p\"wo t¦ab\" p\"end\""
+ },
+ {
+  "name": "words of a paragraph at the end of a paragraph",
+  "from": "<p>one t‹wo t›hree</p>",
+  "into": "<p>ab¦</p><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">wo t</p>",
+  "text": "wo t",
+  "after": "p\"abwo t¦\" p\"end\""
+ },
+ {
+  "name": "words of a paragraph into an empty paragraph",
+  "from": "<p>one t‹wo t›hree</p>",
+  "into": "<p>x</p><p>¦</p><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">wo t</p>",
+  "text": "wo t",
+  "after": "p\"x\" p\"wo t¦\" p\"end\""
+ },
+ {
+  "name": "words of a paragraph over a whole paragraph",
+  "from": "<p>one t‹wo t›hree</p>",
+  "into": "<p>x</p><p>‹ab›</p><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">wo t</p>",
+  "text": "wo t",
+  "after": "p\"x\" p\"wo t¦\" p\"end\""
+ },
+ {
+  "name": "words of a paragraph over parts of two paragraphs",
+  "from": "<p>one t‹wo t›hree</p>",
+  "into": "<p>a‹b</p><p>c›d</p><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">wo t</p>",
+  "text": "wo t",
+  "after": "p\"awo t¦d\" p\"end\""
+ },
+ {
+  "name": "words of a paragraph into a heading",
+  "from": "<p>one t‹wo t›hree</p>",
+  "into": "<h2>ab¦cd</h2><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">wo t</p>",
+  "text": "wo t",
+  "after": "h2\"abwo t¦cd\" p\"end\""
+ },
+ {
+  "name": "words of a paragraph into an item",
+  "from": "<p>one t‹wo t›hree</p>",
+  "into": "<ul><li><p>x</p></li><li><p>ab¦cd</p></li><li><p>y</p></li></ul><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">wo t</p>",
+  "text": "wo t",
+  "after": "ul(li(p\"x\") li(p\"abwo t¦cd\") li(p\"y\")) p\"end\""
+ },
+ {
+  "name": "words of a paragraph into an empty item",
+  "from": "<p>one t‹wo t›hree</p>",
+  "into": "<ul><li><p>x</p></li><li><p>¦</p></li></ul><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">wo t</p>",
+  "text": "wo t",
+  "after": "ul(li(p\"x\") li(p\"wo t¦\")) p\"end\""
+ },
+ {
+  "name": "words of a paragraph into a nested item",
+  "from": "<p>one t‹wo t›hree</p>",
+  "into": "<ul><li><p>x</p><ul><li><p>ab¦cd</p></li></ul></li></ul><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">wo t</p>",
+  "text": "wo t",
+  "after": "ul(li(p\"x\" ul(li(p\"abwo t¦cd\")))) p\"end\""
+ },
+ {
+  "name": "words of a paragraph into a quote",
+  "from": "<p>one t‹wo t›hree</p>",
+  "into": "<blockquote><p>ab¦cd</p></blockquote><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">wo t</p>",
+  "text": "wo t",
+  "after": "quote(p\"abwo t¦cd\") p\"end\""
+ },
+ {
+  "name": "words of a paragraph into an empty quote",
+  "from": "<p>one t‹wo t›hree</p>",
+  "into": "<blockquote><p>¦</p></blockquote><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">wo t</p>",
+  "text": "wo t",
+  "after": "quote(p\"wo t¦\") p\"end\""
+ },
+ {
+  "name": "words of a paragraph into code",
+  "from": "<p>one t‹wo t›hree</p>",
+  "into": "<pre><code>ab¦cd</code></pre><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">wo t</p>",
+  "text": "wo t",
+  "after": "pre\"abwo t¦cd\" p\"end\""
+ },
+ {
+  "name": "words of a paragraph into a cell",
+  "from": "<p>one t‹wo t›hree</p>",
+  "into": "<table><tbody><tr><td><p>ab¦cd</p></td><td><p>x</p></td></tr></tbody></table><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">wo t</p>",
+  "text": "wo t",
+  "after": "table(row(cell(p\"abwo t¦cd\") cell(p\"x\"))) p\"end\""
+ },
+ {
+  "name": "words of a paragraph into an empty cell",
+  "from": "<p>one t‹wo t›hree</p>",
+  "into": "<table><tbody><tr><td><p>¦</p></td><td><p>x</p></td></tr></tbody></table><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">wo t</p>",
+  "text": "wo t",
+  "after": "table(row(cell(p\"wo t¦\") cell(p\"x\"))) p\"end\""
+ },
+ {
+  "name": "bold words into a paragraph",
+  "from": "<p>one <strong>t‹wo t›hree</strong></p>",
+  "into": "<p>ab¦cd</p><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\"><strong>wo t</strong></p>",
+  "text": "wo t",
+  "after": "p\"ab[b:wo t]¦cd\" p\"end\""
+ },
+ {
+  "name": "bold words at the start of a paragraph",
+  "from": "<p>one <strong>t‹wo t›hree</strong></p>",
+  "into": "<p>¦ab</p><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\"><strong>wo t</strong></p>",
+  "text": "wo t",
+  "after": "p\"[b:wo t]¦ab\" p\"end\""
+ },
+ {
+  "name": "bold words at the end of a paragraph",
+  "from": "<p>one <strong>t‹wo t›hree</strong></p>",
+  "into": "<p>ab¦</p><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\"><strong>wo t</strong></p>",
+  "text": "wo t",
+  "after": "p\"ab[b:wo t]¦\" p\"end\""
+ },
+ {
+  "name": "bold words into an empty paragraph",
+  "from": "<p>one <strong>t‹wo t›hree</strong></p>",
+  "into": "<p>x</p><p>¦</p><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\"><strong>wo t</strong></p>",
+  "text": "wo t",
+  "after": "p\"x\" p\"[b:wo t]¦\" p\"end\""
+ },
+ {
+  "name": "bold words over a whole paragraph",
+  "from": "<p>one <strong>t‹wo t›hree</strong></p>",
+  "into": "<p>x</p><p>‹ab›</p><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\"><strong>wo t</strong></p>",
+  "text": "wo t",
+  "after": "p\"x\" p\"[b:wo t]¦\" p\"end\""
+ },
+ {
+  "name": "bold words over parts of two paragraphs",
+  "from": "<p>one <strong>t‹wo t›hree</strong></p>",
+  "into": "<p>a‹b</p><p>c›d</p><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\"><strong>wo t</strong></p>",
+  "text": "wo t",
+  "after": "p\"a[b:wo t]¦d\" p\"end\""
+ },
+ {
+  "name": "bold words into a heading",
+  "from": "<p>one <strong>t‹wo t›hree</strong></p>",
+  "into": "<h2>ab¦cd</h2><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\"><strong>wo t</strong></p>",
+  "text": "wo t",
+  "after": "h2\"ab[b:wo t]¦cd\" p\"end\""
+ },
+ {
+  "name": "bold words into an item",
+  "from": "<p>one <strong>t‹wo t›hree</strong></p>",
+  "into": "<ul><li><p>x</p></li><li><p>ab¦cd</p></li><li><p>y</p></li></ul><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\"><strong>wo t</strong></p>",
+  "text": "wo t",
+  "after": "ul(li(p\"x\") li(p\"ab[b:wo t]¦cd\") li(p\"y\")) p\"end\""
+ },
+ {
+  "name": "bold words into an empty item",
+  "from": "<p>one <strong>t‹wo t›hree</strong></p>",
+  "into": "<ul><li><p>x</p></li><li><p>¦</p></li></ul><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\"><strong>wo t</strong></p>",
+  "text": "wo t",
+  "after": "ul(li(p\"x\") li(p\"[b:wo t]¦\")) p\"end\""
+ },
+ {
+  "name": "bold words into a nested item",
+  "from": "<p>one <strong>t‹wo t›hree</strong></p>",
+  "into": "<ul><li><p>x</p><ul><li><p>ab¦cd</p></li></ul></li></ul><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\"><strong>wo t</strong></p>",
+  "text": "wo t",
+  "after": "ul(li(p\"x\" ul(li(p\"ab[b:wo t]¦cd\")))) p\"end\""
+ },
+ {
+  "name": "bold words into a quote",
+  "from": "<p>one <strong>t‹wo t›hree</strong></p>",
+  "into": "<blockquote><p>ab¦cd</p></blockquote><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\"><strong>wo t</strong></p>",
+  "text": "wo t",
+  "after": "quote(p\"ab[b:wo t]¦cd\") p\"end\""
+ },
+ {
+  "name": "bold words into an empty quote",
+  "from": "<p>one <strong>t‹wo t›hree</strong></p>",
+  "into": "<blockquote><p>¦</p></blockquote><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\"><strong>wo t</strong></p>",
+  "text": "wo t",
+  "after": "quote(p\"[b:wo t]¦\") p\"end\""
+ },
+ {
+  "name": "bold words into code",
+  "from": "<p>one <strong>t‹wo t›hree</strong></p>",
+  "into": "<pre><code>ab¦cd</code></pre><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\"><strong>wo t</strong></p>",
+  "text": "wo t",
+  "after": "pre\"abwo t¦cd\" p\"end\""
+ },
+ {
+  "name": "bold words into a cell",
+  "from": "<p>one <strong>t‹wo t›hree</strong></p>",
+  "into": "<table><tbody><tr><td><p>ab¦cd</p></td><td><p>x</p></td></tr></tbody></table><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\"><strong>wo t</strong></p>",
+  "text": "wo t",
+  "after": "table(row(cell(p\"ab[b:wo t]¦cd\") cell(p\"x\"))) p\"end\""
+ },
+ {
+  "name": "bold words into an empty cell",
+  "from": "<p>one <strong>t‹wo t›hree</strong></p>",
+  "into": "<table><tbody><tr><td><p>¦</p></td><td><p>x</p></td></tr></tbody></table><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\"><strong>wo t</strong></p>",
+  "text": "wo t",
+  "after": "table(row(cell(p\"[b:wo t]¦\") cell(p\"x\"))) p\"end\""
+ },
+ {
+  "name": "a whole paragraph into a paragraph",
+  "from": "<p>‹two›</p><p>x</p>",
+  "into": "<p>ab¦cd</p><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">two</p>",
+  "text": "two",
+  "after": "p\"abtwo¦cd\" p\"end\""
+ },
+ {
+  "name": "a whole paragraph at the start of a paragraph",
+  "from": "<p>‹two›</p><p>x</p>",
+  "into": "<p>¦ab</p><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">two</p>",
+  "text": "two",
+  "after": "p\"two¦ab\" p\"end\""
+ },
+ {
+  "name": "a whole paragraph at the end of a paragraph",
+  "from": "<p>‹two›</p><p>x</p>",
+  "into": "<p>ab¦</p><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">two</p>",
+  "text": "two",
+  "after": "p\"abtwo¦\" p\"end\""
+ },
+ {
+  "name": "a whole paragraph into an empty paragraph",
+  "from": "<p>‹two›</p><p>x</p>",
+  "into": "<p>x</p><p>¦</p><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">two</p>",
+  "text": "two",
+  "after": "p\"x\" p\"two¦\" p\"end\""
+ },
+ {
+  "name": "a whole paragraph over a whole paragraph",
+  "from": "<p>‹two›</p><p>x</p>",
+  "into": "<p>x</p><p>‹ab›</p><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">two</p>",
+  "text": "two",
+  "after": "p\"x\" p\"two¦\" p\"end\""
+ },
+ {
+  "name": "a whole paragraph over parts of two paragraphs",
+  "from": "<p>‹two›</p><p>x</p>",
+  "into": "<p>a‹b</p><p>c›d</p><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">two</p>",
+  "text": "two",
+  "after": "p\"atwo¦d\" p\"end\""
+ },
+ {
+  "name": "a whole paragraph into a heading",
+  "from": "<p>‹two›</p><p>x</p>",
+  "into": "<h2>ab¦cd</h2><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">two</p>",
+  "text": "two",
+  "after": "h2\"abtwo¦cd\" p\"end\""
+ },
+ {
+  "name": "a whole paragraph into an item",
+  "from": "<p>‹two›</p><p>x</p>",
+  "into": "<ul><li><p>x</p></li><li><p>ab¦cd</p></li><li><p>y</p></li></ul><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">two</p>",
+  "text": "two",
+  "after": "ul(li(p\"x\") li(p\"abtwo¦cd\") li(p\"y\")) p\"end\""
+ },
+ {
+  "name": "a whole paragraph into an empty item",
+  "from": "<p>‹two›</p><p>x</p>",
+  "into": "<ul><li><p>x</p></li><li><p>¦</p></li></ul><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">two</p>",
+  "text": "two",
+  "after": "ul(li(p\"x\") li(p\"two¦\")) p\"end\""
+ },
+ {
+  "name": "a whole paragraph into a nested item",
+  "from": "<p>‹two›</p><p>x</p>",
+  "into": "<ul><li><p>x</p><ul><li><p>ab¦cd</p></li></ul></li></ul><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">two</p>",
+  "text": "two",
+  "after": "ul(li(p\"x\" ul(li(p\"abtwo¦cd\")))) p\"end\""
+ },
+ {
+  "name": "a whole paragraph into a quote",
+  "from": "<p>‹two›</p><p>x</p>",
+  "into": "<blockquote><p>ab¦cd</p></blockquote><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">two</p>",
+  "text": "two",
+  "after": "quote(p\"abtwo¦cd\") p\"end\""
+ },
+ {
+  "name": "a whole paragraph into an empty quote",
+  "from": "<p>‹two›</p><p>x</p>",
+  "into": "<blockquote><p>¦</p></blockquote><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">two</p>",
+  "text": "two",
+  "after": "quote(p\"two¦\") p\"end\""
+ },
+ {
+  "name": "a whole paragraph into code",
+  "from": "<p>‹two›</p><p>x</p>",
+  "into": "<pre><code>ab¦cd</code></pre><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">two</p>",
+  "text": "two",
+  "after": "pre\"abtwo¦cd\" p\"end\""
+ },
+ {
+  "name": "a whole paragraph into a cell",
+  "from": "<p>‹two›</p><p>x</p>",
+  "into": "<table><tbody><tr><td><p>ab¦cd</p></td><td><p>x</p></td></tr></tbody></table><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">two</p>",
+  "text": "two",
+  "after": "table(row(cell(p\"abtwo¦cd\") cell(p\"x\"))) p\"end\""
+ },
+ {
+  "name": "a whole paragraph into an empty cell",
+  "from": "<p>‹two›</p><p>x</p>",
+  "into": "<table><tbody><tr><td><p>¦</p></td><td><p>x</p></td></tr></tbody></table><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">two</p>",
+  "text": "two",
+  "after": "table(row(cell(p\"two¦\") cell(p\"x\"))) p\"end\""
+ },
+ {
+  "name": "parts of two paragraphs into a paragraph",
+  "from": "<p>on‹e</p><p>tw›o</p>",
+  "into": "<p>ab¦cd</p><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">e</p><p>tw</p>",
+  "text": "e\n\ntw",
+  "after": "p\"abe\" p\"tw¦cd\" p\"end\""
+ },
+ {
+  "name": "parts of two paragraphs at the start of a paragraph",
+  "from": "<p>on‹e</p><p>tw›o</p>",
+  "into": "<p>¦ab</p><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">e</p><p>tw</p>",
+  "text": "e\n\ntw",
+  "after": "p\"e\" p\"tw¦ab\" p\"end\""
+ },
+ {
+  "name": "parts of two paragraphs at the end of a paragraph",
+  "from": "<p>on‹e</p><p>tw›o</p>",
+  "into": "<p>ab¦</p><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">e</p><p>tw</p>",
+  "text": "e\n\ntw",
+  "after": "p\"abe\" p\"tw¦\" p\"end\""
+ },
+ {
+  "name": "parts of two paragraphs into an empty paragraph",
+  "from": "<p>on‹e</p><p>tw›o</p>",
+  "into": "<p>x</p><p>¦</p><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">e</p><p>tw</p>",
+  "text": "e\n\ntw",
+  "after": "p\"x\" p\"e\" p\"tw¦\" p\"end\""
+ },
+ {
+  "name": "parts of two paragraphs over a whole paragraph",
+  "from": "<p>on‹e</p><p>tw›o</p>",
+  "into": "<p>x</p><p>‹ab›</p><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">e</p><p>tw</p>",
+  "text": "e\n\ntw",
+  "after": "p\"x\" p\"e\" p\"tw¦\" p\"end\""
+ },
+ {
+  "name": "parts of two paragraphs over parts of two paragraphs",
+  "from": "<p>on‹e</p><p>tw›o</p>",
+  "into": "<p>a‹b</p><p>c›d</p><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">e</p><p>tw</p>",
+  "text": "e\n\ntw",
+  "after": "p\"ae\" p\"tw¦d\" p\"end\""
+ },
+ {
+  "name": "parts of two paragraphs into a heading",
+  "from": "<p>on‹e</p><p>tw›o</p>",
+  "into": "<h2>ab¦cd</h2><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">e</p><p>tw</p>",
+  "text": "e\n\ntw",
+  "after": "h2\"abe\" p\"tw¦cd\" p\"end\""
+ },
+ {
+  "name": "parts of two paragraphs into an item",
+  "from": "<p>on‹e</p><p>tw›o</p>",
+  "into": "<ul><li><p>x</p></li><li><p>ab¦cd</p></li><li><p>y</p></li></ul><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">e</p><p>tw</p>",
+  "text": "e\n\ntw",
+  "after": "ul(li(p\"x\") li(p\"abe\" p\"tw¦cd\") li(p\"y\")) p\"end\""
+ },
+ {
+  "name": "parts of two paragraphs into an empty item",
+  "from": "<p>on‹e</p><p>tw›o</p>",
+  "into": "<ul><li><p>x</p></li><li><p>¦</p></li></ul><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">e</p><p>tw</p>",
+  "text": "e\n\ntw",
+  "after": "ul(li(p\"x\") li(p\"e\" p\"tw¦\")) p\"end\""
+ },
+ {
+  "name": "parts of two paragraphs into a nested item",
+  "from": "<p>on‹e</p><p>tw›o</p>",
+  "into": "<ul><li><p>x</p><ul><li><p>ab¦cd</p></li></ul></li></ul><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">e</p><p>tw</p>",
+  "text": "e\n\ntw",
+  "after": "ul(li(p\"x\" ul(li(p\"abe\" p\"tw¦cd\")))) p\"end\""
+ },
+ {
+  "name": "parts of two paragraphs into a quote",
+  "from": "<p>on‹e</p><p>tw›o</p>",
+  "into": "<blockquote><p>ab¦cd</p></blockquote><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">e</p><p>tw</p>",
+  "text": "e\n\ntw",
+  "after": "quote(p\"abe\" p\"tw¦cd\") p\"end\""
+ },
+ {
+  "name": "parts of two paragraphs into an empty quote",
+  "from": "<p>on‹e</p><p>tw›o</p>",
+  "into": "<blockquote><p>¦</p></blockquote><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">e</p><p>tw</p>",
+  "text": "e\n\ntw",
+  "after": "quote(p\"e\" p\"tw¦\") p\"end\""
+ },
+ {
+  "name": "parts of two paragraphs into code",
+  "from": "<p>on‹e</p><p>tw›o</p>",
+  "into": "<pre><code>ab¦cd</code></pre><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">e</p><p>tw</p>",
+  "text": "e\n\ntw",
+  "after": "pre\"abe\\n\\ntw¦cd\" p\"end\""
+ },
+ {
+  "name": "parts of two paragraphs into a cell",
+  "from": "<p>on‹e</p><p>tw›o</p>",
+  "into": "<table><tbody><tr><td><p>ab¦cd</p></td><td><p>x</p></td></tr></tbody></table><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">e</p><p>tw</p>",
+  "text": "e\n\ntw",
+  "after": "table(row(cell(p\"abe\" p\"tw¦cd\") cell(p\"x\"))) p\"end\""
+ },
+ {
+  "name": "parts of two paragraphs into an empty cell",
+  "from": "<p>on‹e</p><p>tw›o</p>",
+  "into": "<table><tbody><tr><td><p>¦</p></td><td><p>x</p></td></tr></tbody></table><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">e</p><p>tw</p>",
+  "text": "e\n\ntw",
+  "after": "table(row(cell(p\"e\" p\"tw¦\") cell(p\"x\"))) p\"end\""
+ },
+ {
+  "name": "parts of three paragraphs into a paragraph",
+  "from": "<p>on‹e</p><p>mid</p><p>tw›o</p>",
+  "into": "<p>ab¦cd</p><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">e</p><p>mid</p><p>tw</p>",
+  "text": "e\n\nmid\n\ntw",
+  "after": "p\"abe\" p\"mid\" p\"tw¦cd\" p\"end\""
+ },
+ {
+  "name": "parts of three paragraphs at the start of a paragraph",
+  "from": "<p>on‹e</p><p>mid</p><p>tw›o</p>",
+  "into": "<p>¦ab</p><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">e</p><p>mid</p><p>tw</p>",
+  "text": "e\n\nmid\n\ntw",
+  "after": "p\"e\" p\"mid\" p\"tw¦ab\" p\"end\""
+ },
+ {
+  "name": "parts of three paragraphs at the end of a paragraph",
+  "from": "<p>on‹e</p><p>mid</p><p>tw›o</p>",
+  "into": "<p>ab¦</p><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">e</p><p>mid</p><p>tw</p>",
+  "text": "e\n\nmid\n\ntw",
+  "after": "p\"abe\" p\"mid\" p\"tw¦\" p\"end\""
+ },
+ {
+  "name": "parts of three paragraphs into an empty paragraph",
+  "from": "<p>on‹e</p><p>mid</p><p>tw›o</p>",
+  "into": "<p>x</p><p>¦</p><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">e</p><p>mid</p><p>tw</p>",
+  "text": "e\n\nmid\n\ntw",
+  "after": "p\"x\" p\"e\" p\"mid\" p\"tw¦\" p\"end\""
+ },
+ {
+  "name": "parts of three paragraphs over a whole paragraph",
+  "from": "<p>on‹e</p><p>mid</p><p>tw›o</p>",
+  "into": "<p>x</p><p>‹ab›</p><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">e</p><p>mid</p><p>tw</p>",
+  "text": "e\n\nmid\n\ntw",
+  "after": "p\"x\" p\"e\" p\"mid\" p\"tw¦\" p\"end\""
+ },
+ {
+  "name": "parts of three paragraphs over parts of two paragraphs",
+  "from": "<p>on‹e</p><p>mid</p><p>tw›o</p>",
+  "into": "<p>a‹b</p><p>c›d</p><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">e</p><p>mid</p><p>tw</p>",
+  "text": "e\n\nmid\n\ntw",
+  "after": "p\"ae\" p\"mid\" p\"tw¦d\" p\"end\""
+ },
+ {
+  "name": "parts of three paragraphs into a heading",
+  "from": "<p>on‹e</p><p>mid</p><p>tw›o</p>",
+  "into": "<h2>ab¦cd</h2><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">e</p><p>mid</p><p>tw</p>",
+  "text": "e\n\nmid\n\ntw",
+  "after": "h2\"abe\" p\"mid\" p\"tw¦cd\" p\"end\""
+ },
+ {
+  "name": "parts of three paragraphs into an item",
+  "from": "<p>on‹e</p><p>mid</p><p>tw›o</p>",
+  "into": "<ul><li><p>x</p></li><li><p>ab¦cd</p></li><li><p>y</p></li></ul><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">e</p><p>mid</p><p>tw</p>",
+  "text": "e\n\nmid\n\ntw",
+  "after": "ul(li(p\"x\") li(p\"abe\" p\"mid\" p\"tw¦cd\") li(p\"y\")) p\"end\""
+ },
+ {
+  "name": "parts of three paragraphs into an empty item",
+  "from": "<p>on‹e</p><p>mid</p><p>tw›o</p>",
+  "into": "<ul><li><p>x</p></li><li><p>¦</p></li></ul><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">e</p><p>mid</p><p>tw</p>",
+  "text": "e\n\nmid\n\ntw",
+  "after": "ul(li(p\"x\") li(p\"e\" p\"mid\" p\"tw¦\")) p\"end\""
+ },
+ {
+  "name": "parts of three paragraphs into a nested item",
+  "from": "<p>on‹e</p><p>mid</p><p>tw›o</p>",
+  "into": "<ul><li><p>x</p><ul><li><p>ab¦cd</p></li></ul></li></ul><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">e</p><p>mid</p><p>tw</p>",
+  "text": "e\n\nmid\n\ntw",
+  "after": "ul(li(p\"x\" ul(li(p\"abe\" p\"mid\" p\"tw¦cd\")))) p\"end\""
+ },
+ {
+  "name": "parts of three paragraphs into a quote",
+  "from": "<p>on‹e</p><p>mid</p><p>tw›o</p>",
+  "into": "<blockquote><p>ab¦cd</p></blockquote><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">e</p><p>mid</p><p>tw</p>",
+  "text": "e\n\nmid\n\ntw",
+  "after": "quote(p\"abe\" p\"mid\" p\"tw¦cd\") p\"end\""
+ },
+ {
+  "name": "parts of three paragraphs into an empty quote",
+  "from": "<p>on‹e</p><p>mid</p><p>tw›o</p>",
+  "into": "<blockquote><p>¦</p></blockquote><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">e</p><p>mid</p><p>tw</p>",
+  "text": "e\n\nmid\n\ntw",
+  "after": "quote(p\"e\" p\"mid\" p\"tw¦\") p\"end\""
+ },
+ {
+  "name": "parts of three paragraphs into code",
+  "from": "<p>on‹e</p><p>mid</p><p>tw›o</p>",
+  "into": "<pre><code>ab¦cd</code></pre><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">e</p><p>mid</p><p>tw</p>",
+  "text": "e\n\nmid\n\ntw",
+  "after": "pre\"abe\\n\\nmid\\n\\ntw¦cd\" p\"end\""
+ },
+ {
+  "name": "parts of three paragraphs into a cell",
+  "from": "<p>on‹e</p><p>mid</p><p>tw›o</p>",
+  "into": "<table><tbody><tr><td><p>ab¦cd</p></td><td><p>x</p></td></tr></tbody></table><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">e</p><p>mid</p><p>tw</p>",
+  "text": "e\n\nmid\n\ntw",
+  "after": "table(row(cell(p\"abe\" p\"mid\" p\"tw¦cd\") cell(p\"x\"))) p\"end\""
+ },
+ {
+  "name": "parts of three paragraphs into an empty cell",
+  "from": "<p>on‹e</p><p>mid</p><p>tw›o</p>",
+  "into": "<table><tbody><tr><td><p>¦</p></td><td><p>x</p></td></tr></tbody></table><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">e</p><p>mid</p><p>tw</p>",
+  "text": "e\n\nmid\n\ntw",
+  "after": "table(row(cell(p\"e\" p\"mid\" p\"tw¦\") cell(p\"x\"))) p\"end\""
+ },
+ {
+  "name": "part of a heading into a paragraph",
+  "from": "<h2>on‹e tw›o</h2><p>x</p>",
+  "into": "<p>ab¦cd</p><p>end</p>",
+  "html": "<h2 data-pm-slice=\"1 1 []\">e tw</h2>",
+  "text": "e tw",
+  "after": "p\"abe tw¦cd\" p\"end\""
+ },
+ {
+  "name": "part of a heading at the start of a paragraph",
+  "from": "<h2>on‹e tw›o</h2><p>x</p>",
+  "into": "<p>¦ab</p><p>end</p>",
+  "html": "<h2 data-pm-slice=\"1 1 []\">e tw</h2>",
+  "text": "e tw",
+  "after": "h2\"e tw¦ab\" p\"end\""
+ },
+ {
+  "name": "part of a heading at the end of a paragraph",
+  "from": "<h2>on‹e tw›o</h2><p>x</p>",
+  "into": "<p>ab¦</p><p>end</p>",
+  "html": "<h2 data-pm-slice=\"1 1 []\">e tw</h2>",
+  "text": "e tw",
+  "after": "p\"abe tw¦\" p\"end\""
+ },
+ {
+  "name": "part of a heading into an empty paragraph",
+  "from": "<h2>on‹e tw›o</h2><p>x</p>",
+  "into": "<p>x</p><p>¦</p><p>end</p>",
+  "html": "<h2 data-pm-slice=\"1 1 []\">e tw</h2>",
+  "text": "e tw",
+  "after": "p\"x\" h2\"e tw¦\" p\"end\""
+ },
+ {
+  "name": "part of a heading over a whole paragraph",
+  "from": "<h2>on‹e tw›o</h2><p>x</p>",
+  "into": "<p>x</p><p>‹ab›</p><p>end</p>",
+  "html": "<h2 data-pm-slice=\"1 1 []\">e tw</h2>",
+  "text": "e tw",
+  "after": "p\"x\" h2\"e tw¦\" p\"end\""
+ },
+ {
+  "name": "part of a heading over parts of two paragraphs",
+  "from": "<h2>on‹e tw›o</h2><p>x</p>",
+  "into": "<p>a‹b</p><p>c›d</p><p>end</p>",
+  "html": "<h2 data-pm-slice=\"1 1 []\">e tw</h2>",
+  "text": "e tw",
+  "after": "p\"ae tw¦d\" p\"end\""
+ },
+ {
+  "name": "part of a heading into a heading",
+  "from": "<h2>on‹e tw›o</h2><p>x</p>",
+  "into": "<h2>ab¦cd</h2><p>end</p>",
+  "html": "<h2 data-pm-slice=\"1 1 []\">e tw</h2>",
+  "text": "e tw",
+  "after": "h2\"abe tw¦cd\" p\"end\""
+ },
+ {
+  "name": "part of a heading into an item",
+  "from": "<h2>on‹e tw›o</h2><p>x</p>",
+  "into": "<ul><li><p>x</p></li><li><p>ab¦cd</p></li><li><p>y</p></li></ul><p>end</p>",
+  "html": "<h2 data-pm-slice=\"1 1 []\">e tw</h2>",
+  "text": "e tw",
+  "after": "ul(li(p\"x\") li(p\"abe tw¦cd\") li(p\"y\")) p\"end\""
+ },
+ {
+  "name": "part of a heading into an empty item",
+  "from": "<h2>on‹e tw›o</h2><p>x</p>",
+  "into": "<ul><li><p>x</p></li><li><p>¦</p></li></ul><p>end</p>",
+  "html": "<h2 data-pm-slice=\"1 1 []\">e tw</h2>",
+  "text": "e tw",
+  "after": "ul(li(p\"x\") li(p\"e tw¦\")) p\"end\""
+ },
+ {
+  "name": "part of a heading into a nested item",
+  "from": "<h2>on‹e tw›o</h2><p>x</p>",
+  "into": "<ul><li><p>x</p><ul><li><p>ab¦cd</p></li></ul></li></ul><p>end</p>",
+  "html": "<h2 data-pm-slice=\"1 1 []\">e tw</h2>",
+  "text": "e tw",
+  "after": "ul(li(p\"x\" ul(li(p\"abe tw¦cd\")))) p\"end\""
+ },
+ {
+  "name": "part of a heading into a quote",
+  "from": "<h2>on‹e tw›o</h2><p>x</p>",
+  "into": "<blockquote><p>ab¦cd</p></blockquote><p>end</p>",
+  "html": "<h2 data-pm-slice=\"1 1 []\">e tw</h2>",
+  "text": "e tw",
+  "after": "quote(p\"abe tw¦cd\") p\"end\""
+ },
+ {
+  "name": "part of a heading into an empty quote",
+  "from": "<h2>on‹e tw›o</h2><p>x</p>",
+  "into": "<blockquote><p>¦</p></blockquote><p>end</p>",
+  "html": "<h2 data-pm-slice=\"1 1 []\">e tw</h2>",
+  "text": "e tw",
+  "after": "quote(h2\"e tw¦\") p\"end\""
+ },
+ {
+  "name": "part of a heading into code",
+  "from": "<h2>on‹e tw›o</h2><p>x</p>",
+  "into": "<pre><code>ab¦cd</code></pre><p>end</p>",
+  "html": "<h2 data-pm-slice=\"1 1 []\">e tw</h2>",
+  "text": "e tw",
+  "after": "pre\"abe tw¦cd\" p\"end\""
+ },
+ {
+  "name": "part of a heading into a cell",
+  "from": "<h2>on‹e tw›o</h2><p>x</p>",
+  "into": "<table><tbody><tr><td><p>ab¦cd</p></td><td><p>x</p></td></tr></tbody></table><p>end</p>",
+  "html": "<h2 data-pm-slice=\"1 1 []\">e tw</h2>",
+  "text": "e tw",
+  "after": "table(row(cell(p\"abe tw¦cd\") cell(p\"x\"))) p\"end\""
+ },
+ {
+  "name": "part of a heading into an empty cell",
+  "from": "<h2>on‹e tw›o</h2><p>x</p>",
+  "into": "<table><tbody><tr><td><p>¦</p></td><td><p>x</p></td></tr></tbody></table><p>end</p>",
+  "html": "<h2 data-pm-slice=\"1 1 []\">e tw</h2>",
+  "text": "e tw",
+  "after": "table(row(cell(h2\"e tw¦\") cell(p\"x\"))) p\"end\""
+ },
+ {
+  "name": "a heading and part of a paragraph into a paragraph",
+  "from": "<h2>‹one</h2><p>tw›o</p>",
+  "into": "<p>ab¦cd</p><p>end</p>",
+  "html": "<h2 data-pm-slice=\"1 1 []\">one</h2><p>tw</p>",
+  "text": "one\n\ntw",
+  "after": "p\"abone\" p\"tw¦cd\" p\"end\""
+ },
+ {
+  "name": "a heading and part of a paragraph at the start of a paragraph",
+  "from": "<h2>‹one</h2><p>tw›o</p>",
+  "into": "<p>¦ab</p><p>end</p>",
+  "html": "<h2 data-pm-slice=\"1 1 []\">one</h2><p>tw</p>",
+  "text": "one\n\ntw",
+  "after": "h2\"one\" p\"tw¦ab\" p\"end\""
+ },
+ {
+  "name": "a heading and part of a paragraph at the end of a paragraph",
+  "from": "<h2>‹one</h2><p>tw›o</p>",
+  "into": "<p>ab¦</p><p>end</p>",
+  "html": "<h2 data-pm-slice=\"1 1 []\">one</h2><p>tw</p>",
+  "text": "one\n\ntw",
+  "after": "p\"abone\" p\"tw¦\" p\"end\""
+ },
+ {
+  "name": "a heading and part of a paragraph into an empty paragraph",
+  "from": "<h2>‹one</h2><p>tw›o</p>",
+  "into": "<p>x</p><p>¦</p><p>end</p>",
+  "html": "<h2 data-pm-slice=\"1 1 []\">one</h2><p>tw</p>",
+  "text": "one\n\ntw",
+  "after": "p\"x\" h2\"one\" p\"tw¦\" p\"end\""
+ },
+ {
+  "name": "a heading and part of a paragraph over a whole paragraph",
+  "from": "<h2>‹one</h2><p>tw›o</p>",
+  "into": "<p>x</p><p>‹ab›</p><p>end</p>",
+  "html": "<h2 data-pm-slice=\"1 1 []\">one</h2><p>tw</p>",
+  "text": "one\n\ntw",
+  "after": "p\"x\" h2\"one\" p\"tw¦\" p\"end\""
+ },
+ {
+  "name": "a heading and part of a paragraph over parts of two paragraphs",
+  "from": "<h2>‹one</h2><p>tw›o</p>",
+  "into": "<p>a‹b</p><p>c›d</p><p>end</p>",
+  "html": "<h2 data-pm-slice=\"1 1 []\">one</h2><p>tw</p>",
+  "text": "one\n\ntw",
+  "after": "p\"aone\" p\"tw¦d\" p\"end\""
+ },
+ {
+  "name": "a heading and part of a paragraph into a heading",
+  "from": "<h2>‹one</h2><p>tw›o</p>",
+  "into": "<h2>ab¦cd</h2><p>end</p>",
+  "html": "<h2 data-pm-slice=\"1 1 []\">one</h2><p>tw</p>",
+  "text": "one\n\ntw",
+  "after": "h2\"abone\" p\"tw¦cd\" p\"end\""
+ },
+ {
+  "name": "a heading and part of a paragraph into an item",
+  "from": "<h2>‹one</h2><p>tw›o</p>",
+  "into": "<ul><li><p>x</p></li><li><p>ab¦cd</p></li><li><p>y</p></li></ul><p>end</p>",
+  "html": "<h2 data-pm-slice=\"1 1 []\">one</h2><p>tw</p>",
+  "text": "one\n\ntw",
+  "after": "ul(li(p\"x\") li(p\"abone\" p\"tw¦cd\") li(p\"y\")) p\"end\""
+ },
+ {
+  "name": "a heading and part of a paragraph into an empty item",
+  "from": "<h2>‹one</h2><p>tw›o</p>",
+  "into": "<ul><li><p>x</p></li><li><p>¦</p></li></ul><p>end</p>",
+  "html": "<h2 data-pm-slice=\"1 1 []\">one</h2><p>tw</p>",
+  "text": "one\n\ntw",
+  "after": "ul(li(p\"x\") li(p\"one\" p\"tw¦\")) p\"end\""
+ },
+ {
+  "name": "a heading and part of a paragraph into a nested item",
+  "from": "<h2>‹one</h2><p>tw›o</p>",
+  "into": "<ul><li><p>x</p><ul><li><p>ab¦cd</p></li></ul></li></ul><p>end</p>",
+  "html": "<h2 data-pm-slice=\"1 1 []\">one</h2><p>tw</p>",
+  "text": "one\n\ntw",
+  "after": "ul(li(p\"x\" ul(li(p\"abone\" p\"tw¦cd\")))) p\"end\""
+ },
+ {
+  "name": "a heading and part of a paragraph into a quote",
+  "from": "<h2>‹one</h2><p>tw›o</p>",
+  "into": "<blockquote><p>ab¦cd</p></blockquote><p>end</p>",
+  "html": "<h2 data-pm-slice=\"1 1 []\">one</h2><p>tw</p>",
+  "text": "one\n\ntw",
+  "after": "quote(p\"abone\" p\"tw¦cd\") p\"end\""
+ },
+ {
+  "name": "a heading and part of a paragraph into an empty quote",
+  "from": "<h2>‹one</h2><p>tw›o</p>",
+  "into": "<blockquote><p>¦</p></blockquote><p>end</p>",
+  "html": "<h2 data-pm-slice=\"1 1 []\">one</h2><p>tw</p>",
+  "text": "one\n\ntw",
+  "after": "quote(h2\"one\" p\"tw¦\") p\"end\""
+ },
+ {
+  "name": "a heading and part of a paragraph into code",
+  "from": "<h2>‹one</h2><p>tw›o</p>",
+  "into": "<pre><code>ab¦cd</code></pre><p>end</p>",
+  "html": "<h2 data-pm-slice=\"1 1 []\">one</h2><p>tw</p>",
+  "text": "one\n\ntw",
+  "after": "pre\"abone\\n\\ntw¦cd\" p\"end\""
+ },
+ {
+  "name": "a heading and part of a paragraph into a cell",
+  "from": "<h2>‹one</h2><p>tw›o</p>",
+  "into": "<table><tbody><tr><td><p>ab¦cd</p></td><td><p>x</p></td></tr></tbody></table><p>end</p>",
+  "html": "<h2 data-pm-slice=\"1 1 []\">one</h2><p>tw</p>",
+  "text": "one\n\ntw",
+  "after": "table(row(cell(p\"abone\" p\"tw¦cd\") cell(p\"x\"))) p\"end\""
+ },
+ {
+  "name": "a heading and part of a paragraph into an empty cell",
+  "from": "<h2>‹one</h2><p>tw›o</p>",
+  "into": "<table><tbody><tr><td><p>¦</p></td><td><p>x</p></td></tr></tbody></table><p>end</p>",
+  "html": "<h2 data-pm-slice=\"1 1 []\">one</h2><p>tw</p>",
+  "text": "one\n\ntw",
+  "after": "table(row(cell(h2\"one\" p\"tw¦\") cell(p\"x\"))) p\"end\""
+ },
+ {
+  "name": "words of an item into a paragraph",
+  "from": "<ul><li><p>on‹e tw›o</p></li><li><p>x</p></li></ul>",
+  "into": "<p>ab¦cd</p><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 [&quot;bulletList&quot;,null,&quot;listItem&quot;,null]\">e tw</p>",
+  "text": "e tw",
+  "after": "p\"abe tw¦cd\" p\"end\""
+ },
+ {
+  "name": "words of an item at the start of a paragraph",
+  "from": "<ul><li><p>on‹e tw›o</p></li><li><p>x</p></li></ul>",
+  "into": "<p>¦ab</p><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 [&quot;bulletList&quot;,null,&quot;listItem&quot;,null]\">e tw</p>",
+  "text": "e tw",
+  "after": "ul(li(p\"e tw¦ab\")) p\"end\""
+ },
+ {
+  "name": "words of an item at the end of a paragraph",
+  "from": "<ul><li><p>on‹e tw›o</p></li><li><p>x</p></li></ul>",
+  "into": "<p>ab¦</p><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 [&quot;bulletList&quot;,null,&quot;listItem&quot;,null]\">e tw</p>",
+  "text": "e tw",
+  "after": "p\"abe tw¦\" p\"end\""
+ },
+ {
+  "name": "words of an item into an empty paragraph",
+  "from": "<ul><li><p>on‹e tw›o</p></li><li><p>x</p></li></ul>",
+  "into": "<p>x</p><p>¦</p><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 [&quot;bulletList&quot;,null,&quot;listItem&quot;,null]\">e tw</p>",
+  "text": "e tw",
+  "after": "p\"x\" ul(li(p\"e tw¦\")) p\"end\""
+ },
+ {
+  "name": "words of an item over a whole paragraph",
+  "from": "<ul><li><p>on‹e tw›o</p></li><li><p>x</p></li></ul>",
+  "into": "<p>x</p><p>‹ab›</p><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 [&quot;bulletList&quot;,null,&quot;listItem&quot;,null]\">e tw</p>",
+  "text": "e tw",
+  "after": "p\"x\" ul(li(p\"e tw¦\")) p\"end\""
+ },
+ {
+  "name": "words of an item over parts of two paragraphs",
+  "from": "<ul><li><p>on‹e tw›o</p></li><li><p>x</p></li></ul>",
+  "into": "<p>a‹b</p><p>c›d</p><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 [&quot;bulletList&quot;,null,&quot;listItem&quot;,null]\">e tw</p>",
+  "text": "e tw",
+  "after": "p\"ae tw¦d\" p\"end\""
+ },
+ {
+  "name": "words of an item into a heading",
+  "from": "<ul><li><p>on‹e tw›o</p></li><li><p>x</p></li></ul>",
+  "into": "<h2>ab¦cd</h2><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 [&quot;bulletList&quot;,null,&quot;listItem&quot;,null]\">e tw</p>",
+  "text": "e tw",
+  "after": "h2\"abe tw¦cd\" p\"end\""
+ },
+ {
+  "name": "words of an item into an item",
+  "from": "<ul><li><p>on‹e tw›o</p></li><li><p>x</p></li></ul>",
+  "into": "<ul><li><p>x</p></li><li><p>ab¦cd</p></li><li><p>y</p></li></ul><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 [&quot;bulletList&quot;,null,&quot;listItem&quot;,null]\">e tw</p>",
+  "text": "e tw",
+  "after": "ul(li(p\"x\") li(p\"abe tw¦cd\") li(p\"y\")) p\"end\""
+ },
+ {
+  "name": "words of an item into an empty item",
+  "from": "<ul><li><p>on‹e tw›o</p></li><li><p>x</p></li></ul>",
+  "into": "<ul><li><p>x</p></li><li><p>¦</p></li></ul><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 [&quot;bulletList&quot;,null,&quot;listItem&quot;,null]\">e tw</p>",
+  "text": "e tw",
+  "after": "ul(li(p\"x\") li(p\"e tw¦\")) p\"end\""
+ },
+ {
+  "name": "words of an item into a nested item",
+  "from": "<ul><li><p>on‹e tw›o</p></li><li><p>x</p></li></ul>",
+  "into": "<ul><li><p>x</p><ul><li><p>ab¦cd</p></li></ul></li></ul><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 [&quot;bulletList&quot;,null,&quot;listItem&quot;,null]\">e tw</p>",
+  "text": "e tw",
+  "after": "ul(li(p\"x\" ul(li(p\"abe tw¦cd\")))) p\"end\""
+ },
+ {
+  "name": "words of an item into a quote",
+  "from": "<ul><li><p>on‹e tw›o</p></li><li><p>x</p></li></ul>",
+  "into": "<blockquote><p>ab¦cd</p></blockquote><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 [&quot;bulletList&quot;,null,&quot;listItem&quot;,null]\">e tw</p>",
+  "text": "e tw",
+  "after": "quote(p\"abe tw¦cd\") p\"end\""
+ },
+ {
+  "name": "words of an item into an empty quote",
+  "from": "<ul><li><p>on‹e tw›o</p></li><li><p>x</p></li></ul>",
+  "into": "<blockquote><p>¦</p></blockquote><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 [&quot;bulletList&quot;,null,&quot;listItem&quot;,null]\">e tw</p>",
+  "text": "e tw",
+  "after": "quote(ul(li(p\"e tw¦\"))) p\"end\""
+ },
+ {
+  "name": "words of an item into code",
+  "from": "<ul><li><p>on‹e tw›o</p></li><li><p>x</p></li></ul>",
+  "into": "<pre><code>ab¦cd</code></pre><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 [&quot;bulletList&quot;,null,&quot;listItem&quot;,null]\">e tw</p>",
+  "text": "e tw",
+  "after": "pre\"abe tw¦cd\" p\"end\""
+ },
+ {
+  "name": "words of an item into a cell",
+  "from": "<ul><li><p>on‹e tw›o</p></li><li><p>x</p></li></ul>",
+  "into": "<table><tbody><tr><td><p>ab¦cd</p></td><td><p>x</p></td></tr></tbody></table><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 [&quot;bulletList&quot;,null,&quot;listItem&quot;,null]\">e tw</p>",
+  "text": "e tw",
+  "after": "table(row(cell(p\"abe tw¦cd\") cell(p\"x\"))) p\"end\""
+ },
+ {
+  "name": "words of an item into an empty cell",
+  "from": "<ul><li><p>on‹e tw›o</p></li><li><p>x</p></li></ul>",
+  "into": "<table><tbody><tr><td><p>¦</p></td><td><p>x</p></td></tr></tbody></table><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 [&quot;bulletList&quot;,null,&quot;listItem&quot;,null]\">e tw</p>",
+  "text": "e tw",
+  "after": "table(row(cell(ul(li(p\"e tw¦\"))) cell(p\"x\"))) p\"end\""
+ },
+ {
+  "name": "parts of two items into a paragraph",
+  "from": "<ul><li><p>on‹e</p></li><li><p>tw›o</p></li></ul>",
+  "into": "<p>ab¦cd</p><p>end</p>",
+  "html": "<ul data-pm-slice=\"3 3 []\"><li><p>e</p></li><li><p>tw</p></li></ul>",
+  "text": "e\n\n\n\ntw",
+  "after": "p\"abe\" ul(li(p\"tw¦cd\")) p\"end\""
+ },
+ {
+  "name": "parts of two items at the start of a paragraph",
+  "from": "<ul><li><p>on‹e</p></li><li><p>tw›o</p></li></ul>",
+  "into": "<p>¦ab</p><p>end</p>",
+  "html": "<ul data-pm-slice=\"3 3 []\"><li><p>e</p></li><li><p>tw</p></li></ul>",
+  "text": "e\n\n\n\ntw",
+  "after": "ul(li(p\"e\") li(p\"tw¦ab\")) p\"end\""
+ },
+ {
+  "name": "parts of two items at the end of a paragraph",
+  "from": "<ul><li><p>on‹e</p></li><li><p>tw›o</p></li></ul>",
+  "into": "<p>ab¦</p><p>end</p>",
+  "html": "<ul data-pm-slice=\"3 3 []\"><li><p>e</p></li><li><p>tw</p></li></ul>",
+  "text": "e\n\n\n\ntw",
+  "after": "p\"abe\" ul(li(p\"tw¦\")) p\"end\""
+ },
+ {
+  "name": "parts of two items into an empty paragraph",
+  "from": "<ul><li><p>on‹e</p></li><li><p>tw›o</p></li></ul>",
+  "into": "<p>x</p><p>¦</p><p>end</p>",
+  "html": "<ul data-pm-slice=\"3 3 []\"><li><p>e</p></li><li><p>tw</p></li></ul>",
+  "text": "e\n\n\n\ntw",
+  "after": "p\"x\" ul(li(p\"e\") li(p\"tw¦\")) p\"end\""
+ },
+ {
+  "name": "parts of two items over a whole paragraph",
+  "from": "<ul><li><p>on‹e</p></li><li><p>tw›o</p></li></ul>",
+  "into": "<p>x</p><p>‹ab›</p><p>end</p>",
+  "html": "<ul data-pm-slice=\"3 3 []\"><li><p>e</p></li><li><p>tw</p></li></ul>",
+  "text": "e\n\n\n\ntw",
+  "after": "p\"x\" ul(li(p\"e\") li(p\"tw¦\")) p\"end\""
+ },
+ {
+  "name": "parts of two items over parts of two paragraphs",
+  "from": "<ul><li><p>on‹e</p></li><li><p>tw›o</p></li></ul>",
+  "into": "<p>a‹b</p><p>c›d</p><p>end</p>",
+  "html": "<ul data-pm-slice=\"3 3 []\"><li><p>e</p></li><li><p>tw</p></li></ul>",
+  "text": "e\n\n\n\ntw",
+  "after": "p\"ae\" ul(li(p\"tw¦d\")) p\"end\""
+ },
+ {
+  "name": "parts of two items into a heading",
+  "from": "<ul><li><p>on‹e</p></li><li><p>tw›o</p></li></ul>",
+  "into": "<h2>ab¦cd</h2><p>end</p>",
+  "html": "<ul data-pm-slice=\"3 3 []\"><li><p>e</p></li><li><p>tw</p></li></ul>",
+  "text": "e\n\n\n\ntw",
+  "after": "h2\"abe\" ul(li(p\"tw¦cd\")) p\"end\""
+ },
+ {
+  "name": "parts of two items into an item",
+  "from": "<ul><li><p>on‹e</p></li><li><p>tw›o</p></li></ul>",
+  "into": "<ul><li><p>x</p></li><li><p>ab¦cd</p></li><li><p>y</p></li></ul><p>end</p>",
+  "html": "<ul data-pm-slice=\"3 3 []\"><li><p>e</p></li><li><p>tw</p></li></ul>",
+  "text": "e\n\n\n\ntw",
+  "after": "ul(li(p\"x\") li(p\"abe\") li(p\"tw¦cd\") li(p\"y\")) p\"end\""
+ },
+ {
+  "name": "parts of two items into an empty item",
+  "from": "<ul><li><p>on‹e</p></li><li><p>tw›o</p></li></ul>",
+  "into": "<ul><li><p>x</p></li><li><p>¦</p></li></ul><p>end</p>",
+  "html": "<ul data-pm-slice=\"3 3 []\"><li><p>e</p></li><li><p>tw</p></li></ul>",
+  "text": "e\n\n\n\ntw",
+  "after": "ul(li(p\"x\") li(p\"e\") li(p\"tw¦\")) p\"end\""
+ },
+ {
+  "name": "parts of two items into a nested item",
+  "from": "<ul><li><p>on‹e</p></li><li><p>tw›o</p></li></ul>",
+  "into": "<ul><li><p>x</p><ul><li><p>ab¦cd</p></li></ul></li></ul><p>end</p>",
+  "html": "<ul data-pm-slice=\"3 3 []\"><li><p>e</p></li><li><p>tw</p></li></ul>",
+  "text": "e\n\n\n\ntw",
+  "after": "ul(li(p\"x\" ul(li(p\"abe\") li(p\"tw¦cd\")))) p\"end\""
+ },
+ {
+  "name": "parts of two items into a quote",
+  "from": "<ul><li><p>on‹e</p></li><li><p>tw›o</p></li></ul>",
+  "into": "<blockquote><p>ab¦cd</p></blockquote><p>end</p>",
+  "html": "<ul data-pm-slice=\"3 3 []\"><li><p>e</p></li><li><p>tw</p></li></ul>",
+  "text": "e\n\n\n\ntw",
+  "after": "quote(p\"abe\" ul(li(p\"tw¦cd\"))) p\"end\""
+ },
+ {
+  "name": "parts of two items into an empty quote",
+  "from": "<ul><li><p>on‹e</p></li><li><p>tw›o</p></li></ul>",
+  "into": "<blockquote><p>¦</p></blockquote><p>end</p>",
+  "html": "<ul data-pm-slice=\"3 3 []\"><li><p>e</p></li><li><p>tw</p></li></ul>",
+  "text": "e\n\n\n\ntw",
+  "after": "quote(ul(li(p\"e\") li(p\"tw¦\"))) p\"end\""
+ },
+ {
+  "name": "parts of two items into code",
+  "from": "<ul><li><p>on‹e</p></li><li><p>tw›o</p></li></ul>",
+  "into": "<pre><code>ab¦cd</code></pre><p>end</p>",
+  "html": "<ul data-pm-slice=\"3 3 []\"><li><p>e</p></li><li><p>tw</p></li></ul>",
+  "text": "e\n\n\n\ntw",
+  "after": "pre\"abe\\n\\n\\n\\ntw¦cd\" p\"end\""
+ },
+ {
+  "name": "parts of two items into a cell",
+  "from": "<ul><li><p>on‹e</p></li><li><p>tw›o</p></li></ul>",
+  "into": "<table><tbody><tr><td><p>ab¦cd</p></td><td><p>x</p></td></tr></tbody></table><p>end</p>",
+  "html": "<ul data-pm-slice=\"3 3 []\"><li><p>e</p></li><li><p>tw</p></li></ul>",
+  "text": "e\n\n\n\ntw",
+  "after": "table(row(cell(p\"abe\" ul(li(p\"tw¦cd\"))) cell(p\"x\"))) p\"end\""
+ },
+ {
+  "name": "parts of two items into an empty cell",
+  "from": "<ul><li><p>on‹e</p></li><li><p>tw›o</p></li></ul>",
+  "into": "<table><tbody><tr><td><p>¦</p></td><td><p>x</p></td></tr></tbody></table><p>end</p>",
+  "html": "<ul data-pm-slice=\"3 3 []\"><li><p>e</p></li><li><p>tw</p></li></ul>",
+  "text": "e\n\n\n\ntw",
+  "after": "table(row(cell(ul(li(p\"e\") li(p\"tw¦\"))) cell(p\"x\"))) p\"end\""
+ },
+ {
+  "name": "two whole items into a paragraph",
+  "from": "<ul><li><p>‹one</p></li><li><p>two›</p></li></ul>",
+  "into": "<p>ab¦cd</p><p>end</p>",
+  "html": "<ul data-pm-slice=\"3 3 []\"><li><p>one</p></li><li><p>two</p></li></ul>",
+  "text": "one\n\n\n\ntwo",
+  "after": "p\"abone\" ul(li(p\"two¦cd\")) p\"end\""
+ },
+ {
+  "name": "two whole items at the start of a paragraph",
+  "from": "<ul><li><p>‹one</p></li><li><p>two›</p></li></ul>",
+  "into": "<p>¦ab</p><p>end</p>",
+  "html": "<ul data-pm-slice=\"3 3 []\"><li><p>one</p></li><li><p>two</p></li></ul>",
+  "text": "one\n\n\n\ntwo",
+  "after": "ul(li(p\"one\") li(p\"two¦ab\")) p\"end\""
+ },
+ {
+  "name": "two whole items at the end of a paragraph",
+  "from": "<ul><li><p>‹one</p></li><li><p>two›</p></li></ul>",
+  "into": "<p>ab¦</p><p>end</p>",
+  "html": "<ul data-pm-slice=\"3 3 []\"><li><p>one</p></li><li><p>two</p></li></ul>",
+  "text": "one\n\n\n\ntwo",
+  "after": "p\"abone\" ul(li(p\"two¦\")) p\"end\""
+ },
+ {
+  "name": "two whole items into an empty paragraph",
+  "from": "<ul><li><p>‹one</p></li><li><p>two›</p></li></ul>",
+  "into": "<p>x</p><p>¦</p><p>end</p>",
+  "html": "<ul data-pm-slice=\"3 3 []\"><li><p>one</p></li><li><p>two</p></li></ul>",
+  "text": "one\n\n\n\ntwo",
+  "after": "p\"x\" ul(li(p\"one\") li(p\"two¦\")) p\"end\""
+ },
+ {
+  "name": "two whole items over a whole paragraph",
+  "from": "<ul><li><p>‹one</p></li><li><p>two›</p></li></ul>",
+  "into": "<p>x</p><p>‹ab›</p><p>end</p>",
+  "html": "<ul data-pm-slice=\"3 3 []\"><li><p>one</p></li><li><p>two</p></li></ul>",
+  "text": "one\n\n\n\ntwo",
+  "after": "p\"x\" ul(li(p\"one\") li(p\"two¦\")) p\"end\""
+ },
+ {
+  "name": "two whole items over parts of two paragraphs",
+  "from": "<ul><li><p>‹one</p></li><li><p>two›</p></li></ul>",
+  "into": "<p>a‹b</p><p>c›d</p><p>end</p>",
+  "html": "<ul data-pm-slice=\"3 3 []\"><li><p>one</p></li><li><p>two</p></li></ul>",
+  "text": "one\n\n\n\ntwo",
+  "after": "p\"aone\" ul(li(p\"two¦d\")) p\"end\""
+ },
+ {
+  "name": "two whole items into a heading",
+  "from": "<ul><li><p>‹one</p></li><li><p>two›</p></li></ul>",
+  "into": "<h2>ab¦cd</h2><p>end</p>",
+  "html": "<ul data-pm-slice=\"3 3 []\"><li><p>one</p></li><li><p>two</p></li></ul>",
+  "text": "one\n\n\n\ntwo",
+  "after": "h2\"abone\" ul(li(p\"two¦cd\")) p\"end\""
+ },
+ {
+  "name": "two whole items into an item",
+  "from": "<ul><li><p>‹one</p></li><li><p>two›</p></li></ul>",
+  "into": "<ul><li><p>x</p></li><li><p>ab¦cd</p></li><li><p>y</p></li></ul><p>end</p>",
+  "html": "<ul data-pm-slice=\"3 3 []\"><li><p>one</p></li><li><p>two</p></li></ul>",
+  "text": "one\n\n\n\ntwo",
+  "after": "ul(li(p\"x\") li(p\"abone\") li(p\"two¦cd\") li(p\"y\")) p\"end\""
+ },
+ {
+  "name": "two whole items into an empty item",
+  "from": "<ul><li><p>‹one</p></li><li><p>two›</p></li></ul>",
+  "into": "<ul><li><p>x</p></li><li><p>¦</p></li></ul><p>end</p>",
+  "html": "<ul data-pm-slice=\"3 3 []\"><li><p>one</p></li><li><p>two</p></li></ul>",
+  "text": "one\n\n\n\ntwo",
+  "after": "ul(li(p\"x\") li(p\"one\") li(p\"two¦\")) p\"end\""
+ },
+ {
+  "name": "two whole items into a nested item",
+  "from": "<ul><li><p>‹one</p></li><li><p>two›</p></li></ul>",
+  "into": "<ul><li><p>x</p><ul><li><p>ab¦cd</p></li></ul></li></ul><p>end</p>",
+  "html": "<ul data-pm-slice=\"3 3 []\"><li><p>one</p></li><li><p>two</p></li></ul>",
+  "text": "one\n\n\n\ntwo",
+  "after": "ul(li(p\"x\" ul(li(p\"abone\") li(p\"two¦cd\")))) p\"end\""
+ },
+ {
+  "name": "two whole items into a quote",
+  "from": "<ul><li><p>‹one</p></li><li><p>two›</p></li></ul>",
+  "into": "<blockquote><p>ab¦cd</p></blockquote><p>end</p>",
+  "html": "<ul data-pm-slice=\"3 3 []\"><li><p>one</p></li><li><p>two</p></li></ul>",
+  "text": "one\n\n\n\ntwo",
+  "after": "quote(p\"abone\" ul(li(p\"two¦cd\"))) p\"end\""
+ },
+ {
+  "name": "two whole items into an empty quote",
+  "from": "<ul><li><p>‹one</p></li><li><p>two›</p></li></ul>",
+  "into": "<blockquote><p>¦</p></blockquote><p>end</p>",
+  "html": "<ul data-pm-slice=\"3 3 []\"><li><p>one</p></li><li><p>two</p></li></ul>",
+  "text": "one\n\n\n\ntwo",
+  "after": "quote(ul(li(p\"one\") li(p\"two¦\"))) p\"end\""
+ },
+ {
+  "name": "two whole items into code",
+  "from": "<ul><li><p>‹one</p></li><li><p>two›</p></li></ul>",
+  "into": "<pre><code>ab¦cd</code></pre><p>end</p>",
+  "html": "<ul data-pm-slice=\"3 3 []\"><li><p>one</p></li><li><p>two</p></li></ul>",
+  "text": "one\n\n\n\ntwo",
+  "after": "pre\"abone\\n\\n\\n\\ntwo¦cd\" p\"end\""
+ },
+ {
+  "name": "two whole items into a cell",
+  "from": "<ul><li><p>‹one</p></li><li><p>two›</p></li></ul>",
+  "into": "<table><tbody><tr><td><p>ab¦cd</p></td><td><p>x</p></td></tr></tbody></table><p>end</p>",
+  "html": "<ul data-pm-slice=\"3 3 []\"><li><p>one</p></li><li><p>two</p></li></ul>",
+  "text": "one\n\n\n\ntwo",
+  "after": "table(row(cell(p\"abone\" ul(li(p\"two¦cd\"))) cell(p\"x\"))) p\"end\""
+ },
+ {
+  "name": "two whole items into an empty cell",
+  "from": "<ul><li><p>‹one</p></li><li><p>two›</p></li></ul>",
+  "into": "<table><tbody><tr><td><p>¦</p></td><td><p>x</p></td></tr></tbody></table><p>end</p>",
+  "html": "<ul data-pm-slice=\"3 3 []\"><li><p>one</p></li><li><p>two</p></li></ul>",
+  "text": "one\n\n\n\ntwo",
+  "after": "table(row(cell(ul(li(p\"one\") li(p\"two¦\"))) cell(p\"x\"))) p\"end\""
+ },
+ {
+  "name": "a parent and its nested item into a paragraph",
+  "from": "<ul><li><p>on‹e</p><ul><li><p>tw›o</p></li></ul></li></ul>",
+  "into": "<p>ab¦cd</p><p>end</p>",
+  "html": "<li data-pm-slice=\"2 4 [&quot;bulletList&quot;,null]\"><p>e</p><ul><li><p>tw</p></li></ul></li>",
+  "text": "e\n\n\n\n\n\ntw",
+  "after": "p\"abe\" ul(li(p\"tw¦cd\")) p\"end\""
+ },
+ {
+  "name": "a parent and its nested item at the start of a paragraph",
+  "from": "<ul><li><p>on‹e</p><ul><li><p>tw›o</p></li></ul></li></ul>",
+  "into": "<p>¦ab</p><p>end</p>",
+  "html": "<li data-pm-slice=\"2 4 [&quot;bulletList&quot;,null]\"><p>e</p><ul><li><p>tw</p></li></ul></li>",
+  "text": "e\n\n\n\n\n\ntw",
+  "after": "ul(li(p\"e\" ul(li(p\"tw¦ab\")))) p\"end\""
+ },
+ {
+  "name": "a parent and its nested item at the end of a paragraph",
+  "from": "<ul><li><p>on‹e</p><ul><li><p>tw›o</p></li></ul></li></ul>",
+  "into": "<p>ab¦</p><p>end</p>",
+  "html": "<li data-pm-slice=\"2 4 [&quot;bulletList&quot;,null]\"><p>e</p><ul><li><p>tw</p></li></ul></li>",
+  "text": "e\n\n\n\n\n\ntw",
+  "after": "p\"abe\" ul(li(p\"tw¦\")) p\"end\""
+ },
+ {
+  "name": "a parent and its nested item into an empty paragraph",
+  "from": "<ul><li><p>on‹e</p><ul><li><p>tw›o</p></li></ul></li></ul>",
+  "into": "<p>x</p><p>¦</p><p>end</p>",
+  "html": "<li data-pm-slice=\"2 4 [&quot;bulletList&quot;,null]\"><p>e</p><ul><li><p>tw</p></li></ul></li>",
+  "text": "e\n\n\n\n\n\ntw",
+  "after": "p\"x\" ul(li(p\"e\" ul(li(p\"tw¦\")))) p\"end\""
+ },
+ {
+  "name": "a parent and its nested item over a whole paragraph",
+  "from": "<ul><li><p>on‹e</p><ul><li><p>tw›o</p></li></ul></li></ul>",
+  "into": "<p>x</p><p>‹ab›</p><p>end</p>",
+  "html": "<li data-pm-slice=\"2 4 [&quot;bulletList&quot;,null]\"><p>e</p><ul><li><p>tw</p></li></ul></li>",
+  "text": "e\n\n\n\n\n\ntw",
+  "after": "p\"x\" ul(li(p\"e\" ul(li(p\"tw¦\")))) p\"end\""
+ },
+ {
+  "name": "a parent and its nested item over parts of two paragraphs",
+  "from": "<ul><li><p>on‹e</p><ul><li><p>tw›o</p></li></ul></li></ul>",
+  "into": "<p>a‹b</p><p>c›d</p><p>end</p>",
+  "html": "<li data-pm-slice=\"2 4 [&quot;bulletList&quot;,null]\"><p>e</p><ul><li><p>tw</p></li></ul></li>",
+  "text": "e\n\n\n\n\n\ntw",
+  "after": "p\"ae\" ul(li(p\"tw¦d\")) p\"end\""
+ },
+ {
+  "name": "a parent and its nested item into a heading",
+  "from": "<ul><li><p>on‹e</p><ul><li><p>tw›o</p></li></ul></li></ul>",
+  "into": "<h2>ab¦cd</h2><p>end</p>",
+  "html": "<li data-pm-slice=\"2 4 [&quot;bulletList&quot;,null]\"><p>e</p><ul><li><p>tw</p></li></ul></li>",
+  "text": "e\n\n\n\n\n\ntw",
+  "after": "h2\"abe\" ul(li(p\"tw¦cd\")) p\"end\""
+ },
+ {
+  "name": "a parent and its nested item into an item",
+  "from": "<ul><li><p>on‹e</p><ul><li><p>tw›o</p></li></ul></li></ul>",
+  "into": "<ul><li><p>x</p></li><li><p>ab¦cd</p></li><li><p>y</p></li></ul><p>end</p>",
+  "html": "<li data-pm-slice=\"2 4 [&quot;bulletList&quot;,null]\"><p>e</p><ul><li><p>tw</p></li></ul></li>",
+  "text": "e\n\n\n\n\n\ntw",
+  "after": "ul(li(p\"x\") li(p\"abe\" ul(li(p\"tw¦cd\"))) li(p\"y\")) p\"end\""
+ },
+ {
+  "name": "a parent and its nested item into an empty item",
+  "from": "<ul><li><p>on‹e</p><ul><li><p>tw›o</p></li></ul></li></ul>",
+  "into": "<ul><li><p>x</p></li><li><p>¦</p></li></ul><p>end</p>",
+  "html": "<li data-pm-slice=\"2 4 [&quot;bulletList&quot;,null]\"><p>e</p><ul><li><p>tw</p></li></ul></li>",
+  "text": "e\n\n\n\n\n\ntw",
+  "after": "ul(li(p\"x\") li(p\"e\" ul(li(p\"tw¦\")))) p\"end\""
+ },
+ {
+  "name": "a parent and its nested item into a nested item",
+  "from": "<ul><li><p>on‹e</p><ul><li><p>tw›o</p></li></ul></li></ul>",
+  "into": "<ul><li><p>x</p><ul><li><p>ab¦cd</p></li></ul></li></ul><p>end</p>",
+  "html": "<li data-pm-slice=\"2 4 [&quot;bulletList&quot;,null]\"><p>e</p><ul><li><p>tw</p></li></ul></li>",
+  "text": "e\n\n\n\n\n\ntw",
+  "after": "ul(li(p\"x\" ul(li(p\"abe\" ul(li(p\"tw¦cd\")))))) p\"end\""
+ },
+ {
+  "name": "a parent and its nested item into a quote",
+  "from": "<ul><li><p>on‹e</p><ul><li><p>tw›o</p></li></ul></li></ul>",
+  "into": "<blockquote><p>ab¦cd</p></blockquote><p>end</p>",
+  "html": "<li data-pm-slice=\"2 4 [&quot;bulletList&quot;,null]\"><p>e</p><ul><li><p>tw</p></li></ul></li>",
+  "text": "e\n\n\n\n\n\ntw",
+  "after": "quote(p\"abe\" ul(li(p\"tw¦cd\"))) p\"end\""
+ },
+ {
+  "name": "a parent and its nested item into an empty quote",
+  "from": "<ul><li><p>on‹e</p><ul><li><p>tw›o</p></li></ul></li></ul>",
+  "into": "<blockquote><p>¦</p></blockquote><p>end</p>",
+  "html": "<li data-pm-slice=\"2 4 [&quot;bulletList&quot;,null]\"><p>e</p><ul><li><p>tw</p></li></ul></li>",
+  "text": "e\n\n\n\n\n\ntw",
+  "after": "quote(ul(li(p\"e\" ul(li(p\"tw¦\"))))) p\"end\""
+ },
+ {
+  "name": "a parent and its nested item into code",
+  "from": "<ul><li><p>on‹e</p><ul><li><p>tw›o</p></li></ul></li></ul>",
+  "into": "<pre><code>ab¦cd</code></pre><p>end</p>",
+  "html": "<li data-pm-slice=\"2 4 [&quot;bulletList&quot;,null]\"><p>e</p><ul><li><p>tw</p></li></ul></li>",
+  "text": "e\n\n\n\n\n\ntw",
+  "after": "pre\"abe\\n\\n\\n\\n\\n\\ntw¦cd\" p\"end\""
+ },
+ {
+  "name": "a parent and its nested item into a cell",
+  "from": "<ul><li><p>on‹e</p><ul><li><p>tw›o</p></li></ul></li></ul>",
+  "into": "<table><tbody><tr><td><p>ab¦cd</p></td><td><p>x</p></td></tr></tbody></table><p>end</p>",
+  "html": "<li data-pm-slice=\"2 4 [&quot;bulletList&quot;,null]\"><p>e</p><ul><li><p>tw</p></li></ul></li>",
+  "text": "e\n\n\n\n\n\ntw",
+  "after": "table(row(cell(p\"abe\" ul(li(p\"tw¦cd\"))) cell(p\"x\"))) p\"end\""
+ },
+ {
+  "name": "a parent and its nested item into an empty cell",
+  "from": "<ul><li><p>on‹e</p><ul><li><p>tw›o</p></li></ul></li></ul>",
+  "into": "<table><tbody><tr><td><p>¦</p></td><td><p>x</p></td></tr></tbody></table><p>end</p>",
+  "html": "<li data-pm-slice=\"2 4 [&quot;bulletList&quot;,null]\"><p>e</p><ul><li><p>tw</p></li></ul></li>",
+  "text": "e\n\n\n\n\n\ntw",
+  "after": "table(row(cell(ul(li(p\"e\" ul(li(p\"tw¦\"))))) cell(p\"x\"))) p\"end\""
+ },
+ {
+  "name": "parts of two numbered items into a paragraph",
+  "from": "<ol><li><p>on‹e</p></li><li><p>tw›o</p></li></ol>",
+  "into": "<p>ab¦cd</p><p>end</p>",
+  "html": "<ol data-pm-slice=\"3 3 []\"><li><p>e</p></li><li><p>tw</p></li></ol>",
+  "text": "e\n\n\n\ntw",
+  "after": "p\"abe\" ol(li(p\"tw¦cd\")) p\"end\""
+ },
+ {
+  "name": "parts of two numbered items at the start of a paragraph",
+  "from": "<ol><li><p>on‹e</p></li><li><p>tw›o</p></li></ol>",
+  "into": "<p>¦ab</p><p>end</p>",
+  "html": "<ol data-pm-slice=\"3 3 []\"><li><p>e</p></li><li><p>tw</p></li></ol>",
+  "text": "e\n\n\n\ntw",
+  "after": "ol(li(p\"e\") li(p\"tw¦ab\")) p\"end\""
+ },
+ {
+  "name": "parts of two numbered items at the end of a paragraph",
+  "from": "<ol><li><p>on‹e</p></li><li><p>tw›o</p></li></ol>",
+  "into": "<p>ab¦</p><p>end</p>",
+  "html": "<ol data-pm-slice=\"3 3 []\"><li><p>e</p></li><li><p>tw</p></li></ol>",
+  "text": "e\n\n\n\ntw",
+  "after": "p\"abe\" ol(li(p\"tw¦\")) p\"end\""
+ },
+ {
+  "name": "parts of two numbered items into an empty paragraph",
+  "from": "<ol><li><p>on‹e</p></li><li><p>tw›o</p></li></ol>",
+  "into": "<p>x</p><p>¦</p><p>end</p>",
+  "html": "<ol data-pm-slice=\"3 3 []\"><li><p>e</p></li><li><p>tw</p></li></ol>",
+  "text": "e\n\n\n\ntw",
+  "after": "p\"x\" ol(li(p\"e\") li(p\"tw¦\")) p\"end\""
+ },
+ {
+  "name": "parts of two numbered items over a whole paragraph",
+  "from": "<ol><li><p>on‹e</p></li><li><p>tw›o</p></li></ol>",
+  "into": "<p>x</p><p>‹ab›</p><p>end</p>",
+  "html": "<ol data-pm-slice=\"3 3 []\"><li><p>e</p></li><li><p>tw</p></li></ol>",
+  "text": "e\n\n\n\ntw",
+  "after": "p\"x\" ol(li(p\"e\") li(p\"tw¦\")) p\"end\""
+ },
+ {
+  "name": "parts of two numbered items over parts of two paragraphs",
+  "from": "<ol><li><p>on‹e</p></li><li><p>tw›o</p></li></ol>",
+  "into": "<p>a‹b</p><p>c›d</p><p>end</p>",
+  "html": "<ol data-pm-slice=\"3 3 []\"><li><p>e</p></li><li><p>tw</p></li></ol>",
+  "text": "e\n\n\n\ntw",
+  "after": "p\"ae\" ol(li(p\"tw¦d\")) p\"end\""
+ },
+ {
+  "name": "parts of two numbered items into a heading",
+  "from": "<ol><li><p>on‹e</p></li><li><p>tw›o</p></li></ol>",
+  "into": "<h2>ab¦cd</h2><p>end</p>",
+  "html": "<ol data-pm-slice=\"3 3 []\"><li><p>e</p></li><li><p>tw</p></li></ol>",
+  "text": "e\n\n\n\ntw",
+  "after": "h2\"abe\" ol(li(p\"tw¦cd\")) p\"end\""
+ },
+ {
+  "name": "parts of two numbered items into an item",
+  "from": "<ol><li><p>on‹e</p></li><li><p>tw›o</p></li></ol>",
+  "into": "<ul><li><p>x</p></li><li><p>ab¦cd</p></li><li><p>y</p></li></ul><p>end</p>",
+  "html": "<ol data-pm-slice=\"3 3 []\"><li><p>e</p></li><li><p>tw</p></li></ol>",
+  "text": "e\n\n\n\ntw",
+  "after": "ul(li(p\"x\") li(p\"abe\") li(p\"tw¦cd\") li(p\"y\")) p\"end\""
+ },
+ {
+  "name": "parts of two numbered items into an empty item",
+  "from": "<ol><li><p>on‹e</p></li><li><p>tw›o</p></li></ol>",
+  "into": "<ul><li><p>x</p></li><li><p>¦</p></li></ul><p>end</p>",
+  "html": "<ol data-pm-slice=\"3 3 []\"><li><p>e</p></li><li><p>tw</p></li></ol>",
+  "text": "e\n\n\n\ntw",
+  "after": "ul(li(p\"x\") li(p\"e\") li(p\"tw¦\")) p\"end\""
+ },
+ {
+  "name": "parts of two numbered items into a nested item",
+  "from": "<ol><li><p>on‹e</p></li><li><p>tw›o</p></li></ol>",
+  "into": "<ul><li><p>x</p><ul><li><p>ab¦cd</p></li></ul></li></ul><p>end</p>",
+  "html": "<ol data-pm-slice=\"3 3 []\"><li><p>e</p></li><li><p>tw</p></li></ol>",
+  "text": "e\n\n\n\ntw",
+  "after": "ul(li(p\"x\" ul(li(p\"abe\") li(p\"tw¦cd\")))) p\"end\""
+ },
+ {
+  "name": "parts of two numbered items into a quote",
+  "from": "<ol><li><p>on‹e</p></li><li><p>tw›o</p></li></ol>",
+  "into": "<blockquote><p>ab¦cd</p></blockquote><p>end</p>",
+  "html": "<ol data-pm-slice=\"3 3 []\"><li><p>e</p></li><li><p>tw</p></li></ol>",
+  "text": "e\n\n\n\ntw",
+  "after": "quote(p\"abe\" ol(li(p\"tw¦cd\"))) p\"end\""
+ },
+ {
+  "name": "parts of two numbered items into an empty quote",
+  "from": "<ol><li><p>on‹e</p></li><li><p>tw›o</p></li></ol>",
+  "into": "<blockquote><p>¦</p></blockquote><p>end</p>",
+  "html": "<ol data-pm-slice=\"3 3 []\"><li><p>e</p></li><li><p>tw</p></li></ol>",
+  "text": "e\n\n\n\ntw",
+  "after": "quote(ol(li(p\"e\") li(p\"tw¦\"))) p\"end\""
+ },
+ {
+  "name": "parts of two numbered items into code",
+  "from": "<ol><li><p>on‹e</p></li><li><p>tw›o</p></li></ol>",
+  "into": "<pre><code>ab¦cd</code></pre><p>end</p>",
+  "html": "<ol data-pm-slice=\"3 3 []\"><li><p>e</p></li><li><p>tw</p></li></ol>",
+  "text": "e\n\n\n\ntw",
+  "after": "pre\"abe\\n\\n\\n\\ntw¦cd\" p\"end\""
+ },
+ {
+  "name": "parts of two numbered items into a cell",
+  "from": "<ol><li><p>on‹e</p></li><li><p>tw›o</p></li></ol>",
+  "into": "<table><tbody><tr><td><p>ab¦cd</p></td><td><p>x</p></td></tr></tbody></table><p>end</p>",
+  "html": "<ol data-pm-slice=\"3 3 []\"><li><p>e</p></li><li><p>tw</p></li></ol>",
+  "text": "e\n\n\n\ntw",
+  "after": "table(row(cell(p\"abe\" ol(li(p\"tw¦cd\"))) cell(p\"x\"))) p\"end\""
+ },
+ {
+  "name": "parts of two numbered items into an empty cell",
+  "from": "<ol><li><p>on‹e</p></li><li><p>tw›o</p></li></ol>",
+  "into": "<table><tbody><tr><td><p>¦</p></td><td><p>x</p></td></tr></tbody></table><p>end</p>",
+  "html": "<ol data-pm-slice=\"3 3 []\"><li><p>e</p></li><li><p>tw</p></li></ol>",
+  "text": "e\n\n\n\ntw",
+  "after": "table(row(cell(ol(li(p\"e\") li(p\"tw¦\"))) cell(p\"x\"))) p\"end\""
+ },
+ {
+  "name": "parts of two tasks into a paragraph",
+  "from": "<ul data-type=\"taskList\"><li data-type=\"taskItem\" data-checked=\"true\"><p>on‹e</p></li><li data-type=\"taskItem\" data-checked=\"false\"><p>tw›o</p></li></ul>",
+  "into": "<p>ab¦cd</p><p>end</p>",
+  "html": "<ul class=\"twyne-task-list\" data-type=\"taskList\" data-pm-slice=\"3 3 []\"><li data-checked=\"true\" data-type=\"taskItem\"><label><input type=\"checkbox\" checked=\"checked\"><span></span></label><div><p>e</p></div></li><li data-checked=\"false\" data-type=\"taskItem\"><label><input type=\"checkbox\"><span></span></label><div><p>tw</p></div></li></ul>",
+  "text": "e\n\n\n\ntw",
+  "after": "p\"abe\" tasks(li[ ](p\"tw¦cd\")) p\"end\""
+ },
+ {
+  "name": "parts of two tasks at the start of a paragraph",
+  "from": "<ul data-type=\"taskList\"><li data-type=\"taskItem\" data-checked=\"true\"><p>on‹e</p></li><li data-type=\"taskItem\" data-checked=\"false\"><p>tw›o</p></li></ul>",
+  "into": "<p>¦ab</p><p>end</p>",
+  "html": "<ul class=\"twyne-task-list\" data-type=\"taskList\" data-pm-slice=\"3 3 []\"><li data-checked=\"true\" data-type=\"taskItem\"><label><input type=\"checkbox\" checked=\"checked\"><span></span></label><div><p>e</p></div></li><li data-checked=\"false\" data-type=\"taskItem\"><label><input type=\"checkbox\"><span></span></label><div><p>tw</p></div></li></ul>",
+  "text": "e\n\n\n\ntw",
+  "after": "tasks(li[x](p\"e\") li[ ](p\"tw¦ab\")) p\"end\""
+ },
+ {
+  "name": "parts of two tasks at the end of a paragraph",
+  "from": "<ul data-type=\"taskList\"><li data-type=\"taskItem\" data-checked=\"true\"><p>on‹e</p></li><li data-type=\"taskItem\" data-checked=\"false\"><p>tw›o</p></li></ul>",
+  "into": "<p>ab¦</p><p>end</p>",
+  "html": "<ul class=\"twyne-task-list\" data-type=\"taskList\" data-pm-slice=\"3 3 []\"><li data-checked=\"true\" data-type=\"taskItem\"><label><input type=\"checkbox\" checked=\"checked\"><span></span></label><div><p>e</p></div></li><li data-checked=\"false\" data-type=\"taskItem\"><label><input type=\"checkbox\"><span></span></label><div><p>tw</p></div></li></ul>",
+  "text": "e\n\n\n\ntw",
+  "after": "p\"abe\" tasks(li[ ](p\"tw¦\")) p\"end\""
+ },
+ {
+  "name": "parts of two tasks into an empty paragraph",
+  "from": "<ul data-type=\"taskList\"><li data-type=\"taskItem\" data-checked=\"true\"><p>on‹e</p></li><li data-type=\"taskItem\" data-checked=\"false\"><p>tw›o</p></li></ul>",
+  "into": "<p>x</p><p>¦</p><p>end</p>",
+  "html": "<ul class=\"twyne-task-list\" data-type=\"taskList\" data-pm-slice=\"3 3 []\"><li data-checked=\"true\" data-type=\"taskItem\"><label><input type=\"checkbox\" checked=\"checked\"><span></span></label><div><p>e</p></div></li><li data-checked=\"false\" data-type=\"taskItem\"><label><input type=\"checkbox\"><span></span></label><div><p>tw</p></div></li></ul>",
+  "text": "e\n\n\n\ntw",
+  "after": "p\"x\" tasks(li[x](p\"e\") li[ ](p\"tw¦\")) p\"end\""
+ },
+ {
+  "name": "parts of two tasks over a whole paragraph",
+  "from": "<ul data-type=\"taskList\"><li data-type=\"taskItem\" data-checked=\"true\"><p>on‹e</p></li><li data-type=\"taskItem\" data-checked=\"false\"><p>tw›o</p></li></ul>",
+  "into": "<p>x</p><p>‹ab›</p><p>end</p>",
+  "html": "<ul class=\"twyne-task-list\" data-type=\"taskList\" data-pm-slice=\"3 3 []\"><li data-checked=\"true\" data-type=\"taskItem\"><label><input type=\"checkbox\" checked=\"checked\"><span></span></label><div><p>e</p></div></li><li data-checked=\"false\" data-type=\"taskItem\"><label><input type=\"checkbox\"><span></span></label><div><p>tw</p></div></li></ul>",
+  "text": "e\n\n\n\ntw",
+  "after": "p\"x\" tasks(li[x](p\"e\") li[ ](p\"tw¦\")) p\"end\""
+ },
+ {
+  "name": "parts of two tasks over parts of two paragraphs",
+  "from": "<ul data-type=\"taskList\"><li data-type=\"taskItem\" data-checked=\"true\"><p>on‹e</p></li><li data-type=\"taskItem\" data-checked=\"false\"><p>tw›o</p></li></ul>",
+  "into": "<p>a‹b</p><p>c›d</p><p>end</p>",
+  "html": "<ul class=\"twyne-task-list\" data-type=\"taskList\" data-pm-slice=\"3 3 []\"><li data-checked=\"true\" data-type=\"taskItem\"><label><input type=\"checkbox\" checked=\"checked\"><span></span></label><div><p>e</p></div></li><li data-checked=\"false\" data-type=\"taskItem\"><label><input type=\"checkbox\"><span></span></label><div><p>tw</p></div></li></ul>",
+  "text": "e\n\n\n\ntw",
+  "after": "p\"ae\" tasks(li[ ](p\"tw¦d\")) p\"end\""
+ },
+ {
+  "name": "parts of two tasks into a heading",
+  "from": "<ul data-type=\"taskList\"><li data-type=\"taskItem\" data-checked=\"true\"><p>on‹e</p></li><li data-type=\"taskItem\" data-checked=\"false\"><p>tw›o</p></li></ul>",
+  "into": "<h2>ab¦cd</h2><p>end</p>",
+  "html": "<ul class=\"twyne-task-list\" data-type=\"taskList\" data-pm-slice=\"3 3 []\"><li data-checked=\"true\" data-type=\"taskItem\"><label><input type=\"checkbox\" checked=\"checked\"><span></span></label><div><p>e</p></div></li><li data-checked=\"false\" data-type=\"taskItem\"><label><input type=\"checkbox\"><span></span></label><div><p>tw</p></div></li></ul>",
+  "text": "e\n\n\n\ntw",
+  "after": "h2\"abe\" tasks(li[ ](p\"tw¦cd\")) p\"end\""
+ },
+ {
+  "name": "parts of two tasks into an item",
+  "from": "<ul data-type=\"taskList\"><li data-type=\"taskItem\" data-checked=\"true\"><p>on‹e</p></li><li data-type=\"taskItem\" data-checked=\"false\"><p>tw›o</p></li></ul>",
+  "into": "<ul><li><p>x</p></li><li><p>ab¦cd</p></li><li><p>y</p></li></ul><p>end</p>",
+  "html": "<ul class=\"twyne-task-list\" data-type=\"taskList\" data-pm-slice=\"3 3 []\"><li data-checked=\"true\" data-type=\"taskItem\"><label><input type=\"checkbox\" checked=\"checked\"><span></span></label><div><p>e</p></div></li><li data-checked=\"false\" data-type=\"taskItem\"><label><input type=\"checkbox\"><span></span></label><div><p>tw</p></div></li></ul>",
+  "text": "e\n\n\n\ntw",
+  "after": "ul(li(p\"x\") li(p\"abe\" tasks(li[ ](p\"tw¦cd\"))) li(p\"y\")) p\"end\""
+ },
+ {
+  "name": "parts of two tasks into an empty item",
+  "from": "<ul data-type=\"taskList\"><li data-type=\"taskItem\" data-checked=\"true\"><p>on‹e</p></li><li data-type=\"taskItem\" data-checked=\"false\"><p>tw›o</p></li></ul>",
+  "into": "<ul><li><p>x</p></li><li><p>¦</p></li></ul><p>end</p>",
+  "html": "<ul class=\"twyne-task-list\" data-type=\"taskList\" data-pm-slice=\"3 3 []\"><li data-checked=\"true\" data-type=\"taskItem\"><label><input type=\"checkbox\" checked=\"checked\"><span></span></label><div><p>e</p></div></li><li data-checked=\"false\" data-type=\"taskItem\"><label><input type=\"checkbox\"><span></span></label><div><p>tw</p></div></li></ul>",
+  "text": "e\n\n\n\ntw",
+  "after": "ul(li(p\"x\") li(p\"e\" tasks(li[ ](p\"tw¦\")))) p\"end\""
+ },
+ {
+  "name": "parts of two tasks into a nested item",
+  "from": "<ul data-type=\"taskList\"><li data-type=\"taskItem\" data-checked=\"true\"><p>on‹e</p></li><li data-type=\"taskItem\" data-checked=\"false\"><p>tw›o</p></li></ul>",
+  "into": "<ul><li><p>x</p><ul><li><p>ab¦cd</p></li></ul></li></ul><p>end</p>",
+  "html": "<ul class=\"twyne-task-list\" data-type=\"taskList\" data-pm-slice=\"3 3 []\"><li data-checked=\"true\" data-type=\"taskItem\"><label><input type=\"checkbox\" checked=\"checked\"><span></span></label><div><p>e</p></div></li><li data-checked=\"false\" data-type=\"taskItem\"><label><input type=\"checkbox\"><span></span></label><div><p>tw</p></div></li></ul>",
+  "text": "e\n\n\n\ntw",
+  "after": "ul(li(p\"x\" ul(li(p\"abe\" tasks(li[ ](p\"tw¦cd\")))))) p\"end\""
+ },
+ {
+  "name": "parts of two tasks into a quote",
+  "from": "<ul data-type=\"taskList\"><li data-type=\"taskItem\" data-checked=\"true\"><p>on‹e</p></li><li data-type=\"taskItem\" data-checked=\"false\"><p>tw›o</p></li></ul>",
+  "into": "<blockquote><p>ab¦cd</p></blockquote><p>end</p>",
+  "html": "<ul class=\"twyne-task-list\" data-type=\"taskList\" data-pm-slice=\"3 3 []\"><li data-checked=\"true\" data-type=\"taskItem\"><label><input type=\"checkbox\" checked=\"checked\"><span></span></label><div><p>e</p></div></li><li data-checked=\"false\" data-type=\"taskItem\"><label><input type=\"checkbox\"><span></span></label><div><p>tw</p></div></li></ul>",
+  "text": "e\n\n\n\ntw",
+  "after": "quote(p\"abe\" tasks(li[ ](p\"tw¦cd\"))) p\"end\""
+ },
+ {
+  "name": "parts of two tasks into an empty quote",
+  "from": "<ul data-type=\"taskList\"><li data-type=\"taskItem\" data-checked=\"true\"><p>on‹e</p></li><li data-type=\"taskItem\" data-checked=\"false\"><p>tw›o</p></li></ul>",
+  "into": "<blockquote><p>¦</p></blockquote><p>end</p>",
+  "html": "<ul class=\"twyne-task-list\" data-type=\"taskList\" data-pm-slice=\"3 3 []\"><li data-checked=\"true\" data-type=\"taskItem\"><label><input type=\"checkbox\" checked=\"checked\"><span></span></label><div><p>e</p></div></li><li data-checked=\"false\" data-type=\"taskItem\"><label><input type=\"checkbox\"><span></span></label><div><p>tw</p></div></li></ul>",
+  "text": "e\n\n\n\ntw",
+  "after": "quote(tasks(li[x](p\"e\") li[ ](p\"tw¦\"))) p\"end\""
+ },
+ {
+  "name": "parts of two tasks into code",
+  "from": "<ul data-type=\"taskList\"><li data-type=\"taskItem\" data-checked=\"true\"><p>on‹e</p></li><li data-type=\"taskItem\" data-checked=\"false\"><p>tw›o</p></li></ul>",
+  "into": "<pre><code>ab¦cd</code></pre><p>end</p>",
+  "html": "<ul class=\"twyne-task-list\" data-type=\"taskList\" data-pm-slice=\"3 3 []\"><li data-checked=\"true\" data-type=\"taskItem\"><label><input type=\"checkbox\" checked=\"checked\"><span></span></label><div><p>e</p></div></li><li data-checked=\"false\" data-type=\"taskItem\"><label><input type=\"checkbox\"><span></span></label><div><p>tw</p></div></li></ul>",
+  "text": "e\n\n\n\ntw",
+  "after": "pre\"abe\\n\\n\\n\\ntw¦cd\" p\"end\""
+ },
+ {
+  "name": "parts of two tasks into a cell",
+  "from": "<ul data-type=\"taskList\"><li data-type=\"taskItem\" data-checked=\"true\"><p>on‹e</p></li><li data-type=\"taskItem\" data-checked=\"false\"><p>tw›o</p></li></ul>",
+  "into": "<table><tbody><tr><td><p>ab¦cd</p></td><td><p>x</p></td></tr></tbody></table><p>end</p>",
+  "html": "<ul class=\"twyne-task-list\" data-type=\"taskList\" data-pm-slice=\"3 3 []\"><li data-checked=\"true\" data-type=\"taskItem\"><label><input type=\"checkbox\" checked=\"checked\"><span></span></label><div><p>e</p></div></li><li data-checked=\"false\" data-type=\"taskItem\"><label><input type=\"checkbox\"><span></span></label><div><p>tw</p></div></li></ul>",
+  "text": "e\n\n\n\ntw",
+  "after": "table(row(cell(p\"abe\" tasks(li[ ](p\"tw¦cd\"))) cell(p\"x\"))) p\"end\""
+ },
+ {
+  "name": "parts of two tasks into an empty cell",
+  "from": "<ul data-type=\"taskList\"><li data-type=\"taskItem\" data-checked=\"true\"><p>on‹e</p></li><li data-type=\"taskItem\" data-checked=\"false\"><p>tw›o</p></li></ul>",
+  "into": "<table><tbody><tr><td><p>¦</p></td><td><p>x</p></td></tr></tbody></table><p>end</p>",
+  "html": "<ul class=\"twyne-task-list\" data-type=\"taskList\" data-pm-slice=\"3 3 []\"><li data-checked=\"true\" data-type=\"taskItem\"><label><input type=\"checkbox\" checked=\"checked\"><span></span></label><div><p>e</p></div></li><li data-checked=\"false\" data-type=\"taskItem\"><label><input type=\"checkbox\"><span></span></label><div><p>tw</p></div></li></ul>",
+  "text": "e\n\n\n\ntw",
+  "after": "table(row(cell(tasks(li[x](p\"e\") li[ ](p\"tw¦\"))) cell(p\"x\"))) p\"end\""
+ },
+ {
+  "name": "words of a quote into a paragraph",
+  "from": "<blockquote><p>on‹e tw›o</p></blockquote>",
+  "into": "<p>ab¦cd</p><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 [&quot;blockquote&quot;,null]\">e tw</p>",
+  "text": "e tw",
+  "after": "p\"abe tw¦cd\" p\"end\""
+ },
+ {
+  "name": "words of a quote at the start of a paragraph",
+  "from": "<blockquote><p>on‹e tw›o</p></blockquote>",
+  "into": "<p>¦ab</p><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 [&quot;blockquote&quot;,null]\">e tw</p>",
+  "text": "e tw",
+  "after": "quote(p\"e tw¦ab\") p\"end\""
+ },
+ {
+  "name": "words of a quote at the end of a paragraph",
+  "from": "<blockquote><p>on‹e tw›o</p></blockquote>",
+  "into": "<p>ab¦</p><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 [&quot;blockquote&quot;,null]\">e tw</p>",
+  "text": "e tw",
+  "after": "p\"abe tw¦\" p\"end\""
+ },
+ {
+  "name": "words of a quote into an empty paragraph",
+  "from": "<blockquote><p>on‹e tw›o</p></blockquote>",
+  "into": "<p>x</p><p>¦</p><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 [&quot;blockquote&quot;,null]\">e tw</p>",
+  "text": "e tw",
+  "after": "p\"x\" quote(p\"e tw¦\") p\"end\""
+ },
+ {
+  "name": "words of a quote over a whole paragraph",
+  "from": "<blockquote><p>on‹e tw›o</p></blockquote>",
+  "into": "<p>x</p><p>‹ab›</p><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 [&quot;blockquote&quot;,null]\">e tw</p>",
+  "text": "e tw",
+  "after": "p\"x\" quote(p\"e tw¦\") p\"end\""
+ },
+ {
+  "name": "words of a quote over parts of two paragraphs",
+  "from": "<blockquote><p>on‹e tw›o</p></blockquote>",
+  "into": "<p>a‹b</p><p>c›d</p><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 [&quot;blockquote&quot;,null]\">e tw</p>",
+  "text": "e tw",
+  "after": "p\"ae tw¦d\" p\"end\""
+ },
+ {
+  "name": "words of a quote into a heading",
+  "from": "<blockquote><p>on‹e tw›o</p></blockquote>",
+  "into": "<h2>ab¦cd</h2><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 [&quot;blockquote&quot;,null]\">e tw</p>",
+  "text": "e tw",
+  "after": "h2\"abe tw¦cd\" p\"end\""
+ },
+ {
+  "name": "words of a quote into an item",
+  "from": "<blockquote><p>on‹e tw›o</p></blockquote>",
+  "into": "<ul><li><p>x</p></li><li><p>ab¦cd</p></li><li><p>y</p></li></ul><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 [&quot;blockquote&quot;,null]\">e tw</p>",
+  "text": "e tw",
+  "after": "ul(li(p\"x\") li(p\"abe tw¦cd\") li(p\"y\")) p\"end\""
+ },
+ {
+  "name": "words of a quote into an empty item",
+  "from": "<blockquote><p>on‹e tw›o</p></blockquote>",
+  "into": "<ul><li><p>x</p></li><li><p>¦</p></li></ul><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 [&quot;blockquote&quot;,null]\">e tw</p>",
+  "text": "e tw",
+  "after": "ul(li(p\"x\") li(p\"e tw¦\")) p\"end\""
+ },
+ {
+  "name": "words of a quote into a nested item",
+  "from": "<blockquote><p>on‹e tw›o</p></blockquote>",
+  "into": "<ul><li><p>x</p><ul><li><p>ab¦cd</p></li></ul></li></ul><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 [&quot;blockquote&quot;,null]\">e tw</p>",
+  "text": "e tw",
+  "after": "ul(li(p\"x\" ul(li(p\"abe tw¦cd\")))) p\"end\""
+ },
+ {
+  "name": "words of a quote into a quote",
+  "from": "<blockquote><p>on‹e tw›o</p></blockquote>",
+  "into": "<blockquote><p>ab¦cd</p></blockquote><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 [&quot;blockquote&quot;,null]\">e tw</p>",
+  "text": "e tw",
+  "after": "quote(p\"abe tw¦cd\") p\"end\""
+ },
+ {
+  "name": "words of a quote into an empty quote",
+  "from": "<blockquote><p>on‹e tw›o</p></blockquote>",
+  "into": "<blockquote><p>¦</p></blockquote><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 [&quot;blockquote&quot;,null]\">e tw</p>",
+  "text": "e tw",
+  "after": "quote(p\"e tw¦\") p\"end\""
+ },
+ {
+  "name": "words of a quote into code",
+  "from": "<blockquote><p>on‹e tw›o</p></blockquote>",
+  "into": "<pre><code>ab¦cd</code></pre><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 [&quot;blockquote&quot;,null]\">e tw</p>",
+  "text": "e tw",
+  "after": "pre\"abe tw¦cd\" p\"end\""
+ },
+ {
+  "name": "words of a quote into a cell",
+  "from": "<blockquote><p>on‹e tw›o</p></blockquote>",
+  "into": "<table><tbody><tr><td><p>ab¦cd</p></td><td><p>x</p></td></tr></tbody></table><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 [&quot;blockquote&quot;,null]\">e tw</p>",
+  "text": "e tw",
+  "after": "table(row(cell(p\"abe tw¦cd\") cell(p\"x\"))) p\"end\""
+ },
+ {
+  "name": "words of a quote into an empty cell",
+  "from": "<blockquote><p>on‹e tw›o</p></blockquote>",
+  "into": "<table><tbody><tr><td><p>¦</p></td><td><p>x</p></td></tr></tbody></table><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 [&quot;blockquote&quot;,null]\">e tw</p>",
+  "text": "e tw",
+  "after": "table(row(cell(quote(p\"e tw¦\")) cell(p\"x\"))) p\"end\""
+ },
+ {
+  "name": "parts of two quoted paragraphs into a paragraph",
+  "from": "<blockquote><p>on‹e</p><p>tw›o</p></blockquote>",
+  "into": "<p>ab¦cd</p><p>end</p>",
+  "html": "<blockquote data-pm-slice=\"2 2 []\"><p>e</p><p>tw</p></blockquote>",
+  "text": "e\n\ntw",
+  "after": "p\"abe\" p\"tw¦cd\" p\"end\""
+ },
+ {
+  "name": "parts of two quoted paragraphs at the start of a paragraph",
+  "from": "<blockquote><p>on‹e</p><p>tw›o</p></blockquote>",
+  "into": "<p>¦ab</p><p>end</p>",
+  "html": "<blockquote data-pm-slice=\"2 2 []\"><p>e</p><p>tw</p></blockquote>",
+  "text": "e\n\ntw",
+  "after": "quote(p\"e\" p\"tw¦ab\") p\"end\""
+ },
+ {
+  "name": "parts of two quoted paragraphs at the end of a paragraph",
+  "from": "<blockquote><p>on‹e</p><p>tw›o</p></blockquote>",
+  "into": "<p>ab¦</p><p>end</p>",
+  "html": "<blockquote data-pm-slice=\"2 2 []\"><p>e</p><p>tw</p></blockquote>",
+  "text": "e\n\ntw",
+  "after": "p\"abe\" p\"tw¦\" p\"end\""
+ },
+ {
+  "name": "parts of two quoted paragraphs into an empty paragraph",
+  "from": "<blockquote><p>on‹e</p><p>tw›o</p></blockquote>",
+  "into": "<p>x</p><p>¦</p><p>end</p>",
+  "html": "<blockquote data-pm-slice=\"2 2 []\"><p>e</p><p>tw</p></blockquote>",
+  "text": "e\n\ntw",
+  "after": "p\"x\" quote(p\"e\" p\"tw¦\") p\"end\""
+ },
+ {
+  "name": "parts of two quoted paragraphs over a whole paragraph",
+  "from": "<blockquote><p>on‹e</p><p>tw›o</p></blockquote>",
+  "into": "<p>x</p><p>‹ab›</p><p>end</p>",
+  "html": "<blockquote data-pm-slice=\"2 2 []\"><p>e</p><p>tw</p></blockquote>",
+  "text": "e\n\ntw",
+  "after": "p\"x\" quote(p\"e\" p\"tw¦\") p\"end\""
+ },
+ {
+  "name": "parts of two quoted paragraphs over parts of two paragraphs",
+  "from": "<blockquote><p>on‹e</p><p>tw›o</p></blockquote>",
+  "into": "<p>a‹b</p><p>c›d</p><p>end</p>",
+  "html": "<blockquote data-pm-slice=\"2 2 []\"><p>e</p><p>tw</p></blockquote>",
+  "text": "e\n\ntw",
+  "after": "p\"ae\" p\"tw¦d\" p\"end\""
+ },
+ {
+  "name": "parts of two quoted paragraphs into a heading",
+  "from": "<blockquote><p>on‹e</p><p>tw›o</p></blockquote>",
+  "into": "<h2>ab¦cd</h2><p>end</p>",
+  "html": "<blockquote data-pm-slice=\"2 2 []\"><p>e</p><p>tw</p></blockquote>",
+  "text": "e\n\ntw",
+  "after": "h2\"abe\" p\"tw¦cd\" p\"end\""
+ },
+ {
+  "name": "parts of two quoted paragraphs into an item",
+  "from": "<blockquote><p>on‹e</p><p>tw›o</p></blockquote>",
+  "into": "<ul><li><p>x</p></li><li><p>ab¦cd</p></li><li><p>y</p></li></ul><p>end</p>",
+  "html": "<blockquote data-pm-slice=\"2 2 []\"><p>e</p><p>tw</p></blockquote>",
+  "text": "e\n\ntw",
+  "after": "ul(li(p\"x\") li(p\"abe\" p\"tw¦cd\") li(p\"y\")) p\"end\""
+ },
+ {
+  "name": "parts of two quoted paragraphs into an empty item",
+  "from": "<blockquote><p>on‹e</p><p>tw›o</p></blockquote>",
+  "into": "<ul><li><p>x</p></li><li><p>¦</p></li></ul><p>end</p>",
+  "html": "<blockquote data-pm-slice=\"2 2 []\"><p>e</p><p>tw</p></blockquote>",
+  "text": "e\n\ntw",
+  "after": "ul(li(p\"x\") li(p\"e\" p\"tw¦\")) p\"end\""
+ },
+ {
+  "name": "parts of two quoted paragraphs into a nested item",
+  "from": "<blockquote><p>on‹e</p><p>tw›o</p></blockquote>",
+  "into": "<ul><li><p>x</p><ul><li><p>ab¦cd</p></li></ul></li></ul><p>end</p>",
+  "html": "<blockquote data-pm-slice=\"2 2 []\"><p>e</p><p>tw</p></blockquote>",
+  "text": "e\n\ntw",
+  "after": "ul(li(p\"x\" ul(li(p\"abe\" p\"tw¦cd\")))) p\"end\""
+ },
+ {
+  "name": "parts of two quoted paragraphs into a quote",
+  "from": "<blockquote><p>on‹e</p><p>tw›o</p></blockquote>",
+  "into": "<blockquote><p>ab¦cd</p></blockquote><p>end</p>",
+  "html": "<blockquote data-pm-slice=\"2 2 []\"><p>e</p><p>tw</p></blockquote>",
+  "text": "e\n\ntw",
+  "after": "quote(p\"abe\" p\"tw¦cd\") p\"end\""
+ },
+ {
+  "name": "parts of two quoted paragraphs into an empty quote",
+  "from": "<blockquote><p>on‹e</p><p>tw›o</p></blockquote>",
+  "into": "<blockquote><p>¦</p></blockquote><p>end</p>",
+  "html": "<blockquote data-pm-slice=\"2 2 []\"><p>e</p><p>tw</p></blockquote>",
+  "text": "e\n\ntw",
+  "after": "quote(p\"e\" p\"tw¦\") p\"end\""
+ },
+ {
+  "name": "parts of two quoted paragraphs into code",
+  "from": "<blockquote><p>on‹e</p><p>tw›o</p></blockquote>",
+  "into": "<pre><code>ab¦cd</code></pre><p>end</p>",
+  "html": "<blockquote data-pm-slice=\"2 2 []\"><p>e</p><p>tw</p></blockquote>",
+  "text": "e\n\ntw",
+  "after": "pre\"abe\\n\\ntw¦cd\" p\"end\""
+ },
+ {
+  "name": "parts of two quoted paragraphs into a cell",
+  "from": "<blockquote><p>on‹e</p><p>tw›o</p></blockquote>",
+  "into": "<table><tbody><tr><td><p>ab¦cd</p></td><td><p>x</p></td></tr></tbody></table><p>end</p>",
+  "html": "<blockquote data-pm-slice=\"2 2 []\"><p>e</p><p>tw</p></blockquote>",
+  "text": "e\n\ntw",
+  "after": "table(row(cell(p\"abe\" p\"tw¦cd\") cell(p\"x\"))) p\"end\""
+ },
+ {
+  "name": "parts of two quoted paragraphs into an empty cell",
+  "from": "<blockquote><p>on‹e</p><p>tw›o</p></blockquote>",
+  "into": "<table><tbody><tr><td><p>¦</p></td><td><p>x</p></td></tr></tbody></table><p>end</p>",
+  "html": "<blockquote data-pm-slice=\"2 2 []\"><p>e</p><p>tw</p></blockquote>",
+  "text": "e\n\ntw",
+  "after": "table(row(cell(quote(p\"e\" p\"tw¦\")) cell(p\"x\"))) p\"end\""
+ },
+ {
+  "name": "a paragraph and part of a quote into a paragraph",
+  "from": "<p>on‹e</p><blockquote><p>tw›o</p></blockquote>",
+  "into": "<p>ab¦cd</p><p>end</p>",
+  "html": "<p data-pm-slice=\"1 2 []\">e</p><blockquote><p>tw</p></blockquote>",
+  "text": "e\n\n\n\ntw",
+  "after": "p\"abe\" quote(p\"tw¦cd\") p\"end\""
+ },
+ {
+  "name": "a paragraph and part of a quote at the start of a paragraph",
+  "from": "<p>on‹e</p><blockquote><p>tw›o</p></blockquote>",
+  "into": "<p>¦ab</p><p>end</p>",
+  "html": "<p data-pm-slice=\"1 2 []\">e</p><blockquote><p>tw</p></blockquote>",
+  "text": "e\n\n\n\ntw",
+  "after": "p\"e\" quote(p\"tw¦ab\") p\"end\""
+ },
+ {
+  "name": "a paragraph and part of a quote at the end of a paragraph",
+  "from": "<p>on‹e</p><blockquote><p>tw›o</p></blockquote>",
+  "into": "<p>ab¦</p><p>end</p>",
+  "html": "<p data-pm-slice=\"1 2 []\">e</p><blockquote><p>tw</p></blockquote>",
+  "text": "e\n\n\n\ntw",
+  "after": "p\"abe\" quote(p\"tw¦\") p\"end\""
+ },
+ {
+  "name": "a paragraph and part of a quote into an empty paragraph",
+  "from": "<p>on‹e</p><blockquote><p>tw›o</p></blockquote>",
+  "into": "<p>x</p><p>¦</p><p>end</p>",
+  "html": "<p data-pm-slice=\"1 2 []\">e</p><blockquote><p>tw</p></blockquote>",
+  "text": "e\n\n\n\ntw",
+  "after": "p\"x\" p\"e\" quote(p\"tw¦\") p\"end\""
+ },
+ {
+  "name": "a paragraph and part of a quote over a whole paragraph",
+  "from": "<p>on‹e</p><blockquote><p>tw›o</p></blockquote>",
+  "into": "<p>x</p><p>‹ab›</p><p>end</p>",
+  "html": "<p data-pm-slice=\"1 2 []\">e</p><blockquote><p>tw</p></blockquote>",
+  "text": "e\n\n\n\ntw",
+  "after": "p\"x\" p\"e\" quote(p\"tw¦\") p\"end\""
+ },
+ {
+  "name": "a paragraph and part of a quote over parts of two paragraphs",
+  "from": "<p>on‹e</p><blockquote><p>tw›o</p></blockquote>",
+  "into": "<p>a‹b</p><p>c›d</p><p>end</p>",
+  "html": "<p data-pm-slice=\"1 2 []\">e</p><blockquote><p>tw</p></blockquote>",
+  "text": "e\n\n\n\ntw",
+  "after": "p\"ae\" quote(p\"tw¦d\") p\"end\""
+ },
+ {
+  "name": "a paragraph and part of a quote into a heading",
+  "from": "<p>on‹e</p><blockquote><p>tw›o</p></blockquote>",
+  "into": "<h2>ab¦cd</h2><p>end</p>",
+  "html": "<p data-pm-slice=\"1 2 []\">e</p><blockquote><p>tw</p></blockquote>",
+  "text": "e\n\n\n\ntw",
+  "after": "h2\"abe\" quote(p\"tw¦cd\") p\"end\""
+ },
+ {
+  "name": "a paragraph and part of a quote into an item",
+  "from": "<p>on‹e</p><blockquote><p>tw›o</p></blockquote>",
+  "into": "<ul><li><p>x</p></li><li><p>ab¦cd</p></li><li><p>y</p></li></ul><p>end</p>",
+  "html": "<p data-pm-slice=\"1 2 []\">e</p><blockquote><p>tw</p></blockquote>",
+  "text": "e\n\n\n\ntw",
+  "after": "ul(li(p\"x\") li(p\"abe\" quote(p\"tw¦cd\")) li(p\"y\")) p\"end\""
+ },
+ {
+  "name": "a paragraph and part of a quote into an empty item",
+  "from": "<p>on‹e</p><blockquote><p>tw›o</p></blockquote>",
+  "into": "<ul><li><p>x</p></li><li><p>¦</p></li></ul><p>end</p>",
+  "html": "<p data-pm-slice=\"1 2 []\">e</p><blockquote><p>tw</p></blockquote>",
+  "text": "e\n\n\n\ntw",
+  "after": "ul(li(p\"x\") li(p\"e\" quote(p\"tw¦\"))) p\"end\""
+ },
+ {
+  "name": "a paragraph and part of a quote into a nested item",
+  "from": "<p>on‹e</p><blockquote><p>tw›o</p></blockquote>",
+  "into": "<ul><li><p>x</p><ul><li><p>ab¦cd</p></li></ul></li></ul><p>end</p>",
+  "html": "<p data-pm-slice=\"1 2 []\">e</p><blockquote><p>tw</p></blockquote>",
+  "text": "e\n\n\n\ntw",
+  "after": "ul(li(p\"x\" ul(li(p\"abe\" quote(p\"tw¦cd\"))))) p\"end\""
+ },
+ {
+  "name": "a paragraph and part of a quote into a quote",
+  "from": "<p>on‹e</p><blockquote><p>tw›o</p></blockquote>",
+  "into": "<blockquote><p>ab¦cd</p></blockquote><p>end</p>",
+  "html": "<p data-pm-slice=\"1 2 []\">e</p><blockquote><p>tw</p></blockquote>",
+  "text": "e\n\n\n\ntw",
+  "after": "quote(p\"abe\" quote(p\"tw¦cd\")) p\"end\""
+ },
+ {
+  "name": "a paragraph and part of a quote into an empty quote",
+  "from": "<p>on‹e</p><blockquote><p>tw›o</p></blockquote>",
+  "into": "<blockquote><p>¦</p></blockquote><p>end</p>",
+  "html": "<p data-pm-slice=\"1 2 []\">e</p><blockquote><p>tw</p></blockquote>",
+  "text": "e\n\n\n\ntw",
+  "after": "quote(p\"e\" quote(p\"tw¦\")) p\"end\""
+ },
+ {
+  "name": "a paragraph and part of a quote into code",
+  "from": "<p>on‹e</p><blockquote><p>tw›o</p></blockquote>",
+  "into": "<pre><code>ab¦cd</code></pre><p>end</p>",
+  "html": "<p data-pm-slice=\"1 2 []\">e</p><blockquote><p>tw</p></blockquote>",
+  "text": "e\n\n\n\ntw",
+  "after": "pre\"abe\\n\\n\\n\\ntw¦cd\" p\"end\""
+ },
+ {
+  "name": "a paragraph and part of a quote into a cell",
+  "from": "<p>on‹e</p><blockquote><p>tw›o</p></blockquote>",
+  "into": "<table><tbody><tr><td><p>ab¦cd</p></td><td><p>x</p></td></tr></tbody></table><p>end</p>",
+  "html": "<p data-pm-slice=\"1 2 []\">e</p><blockquote><p>tw</p></blockquote>",
+  "text": "e\n\n\n\ntw",
+  "after": "table(row(cell(p\"abe\" quote(p\"tw¦cd\")) cell(p\"x\"))) p\"end\""
+ },
+ {
+  "name": "a paragraph and part of a quote into an empty cell",
+  "from": "<p>on‹e</p><blockquote><p>tw›o</p></blockquote>",
+  "into": "<table><tbody><tr><td><p>¦</p></td><td><p>x</p></td></tr></tbody></table><p>end</p>",
+  "html": "<p data-pm-slice=\"1 2 []\">e</p><blockquote><p>tw</p></blockquote>",
+  "text": "e\n\n\n\ntw",
+  "after": "table(row(cell(p\"e\" quote(p\"tw¦\")) cell(p\"x\"))) p\"end\""
+ },
+ {
+  "name": "part of a quote and a paragraph into a paragraph",
+  "from": "<blockquote><p>on‹e</p></blockquote><p>tw›o</p>",
+  "into": "<p>ab¦cd</p><p>end</p>",
+  "html": "<blockquote data-pm-slice=\"2 1 []\"><p>e</p></blockquote><p>tw</p>",
+  "text": "e\n\ntw",
+  "after": "p\"abe\" p\"tw¦cd\" p\"end\""
+ },
+ {
+  "name": "part of a quote and a paragraph at the start of a paragraph",
+  "from": "<blockquote><p>on‹e</p></blockquote><p>tw›o</p>",
+  "into": "<p>¦ab</p><p>end</p>",
+  "html": "<blockquote data-pm-slice=\"2 1 []\"><p>e</p></blockquote><p>tw</p>",
+  "text": "e\n\ntw",
+  "after": "quote(p\"e\") p\"tw¦ab\" p\"end\""
+ },
+ {
+  "name": "part of a quote and a paragraph at the end of a paragraph",
+  "from": "<blockquote><p>on‹e</p></blockquote><p>tw›o</p>",
+  "into": "<p>ab¦</p><p>end</p>",
+  "html": "<blockquote data-pm-slice=\"2 1 []\"><p>e</p></blockquote><p>tw</p>",
+  "text": "e\n\ntw",
+  "after": "p\"abe\" p\"tw¦\" p\"end\""
+ },
+ {
+  "name": "part of a quote and a paragraph into an empty paragraph",
+  "from": "<blockquote><p>on‹e</p></blockquote><p>tw›o</p>",
+  "into": "<p>x</p><p>¦</p><p>end</p>",
+  "html": "<blockquote data-pm-slice=\"2 1 []\"><p>e</p></blockquote><p>tw</p>",
+  "text": "e\n\ntw",
+  "after": "p\"x\" quote(p\"e\") p\"tw¦\" p\"end\""
+ },
+ {
+  "name": "part of a quote and a paragraph over a whole paragraph",
+  "from": "<blockquote><p>on‹e</p></blockquote><p>tw›o</p>",
+  "into": "<p>x</p><p>‹ab›</p><p>end</p>",
+  "html": "<blockquote data-pm-slice=\"2 1 []\"><p>e</p></blockquote><p>tw</p>",
+  "text": "e\n\ntw",
+  "after": "p\"x\" quote(p\"e\") p\"tw¦\" p\"end\""
+ },
+ {
+  "name": "part of a quote and a paragraph over parts of two paragraphs",
+  "from": "<blockquote><p>on‹e</p></blockquote><p>tw›o</p>",
+  "into": "<p>a‹b</p><p>c›d</p><p>end</p>",
+  "html": "<blockquote data-pm-slice=\"2 1 []\"><p>e</p></blockquote><p>tw</p>",
+  "text": "e\n\ntw",
+  "after": "p\"ae\" p\"tw¦d\" p\"end\""
+ },
+ {
+  "name": "part of a quote and a paragraph into a heading",
+  "from": "<blockquote><p>on‹e</p></blockquote><p>tw›o</p>",
+  "into": "<h2>ab¦cd</h2><p>end</p>",
+  "html": "<blockquote data-pm-slice=\"2 1 []\"><p>e</p></blockquote><p>tw</p>",
+  "text": "e\n\ntw",
+  "after": "h2\"abe\" p\"tw¦cd\" p\"end\""
+ },
+ {
+  "name": "part of a quote and a paragraph into an item",
+  "from": "<blockquote><p>on‹e</p></blockquote><p>tw›o</p>",
+  "into": "<ul><li><p>x</p></li><li><p>ab¦cd</p></li><li><p>y</p></li></ul><p>end</p>",
+  "html": "<blockquote data-pm-slice=\"2 1 []\"><p>e</p></blockquote><p>tw</p>",
+  "text": "e\n\ntw",
+  "after": "ul(li(p\"x\") li(p\"abe\" p\"tw¦cd\") li(p\"y\")) p\"end\""
+ },
+ {
+  "name": "part of a quote and a paragraph into an empty item",
+  "from": "<blockquote><p>on‹e</p></blockquote><p>tw›o</p>",
+  "into": "<ul><li><p>x</p></li><li><p>¦</p></li></ul><p>end</p>",
+  "html": "<blockquote data-pm-slice=\"2 1 []\"><p>e</p></blockquote><p>tw</p>",
+  "text": "e\n\ntw",
+  "after": "ul(li(p\"x\") li(p\"e\" p\"tw¦\")) p\"end\""
+ },
+ {
+  "name": "part of a quote and a paragraph into a nested item",
+  "from": "<blockquote><p>on‹e</p></blockquote><p>tw›o</p>",
+  "into": "<ul><li><p>x</p><ul><li><p>ab¦cd</p></li></ul></li></ul><p>end</p>",
+  "html": "<blockquote data-pm-slice=\"2 1 []\"><p>e</p></blockquote><p>tw</p>",
+  "text": "e\n\ntw",
+  "after": "ul(li(p\"x\" ul(li(p\"abe\" p\"tw¦cd\")))) p\"end\""
+ },
+ {
+  "name": "part of a quote and a paragraph into a quote",
+  "from": "<blockquote><p>on‹e</p></blockquote><p>tw›o</p>",
+  "into": "<blockquote><p>ab¦cd</p></blockquote><p>end</p>",
+  "html": "<blockquote data-pm-slice=\"2 1 []\"><p>e</p></blockquote><p>tw</p>",
+  "text": "e\n\ntw",
+  "after": "quote(p\"abe\") p\"tw¦cd\" p\"end\""
+ },
+ {
+  "name": "part of a quote and a paragraph into an empty quote",
+  "from": "<blockquote><p>on‹e</p></blockquote><p>tw›o</p>",
+  "into": "<blockquote><p>¦</p></blockquote><p>end</p>",
+  "html": "<blockquote data-pm-slice=\"2 1 []\"><p>e</p></blockquote><p>tw</p>",
+  "text": "e\n\ntw",
+  "after": "quote(p\"e\") p\"tw¦\" p\"end\""
+ },
+ {
+  "name": "part of a quote and a paragraph into code",
+  "from": "<blockquote><p>on‹e</p></blockquote><p>tw›o</p>",
+  "into": "<pre><code>ab¦cd</code></pre><p>end</p>",
+  "html": "<blockquote data-pm-slice=\"2 1 []\"><p>e</p></blockquote><p>tw</p>",
+  "text": "e\n\ntw",
+  "after": "pre\"abe\\n\\ntw¦cd\" p\"end\""
+ },
+ {
+  "name": "part of a quote and a paragraph into a cell",
+  "from": "<blockquote><p>on‹e</p></blockquote><p>tw›o</p>",
+  "into": "<table><tbody><tr><td><p>ab¦cd</p></td><td><p>x</p></td></tr></tbody></table><p>end</p>",
+  "html": "<blockquote data-pm-slice=\"2 1 []\"><p>e</p></blockquote><p>tw</p>",
+  "text": "e\n\ntw",
+  "after": "table(row(cell(p\"abe\" p\"tw¦cd\") cell(p\"x\"))) p\"end\""
+ },
+ {
+  "name": "part of a quote and a paragraph into an empty cell",
+  "from": "<blockquote><p>on‹e</p></blockquote><p>tw›o</p>",
+  "into": "<table><tbody><tr><td><p>¦</p></td><td><p>x</p></td></tr></tbody></table><p>end</p>",
+  "html": "<blockquote data-pm-slice=\"2 1 []\"><p>e</p></blockquote><p>tw</p>",
+  "text": "e\n\ntw",
+  "after": "table(row(cell(quote(p\"e\") p\"tw¦\") cell(p\"x\"))) p\"end\""
+ },
+ {
+  "name": "words of code into a paragraph",
+  "from": "<pre><code>on‹e\ntw›o</code></pre>",
+  "into": "<p>ab¦cd</p><p>end</p>",
+  "html": "<pre data-pm-slice=\"1 1 []\"><code>e\ntw</code></pre>",
+  "text": "e\ntw",
+  "after": "p\"abe\\ntw¦cd\" p\"end\""
+ },
+ {
+  "name": "words of code at the start of a paragraph",
+  "from": "<pre><code>on‹e\ntw›o</code></pre>",
+  "into": "<p>¦ab</p><p>end</p>",
+  "html": "<pre data-pm-slice=\"1 1 []\"><code>e\ntw</code></pre>",
+  "text": "e\ntw",
+  "after": "pre\"e\\ntw¦ab\" p\"end\""
+ },
+ {
+  "name": "words of code at the end of a paragraph",
+  "from": "<pre><code>on‹e\ntw›o</code></pre>",
+  "into": "<p>ab¦</p><p>end</p>",
+  "html": "<pre data-pm-slice=\"1 1 []\"><code>e\ntw</code></pre>",
+  "text": "e\ntw",
+  "after": "p\"abe\\ntw¦\" p\"end\""
+ },
+ {
+  "name": "words of code into an empty paragraph",
+  "from": "<pre><code>on‹e\ntw›o</code></pre>",
+  "into": "<p>x</p><p>¦</p><p>end</p>",
+  "html": "<pre data-pm-slice=\"1 1 []\"><code>e\ntw</code></pre>",
+  "text": "e\ntw",
+  "after": "p\"x\" pre\"e\\ntw¦\" p\"end\""
+ },
+ {
+  "name": "words of code over a whole paragraph",
+  "from": "<pre><code>on‹e\ntw›o</code></pre>",
+  "into": "<p>x</p><p>‹ab›</p><p>end</p>",
+  "html": "<pre data-pm-slice=\"1 1 []\"><code>e\ntw</code></pre>",
+  "text": "e\ntw",
+  "after": "p\"x\" pre\"e\\ntw¦\" p\"end\""
+ },
+ {
+  "name": "words of code over parts of two paragraphs",
+  "from": "<pre><code>on‹e\ntw›o</code></pre>",
+  "into": "<p>a‹b</p><p>c›d</p><p>end</p>",
+  "html": "<pre data-pm-slice=\"1 1 []\"><code>e\ntw</code></pre>",
+  "text": "e\ntw",
+  "after": "p\"ae\\ntw¦d\" p\"end\""
+ },
+ {
+  "name": "words of code into a heading",
+  "from": "<pre><code>on‹e\ntw›o</code></pre>",
+  "into": "<h2>ab¦cd</h2><p>end</p>",
+  "html": "<pre data-pm-slice=\"1 1 []\"><code>e\ntw</code></pre>",
+  "text": "e\ntw",
+  "after": "h2\"abe\\ntw¦cd\" p\"end\""
+ },
+ {
+  "name": "words of code into an item",
+  "from": "<pre><code>on‹e\ntw›o</code></pre>",
+  "into": "<ul><li><p>x</p></li><li><p>ab¦cd</p></li><li><p>y</p></li></ul><p>end</p>",
+  "html": "<pre data-pm-slice=\"1 1 []\"><code>e\ntw</code></pre>",
+  "text": "e\ntw",
+  "after": "ul(li(p\"x\") li(p\"abe\\ntw¦cd\") li(p\"y\")) p\"end\""
+ },
+ {
+  "name": "words of code into an empty item",
+  "from": "<pre><code>on‹e\ntw›o</code></pre>",
+  "into": "<ul><li><p>x</p></li><li><p>¦</p></li></ul><p>end</p>",
+  "html": "<pre data-pm-slice=\"1 1 []\"><code>e\ntw</code></pre>",
+  "text": "e\ntw",
+  "after": "ul(li(p\"x\") li(p\"e\\ntw¦\")) p\"end\""
+ },
+ {
+  "name": "words of code into a nested item",
+  "from": "<pre><code>on‹e\ntw›o</code></pre>",
+  "into": "<ul><li><p>x</p><ul><li><p>ab¦cd</p></li></ul></li></ul><p>end</p>",
+  "html": "<pre data-pm-slice=\"1 1 []\"><code>e\ntw</code></pre>",
+  "text": "e\ntw",
+  "after": "ul(li(p\"x\" ul(li(p\"abe\\ntw¦cd\")))) p\"end\""
+ },
+ {
+  "name": "words of code into a quote",
+  "from": "<pre><code>on‹e\ntw›o</code></pre>",
+  "into": "<blockquote><p>ab¦cd</p></blockquote><p>end</p>",
+  "html": "<pre data-pm-slice=\"1 1 []\"><code>e\ntw</code></pre>",
+  "text": "e\ntw",
+  "after": "quote(p\"abe\\ntw¦cd\") p\"end\""
+ },
+ {
+  "name": "words of code into an empty quote",
+  "from": "<pre><code>on‹e\ntw›o</code></pre>",
+  "into": "<blockquote><p>¦</p></blockquote><p>end</p>",
+  "html": "<pre data-pm-slice=\"1 1 []\"><code>e\ntw</code></pre>",
+  "text": "e\ntw",
+  "after": "quote(pre\"e\\ntw¦\") p\"end\""
+ },
+ {
+  "name": "words of code into code",
+  "from": "<pre><code>on‹e\ntw›o</code></pre>",
+  "into": "<pre><code>ab¦cd</code></pre><p>end</p>",
+  "html": "<pre data-pm-slice=\"1 1 []\"><code>e\ntw</code></pre>",
+  "text": "e\ntw",
+  "after": "pre\"abe\\ntw¦cd\" p\"end\""
+ },
+ {
+  "name": "words of code into a cell",
+  "from": "<pre><code>on‹e\ntw›o</code></pre>",
+  "into": "<table><tbody><tr><td><p>ab¦cd</p></td><td><p>x</p></td></tr></tbody></table><p>end</p>",
+  "html": "<pre data-pm-slice=\"1 1 []\"><code>e\ntw</code></pre>",
+  "text": "e\ntw",
+  "after": "table(row(cell(p\"abe\\ntw¦cd\") cell(p\"x\"))) p\"end\""
+ },
+ {
+  "name": "words of code into an empty cell",
+  "from": "<pre><code>on‹e\ntw›o</code></pre>",
+  "into": "<table><tbody><tr><td><p>¦</p></td><td><p>x</p></td></tr></tbody></table><p>end</p>",
+  "html": "<pre data-pm-slice=\"1 1 []\"><code>e\ntw</code></pre>",
+  "text": "e\ntw",
+  "after": "table(row(cell(pre\"e\\ntw¦\") cell(p\"x\"))) p\"end\""
+ },
+ {
+  "name": "words around a rule into a paragraph",
+  "from": "<p>on‹e</p><hr><p>tw›o</p>",
+  "into": "<p>ab¦cd</p><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">e</p><hr><p>tw</p>",
+  "text": "e\n\n\n\ntw",
+  "after": "p\"abe\" hr p\"tw¦cd\" p\"end\""
+ },
+ {
+  "name": "words around a rule at the start of a paragraph",
+  "from": "<p>on‹e</p><hr><p>tw›o</p>",
+  "into": "<p>¦ab</p><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">e</p><hr><p>tw</p>",
+  "text": "e\n\n\n\ntw",
+  "after": "p\"e\" hr p\"tw¦ab\" p\"end\""
+ },
+ {
+  "name": "words around a rule at the end of a paragraph",
+  "from": "<p>on‹e</p><hr><p>tw›o</p>",
+  "into": "<p>ab¦</p><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">e</p><hr><p>tw</p>",
+  "text": "e\n\n\n\ntw",
+  "after": "p\"abe\" hr p\"tw¦\" p\"end\""
+ },
+ {
+  "name": "words around a rule into an empty paragraph",
+  "from": "<p>on‹e</p><hr><p>tw›o</p>",
+  "into": "<p>x</p><p>¦</p><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">e</p><hr><p>tw</p>",
+  "text": "e\n\n\n\ntw",
+  "after": "p\"x\" p\"e\" hr p\"tw¦\" p\"end\""
+ },
+ {
+  "name": "words around a rule over a whole paragraph",
+  "from": "<p>on‹e</p><hr><p>tw›o</p>",
+  "into": "<p>x</p><p>‹ab›</p><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">e</p><hr><p>tw</p>",
+  "text": "e\n\n\n\ntw",
+  "after": "p\"x\" p\"e\" hr p\"tw¦\" p\"end\""
+ },
+ {
+  "name": "words around a rule over parts of two paragraphs",
+  "from": "<p>on‹e</p><hr><p>tw›o</p>",
+  "into": "<p>a‹b</p><p>c›d</p><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">e</p><hr><p>tw</p>",
+  "text": "e\n\n\n\ntw",
+  "after": "p\"ae\" hr p\"tw¦d\" p\"end\""
+ },
+ {
+  "name": "words around a rule into a heading",
+  "from": "<p>on‹e</p><hr><p>tw›o</p>",
+  "into": "<h2>ab¦cd</h2><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">e</p><hr><p>tw</p>",
+  "text": "e\n\n\n\ntw",
+  "after": "h2\"abe\" hr p\"tw¦cd\" p\"end\""
+ },
+ {
+  "name": "words around a rule into an item",
+  "from": "<p>on‹e</p><hr><p>tw›o</p>",
+  "into": "<ul><li><p>x</p></li><li><p>ab¦cd</p></li><li><p>y</p></li></ul><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">e</p><hr><p>tw</p>",
+  "text": "e\n\n\n\ntw",
+  "after": "ul(li(p\"x\") li(p\"abe\" hr p\"tw¦cd\") li(p\"y\")) p\"end\""
+ },
+ {
+  "name": "words around a rule into an empty item",
+  "from": "<p>on‹e</p><hr><p>tw›o</p>",
+  "into": "<ul><li><p>x</p></li><li><p>¦</p></li></ul><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">e</p><hr><p>tw</p>",
+  "text": "e\n\n\n\ntw",
+  "after": "ul(li(p\"x\") li(p\"e\" hr p\"tw¦\")) p\"end\""
+ },
+ {
+  "name": "words around a rule into a nested item",
+  "from": "<p>on‹e</p><hr><p>tw›o</p>",
+  "into": "<ul><li><p>x</p><ul><li><p>ab¦cd</p></li></ul></li></ul><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">e</p><hr><p>tw</p>",
+  "text": "e\n\n\n\ntw",
+  "after": "ul(li(p\"x\" ul(li(p\"abe\" hr p\"tw¦cd\")))) p\"end\""
+ },
+ {
+  "name": "words around a rule into a quote",
+  "from": "<p>on‹e</p><hr><p>tw›o</p>",
+  "into": "<blockquote><p>ab¦cd</p></blockquote><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">e</p><hr><p>tw</p>",
+  "text": "e\n\n\n\ntw",
+  "after": "quote(p\"abe\" hr p\"tw¦cd\") p\"end\""
+ },
+ {
+  "name": "words around a rule into an empty quote",
+  "from": "<p>on‹e</p><hr><p>tw›o</p>",
+  "into": "<blockquote><p>¦</p></blockquote><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">e</p><hr><p>tw</p>",
+  "text": "e\n\n\n\ntw",
+  "after": "quote(p\"e\" hr p\"tw¦\") p\"end\""
+ },
+ {
+  "name": "words around a rule into code",
+  "from": "<p>on‹e</p><hr><p>tw›o</p>",
+  "into": "<pre><code>ab¦cd</code></pre><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">e</p><hr><p>tw</p>",
+  "text": "e\n\n\n\ntw",
+  "after": "pre\"abe\\n\\n\\n\\ntw¦cd\" p\"end\""
+ },
+ {
+  "name": "words around a rule into a cell",
+  "from": "<p>on‹e</p><hr><p>tw›o</p>",
+  "into": "<table><tbody><tr><td><p>ab¦cd</p></td><td><p>x</p></td></tr></tbody></table><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">e</p><hr><p>tw</p>",
+  "text": "e\n\n\n\ntw",
+  "after": "table(row(cell(p\"abe\" hr p\"tw¦cd\") cell(p\"x\"))) p\"end\""
+ },
+ {
+  "name": "words around a rule into an empty cell",
+  "from": "<p>on‹e</p><hr><p>tw›o</p>",
+  "into": "<table><tbody><tr><td><p>¦</p></td><td><p>x</p></td></tr></tbody></table><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">e</p><hr><p>tw</p>",
+  "text": "e\n\n\n\ntw",
+  "after": "table(row(cell(p\"e\" hr p\"tw¦\") cell(p\"x\"))) p\"end\""
+ },
+ {
+  "name": "words around a table into a paragraph",
+  "from": "<p>on‹e</p><table><tbody><tr><td><p>a</p></td><td><p>b</p></td></tr></tbody></table><p>tw›o</p>",
+  "into": "<p>ab¦cd</p><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">e</p><table data-table-alignment=\"left\" style=\"min-width: 80px; margin-left: 0px; margin-right: auto;\"><colgroup><col style=\"min-width: 40px;\"><col style=\"min-width: 40px;\"></colgroup><tbody><tr><td><p>a</p></td><td><p>b</p></td></tr></tbody></table><p>tw</p>",
+  "text": "e\n\n\n\n\n\n\n\na\n\n\n\nb\n\ntw",
+  "after": "p\"abe\" table(row(cell(p\"a\") cell(p\"b\"))) p\"tw¦cd\" p\"end\""
+ },
+ {
+  "name": "words around a table at the start of a paragraph",
+  "from": "<p>on‹e</p><table><tbody><tr><td><p>a</p></td><td><p>b</p></td></tr></tbody></table><p>tw›o</p>",
+  "into": "<p>¦ab</p><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">e</p><table data-table-alignment=\"left\" style=\"min-width: 80px; margin-left: 0px; margin-right: auto;\"><colgroup><col style=\"min-width: 40px;\"><col style=\"min-width: 40px;\"></colgroup><tbody><tr><td><p>a</p></td><td><p>b</p></td></tr></tbody></table><p>tw</p>",
+  "text": "e\n\n\n\n\n\n\n\na\n\n\n\nb\n\ntw",
+  "after": "p\"e\" table(row(cell(p\"a\") cell(p\"b\"))) p\"tw¦ab\" p\"end\""
+ },
+ {
+  "name": "words around a table at the end of a paragraph",
+  "from": "<p>on‹e</p><table><tbody><tr><td><p>a</p></td><td><p>b</p></td></tr></tbody></table><p>tw›o</p>",
+  "into": "<p>ab¦</p><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">e</p><table data-table-alignment=\"left\" style=\"min-width: 80px; margin-left: 0px; margin-right: auto;\"><colgroup><col style=\"min-width: 40px;\"><col style=\"min-width: 40px;\"></colgroup><tbody><tr><td><p>a</p></td><td><p>b</p></td></tr></tbody></table><p>tw</p>",
+  "text": "e\n\n\n\n\n\n\n\na\n\n\n\nb\n\ntw",
+  "after": "p\"abe\" table(row(cell(p\"a\") cell(p\"b\"))) p\"tw¦\" p\"end\""
+ },
+ {
+  "name": "words around a table into an empty paragraph",
+  "from": "<p>on‹e</p><table><tbody><tr><td><p>a</p></td><td><p>b</p></td></tr></tbody></table><p>tw›o</p>",
+  "into": "<p>x</p><p>¦</p><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">e</p><table data-table-alignment=\"left\" style=\"min-width: 80px; margin-left: 0px; margin-right: auto;\"><colgroup><col style=\"min-width: 40px;\"><col style=\"min-width: 40px;\"></colgroup><tbody><tr><td><p>a</p></td><td><p>b</p></td></tr></tbody></table><p>tw</p>",
+  "text": "e\n\n\n\n\n\n\n\na\n\n\n\nb\n\ntw",
+  "after": "p\"x\" p\"e\" table(row(cell(p\"a\") cell(p\"b\"))) p\"tw¦\" p\"end\""
+ },
+ {
+  "name": "words around a table over a whole paragraph",
+  "from": "<p>on‹e</p><table><tbody><tr><td><p>a</p></td><td><p>b</p></td></tr></tbody></table><p>tw›o</p>",
+  "into": "<p>x</p><p>‹ab›</p><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">e</p><table data-table-alignment=\"left\" style=\"min-width: 80px; margin-left: 0px; margin-right: auto;\"><colgroup><col style=\"min-width: 40px;\"><col style=\"min-width: 40px;\"></colgroup><tbody><tr><td><p>a</p></td><td><p>b</p></td></tr></tbody></table><p>tw</p>",
+  "text": "e\n\n\n\n\n\n\n\na\n\n\n\nb\n\ntw",
+  "after": "p\"x\" p\"e\" table(row(cell(p\"a\") cell(p\"b\"))) p\"tw¦\" p\"end\""
+ },
+ {
+  "name": "words around a table over parts of two paragraphs",
+  "from": "<p>on‹e</p><table><tbody><tr><td><p>a</p></td><td><p>b</p></td></tr></tbody></table><p>tw›o</p>",
+  "into": "<p>a‹b</p><p>c›d</p><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">e</p><table data-table-alignment=\"left\" style=\"min-width: 80px; margin-left: 0px; margin-right: auto;\"><colgroup><col style=\"min-width: 40px;\"><col style=\"min-width: 40px;\"></colgroup><tbody><tr><td><p>a</p></td><td><p>b</p></td></tr></tbody></table><p>tw</p>",
+  "text": "e\n\n\n\n\n\n\n\na\n\n\n\nb\n\ntw",
+  "after": "p\"ae\" table(row(cell(p\"a\") cell(p\"b\"))) p\"tw¦d\" p\"end\""
+ },
+ {
+  "name": "words around a table into a heading",
+  "from": "<p>on‹e</p><table><tbody><tr><td><p>a</p></td><td><p>b</p></td></tr></tbody></table><p>tw›o</p>",
+  "into": "<h2>ab¦cd</h2><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">e</p><table data-table-alignment=\"left\" style=\"min-width: 80px; margin-left: 0px; margin-right: auto;\"><colgroup><col style=\"min-width: 40px;\"><col style=\"min-width: 40px;\"></colgroup><tbody><tr><td><p>a</p></td><td><p>b</p></td></tr></tbody></table><p>tw</p>",
+  "text": "e\n\n\n\n\n\n\n\na\n\n\n\nb\n\ntw",
+  "after": "h2\"abe\" table(row(cell(p\"a\") cell(p\"b\"))) p\"tw¦cd\" p\"end\""
+ },
+ {
+  "name": "words around a table into an item",
+  "from": "<p>on‹e</p><table><tbody><tr><td><p>a</p></td><td><p>b</p></td></tr></tbody></table><p>tw›o</p>",
+  "into": "<ul><li><p>x</p></li><li><p>ab¦cd</p></li><li><p>y</p></li></ul><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">e</p><table data-table-alignment=\"left\" style=\"min-width: 80px; margin-left: 0px; margin-right: auto;\"><colgroup><col style=\"min-width: 40px;\"><col style=\"min-width: 40px;\"></colgroup><tbody><tr><td><p>a</p></td><td><p>b</p></td></tr></tbody></table><p>tw</p>",
+  "text": "e\n\n\n\n\n\n\n\na\n\n\n\nb\n\ntw",
+  "after": "ul(li(p\"x\") li(p\"abe\" table(row(cell(p\"a\") cell(p\"b\"))) p\"tw¦cd\") li(p\"y\")) p\"end\""
+ },
+ {
+  "name": "words around a table into an empty item",
+  "from": "<p>on‹e</p><table><tbody><tr><td><p>a</p></td><td><p>b</p></td></tr></tbody></table><p>tw›o</p>",
+  "into": "<ul><li><p>x</p></li><li><p>¦</p></li></ul><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">e</p><table data-table-alignment=\"left\" style=\"min-width: 80px; margin-left: 0px; margin-right: auto;\"><colgroup><col style=\"min-width: 40px;\"><col style=\"min-width: 40px;\"></colgroup><tbody><tr><td><p>a</p></td><td><p>b</p></td></tr></tbody></table><p>tw</p>",
+  "text": "e\n\n\n\n\n\n\n\na\n\n\n\nb\n\ntw",
+  "after": "ul(li(p\"x\") li(p\"e\" table(row(cell(p\"a\") cell(p\"b\"))) p\"tw¦\")) p\"end\""
+ },
+ {
+  "name": "words around a table into a nested item",
+  "from": "<p>on‹e</p><table><tbody><tr><td><p>a</p></td><td><p>b</p></td></tr></tbody></table><p>tw›o</p>",
+  "into": "<ul><li><p>x</p><ul><li><p>ab¦cd</p></li></ul></li></ul><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">e</p><table data-table-alignment=\"left\" style=\"min-width: 80px; margin-left: 0px; margin-right: auto;\"><colgroup><col style=\"min-width: 40px;\"><col style=\"min-width: 40px;\"></colgroup><tbody><tr><td><p>a</p></td><td><p>b</p></td></tr></tbody></table><p>tw</p>",
+  "text": "e\n\n\n\n\n\n\n\na\n\n\n\nb\n\ntw",
+  "after": "ul(li(p\"x\" ul(li(p\"abe\" table(row(cell(p\"a\") cell(p\"b\"))) p\"tw¦cd\")))) p\"end\""
+ },
+ {
+  "name": "words around a table into a quote",
+  "from": "<p>on‹e</p><table><tbody><tr><td><p>a</p></td><td><p>b</p></td></tr></tbody></table><p>tw›o</p>",
+  "into": "<blockquote><p>ab¦cd</p></blockquote><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">e</p><table data-table-alignment=\"left\" style=\"min-width: 80px; margin-left: 0px; margin-right: auto;\"><colgroup><col style=\"min-width: 40px;\"><col style=\"min-width: 40px;\"></colgroup><tbody><tr><td><p>a</p></td><td><p>b</p></td></tr></tbody></table><p>tw</p>",
+  "text": "e\n\n\n\n\n\n\n\na\n\n\n\nb\n\ntw",
+  "after": "quote(p\"abe\" table(row(cell(p\"a\") cell(p\"b\"))) p\"tw¦cd\") p\"end\""
+ },
+ {
+  "name": "words around a table into an empty quote",
+  "from": "<p>on‹e</p><table><tbody><tr><td><p>a</p></td><td><p>b</p></td></tr></tbody></table><p>tw›o</p>",
+  "into": "<blockquote><p>¦</p></blockquote><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">e</p><table data-table-alignment=\"left\" style=\"min-width: 80px; margin-left: 0px; margin-right: auto;\"><colgroup><col style=\"min-width: 40px;\"><col style=\"min-width: 40px;\"></colgroup><tbody><tr><td><p>a</p></td><td><p>b</p></td></tr></tbody></table><p>tw</p>",
+  "text": "e\n\n\n\n\n\n\n\na\n\n\n\nb\n\ntw",
+  "after": "quote(p\"e\" table(row(cell(p\"a\") cell(p\"b\"))) p\"tw¦\") p\"end\""
+ },
+ {
+  "name": "words around a table into code",
+  "from": "<p>on‹e</p><table><tbody><tr><td><p>a</p></td><td><p>b</p></td></tr></tbody></table><p>tw›o</p>",
+  "into": "<pre><code>ab¦cd</code></pre><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">e</p><table data-table-alignment=\"left\" style=\"min-width: 80px; margin-left: 0px; margin-right: auto;\"><colgroup><col style=\"min-width: 40px;\"><col style=\"min-width: 40px;\"></colgroup><tbody><tr><td><p>a</p></td><td><p>b</p></td></tr></tbody></table><p>tw</p>",
+  "text": "e\n\n\n\n\n\n\n\na\n\n\n\nb\n\ntw",
+  "after": "pre\"abe\\n\\n\\n\\n\\n\\n\\n\\na\\n\\n\\n\\nb\\n\\ntw¦cd\" p\"end\""
+ },
+ {
+  "name": "words around a table into a cell",
+  "from": "<p>on‹e</p><table><tbody><tr><td><p>a</p></td><td><p>b</p></td></tr></tbody></table><p>tw›o</p>",
+  "into": "<table><tbody><tr><td><p>ab¦cd</p></td><td><p>x</p></td></tr></tbody></table><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">e</p><table data-table-alignment=\"left\" style=\"min-width: 80px; margin-left: 0px; margin-right: auto;\"><colgroup><col style=\"min-width: 40px;\"><col style=\"min-width: 40px;\"></colgroup><tbody><tr><td><p>a</p></td><td><p>b</p></td></tr></tbody></table><p>tw</p>",
+  "text": "e\n\n\n\n\n\n\n\na\n\n\n\nb\n\ntw",
+  "after": "table(row(cell(p\"abe\" table(row(cell(p\"a\") cell(p\"b\"))) p\"tw¦cd\") cell(p\"x\"))) p\"end\""
+ },
+ {
+  "name": "words around a table into an empty cell",
+  "from": "<p>on‹e</p><table><tbody><tr><td><p>a</p></td><td><p>b</p></td></tr></tbody></table><p>tw›o</p>",
+  "into": "<table><tbody><tr><td><p>¦</p></td><td><p>x</p></td></tr></tbody></table><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">e</p><table data-table-alignment=\"left\" style=\"min-width: 80px; margin-left: 0px; margin-right: auto;\"><colgroup><col style=\"min-width: 40px;\"><col style=\"min-width: 40px;\"></colgroup><tbody><tr><td><p>a</p></td><td><p>b</p></td></tr></tbody></table><p>tw</p>",
+  "text": "e\n\n\n\n\n\n\n\na\n\n\n\nb\n\ntw",
+  "after": "table(row(cell(p\"e\" table(row(cell(p\"a\") cell(p\"b\"))) p\"tw¦\") cell(p\"x\"))) p\"end\""
+ },
+ {
+  "name": "words of a cell into a paragraph",
+  "from": "<table><tbody><tr><td><p>on‹e tw›o</p></td><td><p>x</p></td></tr></tbody></table>",
+  "into": "<p>ab¦cd</p><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 [&quot;table&quot;,{&quot;tableWidth&quot;:null,&quot;tableAlignment&quot;:&quot;left&quot;,&quot;tableCaption&quot;:null,&quot;tableStyle&quot;:null},&quot;tableRow&quot;,null,&quot;tableCell&quot;,{&quot;backgroundColor&quot;:null,&quot;align&quot;:null,&quot;verticalAlign&quot;:null,&quot;borderColor&quot;:null,&quot;borderStyle&quot;:null,&quot;borderWidth&quot;:null,&quot;cellStylePreset&quot;:null,&quot;colspan&quot;:1,&quot;rowspan&quot;:1,&quot;colwidth&quot;:null}]\">e tw</p>",
+  "text": "e tw",
+  "after": "p\"abe tw¦cd\" p\"end\""
+ },
+ {
+  "name": "words of a cell at the start of a paragraph",
+  "from": "<table><tbody><tr><td><p>on‹e tw›o</p></td><td><p>x</p></td></tr></tbody></table>",
+  "into": "<p>¦ab</p><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 [&quot;table&quot;,{&quot;tableWidth&quot;:null,&quot;tableAlignment&quot;:&quot;left&quot;,&quot;tableCaption&quot;:null,&quot;tableStyle&quot;:null},&quot;tableRow&quot;,null,&quot;tableCell&quot;,{&quot;backgroundColor&quot;:null,&quot;align&quot;:null,&quot;verticalAlign&quot;:null,&quot;borderColor&quot;:null,&quot;borderStyle&quot;:null,&quot;borderWidth&quot;:null,&quot;cellStylePreset&quot;:null,&quot;colspan&quot;:1,&quot;rowspan&quot;:1,&quot;colwidth&quot;:null}]\">e tw</p>",
+  "text": "e tw",
+  "after": "p\"e tw¦ab\" p\"end\""
+ },
+ {
+  "name": "words of a cell at the end of a paragraph",
+  "from": "<table><tbody><tr><td><p>on‹e tw›o</p></td><td><p>x</p></td></tr></tbody></table>",
+  "into": "<p>ab¦</p><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 [&quot;table&quot;,{&quot;tableWidth&quot;:null,&quot;tableAlignment&quot;:&quot;left&quot;,&quot;tableCaption&quot;:null,&quot;tableStyle&quot;:null},&quot;tableRow&quot;,null,&quot;tableCell&quot;,{&quot;backgroundColor&quot;:null,&quot;align&quot;:null,&quot;verticalAlign&quot;:null,&quot;borderColor&quot;:null,&quot;borderStyle&quot;:null,&quot;borderWidth&quot;:null,&quot;cellStylePreset&quot;:null,&quot;colspan&quot;:1,&quot;rowspan&quot;:1,&quot;colwidth&quot;:null}]\">e tw</p>",
+  "text": "e tw",
+  "after": "p\"abe tw¦\" p\"end\""
+ },
+ {
+  "name": "words of a cell into an empty paragraph",
+  "from": "<table><tbody><tr><td><p>on‹e tw›o</p></td><td><p>x</p></td></tr></tbody></table>",
+  "into": "<p>x</p><p>¦</p><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 [&quot;table&quot;,{&quot;tableWidth&quot;:null,&quot;tableAlignment&quot;:&quot;left&quot;,&quot;tableCaption&quot;:null,&quot;tableStyle&quot;:null},&quot;tableRow&quot;,null,&quot;tableCell&quot;,{&quot;backgroundColor&quot;:null,&quot;align&quot;:null,&quot;verticalAlign&quot;:null,&quot;borderColor&quot;:null,&quot;borderStyle&quot;:null,&quot;borderWidth&quot;:null,&quot;cellStylePreset&quot;:null,&quot;colspan&quot;:1,&quot;rowspan&quot;:1,&quot;colwidth&quot;:null}]\">e tw</p>",
+  "text": "e tw",
+  "after": "p\"x\" p\"e tw¦\" p\"end\""
+ },
+ {
+  "name": "words of a cell over a whole paragraph",
+  "from": "<table><tbody><tr><td><p>on‹e tw›o</p></td><td><p>x</p></td></tr></tbody></table>",
+  "into": "<p>x</p><p>‹ab›</p><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 [&quot;table&quot;,{&quot;tableWidth&quot;:null,&quot;tableAlignment&quot;:&quot;left&quot;,&quot;tableCaption&quot;:null,&quot;tableStyle&quot;:null},&quot;tableRow&quot;,null,&quot;tableCell&quot;,{&quot;backgroundColor&quot;:null,&quot;align&quot;:null,&quot;verticalAlign&quot;:null,&quot;borderColor&quot;:null,&quot;borderStyle&quot;:null,&quot;borderWidth&quot;:null,&quot;cellStylePreset&quot;:null,&quot;colspan&quot;:1,&quot;rowspan&quot;:1,&quot;colwidth&quot;:null}]\">e tw</p>",
+  "text": "e tw",
+  "after": "p\"x\" p\"e tw¦\" p\"end\""
+ },
+ {
+  "name": "words of a cell over parts of two paragraphs",
+  "from": "<table><tbody><tr><td><p>on‹e tw›o</p></td><td><p>x</p></td></tr></tbody></table>",
+  "into": "<p>a‹b</p><p>c›d</p><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 [&quot;table&quot;,{&quot;tableWidth&quot;:null,&quot;tableAlignment&quot;:&quot;left&quot;,&quot;tableCaption&quot;:null,&quot;tableStyle&quot;:null},&quot;tableRow&quot;,null,&quot;tableCell&quot;,{&quot;backgroundColor&quot;:null,&quot;align&quot;:null,&quot;verticalAlign&quot;:null,&quot;borderColor&quot;:null,&quot;borderStyle&quot;:null,&quot;borderWidth&quot;:null,&quot;cellStylePreset&quot;:null,&quot;colspan&quot;:1,&quot;rowspan&quot;:1,&quot;colwidth&quot;:null}]\">e tw</p>",
+  "text": "e tw",
+  "after": "p\"ae tw¦d\" p\"end\""
+ },
+ {
+  "name": "words of a cell into a heading",
+  "from": "<table><tbody><tr><td><p>on‹e tw›o</p></td><td><p>x</p></td></tr></tbody></table>",
+  "into": "<h2>ab¦cd</h2><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 [&quot;table&quot;,{&quot;tableWidth&quot;:null,&quot;tableAlignment&quot;:&quot;left&quot;,&quot;tableCaption&quot;:null,&quot;tableStyle&quot;:null},&quot;tableRow&quot;,null,&quot;tableCell&quot;,{&quot;backgroundColor&quot;:null,&quot;align&quot;:null,&quot;verticalAlign&quot;:null,&quot;borderColor&quot;:null,&quot;borderStyle&quot;:null,&quot;borderWidth&quot;:null,&quot;cellStylePreset&quot;:null,&quot;colspan&quot;:1,&quot;rowspan&quot;:1,&quot;colwidth&quot;:null}]\">e tw</p>",
+  "text": "e tw",
+  "after": "h2\"abe tw¦cd\" p\"end\""
+ },
+ {
+  "name": "words of a cell into an item",
+  "from": "<table><tbody><tr><td><p>on‹e tw›o</p></td><td><p>x</p></td></tr></tbody></table>",
+  "into": "<ul><li><p>x</p></li><li><p>ab¦cd</p></li><li><p>y</p></li></ul><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 [&quot;table&quot;,{&quot;tableWidth&quot;:null,&quot;tableAlignment&quot;:&quot;left&quot;,&quot;tableCaption&quot;:null,&quot;tableStyle&quot;:null},&quot;tableRow&quot;,null,&quot;tableCell&quot;,{&quot;backgroundColor&quot;:null,&quot;align&quot;:null,&quot;verticalAlign&quot;:null,&quot;borderColor&quot;:null,&quot;borderStyle&quot;:null,&quot;borderWidth&quot;:null,&quot;cellStylePreset&quot;:null,&quot;colspan&quot;:1,&quot;rowspan&quot;:1,&quot;colwidth&quot;:null}]\">e tw</p>",
+  "text": "e tw",
+  "after": "ul(li(p\"x\") li(p\"abe tw¦cd\") li(p\"y\")) p\"end\""
+ },
+ {
+  "name": "words of a cell into an empty item",
+  "from": "<table><tbody><tr><td><p>on‹e tw›o</p></td><td><p>x</p></td></tr></tbody></table>",
+  "into": "<ul><li><p>x</p></li><li><p>¦</p></li></ul><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 [&quot;table&quot;,{&quot;tableWidth&quot;:null,&quot;tableAlignment&quot;:&quot;left&quot;,&quot;tableCaption&quot;:null,&quot;tableStyle&quot;:null},&quot;tableRow&quot;,null,&quot;tableCell&quot;,{&quot;backgroundColor&quot;:null,&quot;align&quot;:null,&quot;verticalAlign&quot;:null,&quot;borderColor&quot;:null,&quot;borderStyle&quot;:null,&quot;borderWidth&quot;:null,&quot;cellStylePreset&quot;:null,&quot;colspan&quot;:1,&quot;rowspan&quot;:1,&quot;colwidth&quot;:null}]\">e tw</p>",
+  "text": "e tw",
+  "after": "ul(li(p\"x\") li(p\"e tw¦\")) p\"end\""
+ },
+ {
+  "name": "words of a cell into a nested item",
+  "from": "<table><tbody><tr><td><p>on‹e tw›o</p></td><td><p>x</p></td></tr></tbody></table>",
+  "into": "<ul><li><p>x</p><ul><li><p>ab¦cd</p></li></ul></li></ul><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 [&quot;table&quot;,{&quot;tableWidth&quot;:null,&quot;tableAlignment&quot;:&quot;left&quot;,&quot;tableCaption&quot;:null,&quot;tableStyle&quot;:null},&quot;tableRow&quot;,null,&quot;tableCell&quot;,{&quot;backgroundColor&quot;:null,&quot;align&quot;:null,&quot;verticalAlign&quot;:null,&quot;borderColor&quot;:null,&quot;borderStyle&quot;:null,&quot;borderWidth&quot;:null,&quot;cellStylePreset&quot;:null,&quot;colspan&quot;:1,&quot;rowspan&quot;:1,&quot;colwidth&quot;:null}]\">e tw</p>",
+  "text": "e tw",
+  "after": "ul(li(p\"x\" ul(li(p\"abe tw¦cd\")))) p\"end\""
+ },
+ {
+  "name": "words of a cell into a quote",
+  "from": "<table><tbody><tr><td><p>on‹e tw›o</p></td><td><p>x</p></td></tr></tbody></table>",
+  "into": "<blockquote><p>ab¦cd</p></blockquote><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 [&quot;table&quot;,{&quot;tableWidth&quot;:null,&quot;tableAlignment&quot;:&quot;left&quot;,&quot;tableCaption&quot;:null,&quot;tableStyle&quot;:null},&quot;tableRow&quot;,null,&quot;tableCell&quot;,{&quot;backgroundColor&quot;:null,&quot;align&quot;:null,&quot;verticalAlign&quot;:null,&quot;borderColor&quot;:null,&quot;borderStyle&quot;:null,&quot;borderWidth&quot;:null,&quot;cellStylePreset&quot;:null,&quot;colspan&quot;:1,&quot;rowspan&quot;:1,&quot;colwidth&quot;:null}]\">e tw</p>",
+  "text": "e tw",
+  "after": "quote(p\"abe tw¦cd\") p\"end\""
+ },
+ {
+  "name": "words of a cell into an empty quote",
+  "from": "<table><tbody><tr><td><p>on‹e tw›o</p></td><td><p>x</p></td></tr></tbody></table>",
+  "into": "<blockquote><p>¦</p></blockquote><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 [&quot;table&quot;,{&quot;tableWidth&quot;:null,&quot;tableAlignment&quot;:&quot;left&quot;,&quot;tableCaption&quot;:null,&quot;tableStyle&quot;:null},&quot;tableRow&quot;,null,&quot;tableCell&quot;,{&quot;backgroundColor&quot;:null,&quot;align&quot;:null,&quot;verticalAlign&quot;:null,&quot;borderColor&quot;:null,&quot;borderStyle&quot;:null,&quot;borderWidth&quot;:null,&quot;cellStylePreset&quot;:null,&quot;colspan&quot;:1,&quot;rowspan&quot;:1,&quot;colwidth&quot;:null}]\">e tw</p>",
+  "text": "e tw",
+  "after": "quote(p\"e tw¦\") p\"end\""
+ },
+ {
+  "name": "words of a cell into code",
+  "from": "<table><tbody><tr><td><p>on‹e tw›o</p></td><td><p>x</p></td></tr></tbody></table>",
+  "into": "<pre><code>ab¦cd</code></pre><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 [&quot;table&quot;,{&quot;tableWidth&quot;:null,&quot;tableAlignment&quot;:&quot;left&quot;,&quot;tableCaption&quot;:null,&quot;tableStyle&quot;:null},&quot;tableRow&quot;,null,&quot;tableCell&quot;,{&quot;backgroundColor&quot;:null,&quot;align&quot;:null,&quot;verticalAlign&quot;:null,&quot;borderColor&quot;:null,&quot;borderStyle&quot;:null,&quot;borderWidth&quot;:null,&quot;cellStylePreset&quot;:null,&quot;colspan&quot;:1,&quot;rowspan&quot;:1,&quot;colwidth&quot;:null}]\">e tw</p>",
+  "text": "e tw",
+  "after": "pre\"abe tw¦cd\" p\"end\""
+ },
+ {
+  "name": "words of a cell into a cell",
+  "from": "<table><tbody><tr><td><p>on‹e tw›o</p></td><td><p>x</p></td></tr></tbody></table>",
+  "into": "<table><tbody><tr><td><p>ab¦cd</p></td><td><p>x</p></td></tr></tbody></table><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 [&quot;table&quot;,{&quot;tableWidth&quot;:null,&quot;tableAlignment&quot;:&quot;left&quot;,&quot;tableCaption&quot;:null,&quot;tableStyle&quot;:null},&quot;tableRow&quot;,null,&quot;tableCell&quot;,{&quot;backgroundColor&quot;:null,&quot;align&quot;:null,&quot;verticalAlign&quot;:null,&quot;borderColor&quot;:null,&quot;borderStyle&quot;:null,&quot;borderWidth&quot;:null,&quot;cellStylePreset&quot;:null,&quot;colspan&quot;:1,&quot;rowspan&quot;:1,&quot;colwidth&quot;:null}]\">e tw</p>",
+  "text": "e tw",
+  "after": "table(row(cell(p\"abe tw¦cd\") cell(p\"x\"))) p\"end\""
+ },
+ {
+  "name": "words of a cell into an empty cell",
+  "from": "<table><tbody><tr><td><p>on‹e tw›o</p></td><td><p>x</p></td></tr></tbody></table>",
+  "into": "<table><tbody><tr><td><p>¦</p></td><td><p>x</p></td></tr></tbody></table><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 [&quot;table&quot;,{&quot;tableWidth&quot;:null,&quot;tableAlignment&quot;:&quot;left&quot;,&quot;tableCaption&quot;:null,&quot;tableStyle&quot;:null},&quot;tableRow&quot;,null,&quot;tableCell&quot;,{&quot;backgroundColor&quot;:null,&quot;align&quot;:null,&quot;verticalAlign&quot;:null,&quot;borderColor&quot;:null,&quot;borderStyle&quot;:null,&quot;borderWidth&quot;:null,&quot;cellStylePreset&quot;:null,&quot;colspan&quot;:1,&quot;rowspan&quot;:1,&quot;colwidth&quot;:null}]\">e tw</p>",
+  "text": "e tw",
+  "after": "table(row(cell(p\"e tw¦\") cell(p\"x\"))) p\"end\""
+ },
+ {
+  "name": "a page's paragraph into a paragraph",
+  "into": "<p>ab¦cd</p><p>end</p>",
+  "html": "<p>Alpha</p>",
+  "text": "Alpha",
+  "after": "p\"abAlpha¦cd\" p\"end\""
+ },
+ {
+  "name": "a page's paragraph at the start of a paragraph",
+  "into": "<p>¦ab</p><p>end</p>",
+  "html": "<p>Alpha</p>",
+  "text": "Alpha",
+  "after": "p\"Alpha¦ab\" p\"end\""
+ },
+ {
+  "name": "a page's paragraph at the end of a paragraph",
+  "into": "<p>ab¦</p><p>end</p>",
+  "html": "<p>Alpha</p>",
+  "text": "Alpha",
+  "after": "p\"abAlpha¦\" p\"end\""
+ },
+ {
+  "name": "a page's paragraph into an empty paragraph",
+  "into": "<p>x</p><p>¦</p><p>end</p>",
+  "html": "<p>Alpha</p>",
+  "text": "Alpha",
+  "after": "p\"x\" p\"Alpha¦\" p\"end\""
+ },
+ {
+  "name": "a page's paragraph over a whole paragraph",
+  "into": "<p>x</p><p>‹ab›</p><p>end</p>",
+  "html": "<p>Alpha</p>",
+  "text": "Alpha",
+  "after": "p\"x\" p\"Alpha¦\" p\"end\""
+ },
+ {
+  "name": "a page's paragraph over parts of two paragraphs",
+  "into": "<p>a‹b</p><p>c›d</p><p>end</p>",
+  "html": "<p>Alpha</p>",
+  "text": "Alpha",
+  "after": "p\"aAlpha¦d\" p\"end\""
+ },
+ {
+  "name": "a page's paragraph into a heading",
+  "into": "<h2>ab¦cd</h2><p>end</p>",
+  "html": "<p>Alpha</p>",
+  "text": "Alpha",
+  "after": "h2\"abAlpha¦cd\" p\"end\""
+ },
+ {
+  "name": "a page's paragraph into an item",
+  "into": "<ul><li><p>x</p></li><li><p>ab¦cd</p></li><li><p>y</p></li></ul><p>end</p>",
+  "html": "<p>Alpha</p>",
+  "text": "Alpha",
+  "after": "ul(li(p\"x\") li(p\"abAlpha¦cd\") li(p\"y\")) p\"end\""
+ },
+ {
+  "name": "a page's paragraph into an empty item",
+  "into": "<ul><li><p>x</p></li><li><p>¦</p></li></ul><p>end</p>",
+  "html": "<p>Alpha</p>",
+  "text": "Alpha",
+  "after": "ul(li(p\"x\") li(p\"Alpha¦\")) p\"end\""
+ },
+ {
+  "name": "a page's paragraph into a nested item",
+  "into": "<ul><li><p>x</p><ul><li><p>ab¦cd</p></li></ul></li></ul><p>end</p>",
+  "html": "<p>Alpha</p>",
+  "text": "Alpha",
+  "after": "ul(li(p\"x\" ul(li(p\"abAlpha¦cd\")))) p\"end\""
+ },
+ {
+  "name": "a page's paragraph into a quote",
+  "into": "<blockquote><p>ab¦cd</p></blockquote><p>end</p>",
+  "html": "<p>Alpha</p>",
+  "text": "Alpha",
+  "after": "quote(p\"abAlpha¦cd\") p\"end\""
+ },
+ {
+  "name": "a page's paragraph into an empty quote",
+  "into": "<blockquote><p>¦</p></blockquote><p>end</p>",
+  "html": "<p>Alpha</p>",
+  "text": "Alpha",
+  "after": "quote(p\"Alpha¦\") p\"end\""
+ },
+ {
+  "name": "a page's paragraph into code",
+  "into": "<pre><code>ab¦cd</code></pre><p>end</p>",
+  "html": "<p>Alpha</p>",
+  "text": "Alpha",
+  "after": "pre\"abAlpha¦cd\" p\"end\""
+ },
+ {
+  "name": "a page's paragraph into a cell",
+  "into": "<table><tbody><tr><td><p>ab¦cd</p></td><td><p>x</p></td></tr></tbody></table><p>end</p>",
+  "html": "<p>Alpha</p>",
+  "text": "Alpha",
+  "after": "table(row(cell(p\"abAlpha¦cd\") cell(p\"x\"))) p\"end\""
+ },
+ {
+  "name": "a page's paragraph into an empty cell",
+  "into": "<table><tbody><tr><td><p>¦</p></td><td><p>x</p></td></tr></tbody></table><p>end</p>",
+  "html": "<p>Alpha</p>",
+  "text": "Alpha",
+  "after": "table(row(cell(p\"Alpha¦\") cell(p\"x\"))) p\"end\""
+ },
+ {
+  "name": "a page's two paragraphs into a paragraph",
+  "into": "<p>ab¦cd</p><p>end</p>",
+  "html": "<p>Alpha</p><p>Beta</p>",
+  "text": "Alpha\n\nBeta",
+  "after": "p\"abAlpha\" p\"Beta¦cd\" p\"end\""
+ },
+ {
+  "name": "a page's two paragraphs at the start of a paragraph",
+  "into": "<p>¦ab</p><p>end</p>",
+  "html": "<p>Alpha</p><p>Beta</p>",
+  "text": "Alpha\n\nBeta",
+  "after": "p\"Alpha\" p\"Beta¦ab\" p\"end\""
+ },
+ {
+  "name": "a page's two paragraphs at the end of a paragraph",
+  "into": "<p>ab¦</p><p>end</p>",
+  "html": "<p>Alpha</p><p>Beta</p>",
+  "text": "Alpha\n\nBeta",
+  "after": "p\"abAlpha\" p\"Beta¦\" p\"end\""
+ },
+ {
+  "name": "a page's two paragraphs into an empty paragraph",
+  "into": "<p>x</p><p>¦</p><p>end</p>",
+  "html": "<p>Alpha</p><p>Beta</p>",
+  "text": "Alpha\n\nBeta",
+  "after": "p\"x\" p\"Alpha\" p\"Beta¦\" p\"end\""
+ },
+ {
+  "name": "a page's two paragraphs over a whole paragraph",
+  "into": "<p>x</p><p>‹ab›</p><p>end</p>",
+  "html": "<p>Alpha</p><p>Beta</p>",
+  "text": "Alpha\n\nBeta",
+  "after": "p\"x\" p\"Alpha\" p\"Beta¦\" p\"end\""
+ },
+ {
+  "name": "a page's two paragraphs over parts of two paragraphs",
+  "into": "<p>a‹b</p><p>c›d</p><p>end</p>",
+  "html": "<p>Alpha</p><p>Beta</p>",
+  "text": "Alpha\n\nBeta",
+  "after": "p\"aAlpha\" p\"Beta¦d\" p\"end\""
+ },
+ {
+  "name": "a page's two paragraphs into a heading",
+  "into": "<h2>ab¦cd</h2><p>end</p>",
+  "html": "<p>Alpha</p><p>Beta</p>",
+  "text": "Alpha\n\nBeta",
+  "after": "h2\"abAlpha\" p\"Beta¦cd\" p\"end\""
+ },
+ {
+  "name": "a page's two paragraphs into an item",
+  "into": "<ul><li><p>x</p></li><li><p>ab¦cd</p></li><li><p>y</p></li></ul><p>end</p>",
+  "html": "<p>Alpha</p><p>Beta</p>",
+  "text": "Alpha\n\nBeta",
+  "after": "ul(li(p\"x\") li(p\"abAlpha\" p\"Beta¦cd\") li(p\"y\")) p\"end\""
+ },
+ {
+  "name": "a page's two paragraphs into an empty item",
+  "into": "<ul><li><p>x</p></li><li><p>¦</p></li></ul><p>end</p>",
+  "html": "<p>Alpha</p><p>Beta</p>",
+  "text": "Alpha\n\nBeta",
+  "after": "ul(li(p\"x\") li(p\"Alpha\" p\"Beta¦\")) p\"end\""
+ },
+ {
+  "name": "a page's two paragraphs into a nested item",
+  "into": "<ul><li><p>x</p><ul><li><p>ab¦cd</p></li></ul></li></ul><p>end</p>",
+  "html": "<p>Alpha</p><p>Beta</p>",
+  "text": "Alpha\n\nBeta",
+  "after": "ul(li(p\"x\" ul(li(p\"abAlpha\" p\"Beta¦cd\")))) p\"end\""
+ },
+ {
+  "name": "a page's two paragraphs into a quote",
+  "into": "<blockquote><p>ab¦cd</p></blockquote><p>end</p>",
+  "html": "<p>Alpha</p><p>Beta</p>",
+  "text": "Alpha\n\nBeta",
+  "after": "quote(p\"abAlpha\" p\"Beta¦cd\") p\"end\""
+ },
+ {
+  "name": "a page's two paragraphs into an empty quote",
+  "into": "<blockquote><p>¦</p></blockquote><p>end</p>",
+  "html": "<p>Alpha</p><p>Beta</p>",
+  "text": "Alpha\n\nBeta",
+  "after": "quote(p\"Alpha\" p\"Beta¦\") p\"end\""
+ },
+ {
+  "name": "a page's two paragraphs into code",
+  "into": "<pre><code>ab¦cd</code></pre><p>end</p>",
+  "html": "<p>Alpha</p><p>Beta</p>",
+  "text": "Alpha\n\nBeta",
+  "after": "pre\"abAlpha\\n\\nBeta¦cd\" p\"end\""
+ },
+ {
+  "name": "a page's two paragraphs into a cell",
+  "into": "<table><tbody><tr><td><p>ab¦cd</p></td><td><p>x</p></td></tr></tbody></table><p>end</p>",
+  "html": "<p>Alpha</p><p>Beta</p>",
+  "text": "Alpha\n\nBeta",
+  "after": "table(row(cell(p\"abAlpha\" p\"Beta¦cd\") cell(p\"x\"))) p\"end\""
+ },
+ {
+  "name": "a page's two paragraphs into an empty cell",
+  "into": "<table><tbody><tr><td><p>¦</p></td><td><p>x</p></td></tr></tbody></table><p>end</p>",
+  "html": "<p>Alpha</p><p>Beta</p>",
+  "text": "Alpha\n\nBeta",
+  "after": "table(row(cell(p\"Alpha\" p\"Beta¦\") cell(p\"x\"))) p\"end\""
+ },
+ {
+  "name": "a page's heading and paragraph into a paragraph",
+  "into": "<p>ab¦cd</p><p>end</p>",
+  "html": "<h2>Alpha</h2><p>Beta</p>",
+  "text": "Alpha\nBeta",
+  "after": "p\"abAlpha\" p\"Beta¦cd\" p\"end\""
+ },
+ {
+  "name": "a page's heading and paragraph at the start of a paragraph",
+  "into": "<p>¦ab</p><p>end</p>",
+  "html": "<h2>Alpha</h2><p>Beta</p>",
+  "text": "Alpha\nBeta",
+  "after": "h2\"Alpha\" p\"Beta¦ab\" p\"end\""
+ },
+ {
+  "name": "a page's heading and paragraph at the end of a paragraph",
+  "into": "<p>ab¦</p><p>end</p>",
+  "html": "<h2>Alpha</h2><p>Beta</p>",
+  "text": "Alpha\nBeta",
+  "after": "p\"abAlpha\" p\"Beta¦\" p\"end\""
+ },
+ {
+  "name": "a page's heading and paragraph into an empty paragraph",
+  "into": "<p>x</p><p>¦</p><p>end</p>",
+  "html": "<h2>Alpha</h2><p>Beta</p>",
+  "text": "Alpha\nBeta",
+  "after": "p\"x\" h2\"Alpha\" p\"Beta¦\" p\"end\""
+ },
+ {
+  "name": "a page's heading and paragraph over a whole paragraph",
+  "into": "<p>x</p><p>‹ab›</p><p>end</p>",
+  "html": "<h2>Alpha</h2><p>Beta</p>",
+  "text": "Alpha\nBeta",
+  "after": "p\"x\" h2\"Alpha\" p\"Beta¦\" p\"end\""
+ },
+ {
+  "name": "a page's heading and paragraph over parts of two paragraphs",
+  "into": "<p>a‹b</p><p>c›d</p><p>end</p>",
+  "html": "<h2>Alpha</h2><p>Beta</p>",
+  "text": "Alpha\nBeta",
+  "after": "p\"aAlpha\" p\"Beta¦d\" p\"end\""
+ },
+ {
+  "name": "a page's heading and paragraph into a heading",
+  "into": "<h2>ab¦cd</h2><p>end</p>",
+  "html": "<h2>Alpha</h2><p>Beta</p>",
+  "text": "Alpha\nBeta",
+  "after": "h2\"abAlpha\" p\"Beta¦cd\" p\"end\""
+ },
+ {
+  "name": "a page's heading and paragraph into an item",
+  "into": "<ul><li><p>x</p></li><li><p>ab¦cd</p></li><li><p>y</p></li></ul><p>end</p>",
+  "html": "<h2>Alpha</h2><p>Beta</p>",
+  "text": "Alpha\nBeta",
+  "after": "ul(li(p\"x\") li(p\"abAlpha\" p\"Beta¦cd\") li(p\"y\")) p\"end\""
+ },
+ {
+  "name": "a page's heading and paragraph into an empty item",
+  "into": "<ul><li><p>x</p></li><li><p>¦</p></li></ul><p>end</p>",
+  "html": "<h2>Alpha</h2><p>Beta</p>",
+  "text": "Alpha\nBeta",
+  "after": "ul(li(p\"x\") li(p\"Alpha\" p\"Beta¦\")) p\"end\""
+ },
+ {
+  "name": "a page's heading and paragraph into a nested item",
+  "into": "<ul><li><p>x</p><ul><li><p>ab¦cd</p></li></ul></li></ul><p>end</p>",
+  "html": "<h2>Alpha</h2><p>Beta</p>",
+  "text": "Alpha\nBeta",
+  "after": "ul(li(p\"x\" ul(li(p\"abAlpha\" p\"Beta¦cd\")))) p\"end\""
+ },
+ {
+  "name": "a page's heading and paragraph into a quote",
+  "into": "<blockquote><p>ab¦cd</p></blockquote><p>end</p>",
+  "html": "<h2>Alpha</h2><p>Beta</p>",
+  "text": "Alpha\nBeta",
+  "after": "quote(p\"abAlpha\" p\"Beta¦cd\") p\"end\""
+ },
+ {
+  "name": "a page's heading and paragraph into an empty quote",
+  "into": "<blockquote><p>¦</p></blockquote><p>end</p>",
+  "html": "<h2>Alpha</h2><p>Beta</p>",
+  "text": "Alpha\nBeta",
+  "after": "quote(h2\"Alpha\" p\"Beta¦\") p\"end\""
+ },
+ {
+  "name": "a page's heading and paragraph into code",
+  "into": "<pre><code>ab¦cd</code></pre><p>end</p>",
+  "html": "<h2>Alpha</h2><p>Beta</p>",
+  "text": "Alpha\nBeta",
+  "after": "pre\"abAlpha\\nBeta¦cd\" p\"end\""
+ },
+ {
+  "name": "a page's heading and paragraph into a cell",
+  "into": "<table><tbody><tr><td><p>ab¦cd</p></td><td><p>x</p></td></tr></tbody></table><p>end</p>",
+  "html": "<h2>Alpha</h2><p>Beta</p>",
+  "text": "Alpha\nBeta",
+  "after": "table(row(cell(p\"abAlpha\" p\"Beta¦cd\") cell(p\"x\"))) p\"end\""
+ },
+ {
+  "name": "a page's heading and paragraph into an empty cell",
+  "into": "<table><tbody><tr><td><p>¦</p></td><td><p>x</p></td></tr></tbody></table><p>end</p>",
+  "html": "<h2>Alpha</h2><p>Beta</p>",
+  "text": "Alpha\nBeta",
+  "after": "table(row(cell(h2\"Alpha\" p\"Beta¦\") cell(p\"x\"))) p\"end\""
+ },
+ {
+  "name": "a page's list into a paragraph",
+  "into": "<p>ab¦cd</p><p>end</p>",
+  "html": "<ul><li>Alpha</li><li>Beta</li></ul>",
+  "text": "Alpha\nBeta",
+  "after": "p\"abAlpha\" ul(li(p\"Beta¦cd\")) p\"end\""
+ },
+ {
+  "name": "a page's list at the start of a paragraph",
+  "into": "<p>¦ab</p><p>end</p>",
+  "html": "<ul><li>Alpha</li><li>Beta</li></ul>",
+  "text": "Alpha\nBeta",
+  "after": "ul(li(p\"Alpha\") li(p\"Beta¦ab\")) p\"end\""
+ },
+ {
+  "name": "a page's list at the end of a paragraph",
+  "into": "<p>ab¦</p><p>end</p>",
+  "html": "<ul><li>Alpha</li><li>Beta</li></ul>",
+  "text": "Alpha\nBeta",
+  "after": "p\"abAlpha\" ul(li(p\"Beta¦\")) p\"end\""
+ },
+ {
+  "name": "a page's list into an empty paragraph",
+  "into": "<p>x</p><p>¦</p><p>end</p>",
+  "html": "<ul><li>Alpha</li><li>Beta</li></ul>",
+  "text": "Alpha\nBeta",
+  "after": "p\"x\" ul(li(p\"Alpha\") li(p\"Beta¦\")) p\"end\""
+ },
+ {
+  "name": "a page's list over a whole paragraph",
+  "into": "<p>x</p><p>‹ab›</p><p>end</p>",
+  "html": "<ul><li>Alpha</li><li>Beta</li></ul>",
+  "text": "Alpha\nBeta",
+  "after": "p\"x\" ul(li(p\"Alpha\") li(p\"Beta¦\")) p\"end\""
+ },
+ {
+  "name": "a page's list over parts of two paragraphs",
+  "into": "<p>a‹b</p><p>c›d</p><p>end</p>",
+  "html": "<ul><li>Alpha</li><li>Beta</li></ul>",
+  "text": "Alpha\nBeta",
+  "after": "p\"aAlpha\" ul(li(p\"Beta¦d\")) p\"end\""
+ },
+ {
+  "name": "a page's list into a heading",
+  "into": "<h2>ab¦cd</h2><p>end</p>",
+  "html": "<ul><li>Alpha</li><li>Beta</li></ul>",
+  "text": "Alpha\nBeta",
+  "after": "h2\"abAlpha\" ul(li(p\"Beta¦cd\")) p\"end\""
+ },
+ {
+  "name": "a page's list into an item",
+  "into": "<ul><li><p>x</p></li><li><p>ab¦cd</p></li><li><p>y</p></li></ul><p>end</p>",
+  "html": "<ul><li>Alpha</li><li>Beta</li></ul>",
+  "text": "Alpha\nBeta",
+  "after": "ul(li(p\"x\") li(p\"abAlpha\") li(p\"Beta¦cd\") li(p\"y\")) p\"end\""
+ },
+ {
+  "name": "a page's list into an empty item",
+  "into": "<ul><li><p>x</p></li><li><p>¦</p></li></ul><p>end</p>",
+  "html": "<ul><li>Alpha</li><li>Beta</li></ul>",
+  "text": "Alpha\nBeta",
+  "after": "ul(li(p\"x\") li(p\"Alpha\") li(p\"Beta¦\")) p\"end\""
+ },
+ {
+  "name": "a page's list into a nested item",
+  "into": "<ul><li><p>x</p><ul><li><p>ab¦cd</p></li></ul></li></ul><p>end</p>",
+  "html": "<ul><li>Alpha</li><li>Beta</li></ul>",
+  "text": "Alpha\nBeta",
+  "after": "ul(li(p\"x\" ul(li(p\"abAlpha\") li(p\"Beta¦cd\")))) p\"end\""
+ },
+ {
+  "name": "a page's list into a quote",
+  "into": "<blockquote><p>ab¦cd</p></blockquote><p>end</p>",
+  "html": "<ul><li>Alpha</li><li>Beta</li></ul>",
+  "text": "Alpha\nBeta",
+  "after": "quote(p\"abAlpha\" ul(li(p\"Beta¦cd\"))) p\"end\""
+ },
+ {
+  "name": "a page's list into an empty quote",
+  "into": "<blockquote><p>¦</p></blockquote><p>end</p>",
+  "html": "<ul><li>Alpha</li><li>Beta</li></ul>",
+  "text": "Alpha\nBeta",
+  "after": "quote(ul(li(p\"Alpha\") li(p\"Beta¦\"))) p\"end\""
+ },
+ {
+  "name": "a page's list into code",
+  "into": "<pre><code>ab¦cd</code></pre><p>end</p>",
+  "html": "<ul><li>Alpha</li><li>Beta</li></ul>",
+  "text": "Alpha\nBeta",
+  "after": "pre\"abAlpha\\nBeta¦cd\" p\"end\""
+ },
+ {
+  "name": "a page's list into a cell",
+  "into": "<table><tbody><tr><td><p>ab¦cd</p></td><td><p>x</p></td></tr></tbody></table><p>end</p>",
+  "html": "<ul><li>Alpha</li><li>Beta</li></ul>",
+  "text": "Alpha\nBeta",
+  "after": "table(row(cell(p\"abAlpha\" ul(li(p\"Beta¦cd\"))) cell(p\"x\"))) p\"end\""
+ },
+ {
+  "name": "a page's list into an empty cell",
+  "into": "<table><tbody><tr><td><p>¦</p></td><td><p>x</p></td></tr></tbody></table><p>end</p>",
+  "html": "<ul><li>Alpha</li><li>Beta</li></ul>",
+  "text": "Alpha\nBeta",
+  "after": "table(row(cell(ul(li(p\"Alpha\") li(p\"Beta¦\"))) cell(p\"x\"))) p\"end\""
+ },
+ {
+  "name": "a page's paragraph and list into a paragraph",
+  "into": "<p>ab¦cd</p><p>end</p>",
+  "html": "<p>Alpha</p><ul><li>Beta</li><li>Gamma</li></ul>",
+  "text": "Alpha\nBeta\nGamma",
+  "after": "p\"abAlpha\" ul(li(p\"Beta\") li(p\"Gamma¦cd\")) p\"end\""
+ },
+ {
+  "name": "a page's paragraph and list at the start of a paragraph",
+  "into": "<p>¦ab</p><p>end</p>",
+  "html": "<p>Alpha</p><ul><li>Beta</li><li>Gamma</li></ul>",
+  "text": "Alpha\nBeta\nGamma",
+  "after": "p\"Alpha\" ul(li(p\"Beta\") li(p\"Gamma¦ab\")) p\"end\""
+ },
+ {
+  "name": "a page's paragraph and list at the end of a paragraph",
+  "into": "<p>ab¦</p><p>end</p>",
+  "html": "<p>Alpha</p><ul><li>Beta</li><li>Gamma</li></ul>",
+  "text": "Alpha\nBeta\nGamma",
+  "after": "p\"abAlpha\" ul(li(p\"Beta\") li(p\"Gamma¦\")) p\"end\""
+ },
+ {
+  "name": "a page's paragraph and list into an empty paragraph",
+  "into": "<p>x</p><p>¦</p><p>end</p>",
+  "html": "<p>Alpha</p><ul><li>Beta</li><li>Gamma</li></ul>",
+  "text": "Alpha\nBeta\nGamma",
+  "after": "p\"x\" p\"Alpha\" ul(li(p\"Beta\") li(p\"Gamma¦\")) p\"end\""
+ },
+ {
+  "name": "a page's paragraph and list over a whole paragraph",
+  "into": "<p>x</p><p>‹ab›</p><p>end</p>",
+  "html": "<p>Alpha</p><ul><li>Beta</li><li>Gamma</li></ul>",
+  "text": "Alpha\nBeta\nGamma",
+  "after": "p\"x\" p\"Alpha\" ul(li(p\"Beta\") li(p\"Gamma¦\")) p\"end\""
+ },
+ {
+  "name": "a page's paragraph and list over parts of two paragraphs",
+  "into": "<p>a‹b</p><p>c›d</p><p>end</p>",
+  "html": "<p>Alpha</p><ul><li>Beta</li><li>Gamma</li></ul>",
+  "text": "Alpha\nBeta\nGamma",
+  "after": "p\"aAlpha\" ul(li(p\"Beta\") li(p\"Gamma¦d\")) p\"end\""
+ },
+ {
+  "name": "a page's paragraph and list into a heading",
+  "into": "<h2>ab¦cd</h2><p>end</p>",
+  "html": "<p>Alpha</p><ul><li>Beta</li><li>Gamma</li></ul>",
+  "text": "Alpha\nBeta\nGamma",
+  "after": "h2\"abAlpha\" ul(li(p\"Beta\") li(p\"Gamma¦cd\")) p\"end\""
+ },
+ {
+  "name": "a page's paragraph and list into an item",
+  "into": "<ul><li><p>x</p></li><li><p>ab¦cd</p></li><li><p>y</p></li></ul><p>end</p>",
+  "html": "<p>Alpha</p><ul><li>Beta</li><li>Gamma</li></ul>",
+  "text": "Alpha\nBeta\nGamma",
+  "after": "ul(li(p\"x\") li(p\"abAlpha\" ul(li(p\"Beta\") li(p\"Gamma¦cd\"))) li(p\"y\")) p\"end\""
+ },
+ {
+  "name": "a page's paragraph and list into an empty item",
+  "into": "<ul><li><p>x</p></li><li><p>¦</p></li></ul><p>end</p>",
+  "html": "<p>Alpha</p><ul><li>Beta</li><li>Gamma</li></ul>",
+  "text": "Alpha\nBeta\nGamma",
+  "after": "ul(li(p\"x\") li(p\"Alpha\" ul(li(p\"Beta\") li(p\"Gamma¦\")))) p\"end\""
+ },
+ {
+  "name": "a page's paragraph and list into a nested item",
+  "into": "<ul><li><p>x</p><ul><li><p>ab¦cd</p></li></ul></li></ul><p>end</p>",
+  "html": "<p>Alpha</p><ul><li>Beta</li><li>Gamma</li></ul>",
+  "text": "Alpha\nBeta\nGamma",
+  "after": "ul(li(p\"x\" ul(li(p\"abAlpha\" ul(li(p\"Beta\") li(p\"Gamma¦cd\")))))) p\"end\""
+ },
+ {
+  "name": "a page's paragraph and list into a quote",
+  "into": "<blockquote><p>ab¦cd</p></blockquote><p>end</p>",
+  "html": "<p>Alpha</p><ul><li>Beta</li><li>Gamma</li></ul>",
+  "text": "Alpha\nBeta\nGamma",
+  "after": "quote(p\"abAlpha\" ul(li(p\"Beta\") li(p\"Gamma¦cd\"))) p\"end\""
+ },
+ {
+  "name": "a page's paragraph and list into an empty quote",
+  "into": "<blockquote><p>¦</p></blockquote><p>end</p>",
+  "html": "<p>Alpha</p><ul><li>Beta</li><li>Gamma</li></ul>",
+  "text": "Alpha\nBeta\nGamma",
+  "after": "quote(p\"Alpha\" ul(li(p\"Beta\") li(p\"Gamma¦\"))) p\"end\""
+ },
+ {
+  "name": "a page's paragraph and list into code",
+  "into": "<pre><code>ab¦cd</code></pre><p>end</p>",
+  "html": "<p>Alpha</p><ul><li>Beta</li><li>Gamma</li></ul>",
+  "text": "Alpha\nBeta\nGamma",
+  "after": "pre\"abAlpha\\nBeta\\nGamma¦cd\" p\"end\""
+ },
+ {
+  "name": "a page's paragraph and list into a cell",
+  "into": "<table><tbody><tr><td><p>ab¦cd</p></td><td><p>x</p></td></tr></tbody></table><p>end</p>",
+  "html": "<p>Alpha</p><ul><li>Beta</li><li>Gamma</li></ul>",
+  "text": "Alpha\nBeta\nGamma",
+  "after": "table(row(cell(p\"abAlpha\" ul(li(p\"Beta\") li(p\"Gamma¦cd\"))) cell(p\"x\"))) p\"end\""
+ },
+ {
+  "name": "a page's paragraph and list into an empty cell",
+  "into": "<table><tbody><tr><td><p>¦</p></td><td><p>x</p></td></tr></tbody></table><p>end</p>",
+  "html": "<p>Alpha</p><ul><li>Beta</li><li>Gamma</li></ul>",
+  "text": "Alpha\nBeta\nGamma",
+  "after": "table(row(cell(p\"Alpha\" ul(li(p\"Beta\") li(p\"Gamma¦\"))) cell(p\"x\"))) p\"end\""
+ },
+ {
+  "name": "a page's quote into a paragraph",
+  "into": "<p>ab¦cd</p><p>end</p>",
+  "html": "<blockquote>Alpha</blockquote>",
+  "text": "Alpha",
+  "after": "p\"abAlpha¦cd\" p\"end\""
+ },
+ {
+  "name": "a page's quote at the start of a paragraph",
+  "into": "<p>¦ab</p><p>end</p>",
+  "html": "<blockquote>Alpha</blockquote>",
+  "text": "Alpha",
+  "after": "quote(p\"Alpha¦ab\") p\"end\""
+ },
+ {
+  "name": "a page's quote at the end of a paragraph",
+  "into": "<p>ab¦</p><p>end</p>",
+  "html": "<blockquote>Alpha</blockquote>",
+  "text": "Alpha",
+  "after": "p\"abAlpha¦\" p\"end\""
+ },
+ {
+  "name": "a page's quote into an empty paragraph",
+  "into": "<p>x</p><p>¦</p><p>end</p>",
+  "html": "<blockquote>Alpha</blockquote>",
+  "text": "Alpha",
+  "after": "p\"x\" quote(p\"Alpha¦\") p\"end\""
+ },
+ {
+  "name": "a page's quote over a whole paragraph",
+  "into": "<p>x</p><p>‹ab›</p><p>end</p>",
+  "html": "<blockquote>Alpha</blockquote>",
+  "text": "Alpha",
+  "after": "p\"x\" quote(p\"Alpha¦\") p\"end\""
+ },
+ {
+  "name": "a page's quote over parts of two paragraphs",
+  "into": "<p>a‹b</p><p>c›d</p><p>end</p>",
+  "html": "<blockquote>Alpha</blockquote>",
+  "text": "Alpha",
+  "after": "p\"aAlpha¦d\" p\"end\""
+ },
+ {
+  "name": "a page's quote into a heading",
+  "into": "<h2>ab¦cd</h2><p>end</p>",
+  "html": "<blockquote>Alpha</blockquote>",
+  "text": "Alpha",
+  "after": "h2\"abAlpha¦cd\" p\"end\""
+ },
+ {
+  "name": "a page's quote into an item",
+  "into": "<ul><li><p>x</p></li><li><p>ab¦cd</p></li><li><p>y</p></li></ul><p>end</p>",
+  "html": "<blockquote>Alpha</blockquote>",
+  "text": "Alpha",
+  "after": "ul(li(p\"x\") li(p\"abAlpha¦cd\") li(p\"y\")) p\"end\""
+ },
+ {
+  "name": "a page's quote into an empty item",
+  "into": "<ul><li><p>x</p></li><li><p>¦</p></li></ul><p>end</p>",
+  "html": "<blockquote>Alpha</blockquote>",
+  "text": "Alpha",
+  "after": "ul(li(p\"x\") li(p\"Alpha¦\")) p\"end\""
+ },
+ {
+  "name": "a page's quote into a nested item",
+  "into": "<ul><li><p>x</p><ul><li><p>ab¦cd</p></li></ul></li></ul><p>end</p>",
+  "html": "<blockquote>Alpha</blockquote>",
+  "text": "Alpha",
+  "after": "ul(li(p\"x\" ul(li(p\"abAlpha¦cd\")))) p\"end\""
+ },
+ {
+  "name": "a page's quote into a quote",
+  "into": "<blockquote><p>ab¦cd</p></blockquote><p>end</p>",
+  "html": "<blockquote>Alpha</blockquote>",
+  "text": "Alpha",
+  "after": "quote(p\"abAlpha¦cd\") p\"end\""
+ },
+ {
+  "name": "a page's quote into an empty quote",
+  "into": "<blockquote><p>¦</p></blockquote><p>end</p>",
+  "html": "<blockquote>Alpha</blockquote>",
+  "text": "Alpha",
+  "after": "quote(p\"Alpha¦\") p\"end\""
+ },
+ {
+  "name": "a page's quote into code",
+  "into": "<pre><code>ab¦cd</code></pre><p>end</p>",
+  "html": "<blockquote>Alpha</blockquote>",
+  "text": "Alpha",
+  "after": "pre\"abAlpha¦cd\" p\"end\""
+ },
+ {
+  "name": "a page's quote into a cell",
+  "into": "<table><tbody><tr><td><p>ab¦cd</p></td><td><p>x</p></td></tr></tbody></table><p>end</p>",
+  "html": "<blockquote>Alpha</blockquote>",
+  "text": "Alpha",
+  "after": "table(row(cell(p\"abAlpha¦cd\") cell(p\"x\"))) p\"end\""
+ },
+ {
+  "name": "a page's quote into an empty cell",
+  "into": "<table><tbody><tr><td><p>¦</p></td><td><p>x</p></td></tr></tbody></table><p>end</p>",
+  "html": "<blockquote>Alpha</blockquote>",
+  "text": "Alpha",
+  "after": "table(row(cell(quote(p\"Alpha¦\")) cell(p\"x\"))) p\"end\""
+ },
+ {
+  "name": "a page's inline words into a paragraph",
+  "into": "<p>ab¦cd</p><p>end</p>",
+  "html": "Alpha <b>Beta</b>",
+  "text": "Alpha Beta",
+  "after": "p\"abAlpha [b:Beta]¦cd\" p\"end\""
+ },
+ {
+  "name": "a page's inline words at the start of a paragraph",
+  "into": "<p>¦ab</p><p>end</p>",
+  "html": "Alpha <b>Beta</b>",
+  "text": "Alpha Beta",
+  "after": "p\"Alpha [b:Beta]¦ab\" p\"end\""
+ },
+ {
+  "name": "a page's inline words at the end of a paragraph",
+  "into": "<p>ab¦</p><p>end</p>",
+  "html": "Alpha <b>Beta</b>",
+  "text": "Alpha Beta",
+  "after": "p\"abAlpha [b:Beta]¦\" p\"end\""
+ },
+ {
+  "name": "a page's inline words into an empty paragraph",
+  "into": "<p>x</p><p>¦</p><p>end</p>",
+  "html": "Alpha <b>Beta</b>",
+  "text": "Alpha Beta",
+  "after": "p\"x\" p\"Alpha [b:Beta]¦\" p\"end\""
+ },
+ {
+  "name": "a page's inline words over a whole paragraph",
+  "into": "<p>x</p><p>‹ab›</p><p>end</p>",
+  "html": "Alpha <b>Beta</b>",
+  "text": "Alpha Beta",
+  "after": "p\"x\" p\"Alpha [b:Beta]¦\" p\"end\""
+ },
+ {
+  "name": "a page's inline words over parts of two paragraphs",
+  "into": "<p>a‹b</p><p>c›d</p><p>end</p>",
+  "html": "Alpha <b>Beta</b>",
+  "text": "Alpha Beta",
+  "after": "p\"aAlpha [b:Beta]¦d\" p\"end\""
+ },
+ {
+  "name": "a page's inline words into a heading",
+  "into": "<h2>ab¦cd</h2><p>end</p>",
+  "html": "Alpha <b>Beta</b>",
+  "text": "Alpha Beta",
+  "after": "h2\"abAlpha [b:Beta]¦cd\" p\"end\""
+ },
+ {
+  "name": "a page's inline words into an item",
+  "into": "<ul><li><p>x</p></li><li><p>ab¦cd</p></li><li><p>y</p></li></ul><p>end</p>",
+  "html": "Alpha <b>Beta</b>",
+  "text": "Alpha Beta",
+  "after": "ul(li(p\"x\") li(p\"abAlpha [b:Beta]¦cd\") li(p\"y\")) p\"end\""
+ },
+ {
+  "name": "a page's inline words into an empty item",
+  "into": "<ul><li><p>x</p></li><li><p>¦</p></li></ul><p>end</p>",
+  "html": "Alpha <b>Beta</b>",
+  "text": "Alpha Beta",
+  "after": "ul(li(p\"x\") li(p\"Alpha [b:Beta]¦\")) p\"end\""
+ },
+ {
+  "name": "a page's inline words into a nested item",
+  "into": "<ul><li><p>x</p><ul><li><p>ab¦cd</p></li></ul></li></ul><p>end</p>",
+  "html": "Alpha <b>Beta</b>",
+  "text": "Alpha Beta",
+  "after": "ul(li(p\"x\" ul(li(p\"abAlpha [b:Beta]¦cd\")))) p\"end\""
+ },
+ {
+  "name": "a page's inline words into a quote",
+  "into": "<blockquote><p>ab¦cd</p></blockquote><p>end</p>",
+  "html": "Alpha <b>Beta</b>",
+  "text": "Alpha Beta",
+  "after": "quote(p\"abAlpha [b:Beta]¦cd\") p\"end\""
+ },
+ {
+  "name": "a page's inline words into an empty quote",
+  "into": "<blockquote><p>¦</p></blockquote><p>end</p>",
+  "html": "Alpha <b>Beta</b>",
+  "text": "Alpha Beta",
+  "after": "quote(p\"Alpha [b:Beta]¦\") p\"end\""
+ },
+ {
+  "name": "a page's inline words into code",
+  "into": "<pre><code>ab¦cd</code></pre><p>end</p>",
+  "html": "Alpha <b>Beta</b>",
+  "text": "Alpha Beta",
+  "after": "pre\"abAlpha Beta¦cd\" p\"end\""
+ },
+ {
+  "name": "a page's inline words into a cell",
+  "into": "<table><tbody><tr><td><p>ab¦cd</p></td><td><p>x</p></td></tr></tbody></table><p>end</p>",
+  "html": "Alpha <b>Beta</b>",
+  "text": "Alpha Beta",
+  "after": "table(row(cell(p\"abAlpha [b:Beta]¦cd\") cell(p\"x\"))) p\"end\""
+ },
+ {
+  "name": "a page's inline words into an empty cell",
+  "into": "<table><tbody><tr><td><p>¦</p></td><td><p>x</p></td></tr></tbody></table><p>end</p>",
+  "html": "Alpha <b>Beta</b>",
+  "text": "Alpha Beta",
+  "after": "table(row(cell(p\"Alpha [b:Beta]¦\") cell(p\"x\"))) p\"end\""
+ },
+ {
+  "name": "a page's table into a paragraph",
+  "into": "<p>ab¦cd</p><p>end</p>",
+  "html": "<table><tr><td>Alpha</td><td>Beta</td></tr></table>",
+  "text": "Alpha\tBeta",
+  "after": "p\"ab\" table(row(cell(p\"Alpha\") cell(p\"Beta\"))) p\"¦cd\" p\"end\""
+ },
+ {
+  "name": "a page's table at the start of a paragraph",
+  "into": "<p>¦ab</p><p>end</p>",
+  "html": "<table><tr><td>Alpha</td><td>Beta</td></tr></table>",
+  "text": "Alpha\tBeta",
+  "after": "table(row(cell(p\"Alpha\") cell(p\"Beta\"))) p\"¦ab\" p\"end\""
+ },
+ {
+  "name": "a page's table at the end of a paragraph",
+  "into": "<p>ab¦</p><p>end</p>",
+  "html": "<table><tr><td>Alpha</td><td>Beta</td></tr></table>",
+  "text": "Alpha\tBeta",
+  "after": "p\"ab\" table(row(cell(p\"Alpha\") cell(p\"Beta\"))) p\"¦end\""
+ },
+ {
+  "name": "a page's table into an empty paragraph",
+  "into": "<p>x</p><p>¦</p><p>end</p>",
+  "html": "<table><tr><td>Alpha</td><td>Beta</td></tr></table>",
+  "text": "Alpha\tBeta",
+  "after": "p\"x\" table(row(cell(p\"Alpha\") cell(p\"Beta\"))) p\"¦end\""
+ },
+ {
+  "name": "a page's table over a whole paragraph",
+  "into": "<p>x</p><p>‹ab›</p><p>end</p>",
+  "html": "<table><tr><td>Alpha</td><td>Beta</td></tr></table>",
+  "text": "Alpha\tBeta",
+  "after": "p\"x\" table(row(cell(p\"Alpha\") cell(p\"Beta\"))) p\"¦end\""
+ },
+ {
+  "name": "a page's table over parts of two paragraphs",
+  "into": "<p>a‹b</p><p>c›d</p><p>end</p>",
+  "html": "<table><tr><td>Alpha</td><td>Beta</td></tr></table>",
+  "text": "Alpha\tBeta",
+  "after": "p\"a\" table(row(cell(p\"Alpha\") cell(p\"Beta\"))) p\"¦d\" p\"end\""
+ },
+ {
+  "name": "a page's table into a heading",
+  "into": "<h2>ab¦cd</h2><p>end</p>",
+  "html": "<table><tr><td>Alpha</td><td>Beta</td></tr></table>",
+  "text": "Alpha\tBeta",
+  "after": "h2\"ab\" table(row(cell(p\"Alpha\") cell(p\"Beta\"))) h2\"¦cd\" p\"end\""
+ },
+ {
+  "name": "a page's table into an item",
+  "into": "<ul><li><p>x</p></li><li><p>ab¦cd</p></li><li><p>y</p></li></ul><p>end</p>",
+  "html": "<table><tr><td>Alpha</td><td>Beta</td></tr></table>",
+  "text": "Alpha\tBeta",
+  "after": "ul(li(p\"x\") li(p\"ab\" table(row(cell(p\"Alpha\") cell(p\"Beta\"))) p\"¦cd\") li(p\"y\")) p\"end\""
+ },
+ {
+  "name": "a page's table into an empty item",
+  "into": "<ul><li><p>x</p></li><li><p>¦</p></li></ul><p>end</p>",
+  "html": "<table><tr><td>Alpha</td><td>Beta</td></tr></table>",
+  "text": "Alpha\tBeta",
+  "after": "ul(li(p\"x\") li(p\"\" table(row(cell(p\"Alpha\") cell(p\"Beta\"))))) p\"¦end\""
+ },
+ {
+  "name": "a page's table into a nested item",
+  "into": "<ul><li><p>x</p><ul><li><p>ab¦cd</p></li></ul></li></ul><p>end</p>",
+  "html": "<table><tr><td>Alpha</td><td>Beta</td></tr></table>",
+  "text": "Alpha\tBeta",
+  "after": "ul(li(p\"x\" ul(li(p\"ab\" table(row(cell(p\"Alpha\") cell(p\"Beta\"))) p\"¦cd\")))) p\"end\""
+ },
+ {
+  "name": "a page's table into a quote",
+  "into": "<blockquote><p>ab¦cd</p></blockquote><p>end</p>",
+  "html": "<table><tr><td>Alpha</td><td>Beta</td></tr></table>",
+  "text": "Alpha\tBeta",
+  "after": "quote(p\"ab\" table(row(cell(p\"Alpha\") cell(p\"Beta\"))) p\"¦cd\") p\"end\""
+ },
+ {
+  "name": "a page's table into an empty quote",
+  "into": "<blockquote><p>¦</p></blockquote><p>end</p>",
+  "html": "<table><tr><td>Alpha</td><td>Beta</td></tr></table>",
+  "text": "Alpha\tBeta",
+  "after": "quote(table(row(cell(p\"Alpha\") cell(p\"Beta\")))) p\"¦end\""
+ },
+ {
+  "name": "a page's table into code",
+  "into": "<pre><code>ab¦cd</code></pre><p>end</p>",
+  "html": "<table><tr><td>Alpha</td><td>Beta</td></tr></table>",
+  "text": "Alpha\tBeta",
+  "after": "pre\"abAlpha\\tBeta¦cd\" p\"end\""
+ },
+ {
+  "name": "a page's table into a cell",
+  "into": "<table><tbody><tr><td><p>ab¦cd</p></td><td><p>x</p></td></tr></tbody></table><p>end</p>",
+  "html": "<table><tr><td>Alpha</td><td>Beta</td></tr></table>",
+  "text": "Alpha\tBeta",
+  "after": "table(row(cell(p\"‹Alpha\") cell(p\"Beta›\"))) p\"end\""
+ },
+ {
+  "name": "a page's table into an empty cell",
+  "into": "<table><tbody><tr><td><p>¦</p></td><td><p>x</p></td></tr></tbody></table><p>end</p>",
+  "html": "<table><tr><td>Alpha</td><td>Beta</td></tr></table>",
+  "text": "Alpha\tBeta",
+  "after": "table(row(cell(p\"‹Alpha\") cell(p\"Beta›\"))) p\"end\""
+ },
+ {
+  "name": "a page's rule into a paragraph",
+  "into": "<p>ab¦cd</p><p>end</p>",
+  "html": "<hr>",
+  "text": "",
+  "after": "p\"ab\" hr p\"¦cd\" p\"end\""
+ },
+ {
+  "name": "a page's rule at the start of a paragraph",
+  "into": "<p>¦ab</p><p>end</p>",
+  "html": "<hr>",
+  "text": "",
+  "after": "hr p\"¦ab\" p\"end\""
+ },
+ {
+  "name": "a page's rule at the end of a paragraph",
+  "into": "<p>ab¦</p><p>end</p>",
+  "html": "<hr>",
+  "text": "",
+  "after": "p\"ab\" hr p\"¦end\""
+ },
+ {
+  "name": "a page's rule into an empty paragraph",
+  "into": "<p>x</p><p>¦</p><p>end</p>",
+  "html": "<hr>",
+  "text": "",
+  "after": "p\"x\" hr p\"¦end\""
+ },
+ {
+  "name": "a page's rule over a whole paragraph",
+  "into": "<p>x</p><p>‹ab›</p><p>end</p>",
+  "html": "<hr>",
+  "text": "",
+  "after": "p\"x\" hr p\"¦end\""
+ },
+ {
+  "name": "a page's rule over parts of two paragraphs",
+  "into": "<p>a‹b</p><p>c›d</p><p>end</p>",
+  "html": "<hr>",
+  "text": "",
+  "after": "p\"a\" hr p\"¦d\" p\"end\""
+ },
+ {
+  "name": "a page's rule into a heading",
+  "into": "<h2>ab¦cd</h2><p>end</p>",
+  "html": "<hr>",
+  "text": "",
+  "after": "h2\"ab\" hr h2\"¦cd\" p\"end\""
+ },
+ {
+  "name": "a page's rule into an item",
+  "into": "<ul><li><p>x</p></li><li><p>ab¦cd</p></li><li><p>y</p></li></ul><p>end</p>",
+  "html": "<hr>",
+  "text": "",
+  "after": "ul(li(p\"x\") li(p\"ab\" hr p\"¦cd\") li(p\"y\")) p\"end\""
+ },
+ {
+  "name": "a page's rule into an empty item",
+  "into": "<ul><li><p>x</p></li><li><p>¦</p></li></ul><p>end</p>",
+  "html": "<hr>",
+  "text": "",
+  "after": "ul(li(p\"x\") li(p\"\" hr)) p\"¦end\""
+ },
+ {
+  "name": "a page's rule into a nested item",
+  "into": "<ul><li><p>x</p><ul><li><p>ab¦cd</p></li></ul></li></ul><p>end</p>",
+  "html": "<hr>",
+  "text": "",
+  "after": "ul(li(p\"x\" ul(li(p\"ab\" hr p\"¦cd\")))) p\"end\""
+ },
+ {
+  "name": "a page's rule into a quote",
+  "into": "<blockquote><p>ab¦cd</p></blockquote><p>end</p>",
+  "html": "<hr>",
+  "text": "",
+  "after": "quote(p\"ab\" hr p\"¦cd\") p\"end\""
+ },
+ {
+  "name": "a page's rule into an empty quote",
+  "into": "<blockquote><p>¦</p></blockquote><p>end</p>",
+  "html": "<hr>",
+  "text": "",
+  "after": "quote(hr) p\"¦end\""
+ },
+ {
+  "name": "a page's rule into code",
+  "into": "<pre><code>ab¦cd</code></pre><p>end</p>",
+  "html": "<hr>",
+  "text": "",
+  "after": "pre\"ab\" hr pre\"¦cd\" p\"end\""
+ },
+ {
+  "name": "a page's rule into a cell",
+  "into": "<table><tbody><tr><td><p>ab¦cd</p></td><td><p>x</p></td></tr></tbody></table><p>end</p>",
+  "html": "<hr>",
+  "text": "",
+  "after": "table(row(cell(p\"ab\" hr p\"¦cd\") cell(p\"x\"))) p\"end\""
+ },
+ {
+  "name": "a page's rule into an empty cell",
+  "into": "<table><tbody><tr><td><p>¦</p></td><td><p>x</p></td></tr></tbody></table><p>end</p>",
+  "html": "<hr>",
+  "text": "",
+  "after": "table(row(cell(hr) cell(p\"¦x\"))) p\"end\""
+ },
+ {
+  "name": "a line of text into a paragraph",
+  "into": "<p>ab¦cd</p><p>end</p>",
+  "html": "",
+  "text": "Alpha beta",
+  "after": "p\"abAlpha beta¦cd\" p\"end\""
+ },
+ {
+  "name": "a line of text at the start of a paragraph",
+  "into": "<p>¦ab</p><p>end</p>",
+  "html": "",
+  "text": "Alpha beta",
+  "after": "p\"Alpha beta¦ab\" p\"end\""
+ },
+ {
+  "name": "a line of text at the end of a paragraph",
+  "into": "<p>ab¦</p><p>end</p>",
+  "html": "",
+  "text": "Alpha beta",
+  "after": "p\"abAlpha beta¦\" p\"end\""
+ },
+ {
+  "name": "a line of text into an empty paragraph",
+  "into": "<p>x</p><p>¦</p><p>end</p>",
+  "html": "",
+  "text": "Alpha beta",
+  "after": "p\"x\" p\"Alpha beta¦\" p\"end\""
+ },
+ {
+  "name": "a line of text over a whole paragraph",
+  "into": "<p>x</p><p>‹ab›</p><p>end</p>",
+  "html": "",
+  "text": "Alpha beta",
+  "after": "p\"x\" p\"Alpha beta¦\" p\"end\""
+ },
+ {
+  "name": "a line of text over parts of two paragraphs",
+  "into": "<p>a‹b</p><p>c›d</p><p>end</p>",
+  "html": "",
+  "text": "Alpha beta",
+  "after": "p\"aAlpha beta¦d\" p\"end\""
+ },
+ {
+  "name": "a line of text into a heading",
+  "into": "<h2>ab¦cd</h2><p>end</p>",
+  "html": "",
+  "text": "Alpha beta",
+  "after": "h2\"abAlpha beta¦cd\" p\"end\""
+ },
+ {
+  "name": "a line of text into an item",
+  "into": "<ul><li><p>x</p></li><li><p>ab¦cd</p></li><li><p>y</p></li></ul><p>end</p>",
+  "html": "",
+  "text": "Alpha beta",
+  "after": "ul(li(p\"x\") li(p\"abAlpha beta¦cd\") li(p\"y\")) p\"end\""
+ },
+ {
+  "name": "a line of text into an empty item",
+  "into": "<ul><li><p>x</p></li><li><p>¦</p></li></ul><p>end</p>",
+  "html": "",
+  "text": "Alpha beta",
+  "after": "ul(li(p\"x\") li(p\"Alpha beta¦\")) p\"end\""
+ },
+ {
+  "name": "a line of text into a nested item",
+  "into": "<ul><li><p>x</p><ul><li><p>ab¦cd</p></li></ul></li></ul><p>end</p>",
+  "html": "",
+  "text": "Alpha beta",
+  "after": "ul(li(p\"x\" ul(li(p\"abAlpha beta¦cd\")))) p\"end\""
+ },
+ {
+  "name": "a line of text into a quote",
+  "into": "<blockquote><p>ab¦cd</p></blockquote><p>end</p>",
+  "html": "",
+  "text": "Alpha beta",
+  "after": "quote(p\"abAlpha beta¦cd\") p\"end\""
+ },
+ {
+  "name": "a line of text into an empty quote",
+  "into": "<blockquote><p>¦</p></blockquote><p>end</p>",
+  "html": "",
+  "text": "Alpha beta",
+  "after": "quote(p\"Alpha beta¦\") p\"end\""
+ },
+ {
+  "name": "a line of text into code",
+  "into": "<pre><code>ab¦cd</code></pre><p>end</p>",
+  "html": "",
+  "text": "Alpha beta",
+  "after": "pre\"abAlpha beta¦cd\" p\"end\""
+ },
+ {
+  "name": "a line of text into a cell",
+  "into": "<table><tbody><tr><td><p>ab¦cd</p></td><td><p>x</p></td></tr></tbody></table><p>end</p>",
+  "html": "",
+  "text": "Alpha beta",
+  "after": "table(row(cell(p\"abAlpha beta¦cd\") cell(p\"x\"))) p\"end\""
+ },
+ {
+  "name": "a line of text into an empty cell",
+  "into": "<table><tbody><tr><td><p>¦</p></td><td><p>x</p></td></tr></tbody></table><p>end</p>",
+  "html": "",
+  "text": "Alpha beta",
+  "after": "table(row(cell(p\"Alpha beta¦\") cell(p\"x\"))) p\"end\""
+ },
+ {
+  "name": "lines of text into a paragraph",
+  "into": "<p>ab¦cd</p><p>end</p>",
+  "html": "",
+  "text": "Alpha\nBeta\n\nGamma",
+  "after": "p\"abAlpha\" p\"Beta\" p\"Gamma¦cd\" p\"end\""
+ },
+ {
+  "name": "lines of text at the start of a paragraph",
+  "into": "<p>¦ab</p><p>end</p>",
+  "html": "",
+  "text": "Alpha\nBeta\n\nGamma",
+  "after": "p\"Alpha\" p\"Beta\" p\"Gamma¦ab\" p\"end\""
+ },
+ {
+  "name": "lines of text at the end of a paragraph",
+  "into": "<p>ab¦</p><p>end</p>",
+  "html": "",
+  "text": "Alpha\nBeta\n\nGamma",
+  "after": "p\"abAlpha\" p\"Beta\" p\"Gamma¦\" p\"end\""
+ },
+ {
+  "name": "lines of text into an empty paragraph",
+  "into": "<p>x</p><p>¦</p><p>end</p>",
+  "html": "",
+  "text": "Alpha\nBeta\n\nGamma",
+  "after": "p\"x\" p\"Alpha\" p\"Beta\" p\"Gamma¦\" p\"end\""
+ },
+ {
+  "name": "lines of text over a whole paragraph",
+  "into": "<p>x</p><p>‹ab›</p><p>end</p>",
+  "html": "",
+  "text": "Alpha\nBeta\n\nGamma",
+  "after": "p\"x\" p\"Alpha\" p\"Beta\" p\"Gamma¦\" p\"end\""
+ },
+ {
+  "name": "lines of text over parts of two paragraphs",
+  "into": "<p>a‹b</p><p>c›d</p><p>end</p>",
+  "html": "",
+  "text": "Alpha\nBeta\n\nGamma",
+  "after": "p\"aAlpha\" p\"Beta\" p\"Gamma¦d\" p\"end\""
+ },
+ {
+  "name": "lines of text into a heading",
+  "into": "<h2>ab¦cd</h2><p>end</p>",
+  "html": "",
+  "text": "Alpha\nBeta\n\nGamma",
+  "after": "h2\"abAlpha\" p\"Beta\" p\"Gamma¦cd\" p\"end\""
+ },
+ {
+  "name": "lines of text into an item",
+  "into": "<ul><li><p>x</p></li><li><p>ab¦cd</p></li><li><p>y</p></li></ul><p>end</p>",
+  "html": "",
+  "text": "Alpha\nBeta\n\nGamma",
+  "after": "ul(li(p\"x\") li(p\"abAlpha\" p\"Beta\" p\"Gamma¦cd\") li(p\"y\")) p\"end\""
+ },
+ {
+  "name": "lines of text into an empty item",
+  "into": "<ul><li><p>x</p></li><li><p>¦</p></li></ul><p>end</p>",
+  "html": "",
+  "text": "Alpha\nBeta\n\nGamma",
+  "after": "ul(li(p\"x\") li(p\"Alpha\" p\"Beta\" p\"Gamma¦\")) p\"end\""
+ },
+ {
+  "name": "lines of text into a nested item",
+  "into": "<ul><li><p>x</p><ul><li><p>ab¦cd</p></li></ul></li></ul><p>end</p>",
+  "html": "",
+  "text": "Alpha\nBeta\n\nGamma",
+  "after": "ul(li(p\"x\" ul(li(p\"abAlpha\" p\"Beta\" p\"Gamma¦cd\")))) p\"end\""
+ },
+ {
+  "name": "lines of text into a quote",
+  "into": "<blockquote><p>ab¦cd</p></blockquote><p>end</p>",
+  "html": "",
+  "text": "Alpha\nBeta\n\nGamma",
+  "after": "quote(p\"abAlpha\" p\"Beta\" p\"Gamma¦cd\") p\"end\""
+ },
+ {
+  "name": "lines of text into an empty quote",
+  "into": "<blockquote><p>¦</p></blockquote><p>end</p>",
+  "html": "",
+  "text": "Alpha\nBeta\n\nGamma",
+  "after": "quote(p\"Alpha\" p\"Beta\" p\"Gamma¦\") p\"end\""
+ },
+ {
+  "name": "lines of text into code",
+  "into": "<pre><code>ab¦cd</code></pre><p>end</p>",
+  "html": "",
+  "text": "Alpha\nBeta\n\nGamma",
+  "after": "pre\"abAlpha\\nBeta\\n\\nGamma¦cd\" p\"end\""
+ },
+ {
+  "name": "lines of text into a cell",
+  "into": "<table><tbody><tr><td><p>ab¦cd</p></td><td><p>x</p></td></tr></tbody></table><p>end</p>",
+  "html": "",
+  "text": "Alpha\nBeta\n\nGamma",
+  "after": "table(row(cell(p\"abAlpha\" p\"Beta\" p\"Gamma¦cd\") cell(p\"x\"))) p\"end\""
+ },
+ {
+  "name": "lines of text into an empty cell",
+  "into": "<table><tbody><tr><td><p>¦</p></td><td><p>x</p></td></tr></tbody></table><p>end</p>",
+  "html": "",
+  "text": "Alpha\nBeta\n\nGamma",
+  "after": "table(row(cell(p\"Alpha\" p\"Beta\" p\"Gamma¦\") cell(p\"x\"))) p\"end\""
+ },
+ {
+  "name": "an address over words",
+  "into": "<p>see ‹here› now</p><p>end</p>",
+  "html": "",
+  "text": "https://example.com/a",
+  "after": "p\"see ‹[link(https://example.com/a):here]› now\" p\"end\""
+ },
+ {
+  "name": "an address at the caret",
+  "into": "<p>see ¦ now</p><p>end</p>",
+  "html": "",
+  "text": "https://example.com/a",
+  "after": "p\"see [link(https://example.com/a):https://example.com/a]¦ now\" p\"end\""
+ },
+ {
+  "name": "words with an address in them",
+  "into": "<p>¦</p><p>end</p>",
+  "html": "",
+  "text": "go to https://example.com/a and back",
+  "after": "p\"go to [link(https://example.com/a):https://example.com/a] and back¦\" p\"end\""
+ },
+ {
+  "name": "a bare domain over words",
+  "into": "<p>see ‹here› now</p><p>end</p>",
+  "html": "",
+  "text": "example.com",
+  "after": "p\"see ‹[link(http://example.com):here]› now\" p\"end\""
+ },
+ {
+  "name": "a bare domain at the caret",
+  "into": "<p>see ¦ now</p><p>end</p>",
+  "html": "",
+  "text": "example.com",
+  "after": "p\"see [link(http://example.com):example.com]¦ now\" p\"end\""
+ },
+ {
+  "name": "words over words",
+  "into": "<p>see ‹here› now</p><p>end</p>",
+  "html": "",
+  "text": "there",
+  "after": "p\"see there¦ now\" p\"end\""
+ },
+ {
+  "name": "signs of bold",
+  "into": "<p>¦</p><p>end</p>",
+  "html": "",
+  "text": "some **bold** and __more__ words",
+  "after": "p\"some [b:bold] and [b:more] words¦\" p\"end\""
+ },
+ {
+  "name": "signs of italics",
+  "into": "<p>¦</p><p>end</p>",
+  "html": "",
+  "text": "some *slanted* and _more_ words",
+  "after": "p\"some [i:slanted] and [i:more] words¦\" p\"end\""
+ },
+ {
+  "name": "signs of code",
+  "into": "<p>¦</p><p>end</p>",
+  "html": "",
+  "text": "some `code` words",
+  "after": "p\"some [c:code] words¦\" p\"end\""
+ },
+ {
+  "name": "signs of a strike",
+  "into": "<p>¦</p><p>end</p>",
+  "html": "",
+  "text": "some ~~struck~~ words",
+  "after": "p\"some [s:struck] words¦\" p\"end\""
+ },
+ {
+  "name": "signs of a marker",
+  "into": "<p>¦</p><p>end</p>",
+  "html": "",
+  "text": "some ==marked== words",
+  "after": "p\"some [h:marked] words¦\" p\"end\""
+ },
+ {
+  "name": "signs of a heading",
+  "into": "<p>¦</p><p>end</p>",
+  "html": "",
+  "text": "# Title\n- one\n- two",
+  "after": "p\"# Title\" p\"- one\" p\"- two¦\" p\"end\""
+ },
+ {
+  "name": "signs in a copied paragraph",
+  "from": "<p>‹some **bold** words›</p><p>x</p>",
+  "into": "<p>¦</p><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\">some **bold** words</p>",
+  "text": "some **bold** words",
+  "after": "p\"some **bold** words¦\" p\"end\""
+ },
+ {
+  "name": "signs on a page",
+  "into": "<p>¦</p><p>end</p>",
+  "html": "<p>some **bold** words</p>",
+  "text": "some **bold** words",
+  "after": "p\"some [b:bold] words¦\" p\"end\""
+ },
+ {
+  "name": "words after bold ones",
+  "into": "<p>a<strong>b¦</strong></p><p>end</p>",
+  "html": "",
+  "text": "plain",
+  "after": "p\"a[b:bplain]¦\" p\"end\""
+ },
+ {
+  "name": "lines after bold words",
+  "into": "<p>a<strong>b¦</strong></p><p>end</p>",
+  "html": "",
+  "text": "one\ntwo",
+  "after": "p\"a[b:bone]\" p\"[b:two]¦\" p\"end\""
+ },
+ {
+  "name": "windows line ends",
+  "into": "<p>¦</p><p>end</p>",
+  "html": "",
+  "text": "one\r\ntwo\r\n",
+  "after": "p\"one\" p\"two\" p\"¦\" p\"end\""
+ },
+ {
+  "name": "spaces kept in text",
+  "into": "<p>a¦b</p><p>end</p>",
+  "html": "",
+  "text": "  two  spaces  ",
+  "after": "p\"a  two  spaces  ¦b\" p\"end\""
+ },
+ {
+  "name": "quotes stay straight",
+  "into": "<p>¦</p><p>end</p>",
+  "html": "",
+  "text": "\"one\" -- it's (c)",
+  "after": "p\"\\\"one\\\" -- it's (c)¦\" p\"end\""
+ },
+ {
+  "name": "a copied line end",
+  "from": "<p>one‹</p><h2>›two</h2>",
+  "into": "<p>ab¦cd</p><p>end</p>",
+  "html": "<p data-pm-slice=\"1 1 []\"></p><h2></h2>",
+  "text": "\n\n",
+  "after": "p\"ab\" h2\"¦cd\" p\"end\""
+ },
+ {
+  "name": "cells copied to a paragraph",
+  "into": "<p>ab¦cd</p><p>end</p>",
+  "html": "<table><tbody><tr data-pm-slice=\"1 1 -2 []\"><td><p>a</p></td><td><p>b</p></td></tr></tbody></table>",
+  "text": "a\n\nb",
+  "after": "p\"ab\" table(row(cell(p\"a\") cell(p\"b\"))) p\"¦cd\" p\"end\""
+ },
+ {
+  "name": "cells copied to a cell",
+  "into": "<table><tbody><tr><td><p>ab¦cd</p></td><td><p>x</p></td></tr><tr><td><p>y</p></td><td><p>z</p></td></tr></tbody></table><p>end</p>",
+  "html": "<table><tbody><tr data-pm-slice=\"1 1 -2 []\"><td><p>a</p></td><td><p>b</p></td></tr></tbody></table>",
+  "text": "a\n\nb",
+  "after": "table(row(cell(p\"‹a\") cell(p\"b›\")) row(cell(p\"y\") cell(p\"z\"))) p\"end\""
+ },
+ {
+  "name": "one cell alone",
+  "into": "<p>ab¦cd</p><p>end</p>",
+  "html": "<td>Alpha</td>",
+  "text": "Alpha",
+  "after": "p\"ab\" table(row(cell(p\"Alpha\"))) p\"¦cd\" p\"end\""
+ },
+ {
+  "name": "items without a list",
+  "into": "<p>ab¦cd</p><p>end</p>",
+  "html": "<li>Alpha</li><li>Beta</li>",
+  "text": "Alpha\nBeta",
+  "after": "p\"abAlpha\" ul(li(p\"Beta¦cd\")) p\"end\""
+ },
+ {
+  "name": "a nested list beside its item",
+  "into": "<p>¦</p><p>end</p>",
+  "html": "<ul><li>one</li><ul><li>inner</li></ul><li>two</li></ul>",
+  "text": "one\ninner\ntwo",
+  "after": "ul(li(p\"one\" ul(li(p\"inner\"))) li(p\"two¦\")) p\"end\""
+ },
+ {
+  "name": "words between blocks",
+  "into": "<p>¦</p><p>end</p>",
+  "html": "before<p>inside</p>after<br>more",
+  "text": "before\ninside\nafter\nmore",
+  "after": "p\"before\" p\"inside\" p\"after{hardBreak}more¦\" p\"end\""
+ },
+ {
+  "name": "a page with a heading of level four",
+  "into": "<p>¦</p><p>end</p>",
+  "html": "<h4>Alpha</h4><p>Beta</p>",
+  "text": "Alpha\nBeta",
+  "after": "p\"Alpha\" p\"Beta¦\" p\"end\""
+ },
+ {
+  "name": "words with white space around them",
+  "into": "<p>a¦b</p><p>end</p>",
+  "html": "<div>\n  <p>\n   Alpha\n   beta  <i> gamma </i>\n  </p>\n</div>",
+  "text": "Alpha beta gamma",
+  "after": "p\"aAlpha beta [i:gamma]¦b\" p\"end\""
+ },
+ {
+  "name": "code of a page",
+  "into": "<p>¦</p><p>end</p>",
+  "html": "<pre><code class=\"language-rust\">fn main() {\n    one();\n}\n</code></pre>",
+  "text": "fn main() {}",
+  "after": "pre\"fn main() {\\n    one();\\n}\\n¦\" p\"end\""
+ },
+ {
+  "name": "styled words",
+  "into": "<p>¦</p><p>end</p>",
+  "html": "<p><span style=\"color: #ff0000; font-size: 20px\">Red</span> <span style=\"font-weight: bold; text-decoration: underline\">loud</span> <a href=\"https://example.com/x\">link</a> <a href=\"javascript:alert(1)\">bad</a> x<sup>2</sup></p>",
+  "text": "Red loud link bad x2",
+  "after": "p\"[textStyle:Red] [b+underline:loud] [link(https://example.com/x):link] bad x[superscript:2]¦\" p\"end\""
+ },
+ {
+  "name": "a centred paragraph",
+  "into": "<p>¦</p><p>end</p>",
+  "html": "<p style=\"text-align: center; margin: 4px\">Alpha</p>",
+  "text": "Alpha",
+  "after": "p\"Alpha¦\" p\"end\""
+ },
+ {
+  "name": "a definition list",
+  "into": "<p>¦</p><p>end</p>",
+  "html": "<dl><dt>Term</dt><dd>Meaning</dd></dl>",
+  "text": "Term\nMeaning",
+  "after": "p\"Term\" p\"Meaning¦\" p\"end\""
+ },
+ {
+  "name": "everything over everything",
+  "from": "<h2>‹one</h2><p>two›</p>",
+  "into": "<p>‹ab</p><p>cd›</p>",
+  "html": "<h2 data-pm-slice=\"1 1 []\">one</h2><p>two</p>",
+  "text": "one\n\ntwo",
+  "after": "h2\"one\" p\"two¦\""
+ },
+ {
+  "name": "a copied rule",
+  "into": "<p>ab¦cd</p><p>end</p>",
+  "html": "<hr data-pm-slice=\"0 0 []\">",
+  "text": "",
+  "after": "p\"ab\" hr p\"¦cd\" p\"end\""
+ },
+ {
+  "name": "a copied rule in an empty paragraph",
+  "into": "<p>x</p><p>¦</p><p>end</p>",
+  "html": "<hr data-pm-slice=\"0 0 []\">",
+  "text": "",
+  "after": "p\"x\" hr p\"¦end\""
+ },
+ {
+  "name": "a copied rule in an item",
+  "into": "<ul><li><p>ab¦cd</p></li></ul><p>end</p>",
+  "html": "<hr data-pm-slice=\"0 0 []\">",
+  "text": "",
+  "after": "ul(li(p\"ab\" hr p\"¦cd\")) p\"end\""
+ },
+ {
+  "name": "a mail with breaks",
+  "into": "<p>¦</p><p>end</p>",
+  "html": "<div>one<br><br>two</div><div><br></div><div>three</div>",
+  "text": "one\n\ntwo\n\nthree",
+  "after": "p\"one{hardBreak}{hardBreak}two\" p\"three¦\" p\"end\""
+ },
+ {
+  "name": "a document with clutter",
+  "into": "<p>¦</p><p>end</p>",
+  "html": "<html><head><style>p { color: red }</style></head><body><!--StartFragment--><p class=\"MsoNormal\" style=\"margin:0\"><span lang=\"EN-US\">One <i>two</i></span></p><p class=\"MsoNormal\"><b>Three</b><o:p></o:p></p><!--EndFragment--></body></html>",
+  "text": "One two\nThree",
+  "after": "p\"One [i:two]\" p\"[b:Three]¦\" p\"end\""
+ },
+ {
+  "name": "a written page",
+  "into": "<p>¦</p><p>end</p>",
+  "html": "<meta charset=\"utf-8\"><b style=\"font-weight:normal;\" id=\"docs-internal-guid-1\"><h1 dir=\"ltr\"><span style=\"font-weight:400\">Title</span></h1><p dir=\"ltr\"><span style=\"font-weight:700\">Bold</span><span style=\"font-weight:400\"> and </span><span style=\"font-style:italic\">slanted</span></p><br><ul><li dir=\"ltr\"><p dir=\"ltr\"><span>one</span></p></li><li dir=\"ltr\"><p dir=\"ltr\"><span>two</span></p></li></ul></b>",
+  "text": "Title\nBold and slanted\n\none\ntwo",
+  "after": "h1\"Title\" p\"[b:Bold] and [i:slanted]\" p\"{hardBreak}\" ul(li(p\"one\") li(p\"two¦\")) p\"end\""
+ }
+]

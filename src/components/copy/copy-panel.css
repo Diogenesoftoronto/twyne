@@ -1,0 +1,841 @@
+/* The copy desk: the piece as one strip, a pencil with two ends, and the proof
+ * with its marks. No cards; a proof is one sheet. */
+.copy-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  container: copy / inline-size;
+  color: var(--color-ink);
+}
+:where(.copy-panel, .copy-slip) button {
+  cursor: pointer;
+}
+:where(.copy-panel, .copy-slip) button:focus-visible {
+  outline: 2px solid var(--color-vermilion);
+  outline-offset: 2px;
+}
+
+/* ── The strip ──────────────────────────────────────────────── */
+.galley-strip {
+  flex: none;
+  padding: 0.9rem 1rem 0.35rem;
+}
+.galley-strip__bed {
+  height: 51px;
+  cursor: default;
+  touch-action: pan-y;
+}
+.galley-strip__bed.is-over {
+  cursor: pointer;
+}
+.galley-strip__bed:focus-visible {
+  outline: 2px solid var(--color-vermilion);
+  outline-offset: 3px;
+}
+.galley-strip svg {
+  display: block;
+  overflow: visible;
+}
+.galley-strip__told {
+  fill: color-mix(in srgb, var(--color-ink) 74%, transparent);
+}
+/* Speech is set lighter, as it reads. */
+.galley-strip__spoken {
+  fill: color-mix(in srgb, var(--color-ink) 34%, transparent);
+}
+.galley-strip__peaks {
+  fill: color-mix(in srgb, var(--color-ink) 15%, transparent);
+}
+.galley-strip__rule {
+  fill: none;
+  stroke: color-mix(in srgb, var(--color-ink) 36%, transparent);
+  stroke-width: 1;
+}
+.galley-strip__ticks {
+  fill: var(--pencil);
+}
+.galley-strip__over {
+  fill: color-mix(in srgb, var(--color-mustard) 38%, transparent);
+}
+.galley-strip__hand {
+  fill: none;
+  stroke: var(--color-vermilion);
+  stroke-width: 1.5;
+}
+.galley-strip__foot {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 1.9rem;
+}
+.galley-strip__read {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  min-width: 0;
+  height: 1.4em;
+  margin: 0;
+  overflow: hidden;
+  font: 400 0.78rem/1.4 var(--font-sans);
+  color: color-mix(in srgb, var(--color-ink-muted) 45%, var(--color-ink));
+  white-space: nowrap;
+}
+.galley-strip__read b {
+  flex: none;
+  font-weight: 600;
+  color: var(--color-ink);
+}
+.galley-strip__read > span + span::before,
+.galley-strip__read > b + span::before {
+  content: "·";
+  margin: 0 0.42em;
+}
+.galley-strip__read q {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  margin-left: 0.6em;
+  font: italic 400 0.86rem/1.3 var(--font-serif);
+  text-overflow: ellipsis;
+}
+.galley-strip__lenses {
+  display: flex;
+  flex: none;
+  margin-right: -0.3rem;
+}
+.galley-strip__lens {
+  display: grid;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  color: var(--color-ink-muted);
+  transition: color var(--dur-release) var(--ease-set);
+}
+.galley-strip__lens svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.35;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.galley-strip__lens:hover {
+  color: var(--color-ink);
+}
+.galley-strip__lens[aria-checked="true"] {
+  color: var(--color-vermilion);
+}
+
+/* A scale, with the piece on it and what the dossier asks for. */
+.galley-scale {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.6rem;
+  padding-right: 0.4rem;
+}
+.galley-scale__rule {
+  position: relative;
+  flex: 1;
+  height: 0.9rem;
+  background:
+    linear-gradient(currentColor, currentColor) center / 100% 1px no-repeat,
+    linear-gradient(currentColor, currentColor) center / 1px 5px no-repeat;
+}
+.galley-scale__rule i {
+  position: absolute;
+  top: 50%;
+  width: 0.52rem;
+  height: 0.52rem;
+  border-radius: 50%;
+  translate: -50% -50%;
+}
+.galley-scale__here {
+  background: var(--color-ink);
+  transition: left var(--dur-settle) var(--ease-set);
+}
+.galley-scale__rule .galley-scale__wish {
+  width: 0.95rem;
+  height: 0.95rem;
+  border: 1.5px solid var(--color-vermilion);
+}
+
+/* ── The pencil ─────────────────────────────────────────────── */
+.copy-pencil {
+  --barrel: 1.75rem;
+  display: flex;
+  flex: none;
+  margin: 0.35rem 1rem 0;
+  filter: drop-shadow(
+    0 2px 1.5px color-mix(in srgb, var(--color-ink) 22%, transparent)
+  );
+}
+.copy-pencil__half {
+  display: flex;
+  flex: 1;
+  align-items: stretch;
+  height: var(--barrel);
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.copy-pencil__half[data-pencil="blue"] {
+  flex-direction: row-reverse;
+}
+.copy-pencil__point {
+  --wood: color-mix(in srgb, var(--color-mustard) 36%, var(--color-paper));
+  flex: none;
+  width: 2.1rem;
+  margin-right: -1px;
+  clip-path: polygon(0 50%, 100% 0, 100% 100%);
+  background:
+    /* the painted edge, cut back by the sharpener */
+    radial-gradient(
+      ellipse 6px 17% at 100% 16.7%,
+      var(--paint) 98%,
+      transparent
+    ),
+    radial-gradient(ellipse 6px 17% at 100% 50%, var(--paint) 98%, transparent),
+    radial-gradient(
+      ellipse 6px 17% at 100% 83.3%,
+      var(--paint) 98%,
+      transparent
+    ),
+    linear-gradient(to right, var(--pencil) 30%, var(--wood) 31%);
+}
+.copy-pencil__half[data-pencil="blue"] .copy-pencil__point {
+  margin: 0 0 0 -1px;
+  transform: scaleX(-1);
+}
+.copy-pencil__barrel {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0 0.85rem 0 0.55rem;
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--paint) 84%, var(--color-paper-soft)) 0 32%,
+    var(--paint) 32% 70%,
+    color-mix(in srgb, var(--paint) 86%, #000) 70%
+  );
+  transition: background-color var(--dur-release) var(--ease-set);
+}
+.copy-pencil__half[data-pencil="blue"] .copy-pencil__barrel {
+  flex-direction: row-reverse;
+  padding: 0 0.55rem 0 0.85rem;
+  border-left: 1.5px solid var(--color-paper);
+}
+.copy-pencil__barrel b {
+  font: 600 0.8rem/1 var(--font-sans);
+  letter-spacing: 0.02em;
+}
+.copy-pencil__barrel i {
+  font: 600 0.8rem/1 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.copy-pencil__half {
+  --paint: color-mix(in srgb, var(--pencil) 20%, var(--color-paper));
+}
+.copy-pencil__half {
+  color: color-mix(in srgb, var(--pencil) 82%, var(--color-ink));
+}
+.copy-pencil__half:hover {
+  --paint: color-mix(in srgb, var(--pencil) 30%, var(--color-paper));
+}
+.copy-pencil__half[aria-checked="true"] {
+  --paint: var(--pencil);
+  color: var(--color-paper-soft);
+}
+[data-theme="nightpress"] .copy-pencil__half[aria-checked="true"] {
+  color: var(--color-paper);
+}
+
+/* ── The passes ─────────────────────────────────────────────── */
+.copy-passes {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 1.05rem;
+  padding: 0.5rem 1rem 0.45rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--color-ink) 22%, transparent);
+}
+.copy-pass {
+  min-height: 1.8rem;
+  border-bottom: 2px solid transparent;
+  font: 500 0.82rem/1 var(--font-sans);
+}
+.copy-pass i {
+  margin-left: 0.32em;
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+  color: var(--pencil);
+}
+.copy-pass:disabled {
+  color: var(--color-ink-muted);
+  cursor: default;
+}
+.copy-pass:hover:not(:disabled) {
+  border-bottom-color: color-mix(in srgb, var(--pencil) 40%, transparent);
+}
+.copy-pass[aria-pressed="true"] {
+  border-bottom-color: var(--pencil);
+}
+.copy-sure {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 1.7rem;
+  margin-left: auto;
+  padding: 0 0.6rem;
+  border: 1px solid var(--color-vermilion);
+  background: none;
+  font: 600 0.78rem/1 var(--font-sans);
+  color: var(--color-vermilion);
+  transition:
+    background-color var(--dur-release) var(--ease-set),
+    color var(--dur-release) var(--ease-set);
+}
+.copy-sure:hover {
+  background: var(--color-vermilion);
+  color: var(--color-paper-soft);
+}
+
+/* ── The proof ──────────────────────────────────────────────── */
+.proof {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0 0 1.5rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  background: var(--color-paper);
+  scroll-padding: 0.5rem 0;
+}
+.proof-line {
+  display: grid;
+  grid-template-columns: 3.1rem 1fr auto;
+  align-items: start;
+  column-gap: 0.5rem;
+  padding: 0.5rem 0.6rem 0.55rem 0.55rem;
+  border-bottom: 1px dotted
+    color-mix(in srgb, var(--color-ink) 28%, transparent);
+}
+.proof-line__margin {
+  display: grid;
+  justify-items: end;
+  gap: 0.3rem;
+  padding-top: 0.62rem;
+}
+.proof-line__body {
+  min-width: 0;
+}
+.proof-line__words {
+  display: inline;
+  width: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  font: 400 1rem/1.62 var(--font-serif);
+  color: color-mix(in srgb, var(--color-ink-muted) 42%, var(--color-ink));
+  overflow-wrap: anywhere;
+}
+.proof-words {
+  /* Room above every line for what is written in. */
+  display: block;
+  padding-top: 0.28rem;
+}
+/* One line of the sheet, for as wide as the sheet is. */
+.proof-words.is-single {
+  width: 100%;
+  overflow-x: clip;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.proof-meant,
+.proof-asked {
+  color: var(--color-ink);
+}
+.proof-asked {
+  padding: 0 0.12em 0.05em;
+  background: linear-gradient(
+      color-mix(in srgb, var(--pencil) 75%, transparent),
+      color-mix(in srgb, var(--pencil) 75%, transparent)
+    )
+    bottom / 100% 1.5px no-repeat;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.proof-line:hover .proof-line__words {
+  color: var(--color-ink);
+}
+.proof-line.is-here {
+  background: color-mix(in srgb, var(--color-mustard) 13%, var(--color-paper));
+}
+.proof-line__times {
+  font: 500 0.76rem/1 var(--font-sans);
+  color: var(--pencil);
+  white-space: nowrap;
+}
+.proof-line__take {
+  display: grid;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  margin-top: 0.3rem;
+  border: 0;
+  background: none;
+  color: var(--color-ink-muted);
+  opacity: 0.55;
+  transition:
+    opacity var(--dur-release) var(--ease-set),
+    color var(--dur-release) var(--ease-set);
+}
+.proof-line:hover .proof-line__take,
+.proof-line__take:focus-visible {
+  opacity: 1;
+}
+.proof-line__take:hover {
+  color: var(--pencil);
+}
+.proof-more {
+  padding: 0.9rem 1rem;
+  font: italic 400 0.9rem/1.4 var(--font-serif);
+  color: var(--color-ink-muted);
+  text-align: center;
+}
+
+/* What can be done about it */
+.decide {
+  --pencil-soft: color-mix(in srgb, var(--pencil) 55%, transparent);
+  margin-top: 0.4rem;
+  font: 400 0.88rem/1.45 var(--font-sans);
+}
+.decide p {
+  margin: 0;
+}
+.decide em {
+  font: italic 500 0.96rem/1.3 var(--font-serif);
+}
+.decide__fixes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.5rem;
+}
+/* A sort: one piece of type, ready to be set. */
+.type-sort {
+  position: relative;
+  min-height: 1.75rem;
+  padding: 0.18rem 0.6rem 0.22rem;
+  border: 1px solid color-mix(in srgb, var(--color-ink) 46%, transparent);
+  border-bottom-width: 2.5px;
+  background: var(--color-paper-soft);
+  font: 500 0.95rem/1.25 var(--font-serif);
+  color: var(--color-ink);
+  text-align: left;
+  transition:
+    background-color var(--dur-release) var(--ease-set),
+    transform var(--dur-press) var(--ease-set);
+}
+.type-sort:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-mustard) 30%, var(--color-paper));
+}
+.type-sort:active:not(:disabled) {
+  transform: translateY(var(--lift-1));
+}
+.type-sort:disabled {
+  cursor: default;
+}
+.decide__fixes .type-sort:first-child[data-do] {
+  border-color: var(--pencil);
+}
+.decide__keys {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem 0.9rem;
+  margin-top: 0.45rem;
+}
+.decide__key {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 1.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: 500 0.8rem/1 var(--font-sans);
+  color: color-mix(in srgb, var(--color-ink-muted) 40%, var(--color-ink));
+}
+.decide__key:hover {
+  color: var(--color-vermilion);
+}
+.decide__why {
+  display: contents;
+}
+.decide__why summary {
+  display: inline-grid;
+  place-items: center;
+  height: 1.75rem;
+  color: var(--color-ink-muted);
+  cursor: pointer;
+  list-style: none;
+}
+.decide__why summary::-webkit-details-marker {
+  display: none;
+}
+.decide__why summary:hover {
+  color: var(--color-ink);
+}
+.decide__why summary:focus-visible {
+  outline: 2px solid var(--color-vermilion);
+  outline-offset: 2px;
+}
+.decide__why p {
+  flex-basis: 100%;
+  font: 400 0.9rem/1.5 var(--font-serif);
+  color: color-mix(in srgb, var(--color-ink-muted) 35%, var(--color-ink));
+}
+
+/* Nothing on it */
+.proof-quiet {
+  display: grid;
+  justify-items: center;
+  gap: 0.8rem;
+  padding: 2.6rem 1.5rem;
+  text-align: center;
+}
+.proof-quiet p {
+  max-width: 19rem;
+  margin: 0;
+  font: italic 400 0.98rem/1.5 var(--font-serif);
+  color: color-mix(in srgb, var(--color-ink-muted) 45%, var(--color-ink));
+}
+.proof-clean {
+  padding: 0.45rem 0.8rem 0.38rem;
+  border: 2px solid var(--color-vermilion);
+  outline: 1px solid var(--color-vermilion);
+  outline-offset: 2px;
+  font: 0.86rem/1 var(--font-typewriter);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--color-vermilion);
+  transform: rotate(-4deg);
+}
+.proof-quiet__bar {
+  width: 9rem;
+  height: 3px;
+  background: color-mix(in srgb, var(--color-ink) 14%, transparent);
+}
+.proof-quiet__bar i {
+  display: block;
+  height: 100%;
+  background: var(--color-ink);
+  transform-origin: left;
+}
+
+/* What was just decided */
+.copy-receipt {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.15rem 1rem;
+  padding: 0.55rem 1rem 0.6rem;
+  border-top: 1px solid color-mix(in srgb, var(--color-ink) 30%, transparent);
+  background: var(--color-paper-soft);
+  font: 400 0.84rem/1.5 var(--font-sans);
+}
+.copy-receipt__what {
+  flex: 1;
+  min-width: 7rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.copy-receipt b {
+  font-weight: 600;
+}
+.copy-receipt q {
+  margin-left: 0.35em;
+  font: italic 400 0.94rem/1.3 var(--font-serif);
+}
+.copy-receipt button {
+  padding: 0;
+  border: 0;
+  background: none;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+}
+.copy-receipt button:hover {
+  color: var(--color-vermilion);
+}
+.copy-receipt__back {
+  align-self: center;
+}
+
+/* ── The type case ──────────────────────────────────────────── */
+.type-case {
+  --wood: color-mix(in srgb, var(--color-mustard) 17%, var(--color-paper-2));
+  flex: none;
+  border-top: 1px solid color-mix(in srgb, var(--color-ink) 42%, transparent);
+  background: var(--wood);
+}
+.type-case__stick {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-height: 2.75rem;
+  padding: 0 1rem 0 0.7rem;
+}
+.type-case__word {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.35rem;
+  max-width: 45%;
+  min-height: 2rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: 700 1rem/1.2 var(--font-display);
+}
+.type-case__word > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.type-case__word > span:first-child {
+  color: var(--color-ink-muted);
+  transform: rotate(180deg);
+  transition: transform var(--dur-release) var(--ease-set);
+}
+.type-case.is-open .type-case__word > span:first-child {
+  transform: none;
+}
+/* As many as the stick holds; the rest are in the case. */
+.type-case__hand {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 0 0.95rem;
+  height: 1.7rem;
+  overflow: hidden;
+}
+.type-case__hand .type-sort {
+  min-height: 1.7rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: italic 400 0.96rem/1.7rem var(--font-serif);
+}
+.type-case__hand .type-sort:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+}
+.type-case__ways {
+  display: flex;
+  gap: 0.9rem;
+  margin-left: auto;
+}
+.type-case__ways button {
+  min-height: 1.7rem;
+  padding: 0;
+  border: 0;
+  border-bottom: 1.5px solid transparent;
+  background: none;
+  font: 500 0.78rem/1 var(--font-sans);
+  color: color-mix(in srgb, var(--color-ink-muted) 50%, var(--color-ink));
+}
+.type-case__ways button[aria-checked="true"] {
+  border-bottom-color: var(--color-vermilion);
+  color: var(--color-ink);
+}
+.type-case__tray {
+  display: grid;
+  grid-template: auto 1fr auto / 1.25rem 1fr 1.25rem;
+  gap: 0.15rem 0.2rem;
+  padding: 0 0.5rem 0.7rem;
+  font: italic 400 0.8rem/1.2 var(--font-serif);
+  color: color-mix(in srgb, var(--color-ink-muted) 45%, var(--color-ink));
+}
+.type-case__up {
+  grid-area: 1 / 2;
+  justify-self: center;
+}
+.type-case__down {
+  grid-area: 3 / 2;
+  justify-self: center;
+}
+.type-case__left {
+  grid-area: 2 / 1;
+  place-self: center;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+}
+.type-case__right {
+  grid-area: 2 / 3;
+  place-self: center;
+  writing-mode: vertical-rl;
+}
+/* Shallow boxes with thin partitions, darker where the light does not fall. */
+.type-case__cells {
+  grid-area: 2 / 2;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border: 3px solid color-mix(in srgb, var(--color-ink) 34%, var(--wood));
+}
+.type-case__cell {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  justify-content: center;
+  gap: 0.1rem 0.6rem;
+  min-height: 3.1rem;
+  padding: 0.3rem 0.35rem;
+  background: color-mix(in srgb, var(--color-paper) 62%, var(--wood));
+  box-shadow: inset 2px 2px 3px
+    color-mix(in srgb, var(--color-ink) 16%, transparent);
+}
+.type-case__cell:not(:nth-child(3n)) {
+  border-right: 1.5px solid
+    color-mix(in srgb, var(--color-ink) 34%, var(--wood));
+}
+.type-case__cell:nth-child(-n + 6) {
+  border-bottom: 1.5px solid
+    color-mix(in srgb, var(--color-ink) 34%, var(--wood));
+}
+.type-case__cell .type-sort {
+  min-height: 1.45rem;
+  padding: 0 0.1rem;
+  border: 0;
+  background: none;
+  font: 400 0.94rem/1.45 var(--font-serif);
+}
+.type-case__cell button.type-sort:hover {
+  background: color-mix(in srgb, var(--color-mustard) 40%, transparent);
+}
+.type-case__cell .is-itself {
+  padding: 0 0.4rem;
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
+
+/* ── What is kept ───────────────────────────────────────────── */
+.copy-kept {
+  flex: none;
+  max-height: 45%;
+  padding: 0.7rem 1rem 0.9rem;
+  overflow: auto;
+  border-bottom: 1px solid color-mix(in srgb, var(--color-ink) 22%, transparent);
+  background: var(--color-paper-soft);
+  font: 400 0.84rem/1.5 var(--font-sans);
+}
+.copy-kept__english {
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+  margin-bottom: 0.5rem;
+}
+.copy-kept h4 {
+  margin: 0 0 0.3rem;
+  font: 600 0.8rem/1.4 var(--font-sans);
+}
+.copy-kept h4:not(:first-child) {
+  margin-top: 0.8rem;
+}
+.copy-kept ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.copy-kept__one {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0.05rem 0.15rem 0.05rem 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--color-ink) 28%, transparent);
+  font: 400 0.92rem/1.4 var(--font-serif);
+}
+.copy-kept__one button {
+  display: grid;
+  place-items: center;
+  width: 1.4rem;
+  height: 1.4rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-ink-muted);
+}
+.copy-kept__one button:hover {
+  color: var(--color-vermilion);
+}
+.copy-kept form {
+  display: flex;
+  margin-top: 0.45rem;
+}
+.copy-kept input {
+  width: 12rem;
+  padding: 0.2rem 0;
+  border: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--color-ink) 40%, transparent);
+  border-radius: 0;
+  background: none;
+  font: 400 0.95rem/1.4 var(--font-serif);
+  color: inherit;
+}
+.copy-kept input:focus {
+  outline: none;
+  border-bottom-color: var(--color-vermilion);
+}
+
+/* ── In the row of tabs ─────────────────────────────────────── */
+.writing-tools-keys {
+  display: flex;
+  align-items: center;
+  gap: 0.1rem;
+  margin-left: auto;
+}
+.writing-tools-keys .icon-btn[aria-pressed="true"],
+.writing-tools-keys .icon-btn[aria-expanded="true"] {
+  color: var(--color-vermilion);
+}
+.copy-english.site-select {
+  width: auto;
+}
+.copy-english .site-select__trigger {
+  min-height: 1.75rem;
+  padding: 0 0.3rem;
+  border: 0;
+  background: none;
+  font: 500 0.78rem/1 var(--font-sans);
+  color: color-mix(in srgb, var(--color-ink-muted) 45%, var(--color-ink));
+}
+.copy-english .site-select__menu {
+  width: 13rem;
+}
+
+@container copy (max-width: 340px) {
+  .proof-line {
+    grid-template-columns: 2.6rem 1fr auto;
+  }
+  .copy-passes {
+    gap: 0 0.8rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .galley-scale__here {
+    transition: none;
+  }
+}

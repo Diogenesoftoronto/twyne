@@ -575,7 +575,7 @@ export const GlobalSpeechPlayer = component$(() => {
     <div class="relative order-last w-full shrink-0 md:order-none md:w-auto">
       <SiteSelect
         class="speech-voice-select"
-        ariaLabel="Narration voice — changing voice restarts this passage"
+        ariaLabel="Narration voice: changing voice restarts this passage"
         placement="top"
         value={local.customOpen ? "__custom__" : player.voiceMenu.selected}
         disabled={busy}

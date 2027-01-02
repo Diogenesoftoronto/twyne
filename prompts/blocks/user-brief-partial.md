@@ -6,7 +6,7 @@ notes: |
 version: "1"
 ---
 
-PROJECT BRIEF (verbatim, do not invent new facts — but some fields were left blank)
+PROJECT BRIEF (verbatim, do not invent new facts, but some fields were left blank)
 
 - Title: {workingTitle}
 - Format: {format}

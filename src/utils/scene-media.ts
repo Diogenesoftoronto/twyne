@@ -1,9 +1,10 @@
 /**
- * Scene Bench pictures: route one request to Twyne's hosted image model or to
- * the writer's own provider, then compare the picture with the passage.
+ * Pictures of a scene from its words: route one request to Twyne's hosted image
+ * model or to the writer's own provider, then compare the picture with the
+ * passage.
  *
  * Nothing here runs unless the writer has switched generation on and pressed
- * Generate. The bench owns that consent; this module only does the work.
+ * for it. The set owns that consent; this module only does the work.
  */
 import type { ConvexClient } from "convex/browser";
 import { makeFunctionReference } from "convex/server";
@@ -20,7 +21,10 @@ import {
   type ScenePictureMode,
   type SceneProposal,
 } from "./scene-bench";
-import { hostedSceneCostLabel } from "./scene-media-credit";
+import {
+  hostedSceneCostLabel,
+  hostedSceneReadingCostLabel,
+} from "./scene-media-credit";
 
 const hostedAccess = makeFunctionReference<
   "action",
@@ -59,16 +63,35 @@ export interface ScenePictureCapability {
   availableMicros?: number;
 }
 
-/** Describe where a picture would go and what it costs, without sending one. */
+/**
+ * Describe where a picture would go and what it costs, without sending one:
+ * to have it made, or only to have one read against its passage.
+ */
 export async function describeScenePictures(
   settings: AiSettings,
-  options: { client: ConvexClient | null; signedIn: boolean },
+  options: {
+    client: ConvexClient | null;
+    signedIn: boolean;
+    readOnly?: boolean;
+  },
 ): Promise<ScenePictureCapability> {
   const media = sceneMediaSettings(settings);
   const base = { enabled: media.enabled, source: media.source };
   if (media.source === "provider") {
     const image = resolveFeatureConfig(settings, "scene-image");
     const reader = resolveFeatureConfig(settings, "scene-reading");
+    if (options.readOnly)
+      return {
+        ...base,
+        available: !!reader,
+        destination: reader
+          ? `${reader.provider.name} · ${reader.model}`
+          : "Your own model",
+        costLabel: "Charged by your provider at its own price.",
+        unavailableReason: reader
+          ? undefined
+          : "Choose a model that can look at pictures for Scene Pictures, in Settings.",
+      };
     return image
       ? {
           ...base,
@@ -90,7 +113,9 @@ export async function describeScenePictures(
   const hosted = {
     ...base,
     destination: "Twyne's image model",
-    costLabel: hostedSceneCostLabel(),
+    costLabel: options.readOnly
+      ? hostedSceneReadingCostLabel()
+      : hostedSceneCostLabel(),
   };
   if (!options.signedIn || !options.client)
     return {
@@ -110,14 +135,11 @@ export async function describeScenePictures(
           unavailableReason:
             "Twyne's image model needs Pro or welcome credit. You can choose your own image model in Settings.",
         };
-  } catch (error) {
+  } catch {
     return {
       ...hosted,
       available: false,
-      unavailableReason:
-        error instanceof Error
-          ? error.message
-          : "Twyne's image model is unavailable.",
+      unavailableReason: "Twyne's image model is unavailable right now.",
     };
   }
 }

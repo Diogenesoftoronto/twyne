@@ -60,7 +60,7 @@ export const FilteredQuery: Story = {
 
 /**
  * Once collaborators are wired into a panel's `mentionables` list, they show
- * up in the same dropdown with a small "collaborator" tag — no component
+ * up in the same dropdown with a small "collaborator" tag; no component
  * changes needed.
  */
 export const WithCollaborators: Story = {

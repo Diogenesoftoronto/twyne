@@ -24,7 +24,7 @@
       "citation":{"id":"url-4/🌿","text":"https://example.com/paper#new","from":4,"to":33,"type":"url","lookupUrl":"https://example.com/paper#new"},
       "bibliography":[
         {"id":"foreign-first","folioId":"foreign/folio","title":"Foreign","url":"https://example.com/paper","accessedAt":1,"futureForeign":{"keep":true}},
-        {"id":"keep-original-id","folioId":"folio/notes:café🌿","title":"Old title","url":"http://WWW.Example.COM/paper/?old=yes","accessedAt":2,"author":"Old author","publisher":"Old press","date":"2020","year":"2020","doi":"old-doi","style":"apa","formattedCitation":"old provider format","note":"writer note","citationKey":"stable-key","pageHint":"10","target":{"kind":"claim","anchor":"Exact claim","query":"original"},"citationInsertedAt":3,"future":{"raw":null}},
+        {"id":"keep-original-id","folioId":"folio/notes:café🌿","title":"Old title","url":"http://WWW.Example.COM/paper/#old","accessedAt":2,"author":"Old author","publisher":"Old press","date":"2020","year":"2020","doi":"old-doi","style":"apa","formattedCitation":"old provider format","note":"writer note","citationKey":"stable-key","pageHint":"10","target":{"kind":"claim","anchor":"Exact claim","query":"original"},"citationInsertedAt":3,"future":{"raw":null}},
         {"id":"later-duplicate","folioId":"folio/notes:café🌿","title":"Later","url":"https://example.com/paper/","accessedAt":4}
       ]
     },
@@ -45,6 +45,12 @@
       "folioId":"folio/notes:café🌿", "now":1700000000000,
       "citation":{"id":"url-0","text":"https://example.com/Paper","from":0,"to":25,"type":"url","lookupUrl":"https://example.com/Paper"},
       "bibliography":[{"id":"lower-case-path","folioId":"folio/notes:café🌿","title":"Prior","url":"https://example.com/paper","accessedAt":10}]
+    },
+    {
+      "name":"a different query is a different source",
+      "folioId":"folio/notes:café🌿", "now":1700000000000,
+      "citation":{"id":"url-0","text":"https://example.com/lookup?isbn=2","from":0,"to":33,"type":"url","lookupUrl":"https://example.com/lookup?isbn=2"},
+      "bibliography":[{"id":"first-query","folioId":"folio/notes:café🌿","title":"Prior","url":"https://example.com/lookup?isbn=1","accessedAt":11}]
     }
   ]
 }

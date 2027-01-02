@@ -34,7 +34,7 @@ type Story = StoryObj<typeof InsertPanels>;
 
 /**
  * Mermaid dialog with the live side-by-side diagram preview.
- * Starts empty in the story — type to see the preview render.
+ * Starts empty in the story, type to see the preview render.
  */
 export const DiagramModal: Story = {};
 

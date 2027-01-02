@@ -25,7 +25,7 @@ describe("resolvePageSetup", () => {
     const s = resolvePageSetup(legacy);
     expect(s.paper).toBe("letter");
     expect(s.orientation).toBe("portrait");
-    // Continuous is the default *view* — writers draft by scrolling. The
+    // Continuous is the default *view*, because writers draft by scrolling. The
     // sheet dimensions are still resolved, because export and the Pages
     // toggle both need to know what paper this document is set on.
     expect(s.pagination).toBe("continuous");

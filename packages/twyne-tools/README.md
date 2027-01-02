@@ -192,11 +192,11 @@ Data tools:
 
 Room tools:
 
-11. `twyne_convene_room` — full read from all five editors or selected `personaIds`.
-12. `twyne_ask_editor` — feedback, a follow-up, or a conversational reply from one editor.
-13. `twyne_suggest_rewrite` — concrete replacement of a verbatim passage, with rationale.
-14. `twyne_grade_draft` — rubric grade, per-judge scores, and optional custom criteria.
-15. `twyne_interview_turn` — next dossier question or synthesized brief from interview messages.
+11. `twyne_convene_room`: full read from all five editors or selected `personaIds`.
+12. `twyne_ask_editor`: feedback, a follow-up, or a conversational reply from one editor.
+13. `twyne_suggest_rewrite`: concrete replacement of a verbatim passage, with rationale.
+14. `twyne_grade_draft` (rubric grade, per-judge scores, and optional custom criteria).
+15. `twyne_interview_turn`: next dossier question or synthesized brief from interview messages.
 
 The first four room tools require exactly one of `folioId` or `draftText`.
 `twyne_suggest_rewrite` also requires `personaId`, `original`, and `level`;

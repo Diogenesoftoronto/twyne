@@ -89,8 +89,8 @@ export default component$(() => {
             >
               <p>
                 One step: continue with your Not Organic account. The same
-                account holds your wallet, your plan and — if you publish there
-                — your PDS repository.
+                account holds your wallet, your plan, and (if you publish there)
+                your PDS repository.
               </p>
               <p>
                 Your BYOK provider keys stay in this browser, not on Twyne's

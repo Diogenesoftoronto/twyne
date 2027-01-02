@@ -761,7 +761,7 @@ pub fn analysis_markdown(analysis: &RoomAnalysis, filed_label: &str) -> String {
         .filter(|value| !value.is_empty())
         .map_or("Untitled", String::as_str);
     let mut parts = vec![
-        format!("# The Full Analysis — {title}"),
+        format!("# The Full Analysis: {title}"),
         String::new(),
         format!("*Filed {filed_label}*"),
         String::new(),
@@ -1362,7 +1362,7 @@ mod tests {
         let request = session
             .request(CastEdit::FileReply {
                 target: target.clone(),
-                reply: PersonaReply::writer(&target, "  File only — café.  ".into(), 2000),
+                reply: PersonaReply::writer(&target, "  File only: café.  ".into(), 2000),
             })
             .unwrap()
             .unwrap();
@@ -1374,7 +1374,7 @@ mod tests {
                 .last()
                 .unwrap()
                 .text,
-            "File only — café."
+            "File only: café."
         );
         assert!(request.candidate.reply_drafts["web/folio:café"].contains_key("missing-note-id"));
         assert!(!request.candidate.reply_drafts["web/folio:café"].contains_key("pn-source:one"));

@@ -1,6 +1,6 @@
 ---
 notes: |
-  Client-side interview system prompt — strips DOSSIER-emitting instructions
+  Client-side interview system prompt; strips DOSSIER-emitting instructions
   and PROBE rules. Streamed via the BYOK path; keeps the structural
   skeleton but does not teach non-streaming control tags.
 version: "1"

@@ -111,7 +111,7 @@ describe("floating table toolbar stacked cell-format row", () => {
   /**
    * The regression this whole stack exists for. The old code parked the
    * cell-format panel at `toolbar.top + 120`, which lands exactly on the
-   * table's first row and swallows its clicks — the second row stayed
+   * table's first row and swallows its clicks. The second row stayed
    * deletable, the first did not. Measured heights must not reintroduce it.
    */
   test("never covers the first row, whatever the measured heights are", () => {

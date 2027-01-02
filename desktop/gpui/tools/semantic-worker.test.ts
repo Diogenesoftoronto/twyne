@@ -4,8 +4,9 @@ import ts from "typescript";
 import { observeSourceSteering } from "../fixtures/steering-offline/capture-source";
 
 // Corpus checks launch the packaged helper repeatedly. Allow its bounded
-// startup cost while native compilation or other CI jobs share the host.
-setDefaultTimeout(30_000);
+// startup cost while native compilation or other CI jobs share the host, and
+// more of it on a machine that says so.
+setDefaultTimeout(Number(process.env.TWYNE_HELPER_TEST_TIMEOUT) || 30_000);
 
 const helper = resolve(
   import.meta.dir,
@@ -358,6 +359,25 @@ test("packaged Apparatus raw source candidates match original scoped merging and
       }),
     ).toEqual(row.expected);
   }
+  // A replaced URL at the same offset is a new source with its own id, so the
+  // footnotes of the earlier one keep pointing at it.
+  const replaced = fixture.build.find((row: { name: string }) =>
+    row.name.startsWith("a different query"),
+  );
+  const [first] = replaced.bibliography;
+  const again = await request({
+    command: "apparatusBuildDetected",
+    citation: replaced.citation,
+    folioId: replaced.folioId,
+    now: replaced.now,
+    bibliography: [{ ...first, id: replaced.expected.entry.id }],
+  });
+  expect(again.mergeTarget).toBeNull();
+  expect(again.entry.id).toMatch(/^[0-9a-f-]{36}$/);
+  expect({ ...again.entry, id: "" }).toEqual({
+    ...replaced.expected.entry,
+    id: "",
+  });
   const merged = fixture.build[0].expected;
   expect(merged.mergeTarget.index).toBe(1);
   expect(merged.entry.id).toBe("keep-original-id");
@@ -632,7 +652,7 @@ test("packaged Library cards use DOM text and the original UTF-16 preview length
   ).rejects.toThrow("library preview is invalid");
 });
 
-test("starter uses Twyne's real Particulars and retains imported prose", async () => {
+test("starter opens with the brief's title and retains imported prose", async () => {
   const answers = {
     workingTitle: "The notebook",
     format: "essay",
@@ -643,8 +663,8 @@ test("starter uses Twyne's real Particulars and retains imported prose", async (
     successSignal: "a clear opening",
   };
   const starter = await request({ command: "starter", answers });
-  expect(starter.html).toContain("The notebook");
-  expect(starter.html).toContain("a careful reader");
+  // The brief stays in the Dossier; the page opens with its title only.
+  expect(starter.html).toBe("<h1>The notebook</h1><p></p>");
   const imported = await request({
     command: "starter",
     answers,

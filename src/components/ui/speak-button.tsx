@@ -1,5 +1,5 @@
 import { component$, useSignal, useVisibleTask$, $ } from "@qwik.dev/core";
-import type { AiProviderType } from "../../types";
+import type { SpeechVoiceMap } from "../../types";
 import { useConvexClient } from "../../utils/convex-context";
 import { useAuth } from "../../utils/auth-context";
 import {
@@ -17,8 +17,8 @@ interface SpeakButtonProps {
   /** Fallback voice name, e.g. a persona's `speechVoice`. */
   voice?: string;
   /** Per-provider voice overrides, e.g. a persona's `speechVoices`. */
-  voices?: Partial<Record<AiProviderType, string>>;
-  /** Voice direction — a persona's `voice` lore paragraph fits here. */
+  voices?: SpeechVoiceMap;
+  /** Voice direction: a persona's `voice` lore paragraph fits here. */
   instructions?: string;
   /** Who is speaking, for the accessible label. */
   label?: string;
@@ -42,7 +42,7 @@ interface SpeakButtonProps {
  * always the right place to look to stop it.
  *
  * Failure is shown as a tooltip and a colour change rather than a notice
- * block — a note that will not read aloud should not push the note itself off
+ * block: a note that will not read aloud should not push the note itself off
  * the screen, and the writer can always just read it.
  */
 export const SpeakButton = component$<SpeakButtonProps>((props) => {

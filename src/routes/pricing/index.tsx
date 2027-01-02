@@ -1,3 +1,4 @@
+import "./pricing.css";
 import {
   component$,
   useComputed$,
@@ -7,6 +8,7 @@ import {
 } from "@qwik.dev/core";
 import { Link, useLocation, type DocumentHead } from "@qwik.dev/router";
 import { useConvexClient } from "../../utils/convex-context";
+import { NumericStepper } from "../../components/ui/numeric-stepper";
 import {
   hasAuthenticatedConvexIdentity,
   useAuth,
@@ -45,31 +47,15 @@ import {
   type PurchaseWalletStatus,
 } from "../../utils/purchase-waitlist";
 
-const FREE_FEATURES = [
-  "Project briefs, editorial personas, rubrics and citations",
-  "Local drafts, with AI and voice on your own keys",
-  "KDP print and ebook files, plus agent submission kits",
-  "With an account, check House rules, route a draft for approval and choose a publication theme",
-];
-
-const PRO_FEATURES = [
-  "Everything in Free",
-  `$${TWYNE_PRO_PLAN.monthlyCreditUsd} in Not Organic AI credit each month`,
-  "Hosted editorial AI, metered by the model you choose",
-  "Live voice conversations with your editors, using wallet credit",
-  "Unused included credit rolls over for one billing cycle",
-  "Optional wallet top-ups when you need more",
-];
-
 const PUBLISHING_PLANS = [
   {
     name: "Studio",
     monthlyUsd: 49,
-    audience: "For an editorial team sharing one house style.",
+    audience: "Give every editor the same house style to work from.",
     scope: [
-      "Help turning your style guide into checks for required terms and banned phrases",
-      "Guidance on using extraction and System One to review rules against manuscript passages",
-      "Help managing the handoff from author to editor to publisher",
+      "Work with us to turn your style guide into checks for required terms and banned phrases.",
+      "Review rules against real passages with extraction and System One.",
+      "Set up handoffs between authors, editors and publishers.",
     ],
     inquiry:
       "We would like help setting up our house style and review workflow.",
@@ -77,16 +63,43 @@ const PUBLISHING_PLANS = [
   {
     name: "Press",
     monthlyUsd: 99,
-    audience: "For a press taking titles from approved copy to print and web.",
+    audience: "Take an approved manuscript onto the web and into print.",
     scope: [
-      "Everything in Studio",
-      "Help preparing themed publication pages, KDP files and agent submission kits for upcoming titles",
-      "Custom domain setup and VoxQ reader testing by separate request",
+      "Includes Studio support.",
+      "Prepare publication themes, KDP files and agent submission kits with our help.",
+      "Request custom domain setup or VoxQ reader testing separately.",
     ],
     inquiry:
       "We would like to discuss our publication, upcoming titles and launch requirements.",
   },
 ] as const;
+
+function validSeatCount(raw: string): number | null {
+  const count = Number(raw);
+  return /^\d+$/.test(raw) &&
+    count > 0 &&
+    PUBLISHING_PLANS.every((plan) =>
+      Number.isSafeInteger(count * plan.monthlyUsd),
+    )
+    ? count
+    : null;
+}
+
+function accessRequestUrl(
+  plan: (typeof PUBLISHING_PLANS)[number],
+  seats: number | null,
+) {
+  const lines = [plan.inquiry, "", `Number of seats: ${seats ?? ""}`];
+  if (seats !== null) {
+    const total = (plan.monthlyUsd * seats).toLocaleString("en-US");
+    lines.push(
+      `Estimated monthly total: US$${total} before tax (US$${plan.monthlyUsd} per seat).`,
+      "Hosted AI is billed separately.",
+    );
+  }
+  const subject = encodeURIComponent(`Twyne ${plan.name} access`);
+  return `mailto:support@twyne.love?subject=${subject}&body=${encodeURIComponent(lines.join("\r\n"))}`;
+}
 
 const WALLET_URL = "https://id.notorganic.info/?product=twyne";
 
@@ -99,6 +112,34 @@ export default component$(() => {
       ? (auth.value.user?.id ?? null)
       : null,
   );
+  const editedSample = useSignal(false);
+  const initialSeats = validSeatCount(
+    location.url.searchParams.get("seats") ?? "",
+  );
+  const seatsInput = useSignal(String(initialSeats ?? 1));
+  const seats = validSeatCount(seatsInput.value);
+  const estimateLink =
+    seats === null
+      ? ""
+      : new URL(
+          `/pricing/?seats=${seats}#publishing-plans`,
+          location.url.origin,
+        ).href;
+  const shareResult = useSignal<"idle" | "copied" | "manual">("idle");
+  const copyEstimate = $(async () => {
+    const requestedSeats = seatsInput.value;
+    const requestedCount = validSeatCount(requestedSeats);
+    if (requestedCount === null) return;
+    const link = new URL("/pricing/", window.location.origin);
+    link.searchParams.set("seats", String(requestedCount));
+    link.hash = "publishing-plans";
+    try {
+      await navigator.clipboard.writeText(link.href);
+      if (seatsInput.value === requestedSeats) shareResult.value = "copied";
+    } catch {
+      if (seatsInput.value === requestedSeats) shareResult.value = "manual";
+    }
+  });
   const busy = useSignal(false);
   const error = useSignal<AppError | null>(null);
   const availablePacks = useSignal<string[]>([]);
@@ -248,30 +289,82 @@ export default component$(() => {
     "btn-paper flex min-h-12 w-full items-center justify-center px-4 py-3 text-center text-sm disabled:cursor-not-allowed disabled:opacity-60";
 
   return (
-    <main class="mx-auto max-w-5xl px-5 pb-16 pt-8 sm:px-8 sm:pt-12">
-      <nav class="mb-10" aria-label="Return to writing">
-        <Link
-          href="/editor/"
-          class="btn-paper inline-flex min-h-11 items-center gap-2"
-        >
-          <span aria-hidden="true">←</span>
-          Back to writing
+    <main class="pricing-page">
+      <nav class="pricing-mast" aria-label="Site navigation">
+        <Link href="/" class="pricing-brand">
+          <img src="/assets/griffin-mark.svg" width="32" height="32" alt="" />
+          Twyne
+        </Link>
+        <span class="pricing-location">Pricing</span>
+        <Link href="/editor/">
+          Back to writing <span aria-hidden="true">→</span>
         </Link>
       </nav>
-
-      <header class="mb-10 max-w-2xl">
-        <h1
-          class="text-3xl font-bold leading-tight text-[var(--color-ink)] sm:text-4xl"
-          style="font-family: var(--font-serif);"
-        >
-          Plans and pricing
-        </h1>
-        <p class="mt-3 text-base leading-relaxed text-[var(--color-ink-light)] sm:text-lg">
-          Write and publish with Free, or choose Pro for a monthly AI budget.
-          Studio and Press add hands-on publishing support.
-        </p>
+      <header class="pricing-intro">
+        <div class="pricing-invitation">
+          <h1>
+            Your draft, meet
+            <br />
+            <em>your editors.</em>
+          </h1>
+          <p>
+            Five AI editors read your work, from the scholar checking a source
+            to the copy chief cutting a word. Start a draft for free. Bring your
+            own AI keys or a local model when you want a second opinion.
+          </p>
+          <div class="pricing-intro-actions">
+            <Link class="btn-press" href="/editor/">
+              Start writing for free <span aria-hidden="true">→</span>
+            </Link>
+            <a href="#individual-plans">
+              Compare plans <span aria-hidden="true">↓</span>
+            </a>
+          </div>
+        </div>
+        <figure class="pricing-proof">
+          <figcaption>Sample line edit</figcaption>
+          {editedSample.value && (
+            <span class="pricing-proof-stamp">3 words cut</span>
+          )}
+          <div class="pricing-proof-body">
+            <div class="pricing-proof-copy">
+              <p class="pricing-proof-line" aria-live="polite">
+                {editedSample.value ? (
+                  <span class="pricing-pencil-line">
+                    The last ferry left at dawn.
+                  </span>
+                ) : (
+                  "It was at dawn that the last ferry left."
+                )}
+              </p>
+              <button
+                type="button"
+                class="pricing-proof-toggle"
+                onClick$={() => {
+                  editedSample.value = !editedSample.value;
+                }}
+              >
+                {editedSample.value ? "Show original" : "Try the shorter line"}{" "}
+                <span aria-hidden="true">{editedSample.value ? "↶" : "→"}</span>
+              </button>
+            </div>
+            <img
+              src="/assets/manual/editors/editor.webp"
+              width="480"
+              height="600"
+              alt=""
+            />
+          </div>
+          <div class="pricing-marginalia">
+            <p>
+              {editedSample.value
+                ? "“Six words. Same ferry. Still on time.”"
+                : "“Let the ferry lead. It’s the one going somewhere.”"}
+            </p>
+            <cite>M. Le Stylo · Copy chief</cite>
+          </div>
+        </figure>
       </header>
-
       {isCheckoutReturn(location.url.search) && (
         <section
           class="mb-10 rounded border border-[var(--color-rule)] bg-[var(--color-paper-soft)] p-5"
@@ -319,229 +412,247 @@ export default component$(() => {
         </section>
       )}
 
-      <section aria-labelledby="plans-title">
-        <h2 id="plans-title" class="sr-only">
-          Plans
-        </h2>
-        <div class="grid overflow-hidden rounded-md border border-[var(--color-rule)] md:grid-cols-2">
-          {/* Free */}
-          <article
-            aria-labelledby="plan-free-title"
-            class="flex flex-col bg-[var(--color-paper)] p-6 sm:p-8"
-          >
-            <h3
-              id="plan-free-title"
-              class="text-xl font-bold text-[var(--color-ink)]"
-              style="font-family: var(--font-serif);"
-            >
-              Free
-            </h3>
-            <p class="mt-3 flex items-baseline gap-2 text-[var(--color-ink)]">
-              <span class="text-4xl font-bold tabular-nums">$0</span>
-            </p>
-            <p class="mt-2 text-sm text-[var(--color-ink-light)]">
-              Bring your own AI keys or a local model.
-            </p>
-            <ul class="mt-6 space-y-3 text-[0.95rem] leading-snug text-[var(--color-ink)]">
-              {FREE_FEATURES.map((f) => (
-                <li key={f} class="flex gap-3">
-                  <span
-                    aria-hidden="true"
-                    class="mt-[0.5em] h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--color-ink-muted)]"
-                  />
-                  <span>{f}</span>
+      <div class="pricing-spread">
+        <section id="individual-plans" aria-labelledby="plans-title">
+          <header class="pricing-group">
+            <h2 id="plans-title">Individual plans</h2>
+          </header>
+          <div class="pricing-pair">
+            <article class="pricing-card" aria-labelledby="plan-free-title">
+              <h3 id="plan-free-title">Free</h3>
+              <p class="pricing-rate">
+                <strong>$0</strong>
+                <span>per month</span>
+              </p>
+              <p class="pricing-audience">
+                Draft an essay today. Take it all the way to print.
+              </p>
+              <ul>
+                <li>
+                  Keep drafts on your device. Bring your own keys or a local
+                  model for editorial feedback.
                 </li>
-              ))}
-            </ul>
-            <div class="mt-8 md:mt-auto md:pt-8">
-              <Link
-                href="/editor/"
-                class="btn-paper inline-flex min-h-11 w-full items-center justify-center px-5 text-sm sm:w-auto"
-              >
-                Start writing
-              </Link>
-              <p class="mt-3 text-sm text-[var(--color-ink-light)] md:min-h-10">
-                Write locally without an account.
-              </p>
-            </div>
-          </article>
-
-          {/* Pro */}
-          <article
-            aria-labelledby="plan-pro-title"
-            class="flex flex-col border-t border-[var(--color-rule)] bg-[var(--color-paper-soft)] p-6 sm:p-8 md:border-l md:border-t-0"
-          >
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <h3
-                id="plan-pro-title"
-                class="text-xl font-bold text-[var(--color-ink)]"
-                style="font-family: var(--font-serif);"
-              >
-                Pro
-              </h3>
-              {providerPlanActive.value && (
-                <span class="rounded-full border border-[var(--color-vermilion)] px-2.5 py-0.5 text-xs font-semibold text-[var(--color-vermilion-2)]">
-                  Current plan
-                </span>
-              )}
-            </div>
-            <p class="mt-3 flex flex-wrap items-baseline gap-x-2 text-[var(--color-ink)]">
-              <span class="text-4xl font-bold tabular-nums">
-                ${TWYNE_PRO_PLAN.monthlyUsd}
-              </span>
-              <span class="text-sm text-[var(--color-ink-light)]">
-                USD / month, before tax
-              </span>
-            </p>
-            <p class="mt-2 text-sm text-[var(--color-ink-light)]">
-              Hosted AI with a monthly credit budget.
-            </p>
-            <ul class="mt-6 space-y-3 text-[0.95rem] leading-snug text-[var(--color-ink)]">
-              {PRO_FEATURES.map((f) => (
-                <li key={f} class="flex gap-3">
-                  <span
-                    aria-hidden="true"
-                    class="mt-[0.5em] h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--color-vermilion)]"
-                  />
-                  <span>{f}</span>
+                <li>
+                  Print and ebook files for KDP, plus agent submission kits.
                 </li>
-              ))}
-            </ul>
-            <div class="mt-8 md:mt-auto md:pt-8">
-              {!CHECKOUT_ENABLED && !providerPlanActive.value ? (
-                <a
-                  href={purchaseWaitlistUrl("subscription", TWYNE_PRO_PLAN.id)}
-                  aria-describedby="pro-note"
-                  class="btn-press inline-flex min-h-11 w-full items-center justify-center px-5 sm:w-auto"
-                >
-                  Subscribe to Pro
-                </a>
-              ) : (
-                <button
-                  onClick$={subscribe}
-                  aria-describedby="pro-note"
-                  disabled={
-                    busy.value ||
-                    checkoutReturnStatus.value === "checking" ||
-                    providerPlanActive.value ||
-                    !CHECKOUT_ENABLED
-                  }
-                  class="btn-press inline-flex min-h-11 w-full items-center justify-center px-5 sm:w-auto"
-                >
-                  {providerPlanActive.value
-                    ? "Pro is active"
-                    : !CHECKOUT_ENABLED
-                      ? "New subscriptions available soon"
-                      : busy.value
-                        ? "Starting checkout…"
-                        : "Subscribe to Pro"}
-                </button>
-              )}
-              <p
-                id="pro-note"
-                class="mt-3 text-sm text-[var(--color-ink-light)] md:min-h-10"
-              >
-                {providerPlanActive.value
-                  ? "Not Organic confirms your current Pro billing period."
-                  : CHECKOUT_ENABLED
-                    ? "Uses your Not Organic account. Your wallet confirms payment and credit availability."
-                    : "Subscriptions aren’t open yet. This opens the Not Organic waitlist; no payment is taken."}
-              </p>
-              {error.value && (
-                <div class="mt-3">
-                  <ApplicationNotice
-                    error={error.value}
-                    compact
-                    recoveryLabel={
-                      error.value.code === "AUTHENTICATION_REQUIRED"
-                        ? "Sign in"
-                        : undefined
-                    }
-                    recoveryHref={
-                      error.value.code === "AUTHENTICATION_REQUIRED"
-                        ? "/signin/"
-                        : undefined
-                    }
-                    onRetry$={
-                      error.value.recovery.canRetry ? subscribe : undefined
-                    }
-                    onDismiss$={() => {
-                      error.value = null;
-                    }}
-                  />
-                </div>
-              )}
-            </div>
-          </article>
-        </div>
-      </section>
-
-      <section
-        id="publishing-plans"
-        aria-labelledby="publishing-plans-title"
-        class="mt-12 border-t border-[var(--color-rule)] pt-8"
-      >
-        <h2
-          id="publishing-plans-title"
-          class="text-2xl font-bold"
-          style="font-family: var(--font-serif);"
-        >
-          Publishing teams
-        </h2>
-        <p class="mt-2 max-w-2xl leading-relaxed text-[var(--color-ink-light)]">
-          The{" "}
-          <Link href="/docs/#publication-desk" class="underline">
-            publication desk
-          </Link>{" "}
-          is included with Free and Pro. Team plans add help with your own
-          publication. Prices are per seat. Email us with your seat count to
-          arrange access. Hosted AI usage is billed separately through each
-          writer’s wallet.
-        </p>
-        <div class="mt-5 grid overflow-hidden rounded-md border border-[var(--color-rule)] md:grid-cols-2">
-          {PUBLISHING_PLANS.map((plan) => (
-            <article
-              key={plan.name}
-              aria-labelledby={`plan-${plan.name.toLowerCase()}-title`}
-              class="flex flex-col bg-[var(--color-paper)] p-6 sm:p-8 even:border-t even:border-[var(--color-rule)] md:even:border-l md:even:border-t-0"
-            >
-              <h3
-                id={`plan-${plan.name.toLowerCase()}-title`}
-                class="text-xl font-bold"
-                style="font-family: var(--font-serif);"
-              >
-                {plan.name}
-              </h3>
-              <p class="mt-2 text-sm text-[var(--color-ink-light)]">
-                {plan.audience}
-              </p>
-              <p class="mt-4 flex flex-wrap items-baseline gap-x-2 text-[var(--color-ink)]">
-                <span class="text-4xl font-bold tabular-nums">
-                  ${plan.monthlyUsd}
-                </span>
-                <span class="text-sm text-[var(--color-ink-light)]">
-                  USD per seat / month, before tax
-                </span>
-              </p>
-              <ul class="my-6 list-disc space-y-3 pl-4 text-[0.95rem] leading-snug marker:text-[var(--color-vermilion)]">
-                {plan.scope.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
+                <li>
+                  Sign in for House rules, editorial approvals and publication
+                  themes.
+                </li>
               </ul>
-              <div class="mt-auto">
-                <a
-                  href={`mailto:support@twyne.love?subject=${encodeURIComponent("Twyne " + plan.name + " access")}&body=${encodeURIComponent(plan.inquiry + "\n\nNumber of seats: ")}`}
-                  class="btn-paper inline-flex min-h-11 w-full items-center justify-center px-5 text-sm sm:w-auto"
-                >
-                  Request {plan.name} access
-                </a>
+              <div class="pricing-action">
+                <Link class="btn-paper" href="/editor/">
+                  Start writing
+                </Link>
+                <p>Start locally without an account.</p>
               </div>
             </article>
-          ))}
-        </div>
-      </section>
+            <article
+              class="pricing-card pricing-pro"
+              aria-labelledby="plan-pro-title"
+            >
+              <div class="pricing-plan-heading">
+                <h3 id="plan-pro-title">Pro</h3>
+                {providerPlanActive.value && <span>Current plan</span>}
+              </div>
+              <p class="pricing-rate">
+                <strong>${TWYNE_PRO_PLAN.monthlyUsd}</strong>
+                <span>per month</span>
+              </p>
+              <p class="pricing-audience">
+                Talk a stubborn paragraph through with your editors.
+              </p>
+              <ul>
+                <li>
+                  Everything in Free, plus ${TWYNE_PRO_PLAN.monthlyCreditUsd} in
+                  monthly AI credit.
+                </li>
+                <li>
+                  Use credit for editorial feedback and live voice
+                  conversations.
+                </li>
+                <li>
+                  Unused included credit rolls over for one billing cycle. Add
+                  more with{" "}
+                  <a href="#credit-packs" class="underline">
+                    credit packs
+                  </a>
+                  .
+                </li>
+              </ul>
+              <div class="pricing-action">
+                {!CHECKOUT_ENABLED && !providerPlanActive.value ? (
+                  <a
+                    href={purchaseWaitlistUrl(
+                      "subscription",
+                      TWYNE_PRO_PLAN.id,
+                    )}
+                    aria-describedby="pro-note"
+                    class="btn-press"
+                  >
+                    Join the Pro waitlist
+                  </a>
+                ) : CHECKOUT_ENABLED &&
+                  !auth.value.loading &&
+                  !auth.value.user ? (
+                  <Link
+                    href="/signin/?returnTo=%2Fpricing%2F"
+                    class="btn-press"
+                    aria-describedby="pro-note"
+                  >
+                    Sign in for Pro
+                  </Link>
+                ) : (
+                  <button
+                    onClick$={subscribe}
+                    aria-describedby="pro-note"
+                    disabled={
+                      busy.value ||
+                      checkoutReturnStatus.value === "checking" ||
+                      providerPlanActive.value ||
+                      !CHECKOUT_ENABLED
+                    }
+                    class="btn-press"
+                  >
+                    {providerPlanActive.value
+                      ? "Pro is active"
+                      : !CHECKOUT_ENABLED
+                        ? "New subscriptions available soon"
+                        : busy.value
+                          ? "Starting checkout…"
+                          : "Subscribe to Pro"}
+                  </button>
+                )}
+                <p id="pro-note">
+                  {providerPlanActive.value
+                    ? "Not Organic confirms your current Pro billing period."
+                    : CHECKOUT_ENABLED
+                      ? "Uses your Not Organic account. Your wallet confirms payment and credit availability."
+                      : "Join through Not Organic. No payment is taken."}
+                </p>
+                {error.value && (
+                  <div class="mt-3">
+                    <ApplicationNotice
+                      error={error.value}
+                      compact
+                      recoveryLabel={
+                        error.value.code === "AUTHENTICATION_REQUIRED"
+                          ? "Sign in"
+                          : undefined
+                      }
+                      recoveryHref={
+                        error.value.code === "AUTHENTICATION_REQUIRED"
+                          ? "/signin/"
+                          : undefined
+                      }
+                      onRetry$={
+                        error.value.recovery.canRetry ? subscribe : undefined
+                      }
+                      onDismiss$={() => {
+                        error.value = null;
+                      }}
+                    />
+                  </div>
+                )}
+              </div>
+            </article>
+          </div>
+        </section>
 
+        <section id="publishing-plans" aria-labelledby="publishing-plans-title">
+          <header class="pricing-group">
+            <h2 id="publishing-plans-title">Publishing teams</h2>
+            <div class="pricing-seats">
+              <span aria-hidden="true">Seats</span>
+              <NumericStepper
+                ariaLabel="Seats"
+                min={1}
+                value={seatsInput.value === "" ? "" : Number(seatsInput.value)}
+                invalid={seats === null}
+                describedBy={seats === null ? "seat-error" : undefined}
+                onValue$={(value) => {
+                  seatsInput.value = value === null ? "" : String(value);
+                  shareResult.value = "idle";
+                }}
+              />
+            </div>
+          </header>
+          {seats === null && (
+            <p class="pricing-seat-error" id="seat-error" role="status">
+              Enter a positive whole number to see monthly totals.
+            </p>
+          )}
+          <div class="pricing-pair">
+            {PUBLISHING_PLANS.map((plan) => (
+              <article
+                key={plan.name}
+                aria-labelledby={`plan-${plan.name.toLowerCase()}-title`}
+                class="pricing-card"
+              >
+                <h3 id={`plan-${plan.name.toLowerCase()}-title`}>
+                  {plan.name}
+                </h3>
+                <p class="pricing-rate">
+                  <strong>${plan.monthlyUsd}</strong>
+                  <span>per seat / month</span>
+                </p>
+                <p class="pricing-audience">{plan.audience}</p>
+                <ul>
+                  {plan.scope.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+                <div class="pricing-action">
+                  <a class="btn-paper" href={accessRequestUrl(plan, seats)}>
+                    Request {plan.name} access
+                  </a>
+                  <p aria-live="polite">
+                    {seats === null
+                      ? "Email us to arrange seats."
+                      : `$${(plan.monthlyUsd * seats).toLocaleString("en-US")}/month for ${seats.toLocaleString("en-US")} ${seats === 1 ? "seat" : "seats"}.`}
+                  </p>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+      </div>
+      <div class="pricing-colophon">
+        <p>
+          Free and Pro include the{" "}
+          <Link class="underline" href="/docs/#publication-desk">
+            publication desk
+          </Link>
+          . Email Twyne to arrange Studio or Press support. Hosted AI is billed
+          separately for each team member.
+        </p>
+        <div class="pricing-share">
+          <p>All prices in USD, before tax.</p>
+          <button
+            type="button"
+            disabled={!estimateLink}
+            onClick$={copyEstimate}
+            aria-live="polite"
+          >
+            {shareResult.value === "copied"
+              ? "Estimate link copied ✓"
+              : "Copy link to this seat estimate"}
+          </button>
+          {shareResult.value === "manual" && (
+            <label>
+              Copy this estimate link
+              <input
+                type="url"
+                readOnly
+                value={estimateLink}
+                onFocus$={(_, el) => el.select()}
+              />
+            </label>
+          )}
+        </div>
+      </div>
       <section
+        id="credit-packs"
         aria-labelledby="credits-title"
         class="mt-12 grid gap-6 border-t border-[var(--color-rule)] pt-10 md:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] md:gap-10"
       >
@@ -588,7 +699,7 @@ export default component$(() => {
                   aria-describedby="credit-note"
                   class={packClass}
                 >
-                  Add ${pack.usd} credit
+                  ${pack.usd} pack · Join waitlist
                 </a>
               ),
             )}
@@ -634,9 +745,7 @@ export default component$(() => {
           )}
         </div>
         <ul class="mt-5 max-w-3xl list-disc space-y-1.5 pl-5 leading-relaxed">
-          <li>
-            Prices are in USD, before tax. Cancel future renewals anytime.
-          </li>
+          <li>Cancel future subscription renewals anytime.</li>
           <li>
             Included and purchased credit is service credit, not cash. Model
             choice and manuscript length affect usage.
@@ -656,7 +765,7 @@ export default component$(() => {
 });
 
 export const head: DocumentHead = {
-  title: "Pricing — Twyne",
+  title: "Pricing | Twyne",
   meta: [
     {
       name: "description",

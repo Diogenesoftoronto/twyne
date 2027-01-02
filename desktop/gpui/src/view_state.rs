@@ -12,6 +12,18 @@ pub struct EditorViewPreferences {
     pub zen_mode: bool,
     #[serde(default, deserialize_with = "read_compositor")]
     pub compositor_open: bool,
+    #[serde(default, deserialize_with = "read_header")]
+    pub desk_header_layout: DeskHeaderLayout,
+}
+
+/// How the desk's header is set: the name over the folio's sections, or
+/// everything in one line.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum DeskHeaderLayout {
+    #[default]
+    Wordmark,
+    Compact,
 }
 
 fn default_zen() -> bool {
@@ -26,11 +38,19 @@ fn read_compositor<'de, D: Deserializer<'de>>(deserializer: D) -> Result<bool, D
     Ok(Value::deserialize(deserializer)?.as_bool().unwrap_or(false))
 }
 
+fn read_header<'de, D: Deserializer<'de>>(deserializer: D) -> Result<DeskHeaderLayout, D::Error> {
+    Ok(match Value::deserialize(deserializer)?.as_str() {
+        Some("compact") => DeskHeaderLayout::Compact,
+        _ => DeskHeaderLayout::Wordmark,
+    })
+}
+
 impl Default for EditorViewPreferences {
     fn default() -> Self {
         Self {
             zen_mode: true,
             compositor_open: false,
+            desk_header_layout: DeskHeaderLayout::Wordmark,
         }
     }
 }
@@ -217,8 +237,21 @@ mod tests {
             preferences,
             EditorViewPreferences {
                 zen_mode: true,
-                compositor_open: true
+                compositor_open: true,
+                desk_header_layout: DeskHeaderLayout::Wordmark,
             }
+        );
+        let compact = r#"{"zenMode":false,"deskHeaderLayout":"compact"}"#;
+        let preferences: EditorViewPreferences = serde_json::from_str(compact).unwrap();
+        assert_eq!(preferences.desk_header_layout, DeskHeaderLayout::Compact);
+        assert_eq!(
+            serde_json::to_value(preferences).unwrap()["deskHeaderLayout"],
+            "compact"
+        );
+        let unknown = r#"{"deskHeaderLayout":"unknown"}"#;
+        assert_eq!(
+            serde_json::from_str::<EditorViewPreferences>(unknown).unwrap(),
+            EditorViewPreferences::default()
         );
         assert_eq!(
             serde_json::from_str::<EditorViewPreferences>("{}").unwrap(),

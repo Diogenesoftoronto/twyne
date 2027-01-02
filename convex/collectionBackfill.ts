@@ -4,7 +4,7 @@
  *
  * Writes migrate a user on their own: `writeCollection` replaces the rows and
  * drops the legacy document. That covers everyone who is actively writing. This
- * job is for everyone else — a dormant account whose folios would otherwise sit
+ * job is for everyone else: a dormant account whose folios would otherwise sit
  * in the old shape indefinitely, still readable but never converted.
  *
  * Safe to run repeatedly and safe to run forever: once a table has no legacy
@@ -22,7 +22,7 @@ import {
 /**
  * Users migrated per pass, per collection.
  *
- * A migration is bounded by one user's collection, and these are small — the
+ * A migration is bounded by one user's collection, and these are small, so the
  * limit is only here so one transaction cannot grow unbounded on a table with
  * a long backlog. The next pass takes the next slice.
  */

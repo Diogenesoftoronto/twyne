@@ -110,7 +110,7 @@ fn fractional_width_wrap_threshold_uses_the_same_first_frame_scroll_extent(
         assert_eq!(placed[&vec![0]].layout.lines.len(), 2);
         close(placed[&vec![0]].bounds.size.width, f32::from(width));
         let natural = (0..20).fold(0., |extent, index| {
-            extent + f32::from(placed[&vec![index]].bounds.size.height) + 8.1
+            extent + f32::from(placed[&vec![index]].bounds.size.height) + 15.3
         });
         let scale = window.scale_factor();
         close(
@@ -138,9 +138,9 @@ fn first_frame_and_resize_keep_fractional_source_metrics_and_real_heading_contro
             let expected = [
                 (88., 44.),
                 (172.4, 97.2),
-                (277.7, 64.8),
-                (378.5, 30.),
-                (418.1, 32.4),
+                (284.9, 64.8),
+                (385.7, 30.),
+                (425.3, 32.4),
             ];
             for (index, (top, height)) in expected.into_iter().enumerate() {
                 let block = placed.get(&vec![index]).unwrap();
@@ -150,8 +150,8 @@ fn first_frame_and_resize_keep_fractional_source_metrics_and_real_heading_contro
                 assert_eq!(block.bounds.size, block.layout.size);
             }
             close(current.block_bounds(&[0]).unwrap().size.height, 66.4);
-            close(current.block_bounds(&[3]).unwrap().top(), 378.5);
-            close(scroll.max_offset().y, 99.);
+            close(current.block_bounds(&[3]).unwrap().top(), 385.7);
+            close(scroll.max_offset().y, 113.);
             assert_eq!(current.document(), &before);
             assert!(!current.can_undo());
             drop(placed);

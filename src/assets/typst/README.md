@@ -32,3 +32,11 @@ Earlier variable assets for the primary families are retained but not loaded.
 No font request is sent to Google while compiling a manuscript.
 
 Libertinus Math (7.051) is bundled from alerque/libertinus release v7.051, under the same OFL license as the Libertinus text faces, for native Typst equations.
+
+The composing room's families are unmodified static files, all under the SIL Open
+Font License. Each has its notice beside it as `*-OFL.txt`:
+
+- EB Garamond: `octaviopardo/EBGaramond12`, commit `106a4a6d377987459ae5e68673a4570f13b957fb`, `fonts/otf/`.
+- Source Serif 4: `adobe-fonts/source-serif`, release branch, commit `80d3f8894c09c937bebfa9011247d2e1c79fd6f4`, `OTF/`.
+- IBM Plex Sans and Mono: `IBM/plex`, commit `73100777cf169aeaf7a71a2648dbc936d1defbaf`, `packages/plex-sans|plex-mono/fonts/complete/otf/`.
+- Courier Prime, Atkinson Hyperlegible, Libre Caslon Display, Barlow Condensed and Abril Fatface: `google/fonts`, commit `ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9`, `ofl/`.

@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-// @ts-expect-error — jsdom ships JS only; no @types/jsdom is installed.
+// @ts-expect-error: jsdom ships JS only; no @types/jsdom is installed.
 import { JSDOM } from "jsdom";
 import { withEditor } from "../test-harness";
 import { EditorialRoles } from "./editorial-roles";
@@ -53,7 +53,7 @@ describe("editorial roles", () => {
         const saved = html();
         editor.commands.setContent(saved);
         expect(html()).toBe(saved);
-        expect(typst(saved)).toContain(`#${fn}[#text("Words")]`);
+        expect(typst(saved)).toContain(`#${fn}[Words]`);
         // Toggling again returns to a paragraph.
         editor.commands.setTextSelection(2);
         (editor.commands as any)[command]();
@@ -83,7 +83,7 @@ describe("editorial roles", () => {
       editor.commands.setContent(saved);
       expect(html()).toBe(saved);
       expect(typst(saved)).toContain(
-        '#twyne-epigraph(attribution: [#text("Ovid")])[#text("Quote")]',
+        '#twyne-epigraph(attribution: [Ovid])[Quote]',
       );
       expect(typstToHtml("#twyne-epigraph(attribution: [Ovid])[Quote]")).toBe(
         '<div data-role="epigraph" data-attribution="Ovid">Quote</div>',
@@ -93,7 +93,7 @@ describe("editorial roles", () => {
 
   test("epigraph without attribution has no argument", () => {
     expect(typst('<div data-role="epigraph">Quote</div>')).toContain(
-      '#twyne-epigraph()[#text("Quote")]',
+      '#twyne-epigraph[Quote]',
     );
   });
 
@@ -105,7 +105,11 @@ describe("editorial roles", () => {
         const saved = html();
         editor.commands.setContent(saved);
         expect(html()).toBe(saved);
-        expect(typst(saved)).toContain(`#twyne-scene-break(style: "${style}")`);
+        expect(typst(saved)).toContain(
+          style === "ornament"
+            ? "#twyne-scene-break()"
+            : `#twyne-scene-break(style: "${style}")`,
+        );
         expect(typstToHtml(`#twyne-scene-break(style: "${style}")`)).toBe(
           `<div data-role="scene-break" data-style="${style}"></div>`,
         );

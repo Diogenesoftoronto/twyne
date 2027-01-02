@@ -517,7 +517,7 @@ fn primitive_input_deltas_count_paragraph_list_code_boundaries_and_open_rich_pas
     );
     assert_eq!(
         list.document().to_html(),
-        "<ul><li data-future=\"keep\"><p>A🦊B</p></li></ul>"
+        "<ul><li data-future=\"keep\"><p>A🦊</p></li></ul><div data-future=\"keep\"><p>B</p></div>"
     );
 
     let mut code = editor("<pre><code>AB</code></pre>");
@@ -535,7 +535,7 @@ fn primitive_input_deltas_count_paragraph_list_code_boundaries_and_open_rich_pas
     let clipboard = RichDocument::from_html("<p>X<em>🦊</em><sup data-type=\"endnote\" data-endnote-text=\"Source preserved\"></sup></p><p>日<strong>本</strong></p>").unwrap();
     let inline = clipboard.copy_fragment(1..3).unwrap();
     let paragraphs = clipboard.copy_fragment(1..6).unwrap();
-    assert!(paragraphs.open_start() && paragraphs.open_end());
+    assert_eq!((paragraphs.open_start(), paragraphs.open_end()), (1, 1));
     let mut target = editor("<p>XY</p>");
     target.set_selection(Selection::new(0, 1)).unwrap();
     assert_eq!(
@@ -839,7 +839,7 @@ fn rich_clipboard_open_edges_merge_and_complete_web_document_keeps_block_structu
     );
     let fragment = source.document().copy_fragment(2..10).unwrap();
     assert!(!fragment.is_inline());
-    assert!(fragment.open_start() && fragment.open_end());
+    assert_eq!((fragment.open_start(), fragment.open_end()), (1, 1));
     let mut destination = editor("<p>LeftRight</p>");
     destination.set_selection(Selection::caret(4)).unwrap();
     destination
@@ -853,16 +853,20 @@ fn rich_clipboard_open_edges_merge_and_complete_web_document_keeps_block_structu
     destination.undo();
     assert_eq!(destination.document().to_html(), "<p>LeftRight</p>");
     let separator = source.document().copy_fragment(7..8).unwrap();
-    assert_eq!(separator.plain_text(), "\n");
+    assert_eq!(separator.plain_text(), "\n\n");
     let separator =
-        RichFragment::from_clipboard_metadata(&separator.to_clipboard_metadata().unwrap(), "\n")
+        RichFragment::from_clipboard_metadata(&separator.to_clipboard_metadata().unwrap(), "\n\n")
             .unwrap()
             .unwrap();
     destination.set_selection(Selection::caret(4)).unwrap();
     destination
         .execute(Command::PasteFragment(separator))
         .unwrap();
-    assert_eq!(destination.document().to_html(), "<p>Left</p><p>Right</p>");
+    // The line end came from before a heading, as in the web editor.
+    assert_eq!(
+        destination.document().to_html(),
+        "<p>Left</p><h2 data-future-heading=\"keep\">Right</h2>"
+    );
     destination.undo();
     assert_eq!(destination.document().to_html(), "<p>LeftRight</p>");
     let source = editor(WEB_HTML);
@@ -886,19 +890,24 @@ fn rich_clipboard_open_edges_merge_and_complete_web_document_keeps_block_structu
 }
 
 #[test]
-fn rich_clipboard_rejects_cross_cell_replacements_and_stale_metadata_is_plain_text() {
+fn rich_clipboard_copies_cells_as_a_table_and_stale_metadata_is_plain_text() {
     let mut table =
         editor("<table><tbody><tr><td><p>One</p></td><td><p>Two</p></td></tr></tbody></table>");
-    assert!(table.document().copy_fragment(1..6).is_err());
+    let before = table.document().clone();
+    let cells = table.document().copy_fragment(1..6).unwrap();
+    assert_eq!(cells.to_html(), before.to_html());
     let source = editor("<p><strong>Paste</strong></p>");
     let fragment = source.document().copy_fragment(0..5).unwrap();
     table.set_selection(Selection::new(1, 6)).unwrap();
-    let before = table.document().clone();
-    assert!(
-        table
-            .execute(Command::PasteFragment(fragment.clone()))
-            .is_err()
+    table
+        .execute(Command::PasteFragment(fragment.clone()))
+        .unwrap();
+    let cell = "<td><p><strong>Paste</strong></p></td>";
+    assert_eq!(
+        table.document().to_html(),
+        format!("<table><tbody><tr>{cell}{cell}</tr></tbody></table>")
     );
+    table.undo();
     assert_eq!(table.document(), &before);
     assert!(!table.can_undo());
     let metadata = fragment.to_clipboard_metadata().unwrap();
@@ -908,19 +917,19 @@ fn rich_clipboard_rejects_cross_cell_replacements_and_stale_metadata_is_plain_te
             .is_none()
     );
     let mut future: serde_json::Value = serde_json::from_str(&metadata).unwrap();
-    future["version"] = 2.into();
+    future["version"] = 3.into();
     assert!(
         RichFragment::from_clipboard_metadata(&future.to_string(), "Paste")
             .unwrap()
             .is_none()
     );
-    future["version"] = 1.into();
-    future["html"] = "<p>Paste</p>".into();
+    future["version"] = 2.into();
+    future["html"] = "<p>Another</p>".into();
     assert!(RichFragment::from_clipboard_metadata(&future.to_string(), "Paste").is_err());
 }
 
 #[test]
-fn external_html_matches_actual_web_clipboard_slices_and_rejects_deep_open_context() {
+fn external_html_matches_actual_web_clipboard_slices() {
     let reference: serde_json::Value = serde_json::from_str(include_str!(
         "../../fixtures/editor/clipboard-web-reference.json"
     ))
@@ -928,10 +937,6 @@ fn external_html_matches_actual_web_clipboard_slices_and_rejects_deep_open_conte
     assert_eq!(reference["blockedNetworkRequests"], 0);
     for case in reference["cases"].as_array().unwrap() {
         let imported = RichFragment::from_external_html(case["html"].as_str().unwrap());
-        if case["name"] == "deep-list-context" {
-            assert!(imported.is_err());
-            continue;
-        }
         let fragment = imported.unwrap();
         assert!(!fragment.to_html().contains("data-pm-slice"));
         let mut destination = editor("<p>LeftRight</p>");
@@ -960,7 +965,7 @@ fn external_html_matches_actual_web_clipboard_slices_and_rejects_deep_open_conte
 }
 
 #[test]
-fn external_html_export_keeps_original_metadata_and_guarded_container_paste() {
+fn external_html_export_keeps_original_metadata_and_pastes_into_chosen_cells() {
     let source = editor(WEB_HTML);
     let fragment = source
         .document()
@@ -978,29 +983,20 @@ fn external_html_export_keeps_original_metadata_and_guarded_container_paste() {
     assert_eq!(fragment.to_html(), original);
     let mut table =
         editor("<table><tbody><tr><td><p>One</p></td><td><p>Two</p></td></tr></tbody></table>");
+    // Every chosen cell gets what is pasted over them.
     table.set_selection(Selection::new(1, 6)).unwrap();
     let before = table.document().clone();
-    assert!(
-        table
-            .execute(Command::PasteFragment(
-                RichFragment::from_external_html("<p>Paste</p>").unwrap()
-            ))
-            .is_err()
+    table
+        .execute(Command::PasteFragment(
+            RichFragment::from_external_html("<p>Paste</p>").unwrap(),
+        ))
+        .unwrap();
+    assert_eq!(
+        table.document().to_html(),
+        "<table><tbody><tr><td><p>Paste</p></td><td><p>Paste</p></td></tr></tbody></table>"
     );
+    table.undo();
     assert_eq!(table.document(), &before);
-    assert!(!table.can_undo());
-    assert!(
-        RichFragment::from_external_html(
-            "<table data-pm-slice=\"2 2 -1 []\"><tbody><tr><td>Partial</td></tr></tbody></table>"
-        )
-        .is_err()
-    );
-    assert!(
-        RichFragment::from_external_html(
-            "<p data-pm-slice=\"1 1 []\">A</p><p data-pm-slice=\"0 0 []\">B</p>"
-        )
-        .is_err()
-    );
     assert!(RichFragment::from_external_html(&"x".repeat(HTML_LIMITS.bytes + 1)).is_err());
 }
 
@@ -1198,7 +1194,7 @@ fn inserted_objects_use_the_actual_portable_web_contract_and_are_atomic() {
 }
 
 #[test]
-fn list_commands_nest_split_and_join_items_with_undo() {
+fn list_commands_nest_split_and_lift_items_with_undo() {
     let mut editor = editor("<p>First</p><p>Second</p>");
     editor.set_selection(Selection::new(0, 12)).unwrap();
     editor.execute(Command::ToggleList(ListKind::Task)).unwrap();
@@ -1215,10 +1211,22 @@ fn list_commands_nest_split_and_join_items_with_undo() {
     editor.execute(Command::SplitBlock).unwrap();
     assert_eq!(editor.document().plain_text(), "First\nSe\ncond");
     assert_eq!(editor.selection(), Selection::caret(9));
+    // Backspace at the start of an item takes it out of the list; once more
+    // joins it to the words before.
+    editor.execute(Command::DeleteBackward).unwrap();
+    assert_eq!(editor.document().plain_text(), "First\nSe\ncond");
+    assert!(editor.document().to_html().ends_with("</ul><p>cond</p>"));
     editor.execute(Command::DeleteBackward).unwrap();
     assert_eq!(editor.document().plain_text(), "First\nSecond");
     editor.undo();
+    editor.undo();
     assert_eq!(editor.document().plain_text(), "First\nSe\ncond");
+    assert!(
+        editor
+            .document()
+            .to_html()
+            .ends_with("<p>cond</p></li></ul>")
+    );
 }
 
 #[test]
@@ -1249,37 +1257,17 @@ fn removing_structural_formatting_retains_review_and_future_container_metadata()
 fn table_operations_preserve_content_merged_geometry_and_unknown_metadata() {
     let original = "<table data-future-table=\"keep\"><tbody><tr><th><p>A</p></th><th><p>B</p></th></tr><tr><td><p>One</p></td><td data-future-cell=\"keep\"><p>Two</p></td></tr></tbody></table><p>After</p>";
     let mut editor = editor(original);
-    let first = vec![0, 0, 0, 0];
-    let second = vec![0, 0, 0, 1];
-    editor
-        .execute(Command::Table {
-            cell: first.clone(),
-            command: TableCommand::MergeCells {
-                from: first.clone(),
-                to: second,
-            },
-        })
-        .unwrap();
-    assert!(editor.document().to_html().contains("colspan=\"2\""));
-    assert!(editor.document().plain_text().contains("A\nB"));
-    editor
-        .execute(Command::Table {
-            cell: first.clone(),
-            command: TableCommand::AddRowAfter,
-        })
-        .unwrap();
-    editor
-        .execute(Command::Table {
-            cell: first.clone(),
-            command: TableCommand::SplitCell,
-        })
-        .unwrap();
-    editor
-        .execute(Command::Table {
-            cell: vec![0, 0, 2, 1],
-            command: TableCommand::AddColumnBefore,
-        })
-        .unwrap();
+    let mut table = |selection, command| {
+        editor.set_selection(selection).unwrap();
+        editor.execute(Command::Table(command)).unwrap();
+        editor.document().clone()
+    };
+    let merged = table(Selection::new(0, 3), TableCommand::MergeCells);
+    assert!(merged.to_html().contains("colspan=\"2\""));
+    assert!(merged.plain_text().contains("A\nB"));
+    table(Selection::caret(0), TableCommand::AddRowAfter);
+    table(Selection::caret(0), TableCommand::SplitCell);
+    table(Selection::caret(8), TableCommand::AddColumnBefore);
     let saved = editor.document().to_html();
     assert!(saved.contains("data-future-table=\"keep\""));
     assert!(saved.contains("data-future-cell=\"keep\""));
@@ -1306,16 +1294,22 @@ fn malformed_html_recovers_like_browser_and_unknown_namespaces_survive() {
 }
 
 #[test]
-fn invalid_selections_and_cross_cell_edits_preserve_document_and_history() {
+fn invalid_selections_are_refused_and_cross_cell_edits_keep_the_table() {
     let original = "<table><tbody><tr><td><p>A</p></td><td><p>B</p></td></tr></tbody></table>";
     let mut editor = editor(original);
     assert!(editor.set_selection(Selection::caret(99)).is_err());
+    // Words typed over several cells go where the choice ended and empty the
+    // others.
     editor.set_selection(Selection::new(0, 3)).unwrap();
-    assert!(
-        editor
-            .execute(Command::ReplaceSelection("oops".into()))
-            .is_err()
+    editor
+        .execute(Command::ReplaceSelection("New".into()))
+        .unwrap();
+    assert_eq!(
+        editor.document().to_html(),
+        "<table><tbody><tr><td><p></p></td><td><p>New</p></td></tr></tbody></table>"
     );
+    assert_eq!(editor.selection(), Selection::caret(4));
+    editor.undo();
     assert_eq!(editor.document().to_html(), original);
     assert!(!editor.can_undo());
     editor.set_read_only(true);

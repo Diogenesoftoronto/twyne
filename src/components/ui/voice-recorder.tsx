@@ -29,7 +29,7 @@ export interface VoiceCapture {
 
 interface VoiceRecorderProps {
   /**
-   * Fired once the writer accepts the transcript. The audio comes with it —
+   * Fired once the writer accepts the transcript. The audio comes with it,
    * the caller decides whether to keep it.
    */
   onCapture$: PropFunction<(capture: VoiceCapture) => void>;
@@ -65,7 +65,7 @@ interface RecorderStore {
  *
  * The review step is not optional politeness. Transcription mishears names,
  * jargon and anything said quickly, and this text is about to become a note in
- * the writer's own document — so they get the last edit. The audio is kept
+ * the writer's own document, so they get the last edit. The audio is kept
  * either way, which is what makes it a voice note rather than dictation.
  */
 export const VoiceRecorder = component$<VoiceRecorderProps>((props) => {
@@ -89,7 +89,7 @@ export const VoiceRecorder = component$<VoiceRecorderProps>((props) => {
     track(() => store.phase);
     if (store.phase !== "recording") return;
     // Drive the timer and the level meter while recording. The handle counts
-    // active audio, so a pause freezes the elapsed — wall clock never slips
+    // active audio, so a pause freezes the elapsed, wall clock never slips
     // into the label or the recording budget.
     const timer = setInterval(() => {
       store.elapsedMs = store.handle?.elapsed() ?? 0;
@@ -155,7 +155,7 @@ export const VoiceRecorder = component$<VoiceRecorderProps>((props) => {
       await props.onTranscript$?.(text, true);
       store.phase = "review";
     } catch (err) {
-      // The recording survives a failed transcription — the writer can still
+      // The recording survives a failed transcription. The writer can still
       // keep the audio, or start again if they stopped it themselves.
       if (store.phase !== "transcribing" || abort.signal.aborted) return;
       store.error = normalizeApplicationError(err, {
@@ -325,7 +325,7 @@ export const VoiceRecorder = component$<VoiceRecorderProps>((props) => {
           <textarea
             value={store.transcript}
             rows={3}
-            placeholder="Type the note — the recording is kept either way."
+            placeholder="Type the note: the recording is kept either way."
             onInput$={(_, el) => {
               store.transcript = el.value;
             }}

@@ -465,6 +465,7 @@ mod tests {
         let view = EditorViewPreferences {
             zen_mode: false,
             compositor_open: true,
+            desk_header_layout: crate::view_state::DeskHeaderLayout::Compact,
         };
         store.save_editor_view(view).unwrap();
         store.save_preferences(Some(document.id)).unwrap();

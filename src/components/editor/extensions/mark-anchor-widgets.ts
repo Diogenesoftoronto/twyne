@@ -184,7 +184,7 @@ export const MarkAnchorWidgets = Extension.create<AnchorOptions>({
           init: (_, state) => buildDecorations(state.doc, options),
           apply(tr, old, _oldState, newState) {
             if (tr.docChanged || tr.getMeta("twyneAnchorIdentity")) {
-              // On doc changes, rebuild — the set of runs and the
+              // On doc changes, rebuild; the set of runs and the
               // text nodes they live on may all have shifted, so a
               // plain mapping isn't faithful.
               return buildDecorations(newState.doc, options);

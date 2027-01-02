@@ -1,5 +1,5 @@
 /**
- * Clairic — typed values read out of text.
+ * Clairic: typed values read out of text.
  *
  * Jev answers questions whose options we wrote down; Clairic reads values we
  * did not enumerate: spans of the state, numbers, dates, durations, lists, and
@@ -9,7 +9,7 @@
  *
  * Every scalar answer carries `p_null`, the probability the value is not in
  * the input. Past `null_threshold` (default 0.5) `value` is null, but `guess`
- * still holds the closest candidate — the near miss is data, not an error.
+ * still holds the closest candidate. The near miss is data, not an error.
  *
  * Transport-free, like `system-one.ts`: `convex/extraction.ts` holds the
  * credentials and talks to Not Organic's `POST /v1/extraction`.

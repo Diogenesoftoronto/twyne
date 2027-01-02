@@ -191,7 +191,7 @@ export function split(text: string): string[] {
         continue;
       }
 
-      // Nothing after yet — wait for more text before committing.
+      // Nothing after yet; wait for more text before committing.
       if (nextNonSpace === bufferLen) {
         break;
       }

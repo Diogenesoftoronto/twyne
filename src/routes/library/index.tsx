@@ -214,7 +214,7 @@ export default component$(() => {
           <Link href="/house/" class="underline underline-offset-4">
             House → Collection → Folio
           </Link>
-          {" — shared context and standards, down to each piece."}
+          {": shared context and standards, down to each piece."}
         </p>
 
         {store.loaded && store.cards.length === 0 && (

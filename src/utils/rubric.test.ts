@@ -86,7 +86,7 @@ describe("capShapeScore", () => {
   });
 });
 
-describe("combineJudgesAndStatic — the relevance gate", () => {
+describe("combineJudgesAndStatic: the relevance gate", () => {
   const staticScore = scoreStaticFeatures(WELL_SHAPED);
 
   test("missing personas do not contribute placeholder scores to a partial room", () => {
@@ -115,7 +115,7 @@ describe("combineJudgesAndStatic — the relevance gate", () => {
     expect(result.minJudge).toBe(8);
   });
 
-  test("the fixture really does score well on shape — the premise of the gate", () => {
+  test("the fixture really does score well on shape, the premise of the gate", () => {
     // If this stops holding, every test below would pass for the wrong
     // reason: there would be no high shape score left to cap.
     expect(staticScore.perFeature.pacing).toBeGreaterThan(7);
@@ -159,7 +159,7 @@ describe("combineJudgesAndStatic — the relevance gate", () => {
   /**
    * The property that matters most. An earlier version of the gate
    * redistributed the static weight onto the harshest judge, which raised the
-   * grade whenever the static score sat below that judge's score — a
+   * grade whenever the static score sat below that judge's score. A
    * relevance gate that sometimes rewarded irrelevance. Lowering target fit
    * must never increase the grade, for any combination of judge scores.
    */

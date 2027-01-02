@@ -170,8 +170,8 @@ describe("agentPrompts (prompt markdown migration)", () => {
     });
     expect(out).toContain("GRADE: 72/100 (B-)");
     expect(out).toContain("JUDGES' VERDICTS:");
-    expect(out).toContain("- devil: 7/10 — tight");
-    expect(out).toContain("- angel: 6/10 — warm");
+    expect(out).toContain("- devil: 7/10, tight");
+    expect(out).toContain("- angel: 6/10, warm");
     expect(out).toContain("STATIC-FEATURE NOTES:");
     expect(out).toContain("- 10 paragraphs");
     expect(out).toContain("Write the review (400–600 words)");

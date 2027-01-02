@@ -34,9 +34,11 @@ const ROOT_FILE_TYPES = {
   ".pdf": "application/pdf",
   ".png": "image/png",
   ".mp4": "video/mp4",
+  ".pack": "application/octet-stream",
   ".svg": "image/svg+xml; charset=utf-8",
   ".txt": "text/plain; charset=utf-8",
   ".vtt": "text/vtt; charset=utf-8",
+  ".wasm": "application/wasm",
 };
 
 function acceptsGzip(header = "") {
@@ -132,9 +134,14 @@ async function serveRootStaticFile(req, res, next) {
     /^assets\/manual\/(roll-call|edited|newsreel|the-strike|sting|house-context|source-workspace|living-desk|writing-instruments)\.(mp4|jpg|vtt)$/.test(
       filename,
     );
-  const buildAsset = /^(?:build\/q-[\w-]+\.js|assets\/[\w-]+-style\.css)$/.test(
-    filename,
-  );
+  // The copy desk's words are most of its weight, and halve when compressed.
+  const correctorAsset =
+    /^assets\/(?:corrector\.worker|corrector|english)-[\w-]+\.(?:js|wasm|pack)$/.test(
+      filename,
+    );
+  const buildAsset =
+    correctorAsset ||
+    /^(?:build\/q-[\w-]+\.js|assets\/[\w-]+-style\.css)$/.test(filename);
   // The public text editions linked from llms.txt live next to their routes.
   const markdownEdition = /^[a-z][a-z-]*\/index\.html\.md$/.test(filename);
   if (

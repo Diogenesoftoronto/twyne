@@ -14,10 +14,10 @@ import {
  * These probes arrive as model-authored JSON, so "almost right" is the common
  * case: a choice with one option, a scale with no bounds, a blanks template
  * with no blanks. The contract is that anything malformed becomes null and the
- * interview carries on in prose — never a control the writer cannot answer.
+ * interview carries on in prose, never a control the writer cannot answer.
  */
 
-describe("normalizeProbe — rejection", () => {
+describe("normalizeProbe: rejection", () => {
   test.each([
     ["a non-object", 42],
     ["null", null],
@@ -63,7 +63,7 @@ describe("normalizeProbe — rejection", () => {
   });
 });
 
-describe("normalizeProbe — acceptance", () => {
+describe("normalizeProbe: acceptance", () => {
   test("keeps a well-formed choice and trims its options", () => {
     const p = normalizeProbe({
       kind: "choice",

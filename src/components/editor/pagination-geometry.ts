@@ -3,7 +3,7 @@
  *
  * Everything here is arithmetic over plain numbers: measured block heights in,
  * page break positions and spacer heights out. Nothing in this file touches a
- * document, a view, or a stylesheet — which is the point. Pagination is the
+ * document, a view, or a stylesheet, which is the point. Pagination is the
  * one part of the editor where an off-by-a-few-pixels bug is invisible until
  * it isn't, so the part that can be wrong is the part that can be unit tested,
  * exactly as `popover-positioning.ts` did for the mark popovers.
@@ -23,7 +23,7 @@
  * ## Why the measure/decorate loop cannot oscillate
  *
  * The naive engine reads each block's `offsetTop`, inserts spacers, and finds
- * that every `offsetTop` has changed — so it measures again, forever. We never
+ * that every `offsetTop` has changed, so it measures again, forever. We never
  * read `offsetTop`. The caller reports only `height`, `marginTop` and
  * `marginBottom` per block, and {@link buildNaturalStack} reconstructs the
  * un-paginated stack from those. Because a spacer changes neither a block's
@@ -52,7 +52,7 @@ export const PAGE_GAP_REM = 1.5;
  *
  * Heights are CSS pixels and come from `offsetHeight` (border box); margins
  * come from `getComputedStyle`. Never derive these from character counts or
- * an assumed column width — `indent.ts` narrows blocks by up to 16rem, and
+ * an assumed column width, `indent.ts` narrows blocks by up to 16rem, and
  * only the rendered height knows what that did to the line wrapping.
  */
 export interface BlockMetric {
@@ -66,13 +66,13 @@ export interface BlockMetric {
   marginBottom: number;
   /**
    * This block is a `pageBreak` node. It forces a break before itself and
-   * contributes no height of its own — the visible rule and label are drawn
+   * contributes no height of its own. The visible rule and label are drawn
    * by the page chrome overlay, in the gap, so a manual break never leaves a
    * stray line hanging at the top of the following page.
    */
   forcedBreak?: boolean;
   /**
-   * This block must never be the last on a page — headings, in practice.
+   * This block must never be the last on a page, headings, in practice.
    * Mirrors `break-after: avoid` in the print stylesheet so screen and paper
    * make the same decision.
    */
@@ -122,7 +122,7 @@ export interface PaginationResult {
 
 export interface PaginateOptions {
   /**
-   * Height of content rendered after the editor but inside the page canvas —
+   * Height of content rendered after the editor but inside the page canvas,
    * the manuscript notes block. It is not a ProseMirror block, so the engine
    * cannot measure it as one, but it still has to fit on a sheet.
    */
@@ -178,8 +178,8 @@ export function computePageGeometry(
  * Reconstruct the un-paginated vertical stack from per-block measurements.
  *
  * Returns the top edge of each block's border box, in CSS px, relative to the
- * top of the content area. Adjacent margins collapse — `max(mB[i], mT[i+1])`
- * rather than the sum — because that is what the browser does and the whole
+ * top of the content area. Adjacent margins collapse, `max(mB[i], mT[i+1])`
+ * rather than the sum, because that is what the browser does and the whole
  * point of computing this ourselves is to model the layout we are not reading.
  *
  * `forcedBreak` blocks are normalised to zero height and zero margins here, so
@@ -193,7 +193,7 @@ export function buildNaturalStack(metrics: readonly BlockMetric[]): number[] {
     const mt = m.forcedBreak ? 0 : m.marginTop;
     if (i === 0) {
       // The container has padding, so the first block's top margin does not
-      // collapse through it — it applies as-is.
+      // collapse through it; it applies as-is.
       y = mt;
     } else {
       const prev = metrics[i - 1];
@@ -289,7 +289,7 @@ export function paginate(
     // Overflow test. Measured from the first block on this page to the ink
     // bottom of the candidate: if the candidate's ink clears the content box,
     // it belongs on the next sheet. `i > runStart` is guaranteed by the loop,
-    // so the block that opens a page can never be pushed off it — which is
+    // so the block that opens a page can never be pushed off it, which is
     // what stops an oversized block from looping forever.
     const overflows =
       stackInkBottom(metrics, tops, i) - tops[runStart] > contentH;
@@ -299,7 +299,7 @@ export function paginate(
     // costs a hole in the sheet before it. Worse, when such a block follows a
     // heading the backwards keepWithNext walk has nowhere to go
     // (`breakAt > runStart + 1` is already false), so the run closes with the
-    // heading alone on an otherwise blank sheet — a long paragraph leaves a
+    // heading alone on an otherwise blank sheet, a long paragraph leaves a
     // trail of near-empty pages with its headings marooned on them.
     //
     // So let an unfittable block start where it falls and bleed from there.
@@ -307,7 +307,7 @@ export function paginate(
     // overflowed by then.
     //
     // Guarded on the run so far actually fitting: when *every* block is taller
-    // than the content box — margins dragged until they meet — there is no
+    // than the content box, margins dragged until they meet. There is no
     // good page to stay on, and the engine falls back to one block per sheet
     // rather than emitting a single unbounded run.
     const fitsOnAPageAlone =
@@ -323,7 +323,7 @@ export function paginate(
     if (!forced) {
       // keepWithNext: a heading must not be stranded as the last block on a
       // page. Walk the break backwards over any run of them. Stop at
-      // `runStart + 1` — moving further would leave the page empty, so the
+      // `runStart + 1`, moving further would leave the page empty, so the
       // constraint is dropped rather than allowed to loop.
       while (breakAt > runStart + 1 && metrics[breakAt - 1].keepWithNext) {
         breakAt--;

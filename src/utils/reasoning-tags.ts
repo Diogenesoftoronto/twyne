@@ -5,8 +5,8 @@ const REASONING_TAG_PROBE = /<\/?\s*think(?:ing)?\b[^>]*\/?\s*>/i;
 /**
  * Did the model reach for the reasoning channel at all?
  *
- * A predicate, not a policy. Reasoning is an expected mode — some models open
- * a `<think>` block on every turn by template — so nothing here should be read
+ * A predicate, not a policy. Reasoning is an expected mode: some models open
+ * a `<think>` block on every turn by template, so nothing here should be read
  * as grounds for discarding a reply. Generation paths regenerate only when
  * {@link stripReasoningTags} leaves nothing visible.
  *
@@ -24,7 +24,7 @@ export function hasReasoningTags(text: string): boolean {
  * Tags arrive split across chunk boundaries, so a chunk ending in `<th` is
  * ambiguous: it becomes `<think>` or it becomes prose. Painting it and
  * retracting it a moment later flickers, so mid-stream we withhold it. Only
- * meaningful while text is still arriving — a finished string has no next
+ * meaningful while text is still arriving. A finished string has no next
  * chunk, and whatever trails it is what the model meant.
  */
 export function trimPartialReasoningTag(visible: string): string {
@@ -39,7 +39,7 @@ export function trimPartialReasoningTag(visible: string): string {
  * The streaming companion to {@link stripReasoningTags}.
  *
  * Returns a `push` that takes the next chunk and gives back the visible text
- * so far — or `null` when nothing visible changed, so a caller can skip the
+ * so far, or `null` when nothing visible changed, so a caller can skip the
  * repaint. It re-strips the whole accumulated string on every chunk rather
  * than filtering chunk by chunk, because a delta cannot be judged on its own:
  * tags arrive split across chunk boundaries, and an unclosed `<think>` has to
@@ -60,7 +60,7 @@ export function createVisibleTextFilter(): (delta: string) => string | null {
 /**
  * Last resort: drop the tag markers and keep everything between them.
  *
- * Only for when both the first reply and its regeneration strip to nothing —
+ * Only for when both the first reply and its regeneration strip to nothing:
  * an unclosed block that swallowed the answer, usually a generation the token
  * budget cut short. A note with the model's thinking in it still beats a blank
  * card, but the literal `<think>` must never reach the page.

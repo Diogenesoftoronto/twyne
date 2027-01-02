@@ -24,7 +24,7 @@ import {
 } from "../../utils/convex-sync";
 
 /**
- * Inline, read-only voice preview — the exact system prompt the editor will be
+ * Inline, read-only voice preview: the exact system prompt the editor will be
  * given. Shared with `convex/agentPrompts.ts` so it never drifts.
  */
 function buildVoicePreview(p: Persona): string {
@@ -40,7 +40,7 @@ function linesFromTextarea(value: string): string[] | undefined {
 }
 
 /**
- * Sample notes may span lines — a ruling, then a sign-off on its own — so
+ * Sample notes may span lines (a ruling, then a sign-off on its own), so
  * they are separated by a blank line. A box with no blank lines at all is
  * read the older way, one sample per line.
  */
@@ -63,15 +63,15 @@ function samplesFromTextarea(value: string): string[] | undefined {
  * The cast's colours, from the shared palette.
  *
  * Stored as `var(--color-…)` rather than as literals, which is safe here
- * because persona colour never leaves the app — `stripEditorMarks` removes
+ * because persona colour never leaves the app. `stripEditorMarks` removes
  * persona-note spans from every export, so there is no document that needs to
  * resolve the custom property without a stylesheet.
  *
  * This replaces two byte-identical local copies of a six-entry list that held
  * only four colours: "wine" was `--color-persona-editor`, which is mustard,
  * and "indigo" was `--color-accent-blue`, which is cobalt. A persona already
- * saved with either still renders exactly as before — it was always that
- * paint — it simply no longer appears twice in the picker.
+ * saved with either still renders exactly as before, since it was always that
+ * paint. It simply no longer appears twice in the picker.
  */
 const COLOR_SWATCHES: ReadonlyArray<{ label: string; value: string }> =
   INK_SWATCHES.map((s) => ({ label: s.label.toLowerCase(), value: s.cssVar }));
@@ -603,7 +603,7 @@ export default component$(() => {
                     ).value;
                   }}
                   placeholder={
-                    "Hallmarks — visible tics that sign every note, one per line\nOpen with a one-word verdict in bold\nSign off with « — L. »"
+                    "Hallmarks: visible tics that sign every note, one per line\nOpen with a one-word verdict in bold\nSign off with « L. »"
                   }
                   class="room-textarea"
                 />
@@ -708,7 +708,7 @@ export default component$(() => {
             style={{ fontFamily: "var(--font-serif)" }}
           >
             The room-wide ceiling lives in the right-rail Cast panel. Here you
-            can override individual editors — useful if you want one editor
+            can override individual editors. That is useful if you want one editor
             filing notes only while another rewrites freely.
           </p>
           <div class="mt-4 space-y-3">
@@ -904,7 +904,7 @@ export default component$(() => {
                             ).value;
                           }}
                           class="room-textarea"
-                          placeholder="Hallmarks — visible tics, one per line"
+                          placeholder="Hallmarks: visible tics, one per line"
                         />
                         <textarea
                           value={store.draftAvoidances}

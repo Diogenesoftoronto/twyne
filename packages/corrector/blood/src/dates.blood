@@ -1,0 +1,222 @@
+// Days that never were: the thirty-first of June, and a Monday that was a Tuesday.
+namespace corrector
+
+const MONTHS: [str; 12] = [
+    "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December",
+]
+const DAYS: [str; 7] = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+/// How many days each month can have.
+const LENGTHS: [u32; 12] = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+const FEBRUARY: u64 = 1
+
+/// Is this a name, whole or cut short: October, Oct?
+fn is_name_of(name: str, word: [u8]) -> bool {
+    let whole: [u8] = name
+    let n = word.len()
+    n >= 3 && n <= whole.len() && (n == whole.len() || n <= 5) && whole[..n] == word
+}
+
+fn month_of(word: [u8]) -> Option<u64> {
+    for n in 0..MONTHS.len() {
+        if is_name_of(MONTHS[n], word) {
+            return .Some(n)
+        }
+    }
+    .None
+}
+
+/// Weds is the one short form that is not how its day begins.
+fn day_of(word: [u8]) -> Option<u64> {
+    if word == b"Weds" {
+        return .Some(3)
+    }
+    for n in 0..DAYS.len() {
+        if is_name_of(DAYS[n], word) {
+            return .Some(n)
+        }
+    }
+    .None
+}
+
+/// The number a token starts with, and how many digits it has; `7th` is seven.
+fn Sheet.figure(sheet: Sheet, i: u64) -> (u32, u64) {
+    if i >= sheet.len() || sheet.t.kind[i] != kind.NUMBER {
+        return (0, 0)
+    }
+    let text = sheet.bytes(i)
+    let n: u32 = 0
+    let k: u64 = 0
+    while k < text.len() && k < 5 && is_ascii_digit(text[k]) {
+        n = n * 10 + (text[k] - '0').to_u32()
+        k += 1
+    }
+    if k == text.len() || is_ordinal_end(text[k..]) { (n, k) } else { (0, 0) }
+}
+
+/// The year that stands at `i`, with or without a comma before it; 0 for none.
+fn Sheet.year_at(sheet: Sheet, i: u64) -> u32 {
+    let at = if i < sheet.len() && sheet.tag(i) == COMMA { i + 1 } else { i }
+    let (n, size) = sheet.figure(at)
+    if size == 4 && sheet.t.size(at) == 4 && n >= 1000 && n < 3000 { n } else { 0 }
+}
+
+fn leaps(year: u32) -> bool { (year % 4 == 0 && year % 100 != 0) || year % 400 == 0 }
+
+/// 0 for a Sunday.
+fn weekday(year: u32, month: u64, day: u32) -> u64 {
+    // how far into the week each month starts
+    let shift: [u32; 12] = [0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4]
+    let y = if month < 2 { year - 1 } else { year }
+    ((y + y / 4 - y / 100 + y / 400 + shift[month] + day) % 7).to_u64()
+}
+
+/// A day and a month as they are written, with the year if there is one.
+@derive(Copy)
+struct Date {
+    day: u32
+    month: u64
+    /// 0 when it is not given.
+    year: u32
+    /// The token the day is, and the first token of the two.
+    at: u64
+    first: u64
+}
+
+/// October 7, 2014; or the 7th of October 2014. The month is at `i`.
+fn Sheet.date_at(sheet: Sheet, i: u64, month: u64) -> Option<Date> {
+    // Oct. 7
+    let after = if sheet.is_point(i + 1, 0x2E) { i + 2 } else { i + 1 }
+    let (day, size) = sheet.figure(after)
+    if size == 1 || size == 2 {
+        return if day == 0 { .None } else { .Some(Date { day, month, year: sheet.year_at(after + 1), at: after, first: i }) }
+    }
+    if i == 0 {
+        return .None
+    }
+    let at = if i > 1 && sheet.bytes(i - 1) == b"of" { i - 2 } else { i - 1 }
+    let (earlier, digits) = sheet.figure(at)
+    if digits == 0 || digits > 2 || earlier == 0 {
+        return .None
+    }
+    .Some(Date { day: earlier, month, year: sheet.year_at(after), at, first: at })
+}
+
+/// The token that names the day of the week, if one stands before the date:
+/// Tuesday, October 7; Tuesday the 7th.
+fn Sheet.weekday_before(sheet: Sheet, date: Date) -> Option<u64> {
+    let w = date.first
+    if w > 0 && sheet.bytes(w - 1) == b"the" {
+        w -= 1
+    }
+    // Tues. 7 October; but a stop after a whole name ends the sentence
+    if w > 0 && (sheet.tag(w - 1) == COMMA || (w > 1 && sheet.is_point(w - 1, 0x2E) && sheet.bytes(w - 2).len() < 6)) {
+        w -= 1
+    }
+    if w > 0 && sheet.t.is_word(w - 1) { .Some(w - 1) } else { .None }
+}
+
+pub fn mark_dates(sheet: Sheet, mut out: Vec<Finding>) {
+    for i in 0..sheet.len() {
+        if !sheet.t.is_word(i) || !sheet.t.has(i, flag.CAP) || !is_noun(sheet.tag(i)) {
+            continue
+        }
+        let .Some(month) = month_of(sheet.bytes(i)) else { continue }
+        if sheet.date_at(i, month) is .Some(date) {
+            sheet.mark_date(date, mut out)
+        }
+    }
+}
+
+fn Sheet.mark_date(sheet: Sheet, date: Date, mut out: Vec<Finding>) {
+    let length = if date.month == FEBRUARY && date.year != 0 && !leaps(date.year) { 28 } else { LENGTHS[date.month] }
+    let named = sheet.weekday_before(date)
+    let called: Option<u64> = if named is .Some(w) { day_of(sheet.bytes(w)) } else { .None }
+    if date.day > length {
+        // June 45 may be a year
+        if date.day <= 31 || date.year != 0 || called is .Some(_) {
+            sheet.mark_length(date, length, mut out)
+        }
+        return
+    }
+    let .Some(w) = named else { return }
+    let .Some(claimed) = called else { return }
+    // before 1753 Britain kept another calendar
+    if date.year < 1753 {
+        return
+    }
+    let right = weekday(date.year, date.month, date.day)
+    if right != claimed {
+        sheet.mark_weekday(date, w, claimed, right, mut out)
+    }
+}
+
+/// June has 30 days.
+fn Sheet.mark_length(sheet: Sheet, date: Date, length: u32, mut out: Vec<Finding>) {
+    let line: Vec<u8> = []
+    line.push_str(MONTHS[date.month])
+    if date.month == FEBRUARY && date.year != 0 {
+        line.push(' ')
+        line.push_u64(date.year.to_u64())
+    }
+    line.push_str(" has ")
+    line.push_u64(length.to_u64())
+    line.push_str(" days.")
+    let f = sheet.finding(note.CALENDAR, date.at, date.at + 1, SURE)
+    f.args = [sheet.bytes(date.at).to_vec(), move line]
+    f.group = b"calendar".to_vec()
+    out.push(move f)
+}
+
+/// The name of a day, cut as short as the one it replaces, which is `claimed`.
+fn day_like(right: u64, claimed: u64, written: [u8]) -> Vec<u8> {
+    let name: Vec<u8> = []
+    if written.len() == DAYS[claimed].len() {
+        name.push_str(DAYS[right])
+        return name
+    }
+    // Tues, Weds and Thurs, but Tue and Wed for three letters
+    let longer = written.len() > 3
+    if longer && right == 3 {
+        name.push_str("Weds")
+        return name
+    }
+    name.push_str(DAYS[right])
+    name.truncate(if longer && right == 2 { 4 } else if longer && right == 4 { 5 } else { 3 })
+    name
+}
+
+/// 7 October 2014 falls on a *Tuesday*. The day it is called is at `w`.
+fn Sheet.mark_weekday(sheet: Sheet, date: Date, w: u64, claimed: u64, right: u64, mut out: Vec<Finding>) {
+    let line: Vec<u8> = []
+    line.push_u64(date.day.to_u64())
+    line.push(' ')
+    line.push_str(MONTHS[date.month])
+    line.push(' ')
+    line.push_u64(date.year.to_u64())
+    line.push_str(" falls on a *")
+    line.push_str(DAYS[right])
+    line.push_str("*.")
+    let written = sheet.bytes(w)
+    let f = sheet.finding(note.CALENDAR, w, w + 1, SURE)
+    f.args = [written.to_vec(), move line]
+    f.fixes = [day_like(right, claimed, written)]
+    f.group = b"calendar".to_vec()
+    out.push(move f)
+}
+
+test "names of days and months, whole and cut short" {
+    assert month_of(b"October") == .Some(9) && month_of(b"Sept") == .Some(8) && day_of(b"Tues") == .Some(2)
+    assert day_of(b"Weds") == .Some(3) && day_of(b"Wed") == .Some(3) && day_of(b"Wedns") == .None
+    assert month_of(b"Septem") == .None && month_of(b"Octopus") == .None && day_of(b"Mo") == .None
+}
+
+test "a day is cut as short as the one it replaces" {
+    assert day_like(2, 3, b"Weds") == b"Tues" && day_like(2, 3, b"Wed") == b"Tue" && day_like(2, 3, b"Wednesday") == b"Tuesday"
+    assert day_like(3, 2, b"Tues") == b"Weds" && day_like(4, 2, b"Tues") == b"Thurs" && day_like(5, 2, b"Tues") == b"Fri"
+}
+
+test "the calendar" {
+    assert leaps(2024) && leaps(2000) && !leaps(1900) && !leaps(2023)
+    // Tuesdays: 7 October 2014, 29 February 2000; and Monday 1 January 1900
+    assert weekday(2014, 9, 7) == 2 && weekday(2000, FEBRUARY, 29) == 2 && weekday(1900, 0, 1) == 1
+}

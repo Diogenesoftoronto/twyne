@@ -18,7 +18,7 @@ import { RELEASE_NOTES_COUNT, parseChangelog } from "../../utils/changelog";
 
 /**
  * The latest releases, read from the repo's own changelog so the notes on
- * this page can never drift from the published history — and visitors read
+ * this page can never drift from the published history, and visitors read
  * what changed without leaving the site.
  */
 const RELEASE_NOTES = parseChangelog(changelogRaw).slice(
@@ -98,14 +98,14 @@ const MOBILE_PLATFORMS: MobilePlatform[] = [
     id: "android",
     name: "Android",
     icon: "devices",
-    note: "Same room, same personas — built for the phone in your other pocket.",
+    note: "Same room, same personas. Built for the phone in your other pocket.",
   },
 ];
 
 /**
  * Renders one mobile "coming soon" card. A plain function rather than a
  * component$ so its markup shares the parent's scoped-style hash (see the
- * note on LegalPage about Slot-projected content needing global classes —
+ * note on LegalPage about Slot-projected content needing global classes:
  * the same boundary applies to child components' own render trees).
  */
 function mobileWaitlistCard(props: {
@@ -132,7 +132,7 @@ function mobileWaitlistCard(props: {
       <p class="dl-note">{platform.note}</p>
       {status.value === "joined" ? (
         <p class="dl-joined">
-          You're on the list — we'll email you the moment it ships.
+          You're on the list. We'll email you the moment it ships.
         </p>
       ) : (
         <form
@@ -195,7 +195,7 @@ export default component$(() => {
       const c = client.value;
       if (!c) {
         status.value = "error";
-        error.value = "Not connected yet — try again in a moment.";
+        error.value = "Not connected yet. Try again in a moment.";
         return;
       }
       status.value = "submitting";
@@ -486,7 +486,7 @@ export default component$(() => {
   return (
     <LegalPage
       title="Downloads"
-      lead="Take Twyne to your own desk — or keep it in the browser."
+      lead="Take Twyne to your own desk, or keep it in the browser."
       toc={[
         { id: "desktop", label: "Desktop app" },
         { id: "mobile", label: "Mobile apps" },
@@ -498,7 +498,7 @@ export default component$(() => {
       <div class="doc-callout">
         <p>
           The desktop app is a thin native shell around the live workspace at
-          twyne.love — sync, hosted AI, publishing, and sign-in all behave the
+          twyne.love. Sync, hosted AI, publishing, and sign-in all behave the
           same as the web. Pick a platform below, or simply keep writing in your
           browser. Either way, your local-first folios stay yours.
         </p>
@@ -515,11 +515,11 @@ export default component$(() => {
 
       <ul class="dl-benefits">
         <li>
-          Distraction-free — a native window with no tabs, address bar, or
+          Distraction-free: a native window with no tabs, address bar, or
           browser chrome around your writing.
         </li>
         <li>
-          Smoother ATProto sign-in — the app registers a <code>twyne://</code>{" "}
+          Smoother ATProto sign-in. The app registers a <code>twyne://</code>{" "}
           URL scheme so OAuth callbacks land back in the app directly, instead
           of bouncing through a browser redirect.
         </li>
@@ -528,7 +528,7 @@ export default component$(() => {
           whatever else is open in your browser.
         </li>
         <li>
-          The same account, sync, and hosted AI as the web — nothing to
+          The same account, sync, and hosted AI as the web. Nothing to
           reconfigure when you move between desktop and browser.
         </li>
       </ul>
@@ -543,7 +543,7 @@ export default component$(() => {
             <strong>
               {PLATFORMS.find((p) => p.id === detected.value)?.name}
             </strong>
-            — that card's stamped below.
+            and that card is stamped below.
           </>
         ) : (
           !detecting.value && "Pick your platform below."
@@ -580,7 +580,7 @@ export default component$(() => {
       <p class="doc-p">
         Builds are unsigned for now, so your operating system may ask you to
         confirm before launching an app from an unidentified developer. The
-        desktop shell never bundles your writing — it loads the same hosted
+        desktop shell never bundles your writing. It loads the same hosted
         workspace you use on the web.
       </p>
 
@@ -589,7 +589,7 @@ export default component$(() => {
       </h2>
       <p class="doc-p">
         iOS and Android apps are in the works. Leave your email and we'll let
-        you know the day they land — no spam, just one message when it's ready.
+        you know the day they land. No spam, just one message when it's ready.
       </p>
 
       <div class="dl-grid">
@@ -622,7 +622,7 @@ export default component$(() => {
         <div class="dl-web-body">
           <span class="dl-name">Open in the browser</span>
           <p>
-            Visit Twyne and start writing immediately — no account needed. To
+            Visit Twyne and start writing immediately, no account needed. To
             install, use your browser's “Install app” or “Add to Home Screen”
             option from the address bar or menu.
           </p>
@@ -637,14 +637,14 @@ export default component$(() => {
       </h2>
       <ul class="dl-checks">
         <li>
-          Local-first by default — your brief, folios, and drafts live in your
+          Local-first by default. Your brief, folios, and drafts live in your
           browser's IndexedDB until you choose to sync.
         </li>
         <li>
           Sign in on any build to sync the same projects across desktop and web.
         </li>
         <li>
-          Bring your own AI key, or use hosted AI — both work identically across
+          Bring your own AI key, or use hosted AI. Both work identically across
           platforms.
         </li>
         <li>
@@ -676,7 +676,7 @@ export default component$(() => {
         </ol>
       ) : (
         <p class="doc-p">
-          Fresh out of the press room — notes for the latest release will appear
+          Fresh out of the press room. Notes for the latest release will appear
           here.
         </p>
       )}

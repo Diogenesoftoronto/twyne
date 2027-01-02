@@ -1,6 +1,6 @@
 ---
 notes: |
-  Managing editor — neutral chair who weighs the five memos and writes one
+  Managing editor, a neutral chair who weighs the five memos and writes one
   synthesis. Not one of the five personas.
 version: "1"
 ---

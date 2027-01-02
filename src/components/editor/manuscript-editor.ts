@@ -133,7 +133,7 @@ export function manuscriptEditorOptions(
         // `color: false` suppresses prosemirror-dropcursor's inline
         // background so the whole appearance comes from the stylesheet.
         // The default is a 1px `currentColor` hairline, which is nearly
-        // invisible against body text — and this caret is the only thing
+        // invisible against body text, and this caret is the only thing
         // telling a writer where their dragged selection will land.
         dropcursor: {
           color: false,
@@ -155,7 +155,7 @@ export function manuscriptEditorOptions(
       Underline,
       Subscript,
       Superscript,
-      // Line height is a paragraph property, not a character one — a
+      // Line height is a paragraph property, not a character one, a
       // writer setting "double spaced" means the whole paragraph, not
       // the three words they had selected. The rest of the kit stays on
       // the default textStyle mark, where it belongs.

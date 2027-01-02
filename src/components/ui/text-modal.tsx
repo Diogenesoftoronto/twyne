@@ -5,17 +5,17 @@ import {
   useTask$,
   useVisibleTask$,
 } from "@qwik.dev/core";
-import { renderTwyneMermaid } from "../editor/mermaid-theme";
+import { drawMermaid } from "../editor/mermaid-theme";
 
 /**
- * Modal for collecting a multi-line text payload — notes, footnotes,
+ * Modal for collecting a multi-line text payload, notes, footnotes,
  * mermaid source, anything a single-line input can't hold. The textarea
  * autofocuses and grows to fill the available height, with Cmd/Ctrl+Enter
  * to submit and Escape to cancel, so the writer can stay on the keyboard.
  */
 interface TextModalProps {
   open: boolean;
-  /** Section label above the title — e.g. "Insert" or "Add". */
+  /** Section label above the title, e.g. "Insert" or "Add". */
   kicker?: string;
   /** Modal heading. */
   title: string;
@@ -25,7 +25,7 @@ interface TextModalProps {
   inputLabel: string;
   /** Placeholder shown when the textarea is empty. */
   placeholder?: string;
-  /** Hint shown beneath the textarea — syntax reminders, format tips. */
+  /** Hint shown beneath the textarea, syntax reminders, format tips. */
   helpText?: string;
   /** Minimum height of the textarea, in rem. */
   minHeightRem?: number;
@@ -91,10 +91,9 @@ export const TextModal = component$((props: TextModalProps) => {
     const timer = setTimeout(async () => {
       try {
         mermaidPreviewId += 1;
-        const svg = await renderTwyneMermaid(
-          `twyne-modal-preview-${mermaidPreviewId}`,
-          source,
-        );
+        const svg = await drawMermaid(source, {
+          id: `twyne-modal-preview-${mermaidPreviewId}`,
+        });
         if (cancelled) return;
         previewHtml.value = svg;
         previewBusy.value = false;

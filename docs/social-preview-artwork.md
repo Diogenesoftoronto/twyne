@@ -4,11 +4,11 @@ Selected artwork: the writer's desk. The photograph is generated with imagegen; 
 
 ## Local preview and editable source
 
-- `http://localhost:8765/desk-preview.html` — responsive preview of the still artwork while the Seedance scene is pending; it switches to the generated scene after the final MP4 is exported.
-- `public/assets/social/twyne-writers-desk-background-v1.jpg` — clean photograph with no brand headline or wordmark.
-- `public/assets/social/twyne-writers-desk-overlay.svg` — actual griffin and editable SVG text, with embedded Libre Baskerville and DM Sans fonts.
-- `public/assets/social/twyne-writers-desk-v2.jpg` — crawler-ready composite; PNG and self-contained SVG exports also sit alongside it.
-- `public/assets/social/font-licenses.txt` — licenses for the embedded fonts.
+- `http://localhost:8765/desk-preview.html`, a responsive preview of the still artwork while the Seedance scene is pending; it switches to the generated scene after the final MP4 is exported.
+- `public/assets/social/twyne-writers-desk-background-v1.jpg` is a clean photograph with no brand headline or wordmark.
+- `public/assets/social/twyne-writers-desk-overlay.svg`: actual griffin and editable SVG text, with embedded Libre Baskerville and DM Sans fonts.
+- `public/assets/social/twyne-writers-desk-v2.jpg` is the crawler-ready composite; PNG and self-contained SVG exports also sit alongside it.
+- `public/assets/social/font-licenses.txt`: licenses for the embedded fonts.
 
 Copy and placement live in `scripts/build-social-preview.ts`. Rebuild with Bun and ImageMagick:
 
@@ -39,9 +39,9 @@ rtk proxy bun scripts/build-social-preview.ts
 
 Intended outputs, pending generation:
 
-- `public/assets/social/twyne-writers-desk-seedance-background-v1.mp4` — raw fal scene without branding.
-- `public/assets/social/twyne-writers-desk-seedance-v1.mp4` — final 1200 × 630 branded composition at 30 fps.
-- `social-preview-video/seedance-check.json` — the new composition's check report.
+- `public/assets/social/twyne-writers-desk-seedance-background-v1.mp4` (raw fal scene without branding).
+- `public/assets/social/twyne-writers-desk-seedance-v1.mp4`: final 1200 × 630 branded composition at 30 fps.
+- `social-preview-video/seedance-check.json`, the new composition's check report.
 
 Provider generation, visual review of the generated motion, composition checks and the final delivery render remain pending. The earlier camera-motion export is preserved at `public/assets/social/twyne-writers-desk-loop-v1.mp4`; its old `check.json`, `verification.json` and contact sheet describe that earlier export only. The local preview no longer uses the shifting-image effect.
 

@@ -1,5 +1,5 @@
 /**
- * Struggle signals — what the writer is wrestling with, read from how they
+ * Struggle signals: what the writer is wrestling with, read from how they
  * edit rather than from what they wrote.
  *
  * Everything here is local and pure. The tracker records counters per
@@ -13,7 +13,7 @@
  *   sentence-lab      the same sentence rewritten again and again (a margin
  *                     tick only; the writer opens Compare a revision)
  *   rhythm-strip      sentences split and joined, a long paragraph churning
- *   claim-check       hedges put in and taken out — unsure how hard to claim
+ *   claim-check       hedges put in and taken out, unsure how hard to claim
  *   reader-questions  a stall at the end of a paragraph after cutting
  */
 
@@ -65,7 +65,7 @@ export interface BlockActivity {
 }
 
 export interface StruggleReading {
-  /** 0..1 — the strongest single signal. */
+  /** 0..1, the strongest single signal. */
   score: number;
   /** Tool kinds whose rule fired, strongest first. */
   hints: Array<{ kind: ToolKind; strength: number; reason: string }>;
@@ -180,7 +180,7 @@ export function recordEdit(
 
 /**
  * Fold everything since the last pause into one version. This is where
- * sentence rewrites and hedge flips are counted — per pause, not per
+ * sentence rewrites and hedge flips are counted: per pause, not per
  * keystroke, so typing a sentence out letter by letter is not "rewriting" it.
  */
 export function commitVersion(activity: BlockActivity): BlockActivity {
@@ -194,7 +194,7 @@ export function commitVersion(activity: BlockActivity): BlockActivity {
 
   if (before.length !== after.length) {
     // The indices no longer mean the same thing either way. But only an edit
-    // with untouched text after it is a split or a join — starting a new
+    // with untouched text after it is a split or a join. Starting a new
     // sentence at the end, or cutting the last one, is ordinary writing.
     if (sharedTail(previous, current) >= 3) sentenceCountChanges++;
     rewrites = {};
@@ -203,7 +203,7 @@ export function commitVersion(activity: BlockActivity): BlockActivity {
     const changed = after
       .map((sentence, i) => (sentence.text !== before[i].text ? i : -1))
       .filter((i) => i >= 0);
-    // Exactly one sentence reworded, and not merely extended at its end —
+    // Exactly one sentence reworded, and not merely extended at its end;
     // extending is writing forward, not wrestling with it.
     if (changed.length === 1) {
       const i = changed[0];

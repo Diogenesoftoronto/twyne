@@ -2,7 +2,7 @@
 
 Character comments resolve their narrator before synthesis. The player shows cast names for OpenAI, Fish Audio, and browser voices; browser narration maps the cast to supported Supertonic embeddings. An explicit voice change affects the active passage, not the next character’s comment.
 
-The voice desk opens from **Talk** in the compositor, a character note, or the narration player. It uses Not Organic’s existing `/v1/live/sessions` route with `gpt-live-1`. `/api/live` only bridges the browser’s WebSocket to the authenticated gateway; Twyne does not receive an OpenAI key. The gateway currently selects Marin for live audio, while the chosen editor supplies their role and speaking direction.
+The voice desk opens from **Talk** in the compositor, a character note, or the narration player. It uses Not Organic’s existing `/v1/live/sessions` route, which now runs `gpt-live-1.2` (the gateway picks the model). `/api/live` only bridges the browser’s WebSocket to the authenticated gateway; Twyne does not receive an OpenAI key. The gateway currently selects Marin for live audio, while the chosen editor supplies their role and speaking direction.
 
 Live supports simultaneous microphone input and speech output, separate captions, mute, graceful end, and client delegation. Requests can find draft passages, search via the existing research provider, open editorial panels, and propose replacements or additions. Edits require a later spoken approval or the Apply button, check the document revision, preserve surrounding rich text, and participate in the editor’s undo history. Switching folios ends the conversation. Search refuses the research provider’s local placeholder results.
 

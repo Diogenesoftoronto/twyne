@@ -1,5 +1,5 @@
 /**
- * Browser-side inference capability — kept dependency-free.
+ * Browser-side inference capability, kept dependency-free.
  *
  * `supertonic-tts.ts` pulls in the full transformers.js runtime, which is
  * hundreds of kilobytes the main bundle must not carry. Capability detection
@@ -154,10 +154,10 @@ export function browserTtsDevice(): BrowserTtsDevice {
 
 /** True when the browser can run on-device voice at all. */
 export function isBrowserTtsSupported(): boolean {
-  // A pinned override answers outright — the test globals will never hold the
+  // A pinned override answers outright. The test globals will never hold the
   // same IndexedDB/navigator pair a capable browser does.
   if (capabilityOverride !== undefined) return capabilityOverride !== null;
   // The model lands in IndexedDB, so a browser without it cannot hold the
-  // pack — the download path is the whole point of the browser voice.
+  // pack, and the download path is the whole point of the browser voice.
   return browserTtsDevice() !== null && typeof indexedDB !== "undefined";
 }

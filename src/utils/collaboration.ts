@@ -387,7 +387,7 @@ let _remoteSyncGeneration = 0;
  * Race-free by design:
  *   • When the local editor types, `syncDraftToLix` mirrors HTML→Lix (debounced).
  *     The next poll sees the same content, updates `_lastPolledHtml` to match,
- *     and skips the editor update — the editor already has this content.
+ *     and skips the editor update, since the editor already has this content.
  *   • Only a *remote* change (arrived via pull→merge) will make the polled HTML
  *     differ from `_lastPolledHtml`, triggering an editor update.
  */
@@ -434,7 +434,7 @@ export function watchRemoteChanges(editor: Editor, folioId: string): void {
         editor.commands.setContent(html, { emitUpdate: false });
       }
     } catch {
-      // Lix not ready or transient — best-effort.
+      // Lix not ready or transient; best-effort.
     }
   };
 
@@ -470,7 +470,7 @@ export function startPresence(
         displayName,
       });
     } catch {
-      // Non-fatal — presence is best-effort.
+      // Non-fatal. Presence is best-effort.
     }
   };
 

@@ -1,0 +1,548 @@
+// What a misspelled word was meant to be.
+//
+// Every word in the list is weighed by how easily a hand or an ear could turn it
+// into what was typed. The nearest few are then tried in the sentence: the right
+// one is of the right kind for the gap, and speaks of what the sentence speaks of.
+
+/// What each kind of slip costs, and how much each kind of evidence counts.
+/// Fitted by `corrector-tools tune` on misspellings found in open text.
+namespace price
+
+/// A letter left out.
+pub const MISSING: i32 = 16
+/// A letter too many.
+pub const EXTRA: i32 = 28
+/// One letter for another, for no reason we can see.
+pub const CHANGE: i32 = 38
+/// For one that sounds alike.
+pub const SOUND: i32 = 20
+/// For one beside it on the keys.
+pub const BESIDE: i32 = 36
+pub const SWAP: i32 = 20
+pub const DOUBLE: i32 = 10
+pub const APOSTROPHE: i32 = 8
+/// f for ph, and ph for f.
+pub const PH: i32 = 14
+/// More, when it is the first letter.
+pub const FIRST: i32 = 14
+/// Two words run together.
+pub const SPLIT: i32 = 54
+/// What one point of cost takes from a guess, and what a word gains for each
+/// point of being usual, up to a limit.
+pub const COST: i32 = 12
+pub const USUAL: i32 = 5
+pub const USUAL_MOST: i32 = 160
+
+namespace corrector
+
+/// The longest word that is looked up, and the longest it is held against. `Search`
+/// has room for one more of each.
+const LONGEST: u64 = 40
+const LONGEST_LISTED: u64 = LONGEST + 7
+
+/// The keys round each letter.
+const NEXT: [str; 26] = [
+    "qwsz", "vghn", "xdfv", "serfcx", "wsdr", "drtgvc", "ftyhbv", "gyujnb", "ujko", "huikmn", "jiolm", "kop", "njk",
+    "bhjm", "iklp", "ol", "wa", "edft", "awedxz", "rfgy", "yhji", "cfgb", "qase", "zsdc", "tghu", "asx",
+]
+/// Letters that sound alike, or are heard alike, two by two.
+const ALIKE: str = "aeeiieeaaooaeooeiyyiouuockkccsscszzsdttdmnnmbppbfvvfgjjgqkkqaiiaeyyeauuaiuuieuuexssxwvvwlrrl"
+
+/// Numbers of letters, with one more for whatever is not a letter.
+const LETTERS: u64 = 27
+
+/// What changing one letter for another costs, from each to each.
+const CHANGES: [u8; 729] = changes()
+
+fn changes() -> [u8; 729] {
+    let all: [u8; 729] = [price.CHANGE.to_u8(); 729]
+    for a in 0..NEXT.len() {
+        let near: [u8] = NEXT[a]
+        for b in near {
+            all[a * LETTERS + letter(b)] = price.BESIDE.to_u8()
+        }
+    }
+    // what sounds alike is the likelier slip, wherever the keys are
+    let alike: [u8] = ALIKE
+    for k in 0..alike.len() / 2 {
+        all[letter(alike[k * 2]) * LETTERS + letter(alike[k * 2 + 1])] = price.SOUND.to_u8()
+    }
+    all
+}
+
+/// The number of a letter.
+fn letter(b: u8) -> u64 { if is_ascii_small(b) { (b - 'a').to_u64() } else { LETTERS - 1 } }
+
+/// The hands that typed: what they are likely to change for what.
+pub struct Hands { changes: [u8; 729] }
+
+pub fn Hands.new() -> Hands { Hands { changes: CHANGES } }
+
+/// What it costs to have typed each letter for `b`.
+fn Hands.instead_of(hands: Hands, b: u8) -> [u8] { hands.changes[letter(b) * LETTERS..letter(b) * LETTERS + LETTERS] }
+
+/// A word from the list and what it cost to reach.
+@derive(Copy)
+struct Near { word: u32, cost: i32 }
+
+/// Further than any limit.
+const FAR: i32 = 9999
+
+/// The search for what was typed. It holds the start of a listed word, and how far
+/// each start of that is from each start of the typed one: words that share their
+/// start share those rows.
+struct Search {
+    limit: i32
+    /// The longest listed word that can be within the limit.
+    most: u64
+    found: Vec<Near> = []
+    /// The letters of the word in hand that have rows.
+    word: Vec<u8>
+    /// Is that too far off, and with it whatever else starts so?
+    lost: bool = false
+    /// A row for no letters, then one for each letter of the word in hand; in it an
+    /// entry for no letters, then one for each typed. What need not be reckoned is
+    /// `FAR`.
+    rows: [[i32; 41]; 48] = [[0; 41]; 48]
+    /// For each row, one past its last entry within the limit.
+    ends: [u64; 48] = [0; 48]
+    /// What each typed letter costs when it is one too many.
+    extras: [i32; 41] = [0; 41]
+}
+
+fn Search.new(typed: [u8], limit: i32) -> Search {
+    // no more letters than could all be left out
+    let spare = (limit / std.num.min(price.APOSTROPHE, price.DOUBLE)).to_u64()
+    let s = Search { limit, most: std.num.min(typed.len() + spare, LONGEST_LISTED), word: Vec.with_capacity(LONGEST_LISTED) }
+    for j in 1..typed.len() + 1 {
+        let t = typed[j - 1]
+        s.extras[j] = if t == '\'' {
+            price.APOSTROPHE
+        } else if j == 1 {
+            price.EXTRA + price.FIRST
+        } else if t == typed[j - 2] {
+            price.DOUBLE
+        } else {
+            price.EXTRA
+        }
+        s.rows[0][j] = s.rows[0][j - 1] + s.extras[j]
+    }
+    while s.ends[0] <= typed.len() && s.rows[0][s.ends[0]] <= limit {
+        s.ends[0] += 1
+    }
+    s
+}
+
+/// Reckon the row for the last letter in hand, as far along as it can matter. Can a
+/// word that starts so still be within the limit?
+fn Search.reckon(mut s: Search, hands: Hands, typed: [u8]) -> bool {
+    let depth = s.word.len() - 1
+    let c = s.word[depth]
+    let before = if depth > 0 { s.word[depth - 1] } else { 0 }
+    let instead = hands.instead_of(c)
+    // the listed word has a letter the typed one lacks
+    let drop = if c == '\'' {
+        price.APOSTROPHE
+    } else if c == before {
+        price.DOUBLE
+    } else if depth == 0 {
+        price.MISSING + price.FIRST
+    } else {
+        price.MISSING
+    }
+    // The rules below look back two entries and two rows at most. Past that, only
+    // letters too many can still be within the limit, and only after one that is.
+    let edge = std.num.max(s.ends[depth], if depth > 0 { s.ends[depth - 1] } else { 0 }) + 1
+    // the entries to the left and above it
+    let corner = s.rows[depth][0]
+    let left = corner + drop
+    s.rows[depth + 1][0] = left
+    let end: u64 = if left <= s.limit { 1 } else { 0 }
+    // a swap, or ph for f, is only seen with the next letter
+    let waiting = false
+    let earlier = 0u8
+    let j: u64 = 1
+    while j <= typed.len() && (j <= edge || left <= s.limit) {
+        let t = typed[j - 1]
+        let up = s.rows[depth][j]
+        let change = if c == t {
+            0
+        } else if depth == 0 || j == 1 {
+            instead[letter(t)].to_i32() + price.FIRST
+        } else {
+            instead[letter(t)].to_i32()
+        }
+        let best = std.num.min(std.num.min(corner + change, up + drop), left + s.extras[j])
+        if t == before && c == earlier && c != t && depth > 0 && j > 1 {
+            best = std.num.min(best, s.rows[depth - 1][j - 2] + price.SWAP)
+        }
+        // f for ph, and ph for f
+        if c == 'f' && earlier == 'p' && t == 'h' {
+            best = std.num.min(best, s.rows[depth][j - 2] + price.PH)
+        }
+        if t == 'f' && before == 'p' && c == 'h' {
+            best = std.num.min(best, s.rows[depth - 1][j - 1] + price.PH)
+        }
+        waiting = waiting || (c == t && j > 1 && s.rows[depth][j - 2] + price.SWAP <= s.limit)
+        waiting = waiting || (c == 'p' && t == 'f' && corner + price.PH <= s.limit)
+        s.rows[depth + 1][j] = best
+        j += 1
+        if best <= s.limit {
+            end = j
+        }
+        corner = up
+        left = best
+        earlier = t
+    }
+    s.ends[depth + 1] = end
+    for k in j..typed.len() + 1 {
+        s.rows[depth + 1][k] = FAR
+    }
+    end > 0 || waiting
+}
+
+/// Take up listed word `i`, which keeps `keep` letters of the one before it and
+/// goes on with `rest`.
+fn Search.meet(mut s: Search, hands: Hands, typed: [u8], i: u64, keep: u64, rest: [u8]) {
+    let size = s.word.len()
+    if keep > size || (keep == size && s.lost) {
+        return
+    }
+    s.word.truncate(keep)
+    s.lost = false
+    for b in rest {
+        // too long, but its start may still serve the next one
+        if s.word.len() == s.most {
+            return
+        }
+        s.word.push(b)
+        if !s.reckon(hands, typed) {
+            s.lost = true
+            return
+        }
+    }
+    let cost = s.rows[s.word.len()][typed.len()]
+    // an accent is offered only to somebody who typed one
+    if cost > 0 && cost <= s.limit && (std.bytes.is_ascii(s.word) || !std.bytes.is_ascii(typed)) {
+        s.found.push(Near { word: i.to_u32(), cost })
+    }
+}
+
+/// The word that starts a block, which is kept whole.
+fn WordList.head(l: WordList, block: u64) -> [u8] {
+    let at = l.block_at(block)
+    l.bytes[at + 1..at + 1 + l.bytes[at].to_u64()]
+}
+
+/// Every listed word within `limit` of the typed one, in the order of the list.
+fn Desk.near(desk: Desk, typed: [u8], limit: i32) -> Vec<Near> {
+    if typed.is_empty() || typed.len() > LONGEST {
+        return []
+    }
+    let list = desk.book.lexicon.words
+    let bytes = list.bytes
+    let blocks = (list.count + BLOCK - 1) / BLOCK
+    let s = Search.new(typed, limit)
+    for block in 0..blocks {
+        // when the next block starts like the lost word, so does all of this one
+        if s.lost && block + 1 < blocks && std.bytes.starts_with(list.head(block + 1), s.word) {
+            continue
+        }
+        let head = list.head(block)
+        let same = agree(s.word, head)
+        s.meet(desk.hands, typed, block * BLOCK, same, head[same..])
+        let at = list.block_at(block) + 1 + head.len()
+        for i in block * BLOCK + 1..std.num.min(list.count, (block + 1) * BLOCK) {
+            let from = at + 2
+            let to = from + bytes[at + 1].to_u64()
+            s.meet(desk.hands, typed, i, bytes[at].to_u64(), bytes[from..to])
+            at = to
+        }
+    }
+    s.found
+}
+
+/// What the words round a gap call for.
+@derive(Copy)
+pub struct Gap { bytes: [u8] }
+
+/// The words that are asked: two on either side.
+const SIDES: u64 = 4
+const GAP_ROW: u64 = SIDES * TELLS + 1
+
+pub fn Gap.new(pack: [u8]) -> Gap { Gap { bytes: section(pack, b"GAPW") } }
+
+/// What one neighbour tells about the tag whose weights start at `at`.
+fn Gap.tell(gap: Gap, at: u64, words: Words, row: u64, looks: u16) -> i32 {
+    let sum = weigh(gap.bytes, at, words.vectors, row)
+    let share = words.share[row * ALL_TAGS..row * ALL_TAGS + ALL_TAGS]
+    for k in 0..ALL_TAGS {
+        if share[k] != 0 {
+            sum += i16_at(gap.bytes, at + (DIM + k) * 2) * share[k].to_i32()
+        }
+    }
+    for k in 0..SHAPES {
+        if ((looks >> k.to_u16()) & 1) != 0 {
+            sum += i16_at(gap.bytes, at + (DIM + ALL_TAGS + k) * 2) * 127
+        }
+    }
+    sum
+}
+
+/// The share of each tag at token `i` of the sentence `from..to`, in 4096ths,
+/// judged by its neighbours.
+fn Gap.calls_for(gap: Gap, words: Words, r: Reading, from: u64, to: u64, i: u64) -> [i32; 36] {
+    if gap.bytes.is_empty() {
+        return [4096 / WORD_TAGS.to_i32(); 36]
+    }
+    let score: [i32; 36] = [0; 36]
+    for tag in 0..WORD_TAGS {
+        let base = tag * GAP_ROW * 2
+        let sum: i32 = 0
+        for side in 0..SIDES {
+            let at = base + side * TELLS * 2
+            // two before to two after, without the word itself
+            let j = if side < 2 { i + side } else { i + side + 1 }
+            if j < from + 2 || j >= to + 2 {
+                sum += gap.tell(at, words, EDGE, 0)
+            } else {
+                sum += gap.tell(at, words, r.row[j - 2].to_u64(), r.shape[j - 2])
+            }
+        }
+        score[tag] = (sum >> TAG_SHIFT) + i16_at(gap.bytes, base + (GAP_ROW - 1) * 2)
+    }
+    shares(score)
+}
+
+/// How common a tag is anywhere, in 64ths of a bit.
+fn Gap.common(gap: Gap, tag: u64) -> i32 { i16_at(gap.bytes, WORD_TAGS * GAP_ROW * 2 + tag * 2) }
+
+/// How much better than chance a word suits the gap, in 64ths of a bit.
+fn Gap.suits(gap: Gap, words: Words, calls: [i32; 36], row: u64) -> i32 {
+    if gap.bytes.is_empty() {
+        return 0
+    }
+    // sum over tags of p(tag | word) p(tag | gap) / p(tag)
+    let sum: i64 = 0
+    for tag in 0..WORD_TAGS {
+        let p = words.share[row * ALL_TAGS + tag].to_i64()
+        if p > 0 && calls[tag] > 0 {
+            sum += p * calls[tag].to_i64() * 64 / power(gap.common(tag)).to_i64()
+        }
+    }
+    // 127 x 64 is chance itself
+    log(sum) - log(127 * 64)
+}
+
+/// 4096 times two to the power -n/16, for n from 0 to 15.
+const POWERS: [i32; 16] = [4096, 3922, 3756, 3597, 3444, 3298, 3158, 3025, 2896, 2774, 2656, 2543, 2435, 2332, 2233, 2139]
+
+/// 4096 times two to the power n/64, for n up to nought.
+fn power(n: i32) -> i32 {
+    // sixteen steps to the bit are plenty here
+    let down = std.num.max(-n, 0).to_u64() / 4
+    let whole = down / 16
+    if whole > 11 { 1 } else { std.num.max(POWERS[down % 16] >> whole.to_i32(), 1) }
+}
+
+/// Scores in 64ths of a bit into shares of 4096.
+fn shares(score: [i32; 36]) -> [i32; 36] {
+    let top = score[0]
+    for s in score {
+        top = std.num.max(top, s)
+    }
+    let out: [i32; 36] = [0; 36]
+    let sum: i64 = 0
+    for tag in 0..WORD_TAGS {
+        out[tag] = if top - score[tag] > 700 { 0 } else { power(score[tag] - top) }
+        sum += out[tag].to_i64()
+    }
+    for tag in 0..WORD_TAGS {
+        out[tag] = (out[tag].to_i64() * 4096 / sum).to_i32()
+    }
+    out
+}
+
+/// A correction, and how good it is: higher is better.
+pub struct Guess {
+    pub text: Vec<u8>
+    pub word: u32
+    pub score: i32
+}
+
+/// How far to look for a word of this length.
+fn reach(letters: u64) -> i32 {
+    if letters <= 2 {
+        34
+    } else if letters == 3 {
+        46
+    } else if letters <= 5 {
+        58
+    } else if letters <= 8 {
+        72
+    } else {
+        84
+    }
+}
+
+/// How many guesses are kept in hand while they are weighed.
+const IN_HAND: u64 = 16
+
+/// The best few guesses for a word that stands by itself, best first.
+pub fn Desk.guess_alone(mut desk: Desk, typed: [u8], most: u64) -> Vec<Guess> {
+    let list = desk.nearest(typed, false)
+    desk.finish(typed, move list, most)
+}
+
+/// The best few guesses for token `i` of the sentence `from..to`, best first.
+/// `typed` is its key.
+pub fn Desk.guess(mut desk: Desk, sheet: Sheet, from: u64, to: u64, i: u64, typed: [u8], most: u64) -> Vec<Guess> {
+    let list = desk.nearest(typed, sheet.t.has(i, flag.CAP))
+    let about = mean(desk.words, sheet.r, from, to, i)
+    let calls = desk.gap.calls_for(desk.words, sheet.r, from, to, i)
+    for g in mut list {
+        let row = desk.words.row_for(desk.book, desk.book.lexicon.words.word(g.word))
+        g.score += std.num.clamp(desk.gap.suits(desk.words, calls, row), -260, 200)
+        g.score += alike(desk.words.vector(row), about) / 4
+    }
+    desk.finish(typed, move list, most)
+}
+
+/// The listed words nearest to what was typed, without their text.
+fn Desk.nearest(desk: Desk, typed: [u8], capital: bool) -> Vec<Guess> {
+    let lexicon = desk.book.lexicon
+    let list: Vec<Guess> = []
+    for n in desk.near(typed, reach(typed.len())) {
+        let known = lexicon.kinds(n.word)
+        if (known & kinds.QUIET) != 0 || (known & (kinds.WORD | kinds.NAME)) == 0 {
+            continue
+        }
+        let word = n.word
+        let cost = n.cost
+        if lexicon.at_home(word, desk.dialect) == 0 {
+            word = lexicon.spelled(word, desk.dialect)
+            if word == NONE {
+                continue
+            }
+            cost += 2
+        }
+        let score = usual(lexicon.frequency(word)) - cost * price.COST
+        if (known & kinds.WORD) == 0 && !capital {
+            score -= 240
+        }
+        if (known & kinds.RARE) != 0 {
+            score -= 60
+        }
+        if (known & kinds.SEEN) != 0 {
+            score -= 120
+        }
+        push_best(mut list, Guess { text: [], word, score })
+    }
+    list
+}
+
+/// What a word gains for being usual.
+fn usual(frequency: i32) -> i32 { std.num.min(frequency, price.USUAL_MOST) * price.USUAL }
+
+/// Give the guesses their text, add two words run together, and keep the best.
+fn Desk.finish(desk: Desk, typed: [u8], move list: Vec<Guess>, most: u64) -> Vec<Guess> {
+    for g in mut list {
+        g.text = desk.show(g.word)
+    }
+    let lexicon = desk.book.lexicon
+    for cut in 1..typed.len() {
+        let a = lexicon.find(typed[..cut])
+        let b = lexicon.find(typed[cut..])
+        if a == NONE || b == NONE {
+            continue
+        }
+        let least = std.num.min(lexicon.frequency(a), lexicon.frequency(b))
+        let short = std.num.min(cut, typed.len() - cut)
+        // the only words of one letter are a and I
+        let odd = short == 1 && !(typed[if cut == 1 { 0 } else { cut }] is 'a' | 'i')
+        if least < 95 || odd || (short == 2 && least < 130) {
+            continue
+        }
+        let text = typed[..cut].to_vec()
+        text.push(' ')
+        text.push_bytes(typed[cut..])
+        push_best(mut list, Guess { text, word: NONE, score: usual(least) - price.SPLIT * price.COST })
+    }
+    list.sort_by { (a: Guess, b: Guess) -> std.Ordering => if a.score != b.score { b.score.cmp(a.score) } else { a.word.cmp(b.word) } }
+    if !list.is_empty() {
+        let best = list[0].score
+        list.retain { g => g.score > best - 420 }
+    }
+    list.truncate(most)
+    list
+}
+
+/// Add a guess, unless its word is there already and better, or the list is full
+/// of better ones.
+fn push_best(mut list: Vec<Guess>, move g: Guess) {
+    if g.word != NONE {
+        for i in 0..list.len() {
+            if list[i].word == g.word {
+                if g.score > list[i].score {
+                    list[i] = move g
+                }
+                return
+            }
+        }
+    }
+    if list.len() < IN_HAND {
+        list.push(move g)
+        return
+    }
+    let worst: u64 = 0
+    for i in 1..list.len() {
+        if list[i].score < list[worst].score {
+            worst = i
+        }
+    }
+    if g.score > list[worst].score {
+        list[worst] = move g
+    }
+}
+
+/// What it costs to have typed one thing for each word of a sorted list, and `FAR`
+/// for the words that are no guess.
+fn costs_of(typed: str, words: [str]) -> Vec<i32> {
+    let s = Search.new(typed, reach(typed.len()))
+    let out: Vec<i32> = Vec.filled(words.len(), FAR)
+    for i in 0..words.len() {
+        let word: [u8] = words[i]
+        let same = if i == 0 { 0 } else { agree(words[i - 1], word) }
+        s.meet(Hands.new(), typed, i, same, word[same..])
+    }
+    for n in s.found {
+        out[n.word.to_u64()] = n.cost
+    }
+    out
+}
+
+test "what a slip costs" {
+    assert costs_of("teh", ["the"]) == [price.SWAP]
+    assert costs_of("acommodate", ["accommodate"]) == [price.DOUBLE]
+    assert costs_of("definately", ["definitely"]) == [price.SOUND]
+    assert costs_of("fotograph", ["photograph"]) == [price.PH]
+    assert costs_of("didnt", ["didn't"]) == [price.APOSTROPHE]
+    assert costs_of("nife", ["knife"]) == [price.MISSING + price.FIRST]
+    // the word itself, and one that is nothing like it
+    assert costs_of("knife", ["knife", "spoon"]) == [FAR, FAR]
+}
+
+test "words that share a start share its rows" {
+    let words = ["receipt", "receive", "received", "receiver", "recess", "recite", "relieve", "reprieve", "retrieve", "sieve", "sieves"]
+    let together = costs_of("recieve", words)
+    for i in 0..words.len() {
+        assert together[i] == costs_of("recieve", words[i..i + 1])[0]
+    }
+}
+
+test "logarithms and powers" {
+    // 637.8 by the book
+    assert log(1000) is 637 | 638 | 639
+    assert power(0) == 4096 && power(-64) == 2048 && power(-32) == 2896
+    assert power(-704) == 2 && power(-768) == 1 && power(64) == 4096
+}

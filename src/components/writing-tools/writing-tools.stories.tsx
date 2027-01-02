@@ -46,14 +46,14 @@ const exampleFindings: WritingLensFinding[] = [
 ];
 
 /**
- * Pure catalogue of the 8 lenses — no folio, IDB, or judgement call needed.
+ * Pure catalogue of the 8 lenses; no folio, IDB, or judgement call needed.
  * Useful as docs for what each check explores.
  */
 export const LensCatalogue: Story = {
   render: () => (
     <main style="max-width: 70rem; margin: auto; padding: 2rem 1rem;">
       <p class="dept-label">Twyne</p>
-      <h1>Writing tools — lens catalogue</h1>
+      <h1>Writing tools: lens catalogue</h1>
       <p class="muted">
         The same 8 checks offered by the full tool, without needing a draft.
       </p>

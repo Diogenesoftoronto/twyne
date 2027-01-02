@@ -5,4 +5,4 @@ notes: |
 version: "1"
 ---
 
-Existing dossier: {dossierJson} — refine it, don't restart.
+Existing dossier: {dossierJson}. Refine it, don't restart.

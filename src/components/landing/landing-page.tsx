@@ -382,8 +382,8 @@ const LandingContent = component$<LandingPageProps>(
     // Scroll reveal for the photo essay.
     //
     // The hidden start state is scoped to [data-reveal-ready], and only this
-    // task ever sets it. If JS never runs — or the browser has no
-    // IntersectionObserver, or the reader asked for reduced motion — nothing
+    // task ever sets it. If JS never runs, or the browser has no
+    // IntersectionObserver, or the reader asked for reduced motion; nothing
     // is hidden and the server-rendered page reads in full. Every reveal
     // target sits below the fold, so setting the attribute can't flash
     // already-visible content.

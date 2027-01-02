@@ -64,11 +64,11 @@ describe("applyDocumentMeta", () => {
     const before = meta;
     applyDocumentMeta(meta, "# New\n\nsome words here now");
 
-    // Same object — replacing it would invalidate every Qwik subscriber that
+    // Same object. Replacing it would invalidate every Qwik subscriber that
     // reads any field, which is the thing this function exists to avoid.
     expect(meta).toBe(before);
     expect(meta.title).toBe("New");
-    // "#", "New", "some", "words", "here", "now" — the heading marker is its
+    // "#", "New", "some", "words", "here", "now": the heading marker is its
     // own token, exactly as it was under the split this replaced.
     expect(meta.wordCount).toBe(6);
   });

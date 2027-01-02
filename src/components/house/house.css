@@ -1,4 +1,4 @@
-/* The House — a publishing house's front office, c. 1950: a letterhead,
+/* The House: a publishing house's front office, c. 1950: a letterhead,
    a filing cabinet, a typed sheet in the platen, a register in the back.
    Every colour is a theme token, so the dark and cool presets carry it. */
 
@@ -495,7 +495,7 @@
 .house-inherit s {
   opacity: 0.7;
 }
-/* A layer stamp — the rubber stamp each field carries. */
+/* A layer stamp. The rubber stamp each field carries. */
 .house-stamp {
   display: inline-block;
   padding: 0 0.3rem;

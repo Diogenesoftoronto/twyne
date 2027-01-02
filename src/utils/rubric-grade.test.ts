@@ -256,7 +256,7 @@ describe("runRubricPass", () => {
     };
     const result = await runRubricPass(ask, draft, defaultCriteriaSpecs());
     expect(result.ok).toBe(true);
-    // Eleven criteria, one request — the whole economic argument for the tier.
+    // Eleven criteria, one request. That is the whole economic argument for the tier.
     expect(calls).toBe(1);
     if (!result.ok) return;
     expect(Object.keys(result.grade.criteria)).toHaveLength(

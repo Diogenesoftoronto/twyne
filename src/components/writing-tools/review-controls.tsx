@@ -1,5 +1,6 @@
 import { $, component$, useStore, useVisibleTask$ } from "@qwik.dev/core";
 import { Link } from "@qwik.dev/router";
+import { Icon } from "../ui/icon";
 import { loadMetaFromIdb, saveMetaToIdb } from "../../utils/idb";
 import {
   COVER_LOOKUP_SETTING_KEY,
@@ -99,37 +100,57 @@ export const ReviewControls = component$(() => {
 
   return (
     <section class="review-controls" aria-label="Review settings">
-      {(["enabled", "tools", "flow", "covers"] as const).map((setting) => (
-        <button
-          key={setting}
-          type="button"
-          role="switch"
-          aria-checked={state[setting]}
-          class="review-controls__switch focus-ring"
-          disabled={
-            !state.ready ||
-            state.saving ||
-            (setting !== "enabled" && !state.enabled)
-          }
-          title={
-            setting !== "enabled" && !state.enabled
-              ? "Turn on automatic review first."
-              : TITLES[setting]
-          }
-          onClick$={() => toggle(setting)}
-        >
-          <span class="review-controls__label">{LABELS[setting]}</span>
-          <span class="review-controls__value" aria-hidden="true">
-            {state[setting] ? "On" : "Off"}
-          </span>
-          <span class="review-controls__track" aria-hidden="true">
-            <span />
-          </span>
-        </button>
-      ))}
-      <Link href="/settings/" class="review-controls__settings focus-ring">
-        AI settings
-      </Link>
+      {/* What runs without being asked. Each line is an entry in a ledger,
+          stamped on or off; what it does is on hover. */}
+      <header class="review-controls__head">
+        <p class="dept-label">Standing orders</p>
+        <span class="review-controls__keys">
+          <Link
+            href="/help/review/"
+            class="review-controls__key focus-ring"
+            aria-label="Review guide"
+            title="How review works"
+          >
+            <Icon name="page" size={15} />
+          </Link>
+          <Link
+            href="/settings/"
+            class="review-controls__key focus-ring"
+            aria-label="AI settings"
+            title="Choose the models these use"
+          >
+            <Icon name="settings" size={15} />
+          </Link>
+        </span>
+      </header>
+      <div class="review-controls__ledger">
+        {(["enabled", "tools", "flow", "covers"] as const).map((setting) => (
+          <button
+            key={setting}
+            type="button"
+            role="switch"
+            aria-checked={state[setting]}
+            class="review-controls__switch focus-ring"
+            disabled={
+              !state.ready ||
+              state.saving ||
+              (setting !== "enabled" && !state.enabled)
+            }
+            title={
+              setting !== "enabled" && !state.enabled
+                ? "Turn on automatic review first."
+                : TITLES[setting]
+            }
+            onClick$={() => toggle(setting)}
+          >
+            <span class="review-controls__label">{LABELS[setting]}</span>
+            <span class="review-controls__leader" aria-hidden="true" />
+            <span class="review-controls__value" aria-hidden="true">
+              {state[setting] ? "On" : "Off"}
+            </span>
+          </button>
+        ))}
+      </div>
       {state.error && (
         <p class="review-controls__error" role="alert">
           {state.error}

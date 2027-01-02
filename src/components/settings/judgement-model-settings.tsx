@@ -1,7 +1,7 @@
 /**
  * Settings → Judgement model.
  *
- * The judgement model answers Twyne's typed questions — the rubric's marks,
+ * The judgement model answers Twyne's typed questions. The rubric's marks,
  * quick review, margin tools, passage triage. Writers can keep Twyne's hosted
  * Jev, use Jev on their own TypeSafe key, or point Twyne at any server that
  * speaks the same API, such as Kev running on their own computer.
@@ -46,7 +46,7 @@ const SOURCES: Array<{
   {
     id: "endpoint",
     title: "Your own server",
-    body: "Kev or any server with the same API — on this computer, Modal or RunPod. Requests go straight from your browser.",
+    body: "Kev or any server with the same API, on this computer, Modal or RunPod. Requests go straight from your browser.",
   },
 ];
 
@@ -95,7 +95,7 @@ export const JudgementModelSettings = component$<{
               ? "Add the server's address first."
               : "Add your key first.",
           "signed out": "Sign in to use this option.",
-          "rate limited": "Rate limited — try again in a minute.",
+          "rate limited": "Rate limited, try again in a minute.",
           provider: "The server answered, but not in the expected format.",
         }[result.error ?? ""] ??
         `It didn't work (${result.error ?? "unknown error"}).`);
@@ -114,7 +114,7 @@ export const JudgementModelSettings = component$<{
       </h2>
       <p class="text-xs text-[var(--color-ink-light)] mb-4">
         The model behind the rubric's scores, quick review and the margin tools.
-        It doesn't write — it answers yes/no, pick-one and rating questions with
+        It doesn't write: it answers yes/no, pick-one and rating questions with
         a probability for each answer.
       </p>
 

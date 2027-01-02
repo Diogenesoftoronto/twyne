@@ -3,13 +3,13 @@
   "execution": "TypeScript-erased original guard prefix in isolated Node VM; no browser or provider module",
   "source": {
     "research": "src/utils/background-research.ts",
-    "researchSha256": "0751d7e8610c74dfdf125a92fb2da26fe9cca47fd099e873ed204a06a05b0c91",
+    "researchSha256": "2eb598dcb794cfa08f1a5cbfaa661c8e02f8c9ffe0951eabcde3f19e7fd1c713",
     "interface": "export interface ResearchCommandResult {\n  ok: boolean;\n  message?: string;\n}",
     "minimumDeclaration": "const MIN_DRAFT_CHARS = 120;",
     "guards": "\n  const direction = instructions.trim();\n  if (!direction) return { ok: false, message: \"Write a direction first.\" };\n  if (!activeFolioId || !lastDraftText) {\n    return { ok: false, message: \"Open a folio with draft text first.\" };\n  }\n  if (lastDraftText.trim().length < MIN_DRAFT_CHARS) {\n    return {\n      ok: false,\n      message:\n        \"The folio needs a little more draft text before it can be steered.\",\n    };\n  }\n  if (passInFlight) {\n    return { ok: false, message: \"Let the current search settle first.\" };\n  }\n  const aiSettings = await loadAiSettingsFromIdb();\n  if (!aiSettings || !hasConfiguredAiProvider(aiSettings)) {\n    return {\n      ok: false,\n      message:\n        \"Choose an AI provider in Settings before steering a draft-wide pass.\",\n    };\n  }\n  ",
     "guardsSha256": "c4d7b813e84fd4abfa306d2e21565e06c547189888d6ff21136fdc73bf3cdaac",
-    "route": "src/routes/editor/index.tsx",
-    "routeSha256": "262ffc6cb75f0072e8012d6265504afc663a4c45d21f665766347ae2ea091df6",
+    "route": "src/utils/background-work.ts",
+    "routeSha256": "ee701cde90e0be473eb4f36fdee05ca95204e368e0bb9d1c6962a1a3437db351",
     "normalizeText": "text.replace(/\\s+/g, \" \").trim()"
   },
   "offline": {

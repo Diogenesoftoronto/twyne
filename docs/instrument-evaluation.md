@@ -97,7 +97,7 @@ rtk proxy bun run test:manual
 These retain successful screenshots, videos and traces for later demos. Read
 [living-desk-visual-review.md](living-desk-visual-review.md) for baseline review,
 media preparation and deployment checks. New instrument regressions use a fresh,
-signed-out fictional manuscript and real Harper WASM. They exercise visible
+signed-out fictional manuscript and the real corrector. They exercise visible
 selection actions, complete rewrites, ghost preview, apply/Undo, words, placement,
 Threads and narrow layouts. Run the normal comparison after inspecting any new
 baseline; do not accept differences merely to make a run green.

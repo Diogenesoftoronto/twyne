@@ -1,0 +1,28 @@
+// What a host calls when the corrector runs as WebAssembly.
+//
+// Every call takes the pack, a request and room for the answer, and returns the
+// size of the answer. When that is more than the room, nothing was written and
+// the host asks again with more.
+namespace corrector
+
+fn hand_over(bytes: [u8], mut out: [u8]) -> u32 {
+    if bytes.len() <= out.len() {
+        std.slice.copy_bytes(mut out, bytes)
+    }
+    bytes.len().to_u32()
+}
+
+@export("corrector_read")
+pub fn export_read(pack: [u8], request: [u8], mut out: [u8]) -> u32 { hand_over(read(pack, request), mut out) }
+
+@export("corrector_judge")
+pub fn export_judge(pack: [u8], request: [u8], mut out: [u8]) -> u32 { hand_over(judge(pack, request), mut out) }
+
+@export("corrector_words")
+pub fn export_words(pack: [u8], request: [u8], mut out: [u8]) -> u32 { hand_over(words(pack, request), mut out) }
+
+@export("corrector_notes")
+pub fn export_notes(pack: [u8], request: [u8], mut out: [u8]) -> u32 { hand_over(notes(pack), mut out) }
+
+@export("corrector_probe")
+pub fn export_probe(pack: [u8], request: [u8], mut out: [u8]) -> u32 { hand_over(probe(pack, request), mut out) }

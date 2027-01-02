@@ -1,0 +1,47 @@
+.design-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+}
+.design-choice__names {
+  min-width: 0;
+  max-width: 16rem;
+  height: 2.25rem;
+  padding: 0 0.25rem;
+  font: 600 0.8125rem var(--font-sans);
+  color: var(--color-ink);
+  text-overflow: ellipsis;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px dotted var(--color-ink-muted);
+  border-radius: 0;
+}
+.design-choice__names option,
+.design-choice__names optgroup {
+  color: var(--color-ink);
+  background: var(--color-paper);
+}
+.design-choice__room {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  color: var(--color-ink-light);
+}
+.design-choice__room:hover {
+  color: var(--color-ink);
+}
+.layout-section .design-choice {
+  display: flex;
+}
+.layout-section .design-choice__names {
+  flex: 1;
+  max-width: none;
+}
+@media (max-width: 40rem) {
+  .design-choice__names {
+    max-width: 9.5rem;
+  }
+}

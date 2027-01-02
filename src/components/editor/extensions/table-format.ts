@@ -181,6 +181,12 @@ function joinStyles(...styles: Array<string | null | undefined>): string {
  * format attributes supplied by TableFormat and a semantic caption.
  */
 export const FormattedTable = Table.extend<TableOptions>({
+  // The caption is an attribute. Read as content, it became another row every
+  // time a saved table was opened.
+  parseHTML() {
+    return [{ tag: "table" }, { tag: "table > caption", ignore: true }];
+  },
+
   renderHTML({ node, HTMLAttributes }) {
     const { colgroup, tableWidth, tableMinWidth } = createColGroup(
       node,

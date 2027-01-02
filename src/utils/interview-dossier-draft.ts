@@ -6,7 +6,7 @@
  * with "unspecified", "unknown", "n/a" and the like. Those are not answers;
  * filing them would mark a field as settled that the writer never spoke to,
  * so a field whose whole value is such a placeholder is dropped. A value that
- * merely contains a hedge ("unclear — interior myth vs thriller tension")
+ * merely contains a hedge ("unclear: interior myth vs thriller tension")
  * records something real and is kept.
  */
 
@@ -35,7 +35,7 @@ export interface InterviewDossierDraft {
  * A value is a placeholder when, stripped of surrounding quotes, brackets,
  * punctuation and case, it is one of the stock non-answers a model writes for
  * a field it has nothing on. The match is against the whole value: "unclear"
- * alone is a placeholder, "unclear — interior myth vs thriller tension" is not.
+ * alone is a placeholder, "unclear: interior myth vs thriller tension" is not.
  */
 const PLACEHOLDER_VALUES = new Set([
   "unspecified",

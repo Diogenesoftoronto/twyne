@@ -34,9 +34,14 @@ interface SelectionActionsProps {
   onHear$?: PropFunction<() => void>;
   onThreads$?: PropFunction<() => void>;
   onTaskDesk$?: PropFunction<() => void>;
-  onSceneBench$?: PropFunction<() => void>;
+  /** The plan as it stands at this sentence. */
+  onSet$?: PropFunction<() => void>;
   onGetSources$: PropFunction<() => void>;
   onAddMargin$: PropFunction<() => void>;
+  /** The ways this heading, figure or passage could be set. */
+  onTypeset$?: PropFunction<() => void>;
+  /** File the passage on the story wall. */
+  onStory$?: PropFunction<() => void>;
   onSendToPersona$: PropFunction<
     (personaId: string, personaName: string) => void
   >;
@@ -236,8 +241,12 @@ export const SelectionActions = component$<SelectionActionsProps>((props) => {
   }[] = [];
   if (props.onThreads$ && multiWord)
     moreItems.push({ id: "threads", label: "Threads", icon: "diagram" });
-  if (props.onSceneBench$ && multiWord)
-    moreItems.push({ id: "scene", label: "Scene bench", icon: "clapperboard" });
+  if (props.onSet$)
+    moreItems.push({
+      id: "scene",
+      label: "The set at this line",
+      icon: "clapperboard",
+    });
   if (props.onTaskDesk$)
     moreItems.push({ id: "task", label: "Task desk", icon: "checklist" });
 
@@ -322,6 +331,31 @@ export const SelectionActions = component$<SelectionActionsProps>((props) => {
           <Icon name="comment-add" size={14} />
           Comment
         </button>
+        {props.onTypeset$ && (
+          <button
+            type="button"
+            aria-label="How this is typeset"
+            aria-keyshortcuts="Shift+F9"
+            title="How this is typeset: other settings for it, right beside it (Shift F9)"
+            onClick$={props.onTypeset$}
+            disabled={props.disabled}
+          >
+            <Icon name="type" size={14} />
+          </button>
+        )}
+        {props.onStory$ && (
+          <button
+            type="button"
+            aria-label="File on the story wall"
+            aria-keyshortcuts="Control+Alt+K Meta+Alt+K"
+            title="File on the story wall: a clue, a happening, somebody’s word (Ctrl/⌘ Alt K)"
+            onClick$={props.onStory$}
+            disabled={props.disabled}
+            data-consequence="local"
+          >
+            <Icon name="diagram" size={14} />
+          </button>
+        )}
         <button
           type="button"
           aria-haspopup="menu"
@@ -424,7 +458,7 @@ export const SelectionActions = component$<SelectionActionsProps>((props) => {
               onClick$={() => {
                 store.menu = null;
                 if (item.id === "threads") props.onThreads$?.();
-                else if (item.id === "scene") props.onSceneBench$?.();
+                else if (item.id === "scene") props.onSet$?.();
                 else props.onTaskDesk$?.();
               }}
             >

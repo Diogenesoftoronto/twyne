@@ -1,0 +1,108 @@
+// One step of the reading laid open, for holding the two versions of the
+// corrector against each other: `conformance/compare.ts` asks both the same and
+// expects the same bytes.
+
+/// Which step.
+namespace step
+
+pub const TOKENS: u32 = 0
+pub const TAGS: u32 = 1
+pub const SLIPS: u32 = 2
+pub const RULES: u32 = 3
+pub const GRAMMAR: u32 = 4
+pub const POINTS: u32 = 5
+pub const DATES: u32 = 6
+pub const STYLE: u32 = 7
+pub const DIGEST: u32 = 8
+pub const GUESSES: u32 = 9
+
+namespace corrector
+
+fn push_line(mut out: Vec<u8>, numbers: Vec<i64>) {
+    for i in 0..numbers.len() {
+        if i > 0 {
+            out.push(' ')
+        }
+        out.push_i64(numbers[i])
+    }
+    out.push('\n')
+}
+
+fn probe_tokens(text: [u8]) -> Vec<u8> {
+    let out: Vec<u8> = []
+    let t = tokenize(text)
+    for i in 0..t.len() {
+        push_line(mut out, [t.start[i].to_i64(), t.end[i].to_i64(), t.kind[i].to_i64(), t.gap[i].to_i64(), t.flags[i].to_i64(), t.point[i].to_i64()])
+    }
+    for s in t.sentences {
+        push_line(mut out, [s.to_i64()])
+    }
+    out
+}
+
+fn probe_tags(desk: Desk, sheet: Sheet) -> Vec<u8> {
+    let out: Vec<u8> = []
+    for i in 0..sheet.len() {
+        let row = sheet.r.row[i].to_u64()
+        let f = desk.words.found[row]
+        let v = desk.words.vector(row)
+        let meaning: i64 = 0
+        for k in 0..DIM {
+            meaning += v[k].to_i64() * (k.to_i64() + 1)
+        }
+        push_line(
+            mut out,
+            [row.to_i64(), sheet.r.shape[i].to_i64(), sheet.r.tag[i].to_i64(), sheet.r.sure[i].to_i64(), f.whole.to_i64(), f.base.to_i64(), f.ending.to_i64(), meaning],
+        )
+    }
+    out
+}
+
+/// In: the step, dialect, kept words, the sort of paragraph and its text. Out:
+/// lines of numbers, findings as JSON a line, or a digest.
+pub fn probe(pack: [u8], request: [u8]) -> Vec<u8> {
+    let at: u64 = 0
+    let what = take_number(request, mut at)
+    let desk = take_desk(pack, request, mut at)
+    let how = take_number(request, mut at).to_u8()
+    let text = take_text(request, mut at)
+    if what == step.TOKENS {
+        return probe_tokens(text)
+    }
+    let out: Vec<u8> = []
+    if what == step.GUESSES {
+        for g in desk.guess_alone(text, 8) {
+            out.push_bytes(g.text)
+            out.push(' ')
+            push_line(mut out, [g.word.to_i64(), g.score.to_i64()])
+        }
+        return out
+    }
+    let sheet = desk.read(text, how, 0)
+    if what == step.TAGS {
+        return probe_tags(desk, sheet)
+    }
+    if what == step.DIGEST {
+        return desk.digest(sheet)
+    }
+    let found: Vec<Finding> = []
+    let names: Vec<Vec<u8>> = []
+    match what {
+        step.SLIPS => desk.mark_slips(sheet, mut found, mut names),
+        step.RULES => desk.mark_rules(sheet, mut found),
+        step.GRAMMAR => desk.mark_grammar(sheet, mut found),
+        step.POINTS => desk.mark_points(sheet, mut found),
+        step.DATES => mark_dates(sheet, mut found),
+        step.STYLE => desk.mark_style(sheet, mut found),
+        _ => {}
+    }
+    for f in found {
+        f.write_json(desk.notes, mut out)
+        out.push('\n')
+    }
+    for name in names {
+        out.push_bytes(name)
+        out.push('\n')
+    }
+    out
+}

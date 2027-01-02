@@ -1,0 +1,149 @@
+/* The copy editor's marks. Red puts right, blue only asks; each mark has a
+ * shape of its own, so neither colour carries anything alone. */
+:root {
+  --copy-red: var(--color-vermilion);
+  --copy-blue: var(--color-cobalt);
+  --copy-here: color-mix(in srgb, var(--color-mustard) 34%, transparent);
+}
+[data-pencil="red"] {
+  --pencil: var(--copy-red);
+}
+[data-pencil="blue"] {
+  --pencil: var(--copy-blue);
+}
+
+/* In the manuscript: a line under the words, never a word moved. While the
+ * writing flows the pencils are put down. */
+::highlight(twyne-copy-red) {
+  text-decoration: underline 2px solid var(--copy-mark-red);
+  text-underline-offset: 0.22em;
+  text-decoration-skip-ink: none;
+}
+::highlight(twyne-copy-blue) {
+  text-decoration: underline 1.5px dashed var(--copy-mark-blue);
+  text-underline-offset: 0.22em;
+  text-decoration-skip-ink: none;
+}
+::highlight(twyne-copy-here) {
+  background-color: var(--copy-here);
+}
+:root {
+  --copy-mark-red: color-mix(in srgb, var(--color-vermilion) 78%, transparent);
+  --copy-mark-blue: color-mix(in srgb, var(--color-cobalt) 78%, transparent);
+}
+:root:is([data-flow="flow"], [data-flow="settling"]) {
+  --copy-mark-red: transparent;
+  --copy-mark-blue: transparent;
+}
+
+/* On the proof. What is written in stands above the line and may lean over its
+ * neighbours, as a hand does; it takes no room from them. */
+.proof-out {
+  text-decoration: line-through 1.25px var(--pencil);
+  text-decoration-skip-ink: none;
+}
+.proof-put {
+  font-style: italic;
+  font-weight: 600;
+  color: var(--pencil);
+  text-decoration: none;
+}
+.proof-over {
+  position: relative;
+  white-space: nowrap;
+}
+.proof-over > .proof-put {
+  position: absolute;
+  bottom: calc(100% - 0.42em);
+  left: 50%;
+  font-size: 0.9em;
+  line-height: 1;
+  transform: translateX(-50%);
+}
+/* Nothing hangs over the edge of the sheet. */
+.proof-over.is-first > .proof-put {
+  left: 0;
+  transform: none;
+}
+.proof-caret {
+  display: inline-block;
+  width: 0.42em;
+  height: 0.42em;
+  margin: 0 0.02em -0.22em;
+  border: solid var(--pencil);
+  border-width: 1.25px 0 0 1.25px;
+  transform: rotate(45deg) skew(12deg, 12deg);
+}
+.proof-capital {
+  /* Three lines under a letter ask for a capital. */
+  padding-bottom: 0.18em;
+  background: repeating-linear-gradient(
+      to top,
+      var(--pencil) 0 1px,
+      transparent 1px 2.5px
+    )
+    bottom / 100% 6.5px no-repeat;
+}
+.proof-small {
+  background: linear-gradient(
+    to top right,
+    transparent 46%,
+    var(--pencil) 46% 54%,
+    transparent 54%
+  );
+}
+.proof-part {
+  display: inline-block;
+  width: 1.5px;
+  height: 1.25em;
+  margin: 0 0.12em;
+  vertical-align: -0.28em;
+  background: var(--pencil);
+}
+.proof-close {
+  position: relative;
+  white-space: pre;
+}
+.proof-close::before,
+.proof-close::after {
+  content: "";
+  position: absolute;
+  inset: 0 -0.12em auto;
+  height: 0.28em;
+  border: 1.5px solid var(--pencil);
+  border-width: 1.5px 0 0;
+  border-radius: 50% / 100% 100% 0 0;
+}
+.proof-close::after {
+  inset: auto -0.12em 0;
+  transform: scaleY(-1);
+}
+
+/* A ring by hand: no two sides of it are alike. */
+.proof-sign {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.45rem;
+  height: 1.3rem;
+  padding: 0 0.36rem;
+  border: 1.25px solid color-mix(in srgb, var(--pencil) 82%, transparent);
+  border-radius: 48% 52% 55% 45% / 56% 48% 52% 44%;
+  color: var(--pencil);
+  font: italic 500 0.76rem/1 var(--font-serif);
+  white-space: nowrap;
+  transform: rotate(-2deg);
+}
+.proof-sign > span {
+  transform: translateY(-0.03em);
+}
+
+.proof-stet {
+  padding-bottom: 0.2em;
+  font: italic 500 0.94rem/1 var(--font-serif);
+  background: radial-gradient(
+      circle at 2px 50%,
+      currentColor 0.95px,
+      transparent 1.3px
+    )
+    left bottom / 4.4px 3px repeat-x;
+}

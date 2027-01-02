@@ -1,0 +1,47 @@
+{
+  "capturedOn": "2026-12-29",
+  "sample": "The opening of Pride and Prejudice under a made-up title; a fictional report, letter, publisher and book cover",
+  "models": "None. The pages were typeset in the browser.",
+  "images": [
+    {
+      "file": "public/assets/manual/composing-room/01-start-from-a-good-page.webp",
+      "sha256": "4a581ccf57872d5ffbd6ec7f51ae84a5dcec6004a461218d3aca9ab2557b8dcb",
+      "width": 1440,
+      "height": 900,
+      "bytes": 84880,
+      "action": "Open the composing room from the desk bar with the opening of a novel, on the Novel template"
+    },
+    {
+      "file": "public/assets/manual/composing-room/02-how-a-chapter-opens.webp",
+      "sha256": "6efd19d04c77781b5aa64a8873f2e52e799d34baea1e3a8e1f371f7e16b7d60f",
+      "width": 1440,
+      "height": 900,
+      "bytes": 83726,
+      "action": "Open the Openings drawer"
+    },
+    {
+      "file": "public/assets/manual/composing-room/03-figures-that-belong.webp",
+      "sha256": "36b4238b496e665bd86580ea482e07c1fc470c33455477aa7e659cea3b94f396",
+      "width": 1440,
+      "height": 900,
+      "bytes": 65612,
+      "action": "Open a report, turn to its third page, open the drawer for figures, tables and code"
+    },
+    {
+      "file": "public/assets/manual/composing-room/04-the-cover.webp",
+      "sha256": "bbc55118254426e54f6f0b5275aa0adf596a236f36a0024c176d7c1e777a100a",
+      "width": 1440,
+      "height": 900,
+      "bytes": 90494,
+      "action": "Open the Cover drawer, choose Bottle green and straw; blurb, series and ISBN are filled in"
+    },
+    {
+      "file": "public/assets/manual/composing-room/05-the-house.webp",
+      "sha256": "fcdb18a7617eb5d445ed15b1bba018f152d1fe6338956832789aad4ea34ad674",
+      "width": 1440,
+      "height": 900,
+      "bytes": 46588,
+      "action": "Open a letter, open the drawer of the House; its name, address and mark are filled in"
+    }
+  ]
+}

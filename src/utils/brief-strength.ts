@@ -93,7 +93,7 @@ export interface FacetView {
   id: string;
   role: FacetRole;
   name: string;
-  /** Yes, no, or — for a quick read that saw nothing either way — null. */
+  /** Yes, no, or null (for a quick read that saw nothing either way). */
   met: boolean | null;
   /** Unmet, but close: one more specific word may carry it. */
   near?: boolean;
@@ -425,7 +425,7 @@ export const SUFFICIENT_ASK =
  * keeps the two apart.
  */
 export const CONTRADICTORY_ASKS = [
-  "Do any two parts of this brief pull against each other — for example a tone that fights the goal, or a constraint that makes the success signal unreachable?",
+  "Do any two parts of this brief pull against each other? For example, a tone that fights the goal, or a constraint that makes the success signal unreachable?",
   "Do any two entries in this brief make incompatible demands, so that a draft satisfying one would have to fail the other?",
 ];
 
@@ -629,8 +629,8 @@ function readField(
   const miss = firstUnmetFacet(field, met);
   const close = (id: string) =>
     id in p && p[id] > FACET_CLOSE[0] && p[id] < FACET_CLOSE[1];
-  // The level turns on the first facet that failed, or — when a tier just
-  // passed — on the weakest facet that carried it.
+  // The level turns on the first facet that failed or, when a tier just
+  // passed, on the weakest facet that carried it.
   const uncertain = miss
     ? close(miss.id)
     : defs.some((def) => close(def.id));

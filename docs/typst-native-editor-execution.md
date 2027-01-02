@@ -24,7 +24,7 @@ Existing staged and unstaged changes are protected. No remote deployment or
 release is part of this implementation. The HTML projection remains available to
 publishing and AI, while Typst is the canonical saved manuscript.
 
-## Completion record — 2026-09-28
+## Completion record, 2026-09-28
 
 Nodes B–F are implemented. The live editor has Write/Source/Proof modes, source
 recovery and conflict protection, actual Typst page rendering, native imports,

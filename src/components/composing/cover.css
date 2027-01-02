@@ -1,0 +1,79 @@
+/* The cover on the stone, and the few things only its drawer has. */
+.set-cover {
+  position: relative;
+  flex: none;
+  box-shadow:
+    0 1px 2px color-mix(in srgb, var(--shade) 22%, transparent),
+    0 14px 26px -18px color-mix(in srgb, var(--shade) 50%, transparent);
+}
+.set-cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* What is cut off shows through, but is no part of the book. */
+.set-cover:not([data-lines])::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--stone) 72%, transparent);
+  clip-path: polygon(
+    evenodd,
+    0 0,
+    100% 0,
+    100% 100%,
+    0 100%,
+    0 0,
+    var(--cut-x) var(--cut-y),
+    calc(100% - var(--cut-x)) var(--cut-y),
+    calc(100% - var(--cut-x)) calc(100% - var(--cut-y)),
+    var(--cut-x) calc(100% - var(--cut-y)),
+    var(--cut-x) var(--cut-y)
+  );
+}
+.set-cover__fold {
+  position: absolute;
+  inset-block: var(--cut-y);
+  width: 1.2%;
+  translate: -50%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgb(20 14 6 / 0.26) 48%,
+    rgb(255 255 255 / 0.22) 52%,
+    transparent
+  );
+  pointer-events: none;
+}
+/* Covers are all one size, so their heads line up. */
+.set-slip[data-sample="cover"] {
+  align-content: start;
+}
+.set-slips__rack + .set-drawer__fact {
+  margin-top: 0.9rem;
+}
+.set-stage__facts {
+  flex: 1;
+  min-width: 0;
+  padding-left: 0.5rem;
+  line-height: 1.35;
+  color: var(--color-ink-light);
+  font-variant-numeric: tabular-nums;
+}
+
+.set-cover-words {
+  display: grid;
+  gap: 0.15rem;
+}
+.set-cover-words__note {
+  display: flex;
+  gap: 0.4rem;
+  margin-left: 7.1rem;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: var(--color-ink-light);
+}
+.set-cover-words__note svg {
+  flex: none;
+  margin-top: 0.15em;
+}

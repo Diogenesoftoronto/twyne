@@ -1,7 +1,7 @@
 /**
  * The accumulator is the single place both generation paths agree on what a
  * half-finished answer looks like, so it carries the cases that used to be
- * handled — differently — in four places.
+ * handled (differently) in four places.
  */
 import { describe, expect, test } from "bun:test";
 import {
@@ -11,7 +11,7 @@ import {
   textSnapshot,
 } from "./generation-stream";
 
-describe("createGenerationStreamAccumulator — native reasoning parts", () => {
+describe("createGenerationStreamAccumulator: native reasoning parts", () => {
   test("keeps reasoning out of the text a reader sees", () => {
     const acc = createGenerationStreamAccumulator();
     acc.push({ type: "reasoning-start" });
@@ -36,7 +36,7 @@ describe("createGenerationStreamAccumulator — native reasoning parts", () => {
   });
 });
 
-describe("createGenerationStreamAccumulator — inline <think> tags", () => {
+describe("createGenerationStreamAccumulator: inline <think> tags", () => {
   test("reads an OpenAI-compatible model's tags as reasoning, not prose", () => {
     const acc = createGenerationStreamAccumulator();
     const thinking = acc.push({
@@ -84,7 +84,7 @@ describe("createGenerationStreamAccumulator — inline <think> tags", () => {
   });
 });
 
-describe("createGenerationStreamAccumulator — lifecycle", () => {
+describe("createGenerationStreamAccumulator: lifecycle", () => {
   test("finish settles both parts and stops claiming an active one", () => {
     const acc = createGenerationStreamAccumulator();
     acc.push({ type: "text-delta", text: "<think>brief</think>A note." });
@@ -134,7 +134,7 @@ describe("createPublishGate", () => {
   const running = (text: string) =>
     ({ text, reasoning: "", status: "running" }) as const;
 
-  test("the first token is written immediately — a blank card is the thing being fixed", () => {
+  test("the first token is written immediately, since a blank card is the thing being fixed", () => {
     const gate = createPublishGate(100, clock().now);
     expect(gate(running("The"))).toBe(true);
   });
@@ -203,7 +203,7 @@ describe("createPublishGate", () => {
     let written = 0;
     let text = "";
 
-    // 400 tokens over 8 seconds — a note at a realistic generation rate.
+    // 400 tokens over 8 seconds: a note at a realistic generation rate.
     for (let i = 0; i < 400; i += 1) {
       text += `t${i} `;
       if (gate(running(text))) written += 1;

@@ -3,13 +3,25 @@ import {
   component$,
   useStore,
   useStylesScoped$,
+  useStyles$,
   useVisibleTask$,
   useSignal,
   $,
 } from "@qwik.dev/core";
 import { Link, type DocumentHead } from "@qwik.dev/router";
 import type { DetectedCitation, Folio } from "../../types";
-import { detectCitations } from "../../utils/citations";
+import { Icon } from "../../components/ui/icon";
+import {
+  DetectedRecord,
+  NoteRegister,
+  SourceRecord,
+} from "../../components/citations/source-register";
+import {
+  indexReferences,
+  readManuscript,
+} from "../../components/citations/manuscript-index";
+import type { ManuscriptNote } from "../../components/editor/note-editing";
+import styles from "../../components/citations/source-register.css?inline";
 import {
   type BibEntry,
   type CitationStyle,
@@ -62,6 +74,7 @@ import type { AiSettings, SourceSummarizeResult } from "../../types";
 interface ApparatusStore {
   bibliography: BibEntry[];
   citations: DetectedCitation[];
+  notes: ManuscriptNote[];
   style: CitationStyle;
   activeFolio: Folio | null;
   embedUrl: string | null;
@@ -94,8 +107,6 @@ interface ApparatusStore {
   aiSummaries: Record<string, SourceSummarizeResult>;
   aiEnhanceCitations: boolean;
   flagMissingSources: boolean;
-  /** Citation ids that have been added to the bibliography. */
-  addedCitationIds: Record<string, boolean>;
   aiMissingSources: {
     claims: Array<{
       claim: string;
@@ -216,6 +227,7 @@ export default component$(() => {
   const store = useStore<ApparatusStore>({
     bibliography: [],
     citations: [],
+    notes: [],
     style: "mla",
     activeFolio: null,
     embedUrl: null,
@@ -240,7 +252,6 @@ export default component$(() => {
     aiSummaries: {},
     aiEnhanceCitations: false,
     flagMissingSources: false,
-    addedCitationIds: {},
     aiMissingSources: null,
     aiScanningMissing: false,
     mcpDocuments: [],
@@ -259,8 +270,9 @@ export default component$(() => {
     store.bibliography = await loadBibliographyForFolio(store.activeFolio?.id);
     if (store.activeFolio) {
       const html = await loadFolioContentFromIdb(store.activeFolio.id);
-      const text = html.replace(/<[^>]+>/g, " ");
-      store.citations = detectCitations(text);
+      const { notes, citations } = readManuscript(html);
+      store.citations = citations;
+      store.notes = notes;
     }
     store.aiSettings = await loadAiSettingsFromIdb();
 
@@ -282,11 +294,7 @@ export default component$(() => {
         const settings = await loadAiSettingsFromIdb();
         store.aiSettings = settings;
         if (!settings || !hasConfiguredAiProvider(settings)) break;
-        const entryId = `ai-fmt-${store.activeFolio.id}-${citation.id}`.replace(
-          /[^a-zA-Z0-9_-]/g,
-          "-",
-        );
-        if (store.bibliography.some((entry) => entry.id === entryId)) continue;
+        if (indexReferences([], [], store.bibliography).isSaved(citation)) continue;
         const result = await runClientCitationFormat(
           {
             rawText: citation.text,
@@ -344,23 +352,8 @@ export default component$(() => {
     };
   });
 
+  useStyles$(styles);
   useStylesScoped$(`
-    .style-toggle {
-      display: inline-flex; border: 1px solid var(--color-paper-3);
-      border-radius: 2px; overflow: hidden;
-    }
-    .style-toggle button {
-      padding: 0.2rem 0.6rem;
-      font-family: var(--font-typewriter);
-      font-size: 0.7rem;
-      letter-spacing: 0.1em;
-      background: var(--color-paper-soft);
-      color: var(--color-ink-light);
-    }
-    .style-toggle button[aria-pressed="true"] {
-      background: var(--color-vermilion);
-      color: var(--color-paper);
-    }
     .card {
       border: 1px solid var(--color-paper-3);
       background: var(--color-paper);
@@ -375,28 +368,6 @@ export default component$(() => {
       padding: 2rem 1rem;
       text-align: center;
       color: var(--color-ink-muted);
-    }
-    .agent-pill {
-      display: inline-block;
-      padding: 0.1rem 0.45rem;
-      border: 1px solid var(--color-mustard);
-      color: var(--color-mustard);
-      border-radius: 2px;
-      font-family: var(--font-typewriter);
-      font-size: 0.6rem;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-    }
-    .cited-pill {
-      display: inline-block;
-      padding: 0.1rem 0.45rem;
-      border: 1px solid var(--color-accent-green);
-      color: var(--color-accent-green);
-      border-radius: 2px;
-      font-family: var(--font-typewriter);
-      font-size: 0.6rem;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
     }
     .status-dot {
       display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 999px;
@@ -468,12 +439,15 @@ export default component$(() => {
     }
   });
 
+  const copied = useSignal(false);
   const copyAll = $(async () => {
     const text = store.bibliography
       .map((b) => formatCitation(b, store.style))
       .join("\n\n");
     try {
-      await navigator.clipboard?.writeText(text);
+      await navigator.clipboard.writeText(text);
+      copied.value = true;
+      setTimeout(() => (copied.value = false), 2000);
     } catch {
       /* ignore */
     }
@@ -509,10 +483,6 @@ export default component$(() => {
             ),
           );
           store.bibliography = bibliographyForFolio(all, store.activeFolio?.id);
-          store.addedCitationIds = {
-            ...store.addedCitationIds,
-            [citation.id]: true,
-          };
           return;
         }
       }
@@ -525,10 +495,6 @@ export default component$(() => {
         ),
       );
       store.bibliography = bibliographyForFolio(all, store.activeFolio?.id);
-      store.addedCitationIds = {
-        ...store.addedCitationIds,
-        [citation.id]: true,
-      };
     } finally {
       store.aiLoading = { ...store.aiLoading, [key]: false };
     }
@@ -580,23 +546,15 @@ export default component$(() => {
     }
   });
 
-  const citedUrls = new Set(
-    store.citations
-      .map((c) => c.lookupUrl)
-      .filter((u): u is string => !!u)
-      .map((u) => u.replace(/\/+$/, "")),
+  const register = indexReferences(
+    store.citations,
+    store.notes,
+    store.bibliography,
   );
-
-  const activeBibliography = store.activeFolio
-    ? store.bibliography.filter(
-        (b) => b.folioId === store.activeFolio?.id || !b.folioId,
-      )
-    : store.bibliography;
-
-  const backgroundEntries = activeBibliography.filter(
+  const backgroundEntries = store.bibliography.filter(
     (b) => b.provenance === "background",
   );
-  const writerEntries = activeBibliography.filter(
+  const writerEntries = store.bibliography.filter(
     (b) => b.provenance !== "background",
   );
 
@@ -605,85 +563,182 @@ export default component$(() => {
       class="min-h-screen bg-[var(--color-paper-soft)] text-[var(--color-ink)]"
       style={{ fontFamily: "var(--font-serif)" }}
     >
-      <div class="max-w-5xl mx-auto px-6 py-8">
-        <div class="flex items-center justify-between mb-6">
+      <div class="source-page">
+        <header class="source-masthead">
           <div>
-            <p
-              class="dept-label mb-1"
-              style={{ fontFamily: "var(--font-typewriter)" }}
-            >
-              Twyne
-            </p>
-            <h1
-              style={{
-                fontFamily: "var(--font-display)",
-                fontWeight: 700,
-                fontSize: "1.75rem",
-              }}
-            >
-              The Apparatus
-            </h1>
-            <p class="text-sm text-[var(--color-ink-light)] mt-1">
-              Background agents are reading your draft. Sources they discover
-              land here automatically.
-            </p>
+            <p class="dept-label">Twyne · IV</p>
+            <h1>The Apparatus</h1>
+            {store.activeFolio && (
+              <p class="source-folio">{store.activeFolio.name}</p>
+            )}
           </div>
-          <Link
-            href="/editor/"
-            class="btn-paper text-sm"
-            style={{ fontFamily: "var(--font-display)" }}
-          >
-            ← Back to desk
+          <Link href="/editor/?panel=citations" class="source-desk">
+            <Icon name="arrow-left" size={15} /> Back to desk
           </Link>
+        </header>
+
+        <div class="source-toolbar">
+          <div class="source-style" role="group" aria-label="Citation style">
+            {STYLE_OPTIONS.map((s) => (
+              <button
+                type="button"
+                key={s.value}
+                onClick$={() => setStyle(s.value)}
+                aria-pressed={store.style === s.value}
+              >
+                {s.label}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            class="source-copy-all"
+            onClick$={copyAll}
+            disabled={!store.bibliography.length}
+            title="Copy all formatted sources"
+          >
+            <Icon name={copied.value ? "check" : "document-text"} size={15} />
+            {copied.value ? "Copied" : "Copy all"}
+          </button>
         </div>
 
-        {/* Status card — live snapshot of the background watcher. */}
-        <section class="card p-4 mb-6">
-          <div class="flex items-center gap-3">
+        <div class="source-columns">
+          <div class="source-section">
+            {[writerEntries, backgroundEntries].map(
+              (entries, group) =>
+                (entries.length > 0 || group === 0) && (
+                  <section key={group} class="source-group">
+                    <h2 class="source-heading">
+                      {group === 0
+                        ? "Your bibliography"
+                        : "Found by the agents"}{" "}
+                      <span>{entries.length}</span>
+                    </h2>
+                    {!entries.length && (
+                      <div class="source-empty">
+                        <Icon name="book-open" size={24} />
+                        <p>
+                          {store.activeFolio
+                            ? "Save a reference from the manuscript to start your list."
+                            : "No active folio."}
+                        </p>
+                      </div>
+                    )}
+                    {entries.map((entry) => {
+                      const summary = store.aiSummaries[entry.id];
+                      const busy = !!store.aiLoading[`sum-${entry.id}`];
+                      return (
+                        <SourceRecord
+                          key={entry.id}
+                          entry={entry}
+                          full
+                          citation={formatCitation(entry, store.style)}
+                          cited={register.isCited(entry)}
+                          note={register.links.get(entry.id)}
+                          onOpen$={openEmbed}
+                          onDrop$={dropEntry}
+                        >
+                          {summary && (
+                            <div class="source-abstract">
+                              <b>AI summary</b> {summary.summary}
+                              <ul>
+                                {summary.keyClaims.map((claim, i) => (
+                                  <li key={i}>{claim}</li>
+                                ))}
+                              </ul>
+                            </div>
+                          )}
+                          {hasAi && (
+                            <button
+                              type="button"
+                              q:slot="actions"
+                              onClick$={() => summarizeSourceAi(entry)}
+                              disabled={busy}
+                              title="Ask the configured AI to summarize this source"
+                            >
+                              {busy ? "Summarizing…" : "✦ Summarize"}
+                            </button>
+                          )}
+                        </SourceRecord>
+                      );
+                    })}
+                  </section>
+                ),
+            )}
+          </div>
+          <div class="source-section">
+            {store.notes.length > 0 && store.activeFolio && (
+              <NoteRegister
+                notes={store.notes}
+                bibliography={store.bibliography}
+                folioId={store.activeFolio.id}
+              />
+            )}
+            <section class="source-group">
+              <h2 class="source-heading">
+                Detected in the manuscript{" "}
+                <span>{register.detected.length}</span>
+              </h2>
+              {!register.detected.length && (
+                <div class="source-empty">
+                  <p>No references detected.</p>
+                  <span>
+                    URLs, DOIs, ISBNs and author–year citations appear here.
+                  </span>
+                </div>
+              )}
+              {register.detected.map((c) => (
+                <DetectedRecord
+                  key={c.id}
+                  citation={c}
+                  isAdded={register.isSaved(c)}
+                  isFormatting={!!store.aiLoading[`fmt-${c.id}`]}
+                  hasAi={hasAi}
+                  onAdd$={addToBibliography}
+                />
+              ))}
+            </section>
+          </div>
+        </div>
+
+        <section class="source-log">
+          <button
+            type="button"
+            class="source-log-toggle"
+            aria-expanded={store.showResearchLog}
+            onClick$={() => {
+              store.showResearchLog = !store.showResearchLog;
+            }}
+          >
             <span
               class="status-dot"
               style={{
                 background:
-                  store.research.status === "running"
-                    ? "var(--color-mustard)"
-                    : store.research.status === "saving"
-                      ? "var(--color-cobalt)"
-                      : store.research.status === "error"
-                        ? "var(--color-vermilion)"
-                        : "var(--color-accent-green)",
-                animation:
-                  store.research.status === "running" ||
-                  store.research.status === "saving"
-                    ? "pulse 1.6s ease-in-out infinite"
-                    : "none",
+                  store.research.status === "error"
+                    ? "var(--color-vermilion)"
+                    : store.research.passActive
+                      ? "var(--color-mustard)"
+                      : "var(--color-sage)",
               }}
               aria-hidden="true"
             />
-            <div class="flex-1 min-w-0">
-              <p
-                class="text-sm text-[var(--color-ink)]"
-                style={{ fontFamily: "var(--font-display)", fontWeight: 600 }}
-              >
-                {store.research.status === "running" &&
-                  store.research.phase === "extracting" &&
-                  "Apparatus is reading your draft…"}
-                {store.research.status === "running" &&
-                  (store.research.phase === "searching" ||
-                    store.research.phase === "saving") &&
-                  "Apparatus is hunting for sources…"}
-                {store.research.status === "saving" &&
-                  "Saving a discovered source…"}
-                {store.research.status === "error" &&
-                  (store.research.failure?.title ??
-                    store.research.error ??
-                    "Apparatus hit an error while researching.")}
-                {store.research.status === "idle" &&
-                  (backgroundEntries.length > 0
-                    ? `${backgroundEntries.length} source${backgroundEntries.length === 1 ? "" : "s"} found so far. ${RESEARCH_IDLE_COPY[store.research.idleReason ?? "waiting"]}`
-                    : RESEARCH_IDLE_COPY[
-                        store.research.idleReason ?? "waiting"
-                      ])}
-              </p>
+            <span class="dept-label">Research</span>
+            <span class="source-log-status">
+              {store.research.status === "error"
+                ? (store.research.failure?.title ?? "Research needs attention")
+                : store.research.passActive
+                  ? "Research in progress…"
+                  : "Activity & searches"}
+            </span>
+            <Icon name="chevron-down" size={15} />
+          </button>
+          {store.showResearchLog && (
+            <div class="source-log-details">
+              {store.research.status === "idle" && (
+                <p>
+                  {RESEARCH_IDLE_COPY[store.research.idleReason ?? "waiting"]}
+                </p>
+              )}
               {store.research.lastQuery ? (
                 <p
                   class="text-[0.7rem] text-[var(--color-ink-muted)] mt-0.5 truncate"
@@ -692,15 +747,7 @@ export default component$(() => {
                 >
                   last query: {store.research.lastQuery}
                 </p>
-              ) : (
-                <p
-                  class="text-[0.7rem] text-[var(--color-ink-muted)] mt-0.5"
-                  style={{ fontFamily: "var(--font-typewriter)" }}
-                >
-                  The Apparatus reads your draft and hunts sources for the
-                  claims inside it.
-                </p>
-              )}
+              ) : null}
               {(store.research.route || store.research.provider) && (
                 <p
                   class="text-[0.65rem] text-[var(--color-ink-muted)] mt-0.5"
@@ -712,21 +759,7 @@ export default component$(() => {
                 </p>
               )}
             </div>
-            <div
-              class="text-right"
-              style={{ fontFamily: "var(--font-display)" }}
-            >
-              <p class="text-2xl text-[var(--color-vermilion)] leading-none">
-                {backgroundEntries.length}
-              </p>
-              <p
-                class="text-[0.55rem] text-[var(--color-ink-muted)] uppercase tracking-[0.15em] mt-1"
-                style={{ fontFamily: "var(--font-typewriter)" }}
-              >
-                found
-              </p>
-            </div>
-          </div>
+          )}
           {store.research.failure ? (
             <ResearchFailureCard
               failure={store.research.failure}
@@ -747,7 +780,9 @@ export default component$(() => {
                   {store.research.error}
                 </p>
                 {(store.research.status === "error" ||
-                  store.research.progress.some((p) => p.status === "error")) && (
+                  store.research.progress.some(
+                    (p) => p.status === "error",
+                  )) && (
                   <button
                     onClick$={() => retryBackgroundResearch()}
                     class="text-[0.6rem] tracking-[0.12em] uppercase text-[var(--color-vermilion)] hover:text-[var(--color-crimson)] flex-shrink-0 border border-[var(--color-vermilion)] px-1.5 py-0.5"
@@ -759,491 +794,141 @@ export default component$(() => {
               </div>
             )
           )}
-          {(store.research.progress.length > 0 ||
-            store.research.activity.length > 0) && (
-            <div class="mt-3 pt-3 border-t border-[var(--color-paper-3)]">
-              {store.research.progress.length > 0 && (
-                <>
-                  <p
-                    class="text-[0.6rem] tracking-[0.18em] uppercase text-[var(--color-ink-muted)] mb-2"
-                    style={{ fontFamily: "var(--font-typewriter)" }}
-                  >
-                    {store.research.passActive
-                      ? "Live — researching these claims"
-                      : "Last pass"}
-                  </p>
-                  <ul class="space-y-2 mb-3">
-                    {store.research.progress.map((item) => {
-                      const dot =
-                        item.status === "searching"
-                          ? {
-                              background: "var(--color-mustard)",
-                              animation: "pulse 1.4s ease-in-out infinite",
-                            }
-                          : item.status === "found"
-                            ? { background: "var(--color-accent-green)" }
-                            : item.status === "contradicted"
-                              ? { background: "var(--color-vermilion)" }
-                              : item.status === "missed"
-                                ? { background: "var(--color-ink-muted)" }
-                                : { background: "var(--color-paper-3)" };
-                      return (
+          {store.showResearchLog &&
+            (store.research.progress.length > 0 ||
+              store.research.activity.length > 0) && (
+              <div class="mt-3 pt-3 border-t border-[var(--color-paper-3)]">
+                {store.research.progress.length > 0 && (
+                  <>
+                    <p
+                      class="text-[0.6rem] tracking-[0.18em] uppercase text-[var(--color-ink-muted)] mb-2"
+                      style={{ fontFamily: "var(--font-typewriter)" }}
+                    >
+                      {store.research.passActive
+                        ? "Live: researching these claims"
+                        : "Last pass"}
+                    </p>
+                    <ul class="space-y-2 mb-3">
+                      {store.research.progress.map((item) => {
+                        const dot =
+                          item.status === "searching"
+                            ? {
+                                background: "var(--color-mustard)",
+                                animation: "pulse 1.4s ease-in-out infinite",
+                              }
+                            : item.status === "found"
+                              ? { background: "var(--color-accent-green)" }
+                              : item.status === "contradicted"
+                                ? { background: "var(--color-vermilion)" }
+                                : item.status === "missed"
+                                  ? { background: "var(--color-ink-muted)" }
+                                  : { background: "var(--color-paper-3)" };
+                        return (
+                          <li
+                            key={item.key}
+                            class="flex items-start gap-2"
+                            style={{ fontFamily: "var(--font-typewriter)" }}
+                          >
+                            <span
+                              class="inline-block w-1.5 h-1.5 rounded-full mt-1 flex-shrink-0"
+                              style={dot}
+                              aria-hidden="true"
+                            />
+                            <div class="min-w-0 flex-1">
+                              <p class="text-[0.65rem] leading-4 text-[var(--color-ink)]">
+                                <span class="uppercase text-[var(--color-ink-muted)]">
+                                  {targetKindLabel(item.kind)} ·{" "}
+                                </span>
+                                “{item.anchor.slice(0, 100)}
+                                {item.anchor.length > 100 ? "…" : ""}”
+                              </p>
+                              <p
+                                class="text-[0.6rem] text-[var(--color-ink-muted)] truncate"
+                                title={
+                                  item.status === "error"
+                                    ? (item.error ?? item.query)
+                                    : item.query
+                                }
+                              >
+                                {item.status === "searching"
+                                  ? `${item.step ?? "searching"}…`
+                                  : item.status === "found"
+                                    ? `${item.count ?? 0} source${(item.count ?? 1) === 1 ? " supports" : "s support"} it`
+                                    : item.status === "contradicted"
+                                      ? `contradicted by ${item.contradicted ?? 1} source${item.contradicted === 1 ? "" : "s"}`
+                                      : item.status === "missed"
+                                        ? `nothing backed it after ${item.searches ?? 1} search${item.searches === 1 ? "" : "es"}`
+                                        : item.status === "error"
+                                          ? `⚠ ${item.error ?? "failed to research"}`
+                                          : "queued"}
+                              </p>
+                            </div>
+                            {item.status === "error" && (
+                              <button
+                                onClick$={() => retryResearchTarget(item.key)}
+                                class="text-[0.55rem] tracking-[0.12em] uppercase text-[var(--color-vermilion)] hover:text-[var(--color-crimson)] flex-shrink-0"
+                                title="Retry this claim only."
+                              >
+                                ↻ retry
+                              </button>
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </>
+                )}
+                {store.research.activity.length > 0 && (
+                  <>
+                    <p
+                      class="text-[0.6rem] tracking-[0.18em] uppercase text-[var(--color-ink-muted)] mb-1.5"
+                      style={{ fontFamily: "var(--font-typewriter)" }}
+                    >
+                      Recent research
+                    </p>
+                    <ul class="space-y-1">
+                      {store.research.activity.slice(0, 6).map((a) => (
                         <li
-                          key={item.key}
-                          class="flex items-start gap-2"
+                          key={a.id}
+                          class="flex items-baseline gap-1.5 text-[0.62rem] leading-4"
                           style={{ fontFamily: "var(--font-typewriter)" }}
                         >
                           <span
-                            class="inline-block w-1.5 h-1.5 rounded-full mt-1 flex-shrink-0"
-                            style={dot}
-                            aria-hidden="true"
-                          />
-                          <div class="min-w-0 flex-1">
-                            <p class="text-[0.65rem] leading-4 text-[var(--color-ink)]">
-                              <span class="uppercase text-[var(--color-ink-muted)]">
-                                {targetKindLabel(item.kind)} ·{" "}
-                              </span>
-                              “{item.anchor.slice(0, 100)}
-                              {item.anchor.length > 100 ? "…" : ""}”
-                            </p>
-                            <p
-                              class="text-[0.6rem] text-[var(--color-ink-muted)] truncate"
-                              title={
-                                item.status === "error"
-                                  ? (item.error ?? item.query)
-                                  : item.query
-                              }
-                            >
-                              {item.status === "searching"
-                                ? `${item.step ?? "searching"}…`
-                                : item.status === "found"
-                                  ? `${item.count ?? 0} source${(item.count ?? 1) === 1 ? " supports" : "s support"} it`
-                                  : item.status === "contradicted"
-                                    ? `contradicted by ${item.contradicted ?? 1} source${item.contradicted === 1 ? "" : "s"}`
-                                    : item.status === "missed"
-                                      ? `nothing backed it after ${item.searches ?? 1} search${item.searches === 1 ? "" : "es"}`
-                                      : item.status === "error"
-                                        ? `⚠ ${item.error ?? "failed to research"}`
-                                        : "queued"}
-                            </p>
-                          </div>
-                          {item.status === "error" && (
-                            <button
-                              onClick$={() => retryResearchTarget(item.key)}
-                              class="text-[0.55rem] tracking-[0.12em] uppercase text-[var(--color-vermilion)] hover:text-[var(--color-crimson)] flex-shrink-0"
-                              title="Retry this claim only."
-                            >
-                              ↻ retry
-                            </button>
-                          )}
+                            class={
+                              a.outcome === "found"
+                                ? "text-[var(--color-accent-green)] flex-shrink-0"
+                                : a.outcome === "error" ||
+                                    a.outcome === "contradicted"
+                                  ? "text-[var(--color-vermilion)] flex-shrink-0"
+                                  : "text-[var(--color-ink-muted)] flex-shrink-0"
+                            }
+                            title={a.outcome === "error" ? a.error : undefined}
+                          >
+                            {a.outcome === "found"
+                              ? `✦ +${a.count}`
+                              : a.outcome === "contradicted"
+                                ? "≠"
+                                : a.outcome === "error"
+                                  ? "⚠"
+                                  : "✗"}
+                          </span>
+                          <span class="truncate text-[var(--color-ink-muted)]">
+                            “{a.anchor.slice(0, 60)}
+                            {a.anchor.length > 60 ? "…" : ""}”
+                          </span>
+                          <span class="ml-auto text-[var(--color-ink-muted)] flex-shrink-0">
+                            {formatResearchTime(a.at)}
+                          </span>
                         </li>
-                      );
-                    })}
-                  </ul>
-                </>
-              )}
-              {store.research.activity.length > 0 && (
-                <>
-                  <p
-                    class="text-[0.6rem] tracking-[0.18em] uppercase text-[var(--color-ink-muted)] mb-1.5"
-                    style={{ fontFamily: "var(--font-typewriter)" }}
-                  >
-                    Recent research
-                  </p>
-                  <ul class="space-y-1">
-                    {store.research.activity.slice(0, 6).map((a) => (
-                      <li
-                        key={a.id}
-                        class="flex items-baseline gap-1.5 text-[0.62rem] leading-4"
-                        style={{ fontFamily: "var(--font-typewriter)" }}
-                      >
-                        <span
-                          class={
-                            a.outcome === "found"
-                              ? "text-[var(--color-accent-green)] flex-shrink-0"
-                              : a.outcome === "error" ||
-                                  a.outcome === "contradicted"
-                                ? "text-[var(--color-vermilion)] flex-shrink-0"
-                                : "text-[var(--color-ink-muted)] flex-shrink-0"
-                          }
-                          title={a.outcome === "error" ? a.error : undefined}
-                        >
-                          {a.outcome === "found"
-                            ? `✦ +${a.count}`
-                            : a.outcome === "contradicted"
-                              ? "≠"
-                              : a.outcome === "error"
-                                ? "⚠"
-                                : "✗"}
-                        </span>
-                        <span class="truncate text-[var(--color-ink-muted)]">
-                          “{a.anchor.slice(0, 60)}
-                          {a.anchor.length > 60 ? "…" : ""}”
-                        </span>
-                        <span class="ml-auto text-[var(--color-ink-muted)] flex-shrink-0">
-                          {formatResearchTime(a.at)}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </>
-              )}
-            </div>
-          )}
+                      ))}
+                    </ul>
+                  </>
+                )}
+              </div>
+            )}
         </section>
 
-        <div class="grid lg:grid-cols-[1fr_1.4fr] gap-6">
-          {/* Left: sources found by the agents. */}
-          <section>
-            <h2
-              class="text-base font-semibold mb-2"
-              style={{ fontFamily: "var(--font-display)" }}
-            >
-              Found by the agents
-            </h2>
-            <div class="card">
-              {backgroundEntries.length === 0 ? (
-                <div class="empty">
-                  <p
-                    class="text-3xl"
-                    style={{
-                      fontFamily: "var(--font-display)",
-                      color: "var(--color-mustard)",
-                    }}
-                  >
-                    ✦
-                  </p>
-                  <p class="text-sm mt-2 italic">
-                    {store.activeFolio
-                      ? "The agents are reading. Sources will appear as they're discovered."
-                      : "No active folio to read."}
-                  </p>
-                </div>
-              ) : (
-                backgroundEntries.map((entry) => {
-                  const isCited = citedUrls.has(entry.url.replace(/\/+$/, ""));
-                  return (
-                    <div
-                      key={entry.id}
-                      class="row group slide-in transition-colors hover:bg-[var(--color-paper-soft)] page-turn"
-                    >
-                      <div class="flex items-start justify-between gap-2">
-                        <div class="min-w-0 flex-1">
-                          <div class="flex items-center gap-2 mb-1 flex-wrap">
-                            <p
-                              class="text-sm text-[var(--color-ink)]"
-                              style={{
-                                fontFamily: "var(--font-display)",
-                                fontWeight: 600,
-                              }}
-                            >
-                              {entry.title}
-                            </p>
-                            <span class="agent-pill">agent</span>
-                            {isCited && <span class="cited-pill">cited</span>}
-                          </div>
-                          <p
-                            class="text-[0.65rem] text-[var(--color-ink-muted)] mt-0.5 break-all"
-                            style={{ fontFamily: "var(--font-mono)" }}
-                          >
-                            {entry.url}
-                          </p>
-                          <p
-                            class="text-xs text-[var(--color-ink-light)] mt-1.5 leading-5"
-                            style={{ fontFamily: "var(--font-serif)" }}
-                          >
-                            {formatCitation(entry, store.style)}
-                          </p>
-                          {entry.target && (
-                            <p
-                              class="text-[0.6rem] text-[var(--color-ink-muted)] mt-1 italic"
-                              style={{ fontFamily: "var(--font-typewriter)" }}
-                            >
-                              for: “{entry.target.anchor.slice(0, 100)}
-                              {entry.target.anchor.length > 100 ? "…" : ""}”
-                              <span class="uppercase not-italic ml-1">
-                                · {targetKindLabel(entry.target.kind)}
-                              </span>
-                            </p>
-                          )}
-                          {entry.backgroundQuery && (
-                            <p
-                              class="text-[0.6rem] text-[var(--color-ink-muted)] mt-1 italic"
-                              style={{ fontFamily: "var(--font-typewriter)" }}
-                            >
-                              why:{" "}
-                              {entry.backgroundQuery.length > 140
-                                ? entry.backgroundQuery.slice(0, 140) + "…"
-                                : entry.backgroundQuery}
-                            </p>
-                          )}
-                        </div>
-                      </div>
-                      <div class="mt-2 flex items-center gap-2 flex-wrap opacity-60 group-hover:opacity-100 transition-opacity">
-                        <button
-                          onClick$={() => openEmbed(entry)}
-                          class="text-[0.6rem] tracking-[0.15em] uppercase text-[var(--color-ink-muted)] hover:text-[var(--color-accent)]"
-                          style="font-family: var(--font-typewriter);"
-                        >
-                          ⌖ open
-                        </button>
-                        <button
-                          onClick$={() => dropEntry(entry.id)}
-                          class="text-[0.6rem] tracking-[0.15em] uppercase text-[var(--color-ink-muted)] hover:text-[var(--color-vermilion)]"
-                          style="font-family: var(--font-typewriter);"
-                        >
-                          ✕ drop
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })
-              )}
-            </div>
-          </section>
-
-          {/* Right: writer's bibliography + cross-reference. */}
-          <section>
-            <div class="flex items-center justify-between mb-2">
-              <h2
-                class="text-base font-semibold"
-                style={{ fontFamily: "var(--font-display)" }}
-              >
-                Your bibliography
-              </h2>
-              <div class="flex items-center gap-3">
-                <div
-                  class="style-toggle"
-                  role="group"
-                  aria-label="Citation style"
-                >
-                  {STYLE_OPTIONS.map((s) => (
-                    <button
-                      key={s.value}
-                      onClick$={() => setStyle(s.value)}
-                      aria-pressed={store.style === s.value}
-                    >
-                      {s.label}
-                    </button>
-                  ))}
-                </div>
-                <button
-                  onClick$={copyAll}
-                  class="text-[0.6rem] tracking-[0.15em] uppercase text-[var(--color-ink-muted)] hover:text-[var(--color-accent)]"
-                  style="font-family: var(--font-typewriter);"
-                >
-                  Copy all
-                </button>
-              </div>
-            </div>
-            <div class="card mb-4">
-              {writerEntries.length === 0 ? (
-                <div class="empty">
-                  <p
-                    class="text-3xl"
-                    style={{
-                      fontFamily: "var(--font-display)",
-                      color: "var(--color-cobalt)",
-                    }}
-                  >
-                    ✎
-                  </p>
-                  <p class="text-sm mt-2 italic">
-                    Nothing you've saved yet. The agents will keep working in
-                    the background.
-                  </p>
-                </div>
-              ) : (
-                writerEntries.map((entry) => {
-                  const isCited = citedUrls.has(entry.url.replace(/\/+$/, ""));
-                  const sumKey = `sum-${entry.id}`;
-                  const isSummarizing = !!store.aiLoading[sumKey];
-                  const summary = store.aiSummaries[entry.id];
-                  return (
-                    <div
-                      key={entry.id}
-                      class="row group slide-in transition-colors hover:bg-[var(--color-paper-soft)] page-turn"
-                    >
-                      <div class="flex items-start justify-between gap-2">
-                        <div class="min-w-0 flex-1">
-                          <p
-                            class="text-sm text-[var(--color-ink)]"
-                            style={{
-                              fontFamily: "var(--font-display)",
-                              fontWeight: 600,
-                            }}
-                          >
-                            {entry.title}
-                          </p>
-                          <p
-                            class="text-[0.65rem] text-[var(--color-ink-muted)] mt-0.5 break-all"
-                            style={{ fontFamily: "var(--font-mono)" }}
-                          >
-                            {entry.url}
-                          </p>
-                          <p
-                            class="text-xs text-[var(--color-ink-light)] mt-1.5 leading-5"
-                            style={{ fontFamily: "var(--font-serif)" }}
-                          >
-                            {formatCitation(entry, store.style)}
-                          </p>
-                          {isCited && (
-                            <span class="cited-pill mt-1.5 inline-block">
-                              cited in draft
-                            </span>
-                          )}
-                          {summary && (
-                            <div class="mt-2 p-2 bg-[var(--color-paper-soft)] border-l-2 border-[var(--color-mustard)]">
-                              <p
-                                class="text-[0.6rem] tracking-[0.18em] uppercase text-[var(--color-ink-muted)] mb-1"
-                                style={{ fontFamily: "var(--font-typewriter)" }}
-                              >
-                                ✦ AI summary
-                              </p>
-                              <p
-                                class="text-xs text-[var(--color-ink)] leading-5"
-                                style={{ fontFamily: "var(--font-serif)" }}
-                              >
-                                {summary.summary}
-                              </p>
-                              {summary.keyClaims.length > 0 && (
-                                <ul class="mt-1.5 space-y-0.5">
-                                  {summary.keyClaims.map((claim, i) => (
-                                    <li
-                                      key={i}
-                                      class="text-[0.7rem] text-[var(--color-ink-light)] pl-3 relative before:content-['·'] before:absolute before:left-0 before:text-[var(--color-mustard)]"
-                                      style={{
-                                        fontFamily: "var(--font-serif)",
-                                      }}
-                                    >
-                                      {claim}
-                                    </li>
-                                  ))}
-                                </ul>
-                              )}
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                      <div class="mt-2 flex items-center gap-2 flex-wrap opacity-60 group-hover:opacity-100 transition-opacity">
-                        {hasAi && (
-                          <button
-                            onClick$={() => summarizeSourceAi(entry)}
-                            disabled={isSummarizing}
-                            class="text-[0.6rem] tracking-[0.15em] uppercase text-[var(--color-mustard)] hover:text-[var(--color-ink)] disabled:opacity-40"
-                            style="font-family: var(--font-typewriter);"
-                            title="Ask the configured AI to summarize this source."
-                          >
-                            {isSummarizing ? "summarizing…" : "✦ summarize"}
-                          </button>
-                        )}
-                        <button
-                          onClick$={() => dropEntry(entry.id)}
-                          class="text-[0.6rem] tracking-[0.15em] uppercase text-[var(--color-ink-muted)] hover:text-[var(--color-vermilion)]"
-                          style="font-family: var(--font-typewriter);"
-                        >
-                          ✕ drop
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })
-              )}
-            </div>
-
-            <h2
-              class="text-base font-semibold mb-2"
-              style={{ fontFamily: "var(--font-display)" }}
-            >
-              Detected in the manuscript
-            </h2>
-            <div class="card">
-              {store.citations.length === 0 ? (
-                <div class="empty">
-                  <p class="text-xs italic">
-                    {store.activeFolio
-                      ? "No DOI / URL / ISBN / author-year citations detected yet — keep writing."
-                      : "No active folio to scan."}
-                  </p>
-                </div>
-              ) : (
-                store.citations.map((c) => {
-                  const fmtKey = `fmt-${c.id}`;
-                  const isFormatting = !!store.aiLoading[fmtKey];
-                  const isAdded = !!store.addedCitationIds[c.id];
-                  return (
-                    <div
-                      key={c.id}
-                      class="row group slide-in transition-colors hover:bg-[var(--color-paper-soft)] page-turn"
-                      style={{
-                        borderLeft: "3px solid var(--color-paper-3)",
-                      }}
-                    >
-                      <p
-                        class="text-xs text-[var(--color-ink)] break-all"
-                        style={{ fontFamily: "var(--font-mono)" }}
-                      >
-                        {c.text}
-                      </p>
-                      <p
-                        class="text-[0.6rem] text-[var(--color-ink-muted)] mt-0.5 flex items-center gap-2 flex-wrap"
-                        style={{ fontFamily: "var(--font-typewriter)" }}
-                      >
-                        <span>{c.type}</span>
-                        {c.lookupUrl ? (
-                          <>
-                            {" · "}
-                            <a
-                              href={c.lookupUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              class="hover:text-[var(--color-accent)]"
-                            >
-                              look up ↗
-                            </a>
-                          </>
-                        ) : null}
-                        {isAdded && (
-                          <span
-                            class="text-[0.55rem] tracking-[0.15em] uppercase px-1 py-0.5"
-                            style={{
-                              color: "var(--color-accent-green)",
-                              border: "1px solid var(--color-accent-green)",
-                              borderRadius: "1px",
-                            }}
-                          >
-                            ✓ in bib
-                          </span>
-                        )}
-                        <button
-                          onClick$={() => addToBibliography(c)}
-                          disabled={isFormatting || isAdded}
-                          class="ml-auto text-[0.6rem] tracking-[0.15em] uppercase text-[var(--color-vermilion)] hover:text-[var(--color-vermilion-2)] disabled:opacity-40 disabled:cursor-default"
-                          style="font-family: var(--font-typewriter);"
-                          title={
-                            hasAi
-                              ? "Format this citation with AI and add it to your bibliography."
-                              : "Add this citation to your bibliography."
-                          }
-                        >
-                          {isFormatting
-                            ? "formatting…"
-                            : isAdded
-                              ? "✓ added"
-                              : hasAi
-                                ? "✦ add to bib"
-                                : "+ add to bib"}
-                        </button>
-                      </p>
-                    </div>
-                  );
-                })
-              )}
-            </div>
-          </section>
-        </div>
-
-        {/* Missing citations — AI scans the draft for claims that need sourcing. */}
+        {/* Missing citations: AI scans the draft for claims that need sourcing. */}
         {store.flagMissingSources && (
           <section class="mt-6">
             <div class="flex items-center justify-between mb-2 gap-3 flex-wrap">
@@ -1339,7 +1024,7 @@ export default component$(() => {
           <AccountKnowledge compact />
         </section>
 
-        {/* Knowledge bases — documents the writer's MCP servers expose. */}
+        {/* Knowledge bases (documents the writer's MCP servers expose. */}
         {store.mcpDocuments.length > 0 && (
           <section class="mt-6">
             <div class="mb-2">
@@ -1371,7 +1056,7 @@ export default component$(() => {
                       style={{ fontFamily: "var(--font-typewriter)" }}
                       title={
                         doc.resource.template
-                          ? "This is a template — it needs arguments Twyne does not have yet."
+                          ? "This is a template, and it needs arguments Twyne does not have yet."
                           : doc.resource.uri
                       }
                     >
@@ -1412,7 +1097,7 @@ export default component$(() => {
             <div
               class="bg-[var(--color-paper)] border border-[var(--color-paper-3)] w-full max-w-3xl max-h-[85vh] flex flex-col"
               style="border-radius: 2px;"
-              onClick$={(e) => e.stopPropagation()}
+              stoppropagation:click
             >
               <div class="px-5 py-3 border-b border-[var(--color-paper-3)] flex items-center justify-between gap-3">
                 <div class="min-w-0">

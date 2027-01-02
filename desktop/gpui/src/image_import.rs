@@ -71,18 +71,28 @@ pub fn load_image_file_with_metadata(path: &Path) -> Result<ImportedImage> {
         bytes.len() <= MAX_IMAGE_UPLOAD_BYTES,
         "Images must be 10 MB or smaller."
     );
-    let decoded = validate_image(&bytes)?;
     let filename = path
         .file_name()
         .context("Choose a local image file.")?
         .to_string_lossy();
+    load_image_bytes(&filename, &bytes)
+}
+
+/// A picture that has no file of its own, copied from another program.
+pub fn load_image_bytes(filename: &str, bytes: &[u8]) -> Result<ImportedImage> {
+    ensure!(!bytes.is_empty(), "The selected image is empty.");
+    ensure!(
+        bytes.len() <= MAX_IMAGE_UPLOAD_BYTES,
+        "Images must be 10 MB or smaller."
+    );
+    let decoded = validate_image(bytes)?;
     let attributes = ImageAttributes {
         src: format!(
             "data:{};base64,{}",
             decoded.content_type,
-            STANDARD.encode(&bytes)
+            STANDARD.encode(bytes)
         ),
-        alt: original_alt(&filename),
+        alt: original_alt(filename),
         aspect_ratio: Some(f64::from(decoded.width_px) / f64::from(decoded.height_px)),
         offline: true,
         upload_id: Some(Uuid::new_v4().to_string()),

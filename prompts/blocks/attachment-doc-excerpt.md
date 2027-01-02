@@ -6,7 +6,7 @@ notes: |
 version: "1"
 ---
 
-- [doc] "{title}" — {why}
+- [doc] "{title}": {why}
   Excerpt:
   """
   {excerpt}

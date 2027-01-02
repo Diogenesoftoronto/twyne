@@ -101,7 +101,7 @@ describe("formatAge", () => {
   });
 
   test("falls through to a localised date after a day", () => {
-    // We don't assert the exact string (locale-dependent) —
+    // We don't assert the exact string (locale-dependent),
     // only that it isn't the seconds/minutes/hours form.
     const day = formatAge(NOW - 25 * 60 * 60_000, NOW);
     expect(day).not.toMatch(/\d+s ago/);

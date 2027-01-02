@@ -4,13 +4,14 @@ import { buildFolioExportPayload } from "../../../utils/folio-export";
 import { downloadBlob, safeFilename } from "../../../utils/exchange";
 
 export const BookPackages = component$<{ folio: Folio }>(({ folio }) => {
+  const { words, cover } = folio.layout?.design ?? {};
   const details = useStore({
-    author: "",
+    author: words?.author ?? "",
     language: "en",
-    synopsis: "",
+    synopsis: cover?.blurb ?? "",
     keywords: "",
     queryLetter: "",
-    isbn: "",
+    isbn: cover?.isbn ?? "",
     prices: "",
   });
   const message = useSignal(""),
@@ -40,8 +41,9 @@ export const BookPackages = component$<{ folio: Folio }>(({ folio }) => {
     <section>
       <h2>Book packages</h2>
       <p>
-        Prepare a 5.5 × 8.5 inch paperback and EPUB for KDP, or a Word
-        manuscript, synopsis and query letter for an agent.
+        Prepare a paperback, its cover and an e-book for KDP, set the way this
+        folio is set in the composing room, or a Word manuscript in standard
+        format, a synopsis and a query letter for an agent.
       </p>
       <label>
         Author

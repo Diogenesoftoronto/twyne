@@ -1,7 +1,7 @@
 /**
  * The Qwik side of the tool catalog: one component per catalog entry, and a
  * renderer that picks by `type`. json-render ships renderers for React, Vue,
- * Svelte and Solid; this is the same contract — spec in, components out — for
+ * Svelte and Solid; this is the same contract, spec in, components out, for
  * Qwik, and it only ever sees specs `validateToolSpec` has already passed.
  */
 import { component$, useStore } from "@qwik.dev/core";
@@ -192,7 +192,7 @@ const ClaimCheck = component$<{ props: ClaimCheckProps }>(({ props }) => {
               <span>
                 <strong>{slot.label}</strong>
                 {!slot.filled && SLOT_HINT[slot.label] && (
-                  <span class="in-flow-quiet"> — {SLOT_HINT[slot.label]}</span>
+                  <span class="in-flow-quiet"> ({SLOT_HINT[slot.label]})</span>
                 )}
               </span>
             </label>
@@ -208,7 +208,7 @@ const ClaimCheck = component$<{ props: ClaimCheckProps }>(({ props }) => {
                     (await inFlowController()?.research(props.claim)) ?? null;
                   state.searching = false;
                   state.message =
-                    error ?? "Searching — results land in the Apparatus.";
+                    error ?? "Searching: results land in the Apparatus.";
                 }}
               >
                 {state.searching ? "Looking…" : "Find"}

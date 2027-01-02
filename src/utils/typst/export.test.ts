@@ -92,9 +92,10 @@ describe("Typst export lifecycle", () => {
         (part) => `/assets/page-borders/slices/botanical-${part}.avif`,
       ),
     ]);
-    expect(source).not.toContain('image("/twyne-decoration/');
-    expect(source).toContain("image(twyne-image-1,");
-    expect(source).toContain("image(twyne-image-2,");
+    // Each file is in the program under the path the design names.
+    const files = source.split("\n").find((line) => line.includes("twyne-files ="))!;
+    for (const name of ["initial-c", "frame-botanical-nw", "frame-botanical-se"])
+      expect(files).toContain(`"/twyne-decoration/${name}.png": bytes((1,2,3,))`);
     expect(FakeWorker.instances).toHaveLength(0);
   });
   test("source export does not start a compiler and embeds a repeated image once", async () => {
@@ -113,9 +114,10 @@ describe("Typst export lifecycle", () => {
     const source = await blob.text();
     expect(requests).toBe(1);
     expect(FakeWorker.instances).toHaveLength(0);
-    expect(source.match(/#let twyne-image-1/g)).toHaveLength(1);
-    expect(source.match(/#image\(twyne-image-1,/g)).toHaveLength(2);
-    expect(source).not.toContain('image("/images/');
+    const [path] = /"\/twyne-asset\/\w+"(?=: bytes\(\(1,2,3,\)\))/.exec(source)!;
+    // Once as a file, twice on the page.
+    expect(source.split(path)).toHaveLength(4);
+    expect(source).not.toContain('image("/photo.png"');
   });
 
   test("canonical Typst source remains authoritative over the HTML projection", async () => {
@@ -172,9 +174,10 @@ describe("Typst export lifecycle", () => {
         "source",
       )
     ).text();
-    expect(source).toContain(
-      '#image(bytes((1,2,3,)), width: 50%, alt: "Photo")',
+    expect(source).toMatch(
+      /#twyne-image\("\/twyne-asset\/\w+", width: 50%, alt: "Photo"\)/,
     );
+    expect(source).toMatch(/"\/twyne-asset\/\w+": bytes\(\(1,2,3,\)\)/);
     expect(source).not.toContain("https://twyne.test/photo.png");
   });
 

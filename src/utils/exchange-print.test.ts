@@ -191,12 +191,12 @@ describe("print stylesheet", () => {
   });
 
   test("the dead @bottom-center rule is gone", () => {
-    // It never rendered — Chrome implements neither the margin-box selector
-    // nor counter(page) outside one — and its presence made the exporter
+    // It never rendered: Chrome implements neither the margin-box selector
+    // nor counter(page) outside one. Its presence made the exporter
     // look like it produced page numbers when it never had.
     const html = exportHtml(payload({ layout: layout({ pageNumbers: true }) }));
     expect(html).not.toContain("@bottom-center");
-    // The rule, not the word — the stylesheet comments explain why it is
+    // The rule, not the word. The stylesheet comments explain why it is
     // absent, and that explanation is worth keeping.
     expect(html).not.toMatch(/content:\s*counter\(page\)/);
   });

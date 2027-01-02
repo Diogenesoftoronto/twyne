@@ -55,10 +55,10 @@ contract and context shape do not.
 
 `buildSystemPrompt` combines two named prompt resources:
 
-- `prompts/persona-system.md` — the persona’s identity, role, focus, voice, and
+- `prompts/persona-system.md`, the persona’s identity, role, focus, voice, and
   boundaries. This is the character and editorial stance the writer is
   convening.
-- `prompts/editorial-protocol.md` — the shared operating protocol. It describes
+- `prompts/editorial-protocol.md`: the shared operating protocol. It describes
   evidence boundaries, quoting, feedback behavior, conversation behavior,
   writer boundaries, and the brief commitments the persona must honor.
 

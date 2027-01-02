@@ -1,48 +1,40 @@
 import type { Editor, NodeViewRendererProps } from "@tiptap/core";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import type { NodeView } from "@tiptap/pm/view";
+import {
+  renderTwyneIconSvg,
+  type TwyneIconName,
+} from "../../../utils/icon-system";
 import { EndnoteNode } from "./endnote-node";
 import {
+  SHOW_APPARATUS_NOTE,
   adjacentInlineNote,
-  collectInlineNotes,
   convertInlineNote,
   deleteInlineNote,
+  findInlineNote,
   focusInlineNoteReference,
   normalizeInlineNoteKind,
   updateInlineNote,
   type InlineNoteKind,
 } from "../note-editing";
 
-function button(label: string): HTMLButtonElement {
+function button(label: string, icon: TwyneIconName): HTMLButtonElement {
   const element = document.createElement("button");
   element.type = "button";
-  element.textContent = label;
+  element.title = label;
+  element.setAttribute("aria-label", label);
+  element.innerHTML = renderTwyneIconSvg(icon, { size: 16 });
   return element;
-}
-
-function stylePopover(element: HTMLElement): void {
-  Object.assign(element.style, {
-    position: "fixed",
-    zIndex: "var(--z-dropdown, 40)",
-    width: "min(22rem, calc(100vw - 2rem))",
-    padding: "0.8rem",
-    border: "1px solid var(--color-paper-3, #d2c8b5)",
-    borderRadius: "4px",
-    background: "var(--color-paper, #fffdf8)",
-    color: "var(--color-ink, #221f1a)",
-    boxShadow: "0 12px 36px rgb(0 0 0 / 0.18)",
-    fontFamily: "var(--font-typewriter, monospace)",
-  });
 }
 
 function positionPopover(popover: HTMLElement, marker: HTMLElement): void {
   const rect = marker.getBoundingClientRect();
-  const width = Math.min(352, Math.max(240, window.innerWidth - 32));
+  const width = popover.getBoundingClientRect().width || 352;
   const height = popover.getBoundingClientRect().height || 260;
-  const left = Math.max(
-    16,
-    Math.min(rect.left, Math.max(16, window.innerWidth - width - 16)),
-  );
+  const sheet = marker.closest(".manuscript-scroller")?.getBoundingClientRect();
+  const right =
+    sheet && sheet.width >= width + 32 ? sheet.right : window.innerWidth;
+  const left = Math.max(16, Math.min(rect.left, right - width - 16));
   const below = rect.bottom + 8;
   const above = rect.top - height - 8;
   const top =
@@ -54,11 +46,6 @@ function positionPopover(popover: HTMLElement, marker: HTMLElement): void {
   popover.style.overflowY = "auto";
 }
 
-/**
- * DOM NodeView kept in a new adapter file so the existing endnote node remains
- * untouched. Integration can register InlineNoteNode wherever EndnoteNode is
- * currently registered; its schema and HTML contract are inherited verbatim.
- */
 export class InlineNotePopoverView implements NodeView {
   dom: HTMLElement;
 
@@ -73,6 +60,12 @@ export class InlineNotePopoverView implements NodeView {
   private textarea: HTMLTextAreaElement | null = null;
 
   private outsidePointerDown: ((event: PointerEvent) => void) | null = null;
+
+  private placementObserver: ResizeObserver | null = null;
+
+  private readonly place = () => {
+    if (this.popover) positionPopover(this.popover, this.dom);
+  };
 
   private readonly refreshMarker = () => {
     this.renderMarker();
@@ -90,6 +83,7 @@ export class InlineNotePopoverView implements NodeView {
     this.dom = document.createElement("sup");
     this.dom.className = "twyne-endnote twyne-inline-note-reference";
     this.dom.tabIndex = 0;
+    this.dom.setAttribute("role", "button");
     this.dom.setAttribute("contenteditable", "false");
     this.dom.setAttribute("aria-haspopup", "dialog");
 
@@ -149,54 +143,35 @@ export class InlineNotePopoverView implements NodeView {
     popover.dataset.inlineNotePopover = "true";
     popover.setAttribute("role", "dialog");
     popover.setAttribute("aria-modal", "false");
-    stylePopover(popover);
-
-    const heading = document.createElement("div");
-    heading.dataset.noteHeading = "true";
-    Object.assign(heading.style, {
-      marginBottom: "0.55rem",
-      fontSize: "0.72rem",
-      fontWeight: "700",
-      letterSpacing: "0.08em",
-      textTransform: "uppercase",
+    popover.style.position = "fixed";
+    popover.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      event.stopPropagation();
+      this.returnFocusToReference();
     });
+
+    const header = document.createElement("header");
+    const heading = document.createElement("strong");
+    heading.dataset.noteHeading = "true";
+    const previous = button("Previous note", "arrow-left");
+    previous.dataset.notePrevious = "true";
+    previous.addEventListener("click", () => this.openAdjacent("previous"));
+    const next = button("Next note", "arrow-right");
+    next.dataset.noteNext = "true";
+    next.addEventListener("click", () => this.openAdjacent("next"));
+    const reference = button("Return to reference", "close-circle");
+    reference.dataset.noteReference = "true";
+    reference.addEventListener("click", () => this.returnFocusToReference());
+    header.append(heading, previous, next, reference);
 
     const textarea = document.createElement("textarea");
     textarea.value = note.text;
-    textarea.rows = 5;
+    textarea.rows = 4;
+    textarea.readOnly = !this.editor.isEditable;
     textarea.setAttribute("aria-label", "Note text");
-    Object.assign(textarea.style, {
-      display: "block",
-      width: "100%",
-      boxSizing: "border-box",
-      resize: "vertical",
-      padding: "0.55rem",
-      border: "1px solid var(--color-paper-3, #d2c8b5)",
-      borderRadius: "3px",
-      background: "var(--color-paper-soft, #faf6ed)",
-      color: "inherit",
-      font: "inherit",
-      lineHeight: "1.45",
-    });
     textarea.addEventListener("input", () => {
       updateInlineNote(this.editor, this.getPos, { text: textarea.value });
-    });
-    textarea.addEventListener("keydown", (event) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        event.stopPropagation();
-        this.returnFocusToReference();
-      }
-    });
-
-    const kindLabel = document.createElement("label");
-    kindLabel.textContent = "Kind ";
-    Object.assign(kindLabel.style, {
-      display: "inline-flex",
-      alignItems: "center",
-      gap: "0.4rem",
-      marginTop: "0.65rem",
-      fontSize: "0.75rem",
     });
 
     const kindSelect = document.createElement("select");
@@ -218,57 +193,43 @@ export class InlineNotePopoverView implements NodeView {
         normalizeInlineNoteKind(kindSelect.value),
       );
     });
-    kindLabel.append(kindSelect);
+    kindSelect.disabled = !this.editor.isEditable;
 
-    const actions = document.createElement("div");
-    Object.assign(actions.style, {
-      display: "flex",
-      flexWrap: "wrap",
-      gap: "0.35rem",
-      marginTop: "0.75rem",
+    const apparatus = button("Show in the Apparatus", "book-open");
+    apparatus.append("Apparatus");
+    apparatus.dataset.noteApparatus = "true";
+    apparatus.addEventListener("click", () => {
+      const current = this.currentNote();
+      if (!current) return;
+      this.close(false);
+      window.dispatchEvent(
+        new window.CustomEvent(SHOW_APPARATUS_NOTE, { detail: current }),
+      );
     });
 
-    const previous = button("Previous");
-    previous.dataset.notePrevious = "true";
-    previous.addEventListener("click", () => this.openAdjacent("previous"));
-
-    const reference = button("Reference");
-    reference.dataset.noteReference = "true";
-    reference.addEventListener("click", () => this.returnFocusToReference());
-
-    const next = button("Next");
-    next.dataset.noteNext = "true";
-    next.addEventListener("click", () => this.openAdjacent("next"));
-
-    const remove = button("Delete");
+    const remove = button("Delete note", "trash");
     remove.dataset.noteDelete = "true";
-    remove.setAttribute("aria-label", "Delete note");
+    remove.disabled = !this.editor.isEditable;
     remove.addEventListener("click", () => {
       this.close(false);
       deleteInlineNote(this.editor, this.getPos);
       this.editor.view.focus();
     });
 
-    for (const action of [previous, reference, next, remove]) {
-      Object.assign(action.style, {
-        padding: "0.35rem 0.5rem",
-        border: "1px solid var(--color-paper-3, #d2c8b5)",
-        borderRadius: "3px",
-        background: "var(--color-paper-soft, #faf6ed)",
-        color: "inherit",
-        cursor: "pointer",
-        font: "inherit",
-        fontSize: "0.72rem",
-      });
-      actions.append(action);
-    }
-
-    popover.append(heading, textarea, kindLabel, actions);
+    const actions = document.createElement("footer");
+    actions.append(kindSelect, apparatus, remove);
+    popover.append(header, textarea, actions);
     document.body.append(popover);
     this.popover = popover;
     this.textarea = textarea;
     this.syncPopover();
-    positionPopover(popover, this.dom);
+    this.place();
+    const sheet = this.dom.closest(".manuscript-scroller");
+    if (sheet && typeof ResizeObserver !== "undefined") {
+      this.placementObserver = new ResizeObserver(this.place);
+      this.placementObserver.observe(sheet);
+      sheet.addEventListener("scroll", this.place);
+    }
 
     this.outsidePointerDown = (event) => {
       const target = event.target;
@@ -296,6 +257,11 @@ export class InlineNotePopoverView implements NodeView {
       );
       this.outsidePointerDown = null;
     }
+    this.placementObserver?.disconnect();
+    this.placementObserver = null;
+    this.dom
+      .closest(".manuscript-scroller")
+      ?.removeEventListener("scroll", this.place);
     this.popover?.remove();
     this.popover = null;
     this.textarea = null;
@@ -307,13 +273,7 @@ export class InlineNotePopoverView implements NodeView {
   }
 
   private currentNote() {
-    const pos = this.getPos();
-    if (typeof pos !== "number") return null;
-    return (
-      collectInlineNotes(this.editor.state.doc).find(
-        (note) => note.pos === pos,
-      ) ?? null
-    );
+    return findInlineNote(this.editor.state.doc, this.getPos);
   }
 
   private renderMarker(): void {
@@ -324,6 +284,8 @@ export class InlineNotePopoverView implements NodeView {
     this.dom.dataset.type = kind;
     this.dom.dataset.inlineNoteNumber = String(note.number);
     this.dom.setAttribute("data-endnote-text", note.text);
+    if (note.sourceId) this.dom.dataset.sourceId = note.sourceId;
+    else delete this.dom.dataset.sourceId;
     this.dom.title = note.text;
     this.dom.setAttribute(
       "aria-label",
@@ -349,10 +311,12 @@ export class InlineNotePopoverView implements NodeView {
     const next =
       this.popover.querySelector<HTMLButtonElement>("[data-note-next]");
 
+    this.popover.dataset.kind = note.kind;
     if (heading) {
       heading.textContent = `${
         note.kind === "footnote" ? "Footnote" : "Endnote"
       } ${note.number}`;
+      this.popover.setAttribute("aria-label", heading.textContent);
     }
     if (select && select.value !== note.kind) select.value = note.kind;
     if (this.textarea && document.activeElement !== this.textarea) {

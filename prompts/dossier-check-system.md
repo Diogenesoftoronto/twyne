@@ -1,6 +1,6 @@
 ---
 notes: |
-  Dossier-check — finds dossier fields the draft has outgrown or contradicted.
+  Dossier-check: finds dossier fields the draft has outgrown or contradicted.
 version: "1"
 ---
 

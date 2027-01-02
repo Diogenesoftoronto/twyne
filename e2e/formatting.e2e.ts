@@ -218,8 +218,8 @@ test.describe("word-style formatting toolbar", () => {
  * The drop cap is a `::first-letter` rule, which outranks the inline
  * font-family and font-size the type controls write onto the surrounding
  * span. Hard-coding the display face there meant a manuscript set in
- * Special Elite kept a Fraunces drop cap — the most prominent glyph on
- * page one, visibly ignoring the writer — and 4.2em of a large size blew
+ * Special Elite kept a Fraunces drop cap, the most prominent glyph on
+ * page one, visibly ignoring the writer, and 4.2em of a large size blew
  * the letter up past the height of the sheet.
  */
 test.describe("drop cap follows the writer's type", () => {
@@ -255,7 +255,7 @@ test.describe("drop cap follows the writer's type", () => {
     await expect
       .poll(async () => (await dropCap()).family)
       .toContain("Special Elite");
-    // 4.2em of 48px would be 201.6px — taller than the text block it opens.
+    // 4.2em of 48px would be 201.6px, taller than the text block it opens.
     expect((await dropCap()).size).toBeLessThanOrEqual(80);
   });
 });

@@ -1,24 +1,33 @@
-//! Bounded rich clipboard slices. GPUI transports this metadata alongside
-//! plain text. The optional native platform adapter also carries bounded HTML.
+//! What a copy carries: a piece of the manuscript with the containers it was
+//! cut from, as HTML for other programs and for the web editor, as plain text,
+//! and as metadata that brings everything back into this one.
 
 use std::ops::Range;
 
 use serde::{Deserialize, Serialize};
 
-use super::{EditorError, HTML_LIMITS, Node, NodeData, NodeKind, NodePath, RichDocument};
+use super::{
+    EditorError, HTML_LIMITS, Node, NodeKind, RichDocument, adopt,
+    fit::{self, Kind, Page, Part, Place, Slice},
+    table_commands, tables,
+};
 
 const FORMAT: &str = "twyne.rich-fragment";
-const VERSION: u8 = 1;
+const VERSION: u8 = 2;
 const MAX_METADATA_BYTES: usize = 64 * 1024 * 1024;
 
-/// A selected visual tree, never the manuscript's authored Typst source.
-/// Open block edges merge with the destination's existing inline content.
+/// A selected piece of a visual tree, never the manuscript's authored Typst
+/// source. Its first and last blocks may have been cut open; those merge with
+/// the words around the place they are pasted in.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RichFragment {
     document: RichDocument,
-    inline: bool,
-    open_start: bool,
-    open_end: bool,
+    /// How many blocks, from the outside in, were cut open at the start.
+    open_start: usize,
+    open_end: usize,
+    /// Written by another program, which leaves its signs and addresses to be
+    /// read.
+    foreign: bool,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -27,49 +36,162 @@ struct ClipboardEnvelope {
     version: u8,
     html: String,
     text: String,
-    inline: bool,
-    open_start: bool,
-    open_end: bool,
+    open_start: usize,
+    open_end: usize,
 }
 
 impl RichFragment {
+    fn of(slice: &Slice, foreign: bool) -> Self {
+        Self {
+            document: RichDocument::new(fit::nodes(&slice.content)),
+            open_start: slice.open_start,
+            open_end: slice.open_end,
+            foreign,
+        }
+    }
+
     pub fn document(&self) -> &RichDocument {
         &self.document
     }
-    pub fn is_inline(&self) -> bool {
-        self.inline
-    }
-    pub fn open_start(&self) -> bool {
+    pub fn open_start(&self) -> usize {
         self.open_start
     }
-    pub fn open_end(&self) -> bool {
+    pub fn open_end(&self) -> usize {
         self.open_end
+    }
+    pub fn is_foreign(&self) -> bool {
+        self.foreign
+    }
+    pub fn is_empty(&self) -> bool {
+        self.document.nodes().is_empty()
+    }
+    /// Whether it is words of one block, which join a line of words.
+    pub fn is_inline(&self) -> bool {
+        let slice = self.slice();
+        match slice.content.as_slice() {
+            [only] => {
+                only.kind.is_inline()
+                    || only.kind.holds_words() && self.open_start > 0 && self.open_end > 0
+            }
+            parts => !parts.is_empty() && parts.iter().all(|part| part.kind.is_inline()),
+        }
     }
     pub fn to_html(&self) -> String {
         self.document.to_html()
     }
+
+    /// The copy for programs that only take plain text: a blank line between
+    /// paragraphs, a line for every item, a tab between cells.
     pub fn plain_text(&self) -> String {
-        self.document.plain_text()
+        let mut text = String::new();
+        write_text(self.document.nodes(), "", "\n\n", &mut text);
+        text
     }
 
-    /// Interoperable HTML uses PM's transport annotation; the manuscript tree
-    /// remains unchanged. The native JSON MIME retains the complete slice.
+    /// Its words alone, to see whether they are an address.
+    pub(super) fn words(&self) -> String {
+        let mut text = self.document.editing_text();
+        text.truncate(text.trim_end_matches('\n').len());
+        text
+    }
+
+    /// The content as blocks of its own; loose words get a paragraph.
+    pub(super) fn blocks(&self) -> Vec<Node> {
+        let nodes = self.document.nodes();
+        if nodes
+            .iter()
+            .any(|node| Part::block(node, Kind::Doc).is_none())
+        {
+            vec![Node::paragraph(nodes.to_vec())]
+        } else {
+            nodes.to_vec()
+        }
+    }
+
+    /// A table of the cells this copy is made of. Words of a cell are none.
+    pub(super) fn cells(&self) -> Option<Node> {
+        let mut slice = self.slice();
+        while let [only] = slice.content.as_slice()
+            && ((slice.open_start > 0 && slice.open_end > 0) || only.kind == Kind::Table)
+        {
+            if only.kind == Kind::Table && slice.open_start.min(slice.open_end) == 0 {
+                return Some(only.node());
+            }
+            slice.open_start -= 1;
+            slice.open_end -= 1;
+            slice.content = only.children().to_vec();
+        }
+        let rows = match slice.content.first()?.kind {
+            Kind::Row => slice.content,
+            Kind::Cell => vec![Part::empty(Kind::Row).holding(slice.content)],
+            _ => return None,
+        };
+        Some(Part::empty(Kind::Table).holding(rows).node())
+    }
+
+    fn slice(&self) -> Slice {
+        Slice::new(
+            Part::loose(self.document.nodes()),
+            self.open_start,
+            self.open_end,
+        )
+    }
+
+    /// The slice for a place in the manuscript. Another program does not say
+    /// how its blocks belong together; the containers around the place do.
+    pub(super) fn slice_for(&self, place: &Place) -> Slice {
+        if self.foreign {
+            let content = Part::loose(self.document.nodes());
+            Slice::unmarked(fit::normalize_siblings(content, place))
+        } else {
+            self.slice()
+        }
+    }
+
+    /// Interoperable HTML in the form the web editor writes and reads: the
+    /// containers around a single block are named beside it, so that other
+    /// programs get only the words.
     pub fn to_external_html(&self) -> Result<String, EditorError> {
         self.document.validate_html_limits()?;
-        let mut nodes = if self.inline {
-            vec![Node::paragraph(self.document.nodes().to_vec())]
-        } else {
-            self.document.nodes().to_vec()
+        let mut slice = self.slice();
+        let mut context = Vec::new();
+        while slice.open_start > 1
+            && slice.open_end > 1
+            && let [only] = slice.content.as_slice()
+            && only.children().len() == 1
+            && let Some(name) = adopt::container_name(only.shell(), only.kind)
+        {
+            if let serde_json::Value::Array(name) = name {
+                context.extend(name);
+            }
+            slice.content = only.children().to_vec();
+            slice.open_start -= 1;
+            slice.open_end -= 1;
+        }
+        let mut nodes = fit::nodes(&slice.content);
+        let around: &[&str] = match slice.content.first().map(|part| part.kind) {
+            Some(Kind::Row) => &["tbody", "table"],
+            Some(Kind::Cell) => &["tr", "tbody", "table"],
+            _ => &[],
         };
+        for tag in around {
+            nodes = vec![Node::element(super::ElementShell::html(*tag), nodes)];
+        }
         if let Some(index) = nodes.iter().position(|node| node.as_element().is_some()) {
             let element = nodes[index].as_element().expect("element index");
             let mut shell = element.shell.clone();
+            let wrappers = if around.is_empty() {
+                String::new()
+            } else {
+                format!(" -{}", around.len())
+            };
             shell.set_attr(
                 "data-pm-slice",
                 format!(
-                    "{} {} []",
-                    usize::from(self.open_start),
-                    usize::from(self.open_end)
+                    "{} {}{wrappers} {}",
+                    slice.open_start,
+                    slice.open_end,
+                    serde_json::Value::Array(context),
                 ),
             );
             nodes[index] = Node::element(shell, element.children.clone());
@@ -79,78 +201,16 @@ impl RichFragment {
         Ok(external.to_html())
     }
 
-    /// Browser/word-processor HTML enters through the original bounded parser.
-    /// Deep open PM contexts and partial table transport wrappers are rejected
-    /// rather than losing their container/source metadata during fitting.
+    /// HTML from a browser, a word processor or another ProseMirror editor.
     pub fn from_external_html(html: &str) -> Result<Self, EditorError> {
-        let document = RichDocument::from_html(html)?;
-        let mut nodes = document.nodes().to_vec();
-        let mut slice = None;
-        for node in &mut nodes {
-            let Some(element) = node.as_element() else {
-                continue;
-            };
-            if let Some(annotation) = element.shell.attr("data-pm-slice") {
-                if slice.is_some() {
-                    return Err(EditorError::UnsupportedStructure(
-                        "The clipboard contains conflicting rich slice annotations",
-                    ));
-                }
-                let mut parts = annotation.splitn(3, ' ');
-                let start = parts.next().and_then(|value| value.parse::<usize>().ok());
-                let end = parts.next().and_then(|value| value.parse::<usize>().ok());
-                let context = parts.next().unwrap_or("");
-                if !matches!(start, Some(0 | 1))
-                    || !matches!(end, Some(0 | 1))
-                    || context.trim() != "[]"
-                {
-                    return Err(EditorError::UnsupportedStructure(
-                        "Copy the complete nested container to preserve its rich clipboard context",
-                    ));
-                }
-                slice = Some((start == Some(1), end == Some(1)));
-                let mut shell = element.shell.clone();
-                shell.remove_attr("data-pm-slice");
-                *node = Node::element(shell, element.children.clone());
-            }
+        let (slice, foreign) = adopt::read(html)?;
+        let mut fragment = Self::of(&slice, foreign);
+        if foreign {
+            let nodes = fragment.document.nodes().iter().map(table_commands::framed);
+            fragment.document = RichDocument::new(nodes.collect());
         }
-        let inline = nodes.iter().all(|node| {
-            node.as_element()
-                .is_none_or(|element| !element.kind.is_block())
-        });
-        let (open_start, open_end) = slice.unwrap_or_else(|| {
-            (
-                nodes
-                    .first()
-                    .and_then(Node::as_element)
-                    .is_some_and(|element| element.is_text_block),
-                nodes
-                    .last()
-                    .and_then(Node::as_element)
-                    .is_some_and(|element| element.is_text_block),
-            )
-        });
-        if !inline
-            && nodes.len() == 1
-            && open_start
-            && open_end
-            && let Some(element) = nodes[0]
-                .as_element()
-                .filter(|element| element.is_text_block)
-        {
-            return Ok(Self {
-                document: RichDocument::new(element.children.clone()),
-                inline: true,
-                open_start: true,
-                open_end: true,
-            });
-        }
-        Ok(Self {
-            document: RichDocument::new(nodes),
-            inline,
-            open_start,
-            open_end,
-        })
+        fragment.document.validate_html_limits()?;
+        Ok(fragment)
     }
 
     /// Only a user-triggered clipboard boundary serializes the selected tree.
@@ -165,7 +225,6 @@ impl RichFragment {
             version: VERSION,
             html,
             text: self.plain_text(),
-            inline: self.inline,
             open_start: self.open_start,
             open_end: self.open_end,
         })
@@ -196,36 +255,67 @@ impl RichFragment {
         {
             return Ok(None);
         }
-        let document = if envelope.inline {
-            RichDocument::from_inline_fragment_html(&envelope.html)?
-        } else {
-            RichDocument::from_html(&envelope.html)?
+        let fragment = Self {
+            document: RichDocument::from_html(&envelope.html)?,
+            open_start: envelope.open_start,
+            open_end: envelope.open_end,
+            foreign: false,
         };
-        if envelope.inline
-            && document.nodes().iter().any(|node| {
-                node.as_element()
-                    .is_some_and(|element| element.kind.is_block())
-            })
-        {
+        let slice = fragment.slice();
+        if slice.open_start != envelope.open_start || slice.open_end != envelope.open_end {
             return Err(EditorError::UnsupportedStructure(
-                "The inline clipboard fragment contains a block container",
+                "The clipboard fragment is not cut where it says",
             ));
         }
-        if document.plain_text() != envelope.text {
+        if fragment.plain_text() != envelope.text {
             return Err(EditorError::UnsupportedStructure(
                 "The clipboard fragment does not match its plain text",
             ));
         }
-        Ok(Some(Self {
-            document,
-            inline: envelope.inline,
-            open_start: envelope.open_start,
-            open_end: envelope.open_end,
-        }))
+        Ok(Some(fragment))
+    }
+}
+
+fn write_text(nodes: &[Node], before: &str, between: &str, output: &mut String) {
+    let mut gap = before;
+    for node in nodes {
+        let Some(element) = node.as_element() else {
+            output.push_str(node.as_text().unwrap_or_default());
+            continue;
+        };
+        match element.kind {
+            NodeKind::NonContent => continue,
+            NodeKind::List(_) => write_text(&element.children, gap, "\n", output),
+            NodeKind::ListItem { .. } if !element.is_text_block => {
+                write_text(&element.children, gap, "\n", output);
+            }
+            NodeKind::Table | NodeKind::TableSection => {
+                write_text(&element.children, gap, "\n", output);
+            }
+            NodeKind::TableRow => write_text(&element.children, gap, "\t", output),
+            NodeKind::TableCell { .. } if !element.is_text_block => {
+                write_text(&element.children, gap, "\n", output);
+            }
+            NodeKind::BlockQuote => write_text(&element.children, gap, "\n\n", output),
+            NodeKind::UnknownBlock if !element.is_text_block => {
+                write_text(&element.children, gap, "\n\n", output);
+            }
+            // A rule or a page break is no line of words.
+            NodeKind::HorizontalRule | NodeKind::PageBreak => continue,
+            ref kind => {
+                if kind.is_block() || element.is_text_block {
+                    output.push_str(gap);
+                }
+                output.push_str(&RichDocument::new(vec![node.clone()]).plain_text());
+            }
+        }
+        gap = between;
     }
 }
 
 impl RichDocument {
+    /// The selected piece with every container around it. Chosen cells are
+    /// copied as a table of their own.
     pub fn copy_fragment(&self, range: Range<usize>) -> Result<RichFragment, EditorError> {
         if range.start > range.end || range.end > self.text_len() {
             return Err(EditorError::SelectionOutOfBounds {
@@ -238,180 +328,18 @@ impl RichDocument {
                 "Select text or an object to copy",
             ));
         }
-        let blocks: Vec<_> = self
-            .blocks_in_range(range.clone())
-            .into_iter()
-            .filter(|block| {
-                range.start < block.range.start + block.node.projection_len()
-                    && range.end > block.range.start
-            })
-            .collect();
-        let first = blocks.first().ok_or(EditorError::MissingTextBlock)?;
-        let last = blocks.last().ok_or(EditorError::MissingTextBlock)?;
-        if first.path == last.path
-            && let Some(element) = first
-                .node
-                .as_element()
-                .filter(|element| element.is_text_block)
-            && (range.start > first.range.start
-                || range.end < first.range.start + first.node.projection_len()
-                || matches!(
-                    element.kind,
-                    NodeKind::TableCell { .. } | NodeKind::ListItem { .. }
-                ))
-        {
-            let nodes = slice_nodes(&element.children, first.range.start, &range);
-            if range.start == first.range.end
-                && range.end == first.range.end + 1
-                && nodes.iter().all(|node| node.projection_len() == 0)
-            {
-                return Ok(RichFragment {
-                    document: RichDocument::new(vec![
-                        Node::element(element.shell.clone(), nodes),
-                        Node::paragraph(Vec::new()),
-                    ]),
-                    inline: false,
-                    open_start: true,
-                    open_end: true,
-                });
-            }
+        if let Some(table) = tables::copied(self, &range) {
             return Ok(RichFragment {
-                document: RichDocument::new(nodes),
-                inline: true,
-                open_start: true,
-                open_end: true,
+                document: RichDocument::new(vec![table]),
+                open_start: 0,
+                open_end: 0,
+                foreign: false,
             });
         }
-
-        let first_cell = ancestor_kind(self, &first.path, |kind| {
-            matches!(kind, NodeKind::TableCell { .. })
-        });
-        let last_cell = ancestor_kind(self, &last.path, |kind| {
-            matches!(kind, NodeKind::TableCell { .. })
-        });
-        if first_cell != last_cell && (first_cell.is_some() || last_cell.is_some()) {
-            let table = ancestor_kind(self, &first.path, |kind| *kind == NodeKind::Table)
-                .or_else(|| ancestor_kind(self, &last.path, |kind| *kind == NodeKind::Table));
-            let covers_table = table.as_ref().is_some_and(|path| {
-                let start = self.offset_of_node(path).expect("known table path");
-                let node = self.node(path).expect("known table node");
-                range.start <= start && range.end >= start + node.projection_len()
-            });
-            if !covers_table {
-                return Err(EditorError::UnsupportedStructure(
-                    "Copy individual table passages or the complete table; partial cross-cell slices are unsupported",
-                ));
-            }
+        let page = Page::open(self, range);
+        if page.from >= page.to {
+            return Err(EditorError::MissingTextBlock);
         }
-
-        let shared = first
-            .path
-            .iter()
-            .zip(&last.path)
-            .take_while(|(left, right)| left == right)
-            .count();
-        let mut parent = first.path[..shared.min(first.path.len() - 1)].to_vec();
-        while !parent.is_empty() {
-            let node = self.node(&parent).expect("known common ancestor");
-            let start = self.offset_of_node(&parent).expect("known ancestor offset");
-            if range.start > start || range.end < start + node.projection_len() {
-                break;
-            }
-            parent.pop();
-        }
-        let start = self.offset_of_node(&parent).expect("known slice scope");
-        let siblings = if parent.is_empty() {
-            self.nodes()
-        } else {
-            &self
-                .node(&parent)
-                .and_then(Node::as_element)
-                .expect("ancestor element")
-                .children
-        };
-        let mut nodes = slice_nodes(siblings, start, &range);
-        let mut open_start = range.start > first.range.start;
-        let mut open_end = range.end < last.range.start + last.node.projection_len();
-        if let Some(element) = self.node(&parent).and_then(Node::as_element) {
-            if matches!(
-                element.kind,
-                NodeKind::Table | NodeKind::TableSection | NodeKind::TableRow
-            ) {
-                return Err(EditorError::UnsupportedStructure(
-                    "The clipboard slice needs the complete table context",
-                ));
-            }
-            if matches!(
-                element.kind,
-                NodeKind::List(_) | NodeKind::BlockQuote | NodeKind::UnknownBlock
-            ) {
-                nodes = vec![Node::element(element.shell.clone(), nodes)];
-                open_start = false;
-                open_end = false;
-            }
-        }
-        Ok(RichFragment {
-            document: RichDocument::new(nodes),
-            inline: false,
-            open_start,
-            open_end,
-        })
+        Ok(RichFragment::of(&page.copied(), false))
     }
-}
-
-fn ancestor_kind(
-    document: &RichDocument,
-    path: &[usize],
-    matches: impl Fn(&NodeKind) -> bool,
-) -> Option<NodePath> {
-    (1..=path.len()).rev().find_map(|end| {
-        document
-            .node(&path[..end])?
-            .as_element()
-            .filter(|element| matches(&element.kind))
-            .map(|_| path[..end].to_vec())
-    })
-}
-
-fn slice_nodes(nodes: &[Node], start: usize, range: &Range<usize>) -> Vec<Node> {
-    let mut cursor = start;
-    let mut result = Vec::new();
-    for node in nodes {
-        let end = cursor + node.projection_len();
-        if node.projection_len() == 0 {
-            if cursor >= range.start && cursor < range.end {
-                result.push(node.clone());
-            }
-        } else if cursor < range.end && end > range.start {
-            if range.start <= cursor && range.end >= end {
-                result.push(node.clone());
-            } else {
-                match node.data() {
-                    NodeData::Text(text) => {
-                        let from =
-                            super::utf8_offset_for_scalar(text, range.start.saturating_sub(cursor))
-                                .expect("bounded slice start");
-                        let to = super::utf8_offset_for_scalar(
-                            text,
-                            range.end.saturating_sub(cursor).min(node.projection_len()),
-                        )
-                        .expect("bounded slice end");
-                        result.push(Node::text(&text[from..to]));
-                    }
-                    NodeData::Comment(_) => result.push(node.clone()),
-                    NodeData::Element(element)
-                        if element.kind.is_atom() || element.kind == NodeKind::HardBreak =>
-                    {
-                        result.push(node.clone())
-                    }
-                    NodeData::Element(element) => result.push(Node::element(
-                        element.shell.clone(),
-                        slice_nodes(&element.children, cursor, range),
-                    )),
-                }
-            }
-        }
-        cursor = end;
-    }
-    result
 }

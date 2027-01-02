@@ -32,7 +32,7 @@ export default component$(() => {
 
   // The front page stays the front page. Returning writers used to be bounced
   // straight to /editor the moment a brief existed, which made the landing
-  // page — and every link on it — unreachable for anyone who had ever written
+  // page, and every link on it, unreachable for anyone who had ever written
   // anything. The desk is one click away in the header instead.
 
   const startBrief = $(

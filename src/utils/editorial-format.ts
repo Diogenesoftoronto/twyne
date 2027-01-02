@@ -1,5 +1,5 @@
 /**
- * Editorial dateline — formatted like a print magazine masthead.
+ * Editorial dateline, formatted like a print magazine masthead.
  * e.g. "Vol. I · No. 117 · Sunday, the 26th of April, 2026"
  *
  * Shared by the live editor masthead and the landing preview so the two

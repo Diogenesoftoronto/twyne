@@ -1,0 +1,337 @@
+/* A galley slip laid beside the line: the same words, set a few ways. */
+.line-slip {
+  position: fixed;
+  z-index: var(--z-dropdown);
+  box-sizing: border-box;
+  padding: 0.8rem 1rem 1.1rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: var(--color-ink);
+  background: var(--color-paper);
+  border-top: 3px double var(--color-ink);
+  box-shadow: 0 10px 22px -10px
+    color-mix(in srgb, var(--shade, var(--color-ink)) 45%, transparent);
+}
+/* At night paper lies on paper of the same shade, so its edge is drawn. */
+[data-theme="nightpress"] .line-slip {
+  background: var(--color-paper-2);
+  box-shadow:
+    0 0 0 1px var(--color-paper-3),
+    0 10px 22px -8px #000;
+}
+[data-theme="nightpress"] .line-set__paper {
+  box-shadow: 0 0 0 1px var(--color-paper-3);
+}
+[data-theme="nightpress"] .line-set:hover .line-set__paper {
+  box-shadow: 0 0 0 1px var(--color-ink-muted);
+}
+/* The selection's own tools make room for it. */
+[data-line-slip] .selection-actions {
+  display: none;
+}
+.line-slip-leader {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-dropdown);
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.line-slip-leader path {
+  fill: none;
+  stroke: var(--color-vermilion);
+  stroke-width: 1;
+  stroke-dasharray: 1 3;
+  stroke-linecap: round;
+}
+
+.line-slip__head {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 1.9rem;
+}
+.line-slip__head h2 {
+  margin: 0;
+  font: 700 1rem/1.2 var(--font-display);
+}
+.line-slip__head > span:not(.line-slip__tools) {
+  font: 400 0.8125rem/1.2 var(--font-sans);
+  color: var(--color-ink-light);
+  white-space: nowrap;
+}
+.line-slip__tools {
+  display: flex;
+  margin-left: auto;
+  margin-right: -0.45rem;
+}
+.line-slip__tool {
+  display: grid;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  color: var(--color-ink-light);
+}
+.line-slip__tool:hover {
+  color: var(--color-ink);
+}
+.line-slip__from {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin: 0.1rem 0 0;
+  font: 400 0.75rem/1.4 var(--font-sans);
+  color: var(--color-ink-light);
+}
+.line-slip__note {
+  margin: 0.8rem 0 0;
+  font: 400 0.8125rem/1.45 var(--font-sans);
+  color: var(--color-ink-light);
+}
+.line-slip__note button {
+  display: inline;
+  margin-left: 0.35em;
+  padding: 0;
+  color: var(--color-ink);
+  text-decoration: underline dotted;
+  text-underline-offset: 0.2em;
+}
+.line-slip__group {
+  margin-top: 1rem;
+}
+.line-slip__group h3 {
+  margin: 0 0 0.5rem;
+  font: 700 0.8125rem/1.3 var(--font-sans);
+}
+.line-slip__group .line-slip__from {
+  margin: 0 0 0.6rem;
+}
+.line-slip__rack {
+  display: grid;
+  gap: 0.95rem;
+}
+:is(
+  .line-slip__rack--openings,
+  .line-slip__rack--numbered,
+  .line-slip__rack--lines,
+  .line-slip__rack--palette,
+  .line-slip__rack--tables,
+  .line-slip__rack--notes,
+  .line-slip__rack--code,
+  .line-slip__rack--mono,
+  .line-slip__rack--paragraphs
+) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.line-slip__rack--break {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.line-set {
+  position: relative;
+  display: grid;
+  align-content: end;
+  gap: 0.3rem;
+  min-width: 0;
+}
+.line-set__paper {
+  overflow: hidden;
+  padding: 0.6rem 0.7rem;
+  background: var(--color-editor-bg, var(--color-paper));
+  box-shadow: 0 1px 2px
+    color-mix(in srgb, var(--shade, var(--color-ink)) 30%, transparent);
+  transition: box-shadow var(--dur-release) var(--ease-lift);
+  user-select: none;
+}
+.line-set__paper > div {
+  font-size: 0.875rem;
+}
+.line-set:hover .line-set__paper {
+  box-shadow: 0 4px 10px -4px
+    color-mix(in srgb, var(--shade, var(--color-ink)) 60%, transparent);
+}
+.line-set__paper > div > :first-child {
+  margin-top: 0 !important;
+}
+.line-set__paper > div > :last-child {
+  margin-bottom: 0 !important;
+}
+/* The button is the name, and the whole sheet presses it. */
+.line-set__name {
+  justify-self: start;
+  padding: 0;
+  font: 400 0.8125rem/1.3 var(--font-sans);
+  text-align: start;
+  color: var(--color-ink-light);
+}
+.line-set__name::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+}
+.line-set__name.focus-ring:focus-visible {
+  outline: none;
+}
+.line-set__name:focus-visible::after {
+  outline: 2px solid var(--color-vermilion);
+  outline-offset: 2px;
+}
+.line-set:hover .line-set__name {
+  color: var(--color-ink);
+}
+.line-set__name[aria-disabled]::after {
+  cursor: default;
+}
+/* The one in use carries the printer's crop marks, as in the room. */
+.line-set__name[aria-pressed="true"] {
+  font-weight: 700;
+  color: var(--color-ink);
+}
+.line-set:has([aria-pressed="true"])::before {
+  --l: 9px;
+  --i: var(--color-vermilion);
+  content: "";
+  position: absolute;
+  inset: -6px;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--i) 0 0) 0 0 / var(--l) 1px,
+    linear-gradient(var(--i) 0 0) 0 0 / 1px var(--l),
+    linear-gradient(var(--i) 0 0) 100% 0 / var(--l) 1px,
+    linear-gradient(var(--i) 0 0) 100% 0 / 1px var(--l),
+    linear-gradient(var(--i) 0 0) 0 100% / var(--l) 1px,
+    linear-gradient(var(--i) 0 0) 0 100% / 1px var(--l),
+    linear-gradient(var(--i) 0 0) 100% 100% / var(--l) 1px,
+    linear-gradient(var(--i) 0 0) 100% 100% / 1px var(--l);
+  background-repeat: no-repeat;
+}
+.line-set:has(:focus-visible)::before {
+  display: none;
+}
+.line-set.is-said {
+  align-content: center;
+  min-height: 2.6rem;
+  padding: 0.45rem 0.6rem;
+  background: var(--color-paper-2);
+}
+[data-theme="nightpress"] .line-set.is-said {
+  background: var(--color-paper-3);
+}
+
+/* Small sheets show the start of a line, not all of it. */
+.line-slip__rack--text .line-set__paper > div {
+  font-size: 1rem;
+}
+:is(.line-slip__rack--text, .line-slip__rack--mono) .line-set__paper > div > * {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+/* A heading is judged against one line of what it stands over. */
+:is(.line-slip__rack--headings, .line-slip__rack--quotes)
+  .line-set__paper
+  > div
+  > p {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+/* An opening is seen as a whole, from a step back. */
+.line-slip__rack--openings .line-set__paper > div {
+  height: 9rem;
+  overflow: hidden;
+  font-size: 0.47rem;
+}
+.line-slip__rack--display .line-set__paper > div {
+  font-size: 0.62rem;
+}
+.line-slip__rack--display .line-set__paper > div > * {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+:is(
+    .line-slip__rack--tables,
+    .line-slip__rack--paragraphs,
+    .line-slip__rack--code
+  )
+  .line-set__paper
+  > div {
+  font-size: 0.7rem;
+}
+.line-slip__rack--break .line-set {
+  align-content: start;
+}
+.line-slip__rack--break .line-set__paper {
+  display: grid;
+  align-content: center;
+  height: 2.6rem;
+  padding: 0;
+}
+.line-slip__rack--break .line-set__name {
+  justify-self: center;
+  font-size: 0.75rem;
+  text-align: center;
+}
+.line-slip__rack--code .line-set__paper pre {
+  overflow: hidden;
+  white-space: pre !important;
+}
+.line-set__paper--drawing {
+  height: 5.2rem;
+}
+.line-set__paper--drawing svg {
+  display: block;
+  max-height: 100%;
+}
+.line-slip--diagram .line-set__paper--drawing svg {
+  max-height: none;
+}
+.line-slip--chart .line-set__paper--drawing > div,
+.line-slip--chart .line-set__paper--drawing svg {
+  height: 100%;
+}
+.line-set__paper img:not(.export-initial-artwork) {
+  width: 100%;
+  height: 2.4rem !important;
+  object-fit: cover;
+}
+
+.line-mark {
+  position: fixed;
+  z-index: var(--z-dropdown);
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  margin: -0.25rem 0 0 0.35rem;
+  color: var(--color-ink-light);
+  background: var(--color-paper);
+  border: 1px solid var(--color-paper-3);
+}
+.line-mark:hover {
+  color: var(--color-ink);
+  border-color: var(--color-ink-muted);
+}
+
+@media (max-width: 639px) {
+  .line-slip.is-sheet {
+    right: 0;
+    bottom: 0;
+    left: 0;
+    max-height: 48dvh;
+    padding-bottom: max(1.1rem, env(safe-area-inset-bottom));
+  }
+  .line-mark {
+    margin-left: -2.4rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .line-set__paper {
+    transition: none;
+  }
+}
+[data-motion="still"] .line-set__paper {
+  transition: none;
+}

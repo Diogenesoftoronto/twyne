@@ -3,8 +3,8 @@
  *
  * The seven brief fields are prose, which is right for "what is this piece" and
  * weak for "which of these three things is it". A probe is a small typed
- * question the interviewer generates from what it has already heard — a choice,
- * a multi-select, a fill-in-the-blanks sentence, a scale — and because the
+ * question the interviewer generates from what it has already heard (a choice,
+ * a multi-select, a fill-in-the-blanks sentence, a scale), and because the
  * answer comes back structured rather than as another paragraph, the judges can
  * act on it directly.
  *

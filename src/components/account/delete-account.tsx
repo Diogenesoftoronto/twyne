@@ -109,7 +109,7 @@ export const DeleteAccount = component$(() => {
         </h2>
         <p class="text-xs text-[var(--color-ink-light)] mb-4">
           Starts permanent account deletion. Twyne removes synced data in
-          resumable background batches after you sign out — folios, briefs,
+          resumable background batches after you sign out, folios, briefs,
           persona notes, usage history, rubric, published pieces, and payment
           state. Local-only browser data stays until you clear it. This cannot
           be undone.

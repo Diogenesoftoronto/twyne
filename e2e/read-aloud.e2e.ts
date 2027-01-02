@@ -94,7 +94,7 @@ async function highlightStart(page: Page) {
 
 /**
  * The toolbar's read control used to call the speech manager and then show
- * nothing at all — no spinner, no playing state, and crucially no error. A
+ * nothing at all: no spinner, no playing state, and crucially no error. A
  * writer with no voice provider configured pressed it and got silence, which
  * is indistinguishable from a broken button. These tests are about the state
  * being visible, not about the audio itself.
@@ -482,7 +482,7 @@ test.describe("read aloud transport", () => {
       const spec = "/src/utils/speech.ts";
       const mod = await import(/* @vite-ignore */ spec);
       const before = mod.speechState().status;
-      mod.pauseSpeech(); // nothing playing — must be a no-op, not a throw
+      mod.pauseSpeech(); // nothing playing, so this must be a no-op, not a throw
       mod.resumeSpeech();
       mod.togglePauseSpeech();
       mod.seekSpeech(5);

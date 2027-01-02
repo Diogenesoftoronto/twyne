@@ -1,8 +1,8 @@
 use crate::assets::{self, TwyneIcon};
 use crate::chrome::{
-    dept_label, desk_button, dossier_button, editorial_dateline, file_menu_button, focus_outline,
-    folio_numeral, ornament, page_selector_arrow, paper_button, press_button, tool_button,
-    tracked_text, tracked_typewriter, wrapping_dept_label, wrapping_typewriter, zen_button,
+    dept_label, desk_button, file_menu_button, focus_outline, folio_numeral, ornament,
+    page_selector_arrow, paper_button, press_button, tool_button, tracked_text, tracked_typewriter,
+    zen_button,
 };
 use crate::proof::NativeCompiler;
 use crate::theme::*;
@@ -56,6 +56,7 @@ use uuid::Uuid;
 
 mod account_coordinator;
 mod apparatus_coordinator;
+mod autosave_coordinator;
 mod cast_coordinator;
 #[cfg(target_os = "linux")]
 mod clipboard_coordinator;
@@ -69,6 +70,7 @@ mod dossier_filing_tests;
 #[path = "../fixtures/dossier-image-lifecycle/retained-settings-host/parent-adoption/host_tests.rs"]
 mod dossier_retained_settings_host;
 mod editor_drag_coordinator;
+mod find_coordinator;
 mod flow_coordinator;
 mod gen_ui_coordinator;
 mod house_coordinator;
@@ -78,6 +80,7 @@ mod margin_composer;
 mod margin_position;
 mod margin_rail_coordinator;
 mod marginalia_coordinator;
+mod masthead;
 mod math_source_coordinator;
 mod note_coordinator;
 mod page_coordinator;
@@ -85,10 +88,13 @@ mod research_steering;
 mod revision_coordinator;
 mod room_layout;
 mod rubric_coordinator;
+mod selection_coordinator;
 mod settings_coordinator;
 mod slash_coordinator;
+mod slips_coordinator;
 mod source_tools;
 mod status_coordinator;
+mod table_coordinator;
 
 gpui_kit::actions!(
     twyne,
@@ -100,8 +106,13 @@ gpui_kit::actions!(
         ToggleFocus,
         ToggleLibrary,
         ToggleNotebook,
+        OpenOutline,
+        OpenShortcuts,
+        AddMarginNote,
+        FocusSelectionSlip,
         FindInDraft,
         FindNext,
+        FindPrevious,
         WriteMode,
         ReadMode,
         DuplicateDraft,
@@ -247,7 +258,11 @@ pub struct WritingRoom {
     new_folio_name: Entity<InputState>,
     new_folio_form: bool,
     library_route: bool,
-    find: Entity<InputState>,
+    find: find_coordinator::FindState,
+    table: table_coordinator::TableHost,
+    image: image_coordinator::ImageHost,
+    selection: selection_coordinator::SelectionHost,
+    slips: slips_coordinator::Slips,
     statistics: Statistics,
     page_selector_metrics: std::cell::Cell<Option<(usize, f32)>>,
     page_selector_typeahead: std::cell::RefCell<status_coordinator::PageSelectorTypeahead>,
@@ -256,13 +271,11 @@ pub struct WritingRoom {
     reading: bool,
     source_mode: bool,
     desk: DeskState,
-    dateline: String,
     archive_visible: bool,
-    find_visible: bool,
-    find_status: String,
     notice: Option<String>,
     error: Option<String>,
     debounce: Option<Task<()>>,
+    autosave: autosave_coordinator::Autosave,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -541,7 +554,6 @@ impl WritingRoom {
             state.set_value(document.notes.clone(), window, cx)
         });
         let new_folio_name = cx.new(|cx| InputState::new(window, cx).placeholder("Folio name"));
-        let find = cx.new(|cx| InputState::new(window, cx).placeholder("Find in manuscript"));
         let source_line = cx.new(|cx| InputState::new(window, cx).placeholder("Line number"));
         let steering = research_steering::SteeringState::new(window, cx);
         let mut subscriptions = Vec::new();
@@ -598,13 +610,6 @@ impl WritingRoom {
                 }
             },
         ));
-        subscriptions.push(
-            cx.subscribe_in(&find, window, |this, _, event, window, cx| {
-                if matches!(event, InputEvent::PressEnter { .. }) {
-                    this.find_next(window, cx);
-                }
-            }),
-        );
         // Quit is an explicit freshness boundary, including the platform's
         // application menu. Capture the ropes before GPUI releases the view.
         subscriptions.push(cx.on_focus_lost(window, |this, window, cx| {
@@ -786,7 +791,11 @@ impl WritingRoom {
             new_folio_name,
             new_folio_form: false,
             library_route: false,
-            find,
+            find: find_coordinator::FindState::default(),
+            table: table_coordinator::TableHost::default(),
+            image: image_coordinator::ImageHost::default(),
+            selection: selection_coordinator::SelectionHost::default(),
+            slips: slips_coordinator::Slips::default(),
             statistics,
             page_selector_metrics: std::cell::Cell::new(None),
             page_selector_typeahead: std::cell::RefCell::default(),
@@ -795,13 +804,11 @@ impl WritingRoom {
             reading,
             source_mode,
             desk: DeskState::new(library.editor_view),
-            dateline: editorial_dateline(),
             archive_visible: false,
-            find_visible: false,
-            find_status: String::new(),
             notice,
             error: None,
             debounce: None,
+            autosave: autosave_coordinator::Autosave::default(),
             _subscriptions: subscriptions,
         };
         room.install_rich(window, cx);
@@ -830,6 +837,8 @@ impl WritingRoom {
         self.install_rich_editor(window, cx);
         self.install_compositor(window, cx);
         self.install_page_ruler(window, cx);
+        self.retarget_find(cx);
+        self.follow_page(window, cx);
         self.focus_writing(window, cx);
         self.refresh_rubric_context(cx);
     }
@@ -883,6 +892,7 @@ impl WritingRoom {
                 .is_some_and(|session| session.pending);
         let view = cx.new(|cx| {
             let mut view = RichEditorView::new(document, cx);
+            view.keep_last_paragraph();
             view.set_opening_initial(opening, cx);
             view.set_read_only(readonly, cx);
             view.set_comments_quiet(self.desk.zen, cx);
@@ -945,6 +955,15 @@ impl WritingRoom {
                         }
                         RichEditorEvent::DragAutoScrollRequested { position } => {
                             this.request_editor_drag_scroll(sender, *position, window, cx);
+                        }
+                        RichEditorEvent::PicturesOffered {
+                            pictures,
+                            selection,
+                        } => {
+                            this.take_offered_pictures(pictures.clone(), *selection, window, cx);
+                        }
+                        RichEditorEvent::PictureWanted { path } => {
+                            this.choose_lost_image(path.clone(), window, cx);
                         }
                         RichEditorEvent::Error(error) => {
                             this.error = Some(error.to_string());
@@ -1074,6 +1093,8 @@ impl WritingRoom {
                 CompositorEvent::ChromeTextChanged { .. } => this.changed(window, cx),
                 CompositorEvent::SavePdfRequested { .. } => this.request_pdf(window, cx),
                 CompositorEvent::FindRequested => this.show_find(window, cx),
+                CompositorEvent::OutlineRequested => this.open_outline(window, cx),
+                CompositorEvent::ShortcutsRequested => this.open_shortcuts(window, cx),
                 CompositorEvent::VersionHistoryRequested => this.open_versions(window, cx),
                 CompositorEvent::ImageFileRequested { selection } => {
                     this.choose_image_file(*selection, window, cx)
@@ -1368,62 +1389,6 @@ impl WritingRoom {
         }
     }
 
-    fn changed(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.invalidate_rubric_context(cx);
-        let document = self
-            .documents
-            .iter_mut()
-            .find(|doc| doc.id == self.active)
-            .unwrap();
-        document.revision = document.revision.saturating_add(1);
-        document.updated_at = timestamp();
-        self.dirty = true;
-        // No whole-manuscript string, scan, Markdown parse, or file I/O here.
-        // Cancelling this task restarts the quiet period on the next edit.
-        let timer = cx.background_executor().timer(Duration::from_millis(700));
-        self.debounce = Some(cx.spawn_in(window, async move |this, cx| {
-            timer.await;
-            let Ok((snapshot, store)) = this.update(cx, |this, cx| (this.snapshot(cx), this.store.clone())) else { return; };
-            let id = snapshot.document.id;
-            let revision = snapshot.document.revision;
-            let rich_revision = snapshot.rich_revision;
-            let result = cx.background_executor().spawn(async move {
-                let document = snapshot.materialize()?;
-                let statistics = Statistics::for_body(&twyne_desktop::document_edit::visible_text(&document));
-                store.save(&document)?;
-                anyhow::Ok((document, statistics))
-            }).await;
-            let _ = this.update_in(cx, |this, window, cx| {
-                if this.active != id || this.active_document().revision != revision { return; }
-                match result {
-                    Ok((document, statistics)) => {
-                        this.preview = document.workspace.as_deref().map_or_else(|| document.body.clone(), |workspace| workspace.content.html.clone()).into();
-                        *this.documents.iter_mut().find(|doc| doc.id == id).unwrap() = document;
-                        this.statistics = statistics;
-                        if let Some(revision) = rich_revision { this.rich_saved_revision = revision; }
-                        #[cfg(target_os = "linux")]
-                        this.refresh_clipboard_context();
-                        this.refresh_math_source_base();
-                        this.sync_source_after_save(window, cx);
-                        this.dirty = false;
-                        this.refresh_rubric_context(cx);
-                        this.error = None;
-                        if let Err(error) = this.file_marked_composition(window, cx) {
-                            this.error = Some(format!("Your marked note is still held: {error:#}"));
-                        }
-                        this.reconcile_marginalia(window, cx);
-                        this.automatic_revision_after_save(cx);
-                        if this.revision_view.is_some() { this.refresh_revision_view(window, cx); }
-                        if this.proof_mode || this.split_view { this.request_proof(false, window, cx); }
-                    }
-                    Err(error) => this.error = Some(format!("Could not save your draft: {error:#}. Your text is still in this window. Retry Save or export a copy.")),
-                }
-                cx.notify();
-            });
-        }));
-        cx.notify();
-    }
-
     fn source_changed(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.active_document().archived || self.applying_source {
             return;
@@ -1708,7 +1673,7 @@ impl WritingRoom {
             cx.notify();
             return Err(error.into());
         }
-        self.debounce = None;
+        self.stop_autosave();
         // Capture on every explicit boundary, even when a native input event
         // is still queued and its Change subscription has not run yet.
         let snapshot = self.snapshot(cx);
@@ -1764,6 +1729,7 @@ impl WritingRoom {
             if let Some(revision) = rich_revision {
                 self.rich_saved_revision = revision;
             }
+            self.dry_ink(cx);
             self.refresh_source_session();
             self.automatic_revision_after_save(cx);
         }
@@ -1880,7 +1846,6 @@ impl WritingRoom {
         self.source_session = source_session;
         self.statistics = statistics;
         self.preview = preview;
-        self.find_status.clear();
         self.reading = reading;
         self.source_mode = source_mode;
         self.install_rich(window, cx);
@@ -2521,282 +2486,6 @@ impl WritingRoom {
         self.desk.toggle_board();
         self.persist_view();
         cx.notify();
-    }
-
-    fn show_find(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.standalone_route() {
-            return;
-        }
-        if self.source_mode && !self.proof_mode {
-            self.source
-                .update(cx, |state, cx| state.open_search(true, cx));
-            cx.notify();
-            return;
-        }
-        if self.flush(cx).is_err() {
-            return;
-        }
-        self.proof_mode = false;
-        self.split_view = false;
-        self.reading = false;
-        let readonly = self.active_document().archived
-            || self
-                .source_session
-                .as_ref()
-                .is_some_and(|session| session.pending);
-        if let Some(view) = &self.rich {
-            view.update(cx, |view, cx| view.set_read_only(readonly, cx));
-        }
-        if let Some(view) = &self.compositor {
-            view.update(cx, |view, cx| view.set_read_only(readonly, cx));
-        }
-        self.find_visible = true;
-        self.find.update(cx, |state, cx| state.focus(window, cx));
-        cx.notify();
-    }
-
-    fn find_next(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let query = self.find.read(cx).value().to_string();
-        if query.is_empty() {
-            self.find_status.clear();
-            cx.notify();
-            return;
-        }
-        if !self.source_mode
-            && let Some(view) = &self.rich
-        {
-            let text = view.read(cx).document().editing_text();
-            let start = view.read(cx).selection().range().end;
-            let start_byte = text
-                .char_indices()
-                .nth(start)
-                .map_or(text.len(), |(byte, _)| byte);
-            let next = text[start_byte..]
-                .find(&query)
-                .map(|offset| start_byte + offset)
-                .or_else(|| text[..start_byte].find(&query));
-            if let Some(byte) = next {
-                let anchor = text[..byte].chars().count();
-                let head = anchor + query.chars().count();
-                self.find_status = format!("{} matches", text.matches(&query).count());
-                if let Err(error) = view.update(cx, |view, cx| {
-                    view.set_selection(Selection { anchor, head }, cx)
-                }) {
-                    self.error = Some(error.to_string());
-                }
-                window.focus(&view.read(cx).focus_handle(cx), cx);
-            } else {
-                self.find_status = "No matches".into();
-            }
-            cx.notify();
-            return;
-        }
-        let (body, start) = if self.source_mode {
-            let state = self.source.read(cx);
-            (state.text().to_string(), state.selected_range().end)
-        } else {
-            let state = self.body.read(cx);
-            (state.text().to_string(), state.selected_range().end)
-        };
-        let next = body
-            .get(start..)
-            .and_then(|rest| rest.find(&query))
-            .map(|offset| start + offset)
-            .or_else(|| body.get(..start).and_then(|before| before.find(&query)));
-        if let Some(offset) = next {
-            self.find_status = format!("{} matches", body.matches(&query).count());
-            if self.source_mode {
-                self.source.update(cx, |state, cx| {
-                    state.set_selected_range(offset..offset + query.len(), cx);
-                    state.focus(window, cx);
-                });
-            } else {
-                self.body.update(cx, |state, cx| {
-                    state.set_selected_range(offset..offset + query.len(), cx);
-                    state.focus(window, cx);
-                });
-            }
-        } else {
-            self.find_status = "No matches".into();
-        }
-        cx.notify();
-    }
-
-    fn header(&self, window: &Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let colors = *palette(cx);
-        let has_brief = self
-            .active_document()
-            .workspace
-            .as_deref()
-            .is_some_and(|workspace| workspace.brief.is_some());
-        let wordmark_face = Font {
-            weight: FontWeight::BOLD,
-            ..font(DISPLAY_FONT)
-        };
-        let wordmark_width = window
-            .text_system()
-            .shape_line(
-                "TWYNE".into(),
-                px(32.),
-                &[TextRun {
-                    len: 5,
-                    font: wordmark_face.clone(),
-                    color: rgb(colors.ink).into(),
-                    ..Default::default()
-                }],
-                None,
-            )
-            .width()
-            + px(5. * 1.92);
-        div()
-            .id("masthead")
-            .test_support()
-            .flex()
-            .flex_col()
-            .min_h(px(112.))
-            .flex_shrink_0()
-            .border_b_2()
-            .border_color(rgb(colors.rule))
-            .bg(rgb(colors.paper))
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap(px(16.))
-                    .min_h(px(86.))
-                    .px(px(20.))
-                    .pt(px(12.))
-                    .pb(px(6.))
-                    .child(
-                        Button::new("toggle-library")
-                            .ghost()
-                            .small()
-                            .size(px(30.))
-                            .p_0()
-                            .min_w(px(28.))
-                            .flex_shrink_1()
-                            .rounded(px(2.))
-                            .accessibility_label("Toggle the drawer sidebar")
-                            .child(assets::drawer_icon())
-                            .on_click(cx.listener(|this, _, _, cx| this.toggle_drawer(cx))),
-                    )
-                    .child(
-                        div()
-                            .flex_1()
-                            .min_w(wordmark_width)
-                            .flex()
-                            .flex_col()
-                            .items_center()
-                            .child(
-                                div()
-                                    .id("masthead-department")
-                                    .min_w_0()
-                                    .max_w_full()
-                                    .child(wrapping_dept_label(
-                                        "An Anti-Tabula-Rasa Quarterly",
-                                        cx,
-                                    )),
-                            )
-                            .child(
-                                div()
-                                    .id("masthead-wordmark")
-                                    .h(px(32.))
-                                    .flex_shrink_0()
-                                    .mt(px(2.))
-                                    .role(Role::Label)
-                                    .aria_label("TWYNE")
-                                    .child(tracked_text(
-                                        "TWYNE",
-                                        wordmark_face,
-                                        32.,
-                                        1.92,
-                                        colors.ink,
-                                        32.,
-                                    )),
-                            )
-                            .child(
-                                div()
-                                    .id("masthead-dateline")
-                                    .min_w_0()
-                                    .max_w_full()
-                                    .mt(px(4.))
-                                    .child(wrapping_typewriter(
-                                        &self.dateline,
-                                        0.5,
-                                        colors.ink_muted,
-                                    )),
-                            ),
-                    )
-                    .child(
-                        div()
-                            .flex()
-                            .flex_shrink_1()
-                            .min_w_0()
-                            .items_center()
-                            .gap(px(8.))
-                            .when(window.viewport_size().width >= px(640.), |this| {
-                                this.child(
-                                    dossier_button(
-                                        if has_brief {
-                                            "Refine dossier"
-                                        } else {
-                                            "Create dossier"
-                                        },
-                                        !has_brief,
-                                        cx,
-                                    )
-                                    .flex_shrink_1()
-                                    .min_w_0()
-                                    .h_auto()
-                                    .py(px(7.2))
-                                    .on_click(cx.listener(
-                                        |this, _, window, cx| this.open_dossier(window, cx),
-                                    )),
-                                )
-                            })
-                            .child(file_menu_button(cx).dropdown_menu(|menu, _, _| {
-                                menu.menu("Dossier & House context", Box::new(OpenHouse))
-                                    .separator()
-                                    .menu("Save", Box::new(SaveDraft))
-                                    .menu("Import…", Box::new(ImportDraft))
-                                    .menu("Export…", Box::new(ExportDraft))
-                                    .menu("Export with notebook…", Box::new(ExportNative))
-                                    .separator()
-                                    .menu("Duplicate", Box::new(DuplicateDraft))
-                                    .menu("Archive / restore", Box::new(ArchiveDraft))
-                            }))
-                            .child(self.account_menu(cx))
-                            .child(
-                                Button::new("toggle-notebook")
-                                    .ghost()
-                                    .small()
-                                    .size(px(30.))
-                                    .p_0()
-                                    .accessibility_label("Toggle the editorial board panel")
-                                    .child(assets::editorial_board_icon())
-                                    .on_click(cx.listener(|this, _, window, cx| {
-                                        this.toggle_notebook(window, cx)
-                                    })),
-                            ),
-                    ),
-            )
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap(px(12.))
-                    .h(px(24.))
-                    .px(px(20.))
-                    .pb(px(8.))
-                    .child(div().h(px(1.)).flex_1().bg(rgb(colors.ink)))
-                    .child(
-                        div()
-                            .text_size(px(12.))
-                            .text_color(rgb(colors.vermilion))
-                            .child("✦"),
-                    )
-                    .child(div().h(px(1.)).flex_1().bg(rgb(colors.ink))),
-            )
     }
 
     fn desk_controls(&self, window: &Window, cx: &mut Context<Self>) -> impl IntoElement {
@@ -3863,46 +3552,6 @@ impl WritingRoom {
                     ))
                 },
             )
-            .when(self.find_visible, |this| {
-                this.child(
-                    div()
-                        .flex()
-                        .items_center()
-                        .gap_2()
-                        .px_5()
-                        .py_2()
-                        .bg(rgb(palette(cx).paper))
-                        .border_b_1()
-                        .border_color(rgb(palette(cx).rule))
-                        .child(
-                            div().flex_1().min_w_0().child(
-                                Input::new(&self.find)
-                                    .small()
-                                    .aria_label("Find in manuscript"),
-                            ),
-                        )
-                        .child(Button::new("find-next").small().label("Next").on_click(
-                            cx.listener(|this, _, window, cx| this.find_next(window, cx)),
-                        ))
-                        .child(
-                            div()
-                                .text_size(px(12.))
-                                .text_color(rgb(palette(cx).ink_muted))
-                                .child(self.find_status.clone()),
-                        )
-                        .child(
-                            Button::new("close-find")
-                                .ghost()
-                                .small()
-                                .label("Close")
-                                .on_click(cx.listener(|this, _, window, cx| {
-                                    this.find_visible = false;
-                                    this.focus_writing(window, cx);
-                                    cx.notify();
-                                })),
-                        ),
-                )
-            })
             .when(archived, |this| {
                 this.child(
                     div()
@@ -3971,7 +3620,17 @@ impl WritingRoom {
 
     fn writing_panel(&self, window: &Window, cx: &mut Context<Self>) -> impl IntoElement {
         if let Some(editor) = &self.rich {
-            return self.rich_page(editor, window, cx);
+            let page = self.rich_page(editor, window, cx);
+            return div()
+                .relative()
+                .flex()
+                .flex_col()
+                .flex_1()
+                .min_h_0()
+                .w_full()
+                .child(page)
+                .child(self.drop_docket(cx))
+                .into_any_element();
         }
         let readonly =
             self.active_document().archived || self.active_document().workspace.is_some();
@@ -4343,6 +4002,7 @@ pub fn bind_keys(cx: &mut App) {
     margin_composer::init(cx);
     twyne_desktop::rubric_view::init(cx);
     twyne_desktop::apparatus_view::init(cx);
+    twyne_desktop::selection_slip::init(cx);
     cx.bind_keys([
         KeyBinding::new("down", NextProofPage, Some("TwynePageSelector")),
         KeyBinding::new("right", NextProofPage, Some("TwynePageSelector")),
@@ -4380,7 +4040,16 @@ pub fn bind_keys(cx: &mut App) {
             Some("Twyne"),
         ),
         KeyBinding::new(&format!("{modifier}-f"), FindInDraft, Some("Twyne")),
+        KeyBinding::new(&format!("{modifier}-h"), FindInDraft, Some("Twyne")),
+        KeyBinding::new(&format!("{modifier}-shift-o"), OpenOutline, Some("Twyne")),
+        KeyBinding::new(&format!("{modifier}-/"), OpenShortcuts, Some("Twyne")),
+        KeyBinding::new(&format!("{modifier}-shift-/"), OpenShortcuts, Some("Twyne")),
+        // Where the keyboard gives the sign and not the key.
+        KeyBinding::new(&format!("{modifier}-?"), OpenShortcuts, Some("Twyne")),
+        KeyBinding::new(&format!("{modifier}-alt-m"), AddMarginNote, Some("Twyne")),
+        KeyBinding::new("alt-f10", FocusSelectionSlip, Some("Twyne")),
         KeyBinding::new(&format!("{modifier}-g"), FindNext, Some("Twyne")),
+        KeyBinding::new(&format!("{modifier}-shift-g"), FindPrevious, Some("Twyne")),
         KeyBinding::new(&format!("{modifier}-1"), WriteMode, Some("Twyne")),
         KeyBinding::new(&format!("{modifier}-2"), ReadMode, Some("Twyne")),
         KeyBinding::new(&format!("{modifier}-q"), Quit, Some("Twyne")),

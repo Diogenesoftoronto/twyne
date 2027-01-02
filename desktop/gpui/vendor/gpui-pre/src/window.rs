@@ -4887,6 +4887,11 @@ impl Window {
             return Ok(());
         }
 
+        let target = image_bounds
+            .size
+            .scale(self.scale_factor())
+            .map(|length| DevicePixels(length.0.ceil() as i32));
+        let (data, frame_index) = data.fitting(frame_index, target);
         let params = RenderImageParams {
             image_id: data.id,
             frame_index,
@@ -5102,6 +5107,15 @@ impl Window {
 
             self.sprite_atlas.remove(&params.clone().into());
         }
+        for (_, copy) in data.reduced_copies() {
+            self.sprite_atlas.remove(
+                &RenderImageParams {
+                    image_id: copy.id,
+                    frame_index: 0,
+                }
+                .into(),
+            );
+        }
 
         Ok(())
     }
@@ -5109,15 +5123,22 @@ impl Window {
     /// Returns whether every frame of an image is present in the sprite atlas.
     #[cfg(any(test, feature = "test-support"))]
     pub fn has_image_atlas_entry(&self, data: &RenderImage) -> bool {
+        let copies = data.reduced_copies();
+        let holds = |image_id, frame_index| {
+            self.sprite_atlas.contains(
+                &RenderImageParams {
+                    image_id,
+                    frame_index,
+                }
+                .into(),
+            )
+        };
         data.frame_count() > 0
             && (0..data.frame_count()).all(|frame_index| {
-                self.sprite_atlas.contains(
-                    &RenderImageParams {
-                        image_id: data.id,
-                        frame_index,
-                    }
-                    .into(),
-                )
+                holds(data.id, frame_index)
+                    || copies
+                        .iter()
+                        .any(|(of, copy)| *of == frame_index && holds(copy.id, 0))
             })
     }
 

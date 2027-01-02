@@ -1,8 +1,8 @@
 use crate::{
     self as gpui, AbsoluteLength, AlignContent, AlignItems, AlignSelf, BorderStyle, CursorStyle,
     DefiniteLength, Display, Fill, FlexDirection, FlexWrap, Font, FontFeatures, FontStyle,
-    FontWeight, GridPlacement, GridTemplate, GridTemplateMinSize, Hsla, JustifyContent, Length,
-    SharedString, StrikethroughStyle, StyleRefinement, TextAlign, TextOverflow,
+    FontWeight, GridPlacement, GridTemplate, GridTemplateMinSize, GridTrack, Hsla, JustifyContent,
+    Length, SharedString, StrikethroughStyle, StyleRefinement, TextAlign, TextOverflow,
     TextStyleRefinement, UnderlineStyle, WhiteSpace, px, relative, rems,
 };
 pub use gpui_macros::{
@@ -754,6 +754,12 @@ pub trait Styled: Sized {
             repeat: cols,
             min_size: GridTemplateMinSize::Zero,
         });
+        self
+    }
+
+    /// Sets the grid columns one by one, for columns of different widths.
+    fn grid_col_tracks(mut self, tracks: impl IntoIterator<Item = GridTrack>) -> Self {
+        self.style().grid_col_tracks = Some(tracks.into_iter().collect());
         self
     }
 

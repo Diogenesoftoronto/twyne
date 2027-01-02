@@ -5,7 +5,7 @@
  * for handlers where a silent failure is worst (webhooks, scheduled jobs,
  * the LSP relay). Errors are logged to console with a `twyne:` prefix and
  * also forwarded to PostHog as `$exception` events when a project API key
- * is configured — using the same endpoint as the AI eval capture so there's
+ * is configured, using the same endpoint as the AI eval capture so there's
  * one signal stream.
  *
  * Usage:
@@ -19,7 +19,7 @@
  *     return new Response("internal error", { status: 500 });
  *   }
  *
- * Never rethrows — the caller owns the response/throw decision.
+ * Never rethrows. The caller owns the response/throw decision.
  */
 
 interface ReportArgs {
@@ -113,7 +113,7 @@ export function reportError({ feature, error, context }: ReportArgs): void {
         },
       }),
     }).catch(() => {
-      /* swallowed — see comment above */
+      /* swallowed; see comment above */
     });
   } catch {
     /* swallowed */

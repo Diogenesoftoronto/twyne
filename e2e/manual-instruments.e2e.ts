@@ -21,17 +21,20 @@ for (const viewport of [
         exact: true,
       }),
     ).toBeVisible();
-    for (const guideId of ["scene-bench", "instrument-room"]) {
+    for (const [guideId, count] of [
+      ["the-set", 5],
+      ["instrument-room", 2],
+    ] as const) {
       const guide = chapter.locator(
         `[aria-labelledby="${guideId}-guide-title"]`,
       );
       const steps = guide.locator(".manual-walkthrough-steps button");
-      await expect(steps).toHaveCount(2);
-      for (let i = 0; i < 2; i++) {
+      await expect(steps).toHaveCount(count);
+      for (let i = 0; i < count; i++) {
         await steps.nth(i).click();
         await expect(steps.nth(i)).toHaveAttribute("aria-pressed", "true");
         await expect(guide.locator(".manual-step-position")).toHaveText(
-          `Step ${i + 1} of 2`,
+          `Step ${i + 1} of ${count}`,
         );
         await expect
           .poll(() =>
@@ -54,12 +57,14 @@ for (const viewport of [
       }
       await steps.first().click();
       await expect(guide).toHaveScreenshot(
-        guideId === "scene-bench"
+        guideId === "the-set"
           ? `manual-${viewport.name}.png`
           : `manual-room-${viewport.name}.png`,
       );
       await guide.getByText("Read all the steps", { exact: true }).click();
-      await expect(guide.locator(".manual-written-steps li")).toHaveCount(2);
+      await expect(guide.locator(".manual-written-steps li")).toHaveCount(
+        count,
+      );
       expect(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= innerWidth,

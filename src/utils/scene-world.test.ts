@@ -262,7 +262,7 @@ describe("world credit math, guardrails, and snapshots", () => {
     expect(worldLowCreditWarning(SCENE_WORLD_MIN_CREDIT_MICROS * 5)).toBeNull();
   });
 
-  test("creates a ScenePicture snapshot compatible with Scene Bench comparison", () => {
+  test("a kept frame is a picture that can be read against the page", () => {
     const snapshot = createSnapshotPicture({
       passage,
       base64: "iVBORw0KGgo=",

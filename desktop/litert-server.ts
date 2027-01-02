@@ -6,7 +6,7 @@
  * LiteRT-LM bundle into the local registry, then starts LiteRT-LM's
  * OpenAI-compatible server on loopback. The web app (loaded in the window)
  * discovers the endpoint via URL params and talks to it through the existing
- * `litert` provider — no model code ships in the browser bundle.
+ * `litert` provider. No model code ships in the browser bundle.
  *
  * Everything here is best-effort: if the flag is off or the binary/model are
  * not bundled, `startLocalAiServer()` returns null and the desktop runs as the
@@ -158,7 +158,7 @@ export async function startLocalAiServer(): Promise<LocalAiServer | null> {
   const model = modelPath();
   if (!existsSync(bin) || !existsSync(model)) {
     console.warn(
-      `[twyne:litert] local AI enabled but assets missing — bin=${existsSync(bin)} model=${existsSync(model)}; running as thin shell.`,
+      `[twyne:litert] local AI enabled but assets missing (bin=${existsSync(bin)} model=${existsSync(model)}), running as thin shell.`,
     );
     return null;
   }

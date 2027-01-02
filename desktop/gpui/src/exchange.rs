@@ -506,7 +506,7 @@ mod tests {
     #[test]
     fn typst_import_and_export_preserve_bom_unicode_and_crlf_exactly() {
         let bytes =
-            "\u{feff}// untouched\r\n#let f(x) = x * 2\r\n\r\n= Å — café\r\n\r\n".as_bytes();
+            "\u{feff}// untouched\r\n#let f(x) = x * 2\r\n\r\n= Å, café\r\n\r\n".as_bytes();
         let document = import_typst(bytes, "folder/Untouched.TYP", "native", 77).unwrap();
         assert_eq!(document.folio.name, "Untouched");
         assert_eq!(document.projection, ProjectionState::Unavailable);

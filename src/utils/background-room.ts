@@ -3,13 +3,13 @@ import { predictedBreak } from "./flow-rhythm";
 import { currentModelLocale } from "../i18n/model-language";
 import { askJudgement } from "./judgement-client";
 /**
- * The background room — the editors read as you write.
+ * The background room: the editors read as you write.
  *
  * Convening is expensive and deliberate: five model calls over the whole
  * manuscript, triggered by a button. That is the right shape for "tell me what
  * you think", and the wrong shape for "keep up with me". So this module runs
- * the same five editors on a much narrower brief — only the material that is
- * new since they last looked, plus a digest of how the draft has been moving —
+ * the same five editors on a much narrower brief: only the material that is
+ * new since they last looked, plus a digest of how the draft has been moving,
  * on a trigger tuned to catch the moment a writer finishes a thought.
  *
  * The trigger has two conditions, and both must hold:
@@ -19,8 +19,8 @@ import { askJudgement } from "./judgement-client";
  *   2. A rhythm estimate whose p10 predicts a pause of at least 60 seconds,
  *      or {@link IDLE_MS} of observed idle time. Every keystroke resets the wait.
  *
- * On top of that sit two spend guards — a hard floor between passes and a
- * per-session cap — because this runs without the writer asking, and anything
+ * On top of that sit two spend guards: a hard floor between passes and a
+ * per-session cap. They exist because this runs without the writer asking, and anything
  * that spends their money unasked should be conservative by construction.
  *
  * Structurally this mirrors `background-research.ts`, which already solved the
@@ -124,7 +124,7 @@ let activeBrief: ProjectBrief | null = null;
 let activeFolioId: string | null = null;
 let activePersonas: Persona[] = [];
 let enabled = false;
-/** Text as of the last completed pass — the baseline for "what is new". */
+/** Text as of the last completed pass, the baseline for "what is new". */
 let lastReadText = "";
 /** Most recent draft text seen, so the idle timer has something to work on. */
 let latestText = "";
@@ -184,11 +184,11 @@ function clearIdleTimer(): void {
 }
 
 /**
- * Configure the watcher. Safe to call repeatedly — the latest arguments win,
+ * Configure the watcher. Safe to call repeatedly; the latest arguments win,
  * which is what the editor route needs when the writer switches folio.
  */
 export function startBackgroundRoom(args: {
-  /** Undefined when Qwik has not yet resumed the client — treated as absent. */
+  /** Undefined when Qwik has not yet resumed the client; treated as absent. */
   client: ConvexClient | null | undefined;
   brief: ProjectBrief | null;
   folioId: string | null;
@@ -280,7 +280,7 @@ export function stopBackgroundRoom(): void {
  * than from a caller-supplied string: the caller reads the draft through a
  * different path (`editor.getText()`) than the watcher does
  * (`paragraphTextFromHtml`), and the two must not be allowed to disagree about
- * where paragraphs begin — a mis-aligned baseline would make the next diff
+ * where paragraphs begin. A mis-aligned baseline would make the next diff
  * report the whole document as new.
  */
 export function noteExplicitConvene(): void {
@@ -360,7 +360,7 @@ export async function runPass(): Promise<PersonaFeedback[]> {
   const draftText = latestText;
   const diff = diffParagraphs(lastReadText, draftText);
   if (diff.added.length === 0) {
-    // Words moved but no paragraph is genuinely new — nothing to read.
+    // Words moved but no paragraph is genuinely new, so there is nothing to read.
     state.pendingWords = 0;
     setStatus("idle");
     return [];
@@ -538,7 +538,7 @@ interface QuietResponse {
 
 /**
  * Run the five editors over the new material. BYOK first, then the server
- * action — the same order the Cast panel uses, so the background room and the
+ * action, the same order the Cast panel uses, so the background room and the
  * explicit convene never disagree about which provider is in play.
  *
  * Returns an empty array rather than throwing when no provider is reachable:

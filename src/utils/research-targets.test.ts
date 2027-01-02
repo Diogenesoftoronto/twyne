@@ -95,7 +95,7 @@ describe("Dossier research mode", () => {
 
   test("recognizes the newsroom and academic formats writers actually type", () => {
     // These fell through to GENERAL before, so a reported feature never got
-    // the nonfiction mandate — the drafts most in need of fact-checking.
+    // the nonfiction mandate, though the drafts most in need of fact-checking.
     for (const format of [
       "Reported feature",
       "Opinion column",
@@ -273,11 +273,11 @@ That should be all that needs a source. Let me know if you want more.
   });
 
   test("contract fixture: one-element reply wrapped in stray prose and escape chars", () => {
-    const reply = `Understood. I've filed the findings — here is the chronogram.
+    const reply = `Understood. I've filed the findings: here is the chronogram.
 
 {"targets":[{"kind":"statistic","anchor":"Literacy rose 21.5% in the decade.","query":"literacy rate rise 21.5 percent decade research","reason":"needs a basis","importance":4}]}
 
-— yours truly, the librarian`;
+Yours truly, the librarian`;
     const parsed = parseResearchTargets(reply);
     expect(parsed).toHaveLength(1);
     expect(parsed[0].kind).toBe("statistic");

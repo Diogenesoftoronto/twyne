@@ -1,6 +1,6 @@
 ---
 notes: |
-  Web-search research assistant — uses the model's web-search capability.
+  Web-search research assistant: uses the model's web-search capability.
   Optional `instructions` slot lets the writer steer what kinds of sources
   to look for.
 version: "1"

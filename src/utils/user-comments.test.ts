@@ -1,6 +1,6 @@
 import { afterAll, afterEach, describe, expect, mock, test } from "bun:test";
 import { lockBrowserGlobalsForTestFile } from "./test-browser-globals-lock";
-// @ts-expect-error — jsdom ships JS only; no @types/jsdom is installed.
+// @ts-expect-error: jsdom ships JS only; no @types/jsdom is installed.
 import { JSDOM } from "jsdom";
 
 /**
@@ -188,7 +188,7 @@ describe("user-comments persistence", () => {
     expect(updated?.replies).toHaveLength(1);
     expect(updated?.replies[0].text).toBe("Reply text");
 
-    // Reload from the same store — replies must survive a re-read.
+    // Reload from the same store. Replies must survive a re-read.
     const reloaded = await loadUserComments();
     expect(reloaded[0].replies).toHaveLength(1);
     expect(reloaded[0].replies[0].text).toBe("Reply text");
@@ -234,7 +234,7 @@ describe("user-comments persistence", () => {
       id: "r-1",
       author: "You",
       authorKind: "user",
-      text: "I see your point — but…",
+      text: "I see your point, but…",
       createdAt: Date.now(),
     };
     const all = await appendUserCommentReply("missing-c", reply);

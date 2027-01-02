@@ -407,7 +407,7 @@ async function providerFetch(url: string): Promise<FetchedSource | null> {
   }
 }
 
-/* ── Local fallback — always available, never calls the network ─ */
+/* ── Local fallback: always available, never calls the network ─ */
 
 function localSearch(query: string, context: string): Source[] {
   // Deterministic stub so the panel has something to render in dev.
@@ -454,7 +454,7 @@ function localFetch(url: string): FetchedSource {
 /**
  * `RESEARCH_PROVIDER=notorganic`: search through Not Organic's metered
  * `/v1/web/search` as the writer's own linked account. Hosted inference is
- * already paid from that wallet, so research needs no separate search key —
+ * already paid from that wallet, so research needs no separate search key,
  * which matters because a deployment with no `RESEARCH_API_KEY` gives every
  * hosted writer placeholder results and an Apparatus that never finds a
  * source. The per-search ceiling is `NOTORGANIC_SEARCH_MAX_COST_MICROUSD`.

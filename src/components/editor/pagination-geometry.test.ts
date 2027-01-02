@@ -62,7 +62,7 @@ function assertGridInvariant(
 describe("buildNaturalStack", () => {
   test("adjacent margins collapse rather than sum", () => {
     // A paragraph's 0.85em bottom margin against a heading's 2.2rem top
-    // margin — the real pair from global.css. The browser takes the larger;
+    // margin: the real pair from global.css. The browser takes the larger;
     // an engine that added them would drift by 13.6px at every heading.
     const metrics = [
       block(100, { marginBottom: 13.6 }),
@@ -75,7 +75,7 @@ describe("buildNaturalStack", () => {
 
   test("the first block's top margin applies rather than collapsing through", () => {
     // The page canvas has padding, so there is nothing for it to collapse
-    // through — the margin is real space at the top of the page.
+    // through: the margin is real space at the top of the page.
     const tops = buildNaturalStack([block(100, { marginTop: 35.2 })]);
     expect(tops[0]).toBe(35.2);
   });
@@ -89,7 +89,7 @@ describe("buildNaturalStack", () => {
     const tops = buildNaturalStack(metrics);
     expect(tops[1]).toBe(120);
     // The break itself occupies nothing, so the next block sits where the
-    // break does — both land on the content top of the new page.
+    // break does: both land on the content top of the new page.
     expect(tops[2]).toBe(120);
   });
 
@@ -98,7 +98,7 @@ describe("buildNaturalStack", () => {
   });
 });
 
-describe("paginate — the ordinary cases", () => {
+describe("paginate: the ordinary cases", () => {
   test("an empty document is one page with no breaks", () => {
     expect(paginate([], GEO)).toEqual({ breaks: [], pageCount: 1 });
   });
@@ -113,7 +113,7 @@ describe("paginate — the ordinary cases", () => {
   test("an exact fit spaces by gap + both margins", () => {
     // Two 800px blocks against an 800px content box. The spacer has to carry
     // the bottom margin of page 1, the visual gap, and the top margin of
-    // page 2 — 100 + 20 + 100.
+    // page 2: 100 + 20 + 100.
     const metrics = [block(800), block(800)];
     const result = paginate(metrics, GEO);
     expect(result.breaks).toHaveLength(1);
@@ -149,7 +149,7 @@ describe("paginate — the ordinary cases", () => {
   });
 });
 
-describe("paginate — blocks taller than a page", () => {
+describe("paginate: blocks taller than a page", () => {
   test("an oversized block keeps its page and spans several sheets", () => {
     // 2500px of ink against a 1020px grid period → it covers three sheets,
     // so the block after it opens page 3.
@@ -186,8 +186,8 @@ describe("paginate — blocks taller than a page", () => {
   });
 
   test("a heading is never marooned on a blank page by the paragraph it opens", () => {
-    // The reported bug. The backwards keepWithNext walk cannot move here —
-    // the heading is already the first block after `runStart` — so the run
+    // The reported bug. The backwards keepWithNext walk cannot move here,
+    // the heading is already the first block after `runStart`, so the run
     // used to close with nothing on the sheet but the heading, once per
     // oversized paragraph.
     const metrics = [
@@ -211,7 +211,7 @@ describe("paginate — blocks taller than a page", () => {
   });
 });
 
-describe("paginate — manual page breaks", () => {
+describe("paginate: manual page breaks", () => {
   test("a page break forces a break even mid-page", () => {
     const metrics = [block(100), pageBreakBlock(), block(100)];
     const result = paginate(metrics, GEO);
@@ -273,7 +273,7 @@ describe("paginate — manual page breaks", () => {
   });
 });
 
-describe("paginate — keepWithNext", () => {
+describe("paginate: keepWithNext", () => {
   test("a heading stranded at the foot of a page moves down with its text", () => {
     const metrics = [
       block(700),
@@ -338,7 +338,7 @@ describe("paginate — keepWithNext", () => {
   });
 });
 
-describe("paginate — degenerate input", () => {
+describe("paginate: degenerate input", () => {
   test("zero-height blocks do not loop or invent pages", () => {
     const metrics = Array.from({ length: 200 }, () => block(0));
     const result = paginate(metrics, GEO);
@@ -367,7 +367,7 @@ describe("paginate — degenerate input", () => {
   });
 });
 
-describe("paginate — the tail element", () => {
+describe("paginate: the tail element", () => {
   test("the manuscript notes block can push the page count up", () => {
     const metrics = [block(700)];
     expect(paginate(metrics, GEO).pageCount).toBe(1);
@@ -380,7 +380,7 @@ describe("paginate — the tail element", () => {
   });
 });
 
-describe("paginate — stability", () => {
+describe("paginate: stability", () => {
   const metrics = [
     block(300),
     block(120, { keepWithNext: true, marginTop: 35.2 }),

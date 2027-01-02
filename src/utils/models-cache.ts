@@ -1,11 +1,11 @@
 /**
- * On-device model files — download, keep, and evict.
+ * On-device model files: download, keep, and evict.
  *
  * The download-and-evict capability that both the Supertonic voice pack and
  * any future local model share. Files land in the IndexedDB `models` store
  * keyed by their remote URL, which lets the transformers.js fetcher be
  * redirected to them (see `supertonic-tts.ts`) so inference keeps working
- * offline after the first download — and lets the writer reclaim the space
+ * offline after the first download, and lets the writer reclaim the space
  * with one action.
  *
  * Everything is browser-only and degrades to safe defaults (no-ops / null)
@@ -217,7 +217,7 @@ export async function downloadModelBundle(
       progress: 0,
       error: "This browser cannot store the voice pack.",
     });
-    throw new Error("IndexedDB unavailable — cannot store the voice pack.");
+    throw new Error("IndexedDB unavailable. Cannot store the voice pack.");
   }
 
   for (const file of manifest) {

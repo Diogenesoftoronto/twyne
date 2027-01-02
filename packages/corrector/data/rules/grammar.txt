@@ -1,0 +1,783 @@
+# Words written for one another, where the grammar of the place gives it away.
+
+# your, you're
+slip! | [your] a|an|the|gonna|welcome !<NN,NNS> | you're
+slip! | ^ [your] going|trying|coming to|home|out|on|back|away|in|up|down | you're
+slip! | !about|of|with|for|by|to|without|on|from|mind|after|before|like|against|in [your] going|trying|coming to|home|out|on|back|away|in|up|down | you're
+slip! | [your] not|probably|supposed|just|always|never a|an|the|to|going|sure|gonna | you're
+slip! | [you're] own|mother|father|house|name|life|mind|turn|friend|friends|family|eyes|hand|hands|head|heart|car|dog|wife|husband|job|phone|brother|sister|son|daughter|face|shoes|parents|room | your
+# its, it's
+slip! | [its] a|an|the|been|gonna|because|what|where|how|why|me|you|him|us|raining|snowing|okay|ok | it's
+slip! | [its] not|just|only|also|really|always|never|so|too|still|probably a|an|the|not|been|going|to|that|if|because|hard|easy|good|bad|like|about|just|much|over|late|early | it's
+slip! | [its] hard|easy|important|possible|impossible|difficult|clear|true|time|nice|good|better|best|great to|that | it's
+slip! | [its] going|getting|coming|working|happening|raining to|a|the|out|up|on|better|worse|late|dark|back | it's
+slip! | [it's] own | its
+slip! | <V>-%say [it's] %limbs | its
+slip | of|in|on|with|from|by|for|at|into|under|over|through|upon|within|without|against|between|inside|across|beneath|behind|above|around|beyond [it's] <NN,NNS> | its
+slip | of|in|on|with|from|by|for|at|into|under|over|through|upon|within|without|against|between|inside|across|beneath|behind|above|around|beyond [it's] <JJ> <NN,NNS> | its
+slip | [it's] tail|wings|head|legs|roots|shell|walls|name|origin|origins|surface|size|shape|colour|color|feet|mouth|owner|founder|mother is|was|were|are|has|had|and|in|to | its
+slip | [its] by|far|kind|sort far|from|of | it's
+slip! | [its] about time | it's
+slip! | what|how|why|where|who|that|because|if|when|think|know|hope|say|said|guess|but|so|and [its] like|going|called|not | it's
+slip | all|both|has|have|had|got|lost|lose|losing|knows|makes|shows [it's] <NN,NNS> <STOP,COMMA,IN,CC,TO> | its
+slip | are|is|was|were [it's] <NN,NNS> <STOP,COMMA,CC> | its
+
+# their, there, they're
+slip! | [their] is|are|was|were|isn't|aren't|wasn't|weren't|seems|exists | there
+slip! | [their] has|have|had|will|must|may|might|would|could been|be | there
+slip! | [their] a|an|the|not|gonna|so|both|all <DT,JJ,VBG,VBN,IN,TO,RB,NN,NNS> | they're
+slip! | [their] going|trying|coming|getting|talking|looking to|home|out|on|back|away|in|up|down|for|at|about|a|the | they're
+slip! | [there] own|parents|mother|father|names|lives|heads|faces|feet|children|kids|hearts|minds|eyes|hands|bodies|voices|wives|husbands|houses|homes|families|friends|clothes|shoes|jobs|work | their
+slip | of|with|for|about|into|through|from [there] house|home|car|room|dog|life|own|family|country|team|school|office|company|city|land|minds|hands|respective|new|old|first | their
+slip! | [there] going|trying|coming|getting to|a|the|better|worse | they're
+slip! | [they're] own|parents|mother|father|names|lives|heads|faces|feet|children|kids|hearts|minds|eyes|hands|bodies|voices|house|houses|home|homes|family|families|friends|clothes|shoes|jobs|way | their
+slip! | [they're] is|are|was|were|isn't|aren't|wasn't|weren't|has | there
+slip! | think|know|hope|guess|believe|say|said|sure|that|if|because [your] right|wrong|mistaken|crazy|kidding|joking <STOP,COMMA> | you're
+slip! | if|when|because|that|hope|think|know|since|sure|glad|sorry|unless [your] interested|able|unable|ready|sure|happy|afraid|willing|looking|trying|going|not|still|already|bored|tired|hungry|sick|free | you're
+slip | ^ [you] <JJ>? <NN>-%crowd is|was|has|isn't|wasn't|hasn't | your
+slip | with|for|from|of|about|on|in|is|are|was [you] own|name|house|car|phone|team|computer|account|mother|father|brother|sister|wife|husband|dog|cat|room|book|job|email|address|life|mind|family | your
+slip | do|does|did [you] own|car|team|computer|mother|father|brother|sister|wife|husband|job|life|family | your
+slip | ^|if|because|but|that|think|when|know|says|said|and|so|hope [there] <VBG>-being|according|including|waiting|sitting|standing|looking|lying|hanging|using|making|having|speaking|talking|staring|wondering|trying|watching <TO,DT,PRP,IN,RB,STOP> | they're
+
+# the, they
+slip! | ^ [the] are|were|have|cannot|can't|don't|didn't|won't|couldn't|wouldn't|shouldn't|do|did|went|said|came|got|want|wanted|know|knew/F !is | they
+slip! | that|when|if|because|as|and|but|way|what|where|how|why [the] are|were|cannot|can't|don't|didn't|won't|couldn't|wouldn't|shouldn't|went|came|want|wanted|knew/F !<VBD,VBZ> | they
+
+# whose, who's
+slip! | [who's] idea|house|car|side|turn|fault|name|names|book|dog|phone|coat|hat|bag|job|life|mother|father|wife|husband|son|daughter|parents|eyes|face|work|own | whose
+slip! | [whose] going|coming|been|there|the|a|an|not|gonna|afraid|responsible|willing|ready|here | who's
+# to, too, two
+slip! | %be|way|far|not|got|drink|drank|eat|ate|spent|it's|that's [to] much|many | too
+slip! | %be|way|far|none [to] late|early|big|small|hard|easy|young|tired|good|bad|high|low|far|loud|expensive|cheap|heavy|dark|bright|weak|strong|dangerous|scared|afraid|proud|sick|drunk|stupid|smart|tall|thin|fat|deep|wide|old|hot|cold|difficult|important | too
+slip! | [to] much for|$ | too
+slip! | ^ me|you [to] $ | too
+slip | , [to] $ | too
+slip! | going|want|wanted|wants|have|has|had|need|needs|needed|trying|able|used|about|supposed|ready|tried|time|how|ought|like|likes|try|seem|seems|seemed|begin|began [too] be|go|do|get|have|see|make|take|come|give|know|say|tell|find|leave|stop|help|keep|play|work|eat|sleep|run | to
+slip! | {go|come|drive|return|move|fly|travel} [too] the|a|%my|school|work|bed|church|sleep|<NNP> | to
+slip! | [two] much|many|soon | too
+slip! | going|want|wanted|have|need|needed|like|able|trying|used|had [two] be|go|do|get|have|see|make|know|take|say|tell|find|give|come|keep | to
+slip! | [too] years|months|weeks|days|hours|minutes|men|women|people|children|boys|girls|brothers|sisters | two
+slip! | [to] soon|often <STOP,COMMA,TO,CC>|for | too
+slip! | go|goes|went|gone|going|too|far [to] far <STOP,COMMA,CC,IN> | too
+slip | %be|being|been|get|got|getting|way|seem|seems|seemed|feel|feels|felt|looks|looked [to] <JJ>-%doing|many|deep <STOP,COMMA,TO,CC,IN> | too
+slip! | %be|being|been|way [to] <JJ>-%doing|many|deep to|for | too
+slip | {give|get|have|take|spend|pay|put|ask|say|see|know|cost}/V [to] much|many <NN,NNS,STOP,IN,TO> | too
+
+# then, than
+slip! | rather|other [then] <DT,PRP,PRP$,CD,NNP,NN,NNS,IN,WP,WRB,JJ,VBG,VB> | than
+slip | better|more|less|worse|bigger|smaller|higher|lower|older|younger|greater|fewer|faster|slower|longer|shorter|easier|harder|stronger|weaker|larger|nicer|sooner|closer|cheaper|richer [then] <DT,PRP,PRP$,CD,NNP,NN,NNS,IN,WP,WRB,JJ,VBG,PDT> | than
+slip | no|any <JJR,RBR> [then] <DT,PRP,PRP$,CD,NNP,NN,NNS,IN,WP,WRB,JJ,VBG> | than
+slip! | and|but|since|until|by|back|just [than] <DT,PRP,PRP$,NNP,EX,VBD,VB,COMMA,STOP> | then
+slip! | ^ [than] <PRP,DT,EX,PRP$,NNP> <F,RB,NN,JJ> | then
+slip | more|less|fewer <JJ,RB,NN,NNS> [then] <DT,PRP,PRP$,CD,NNP,WP,WRB,JJ,VBG,NNS> | than
+
+# lose, loose
+slip! | to|%modal|%do|not|never|you|i|we|they|gonna [loose] %my|weight|money|control|sight|track|touch|interest|faith|hope|heart|time|sleep|face|patience|everything|something|anything|nothing|consciousness|count|ground|hair|balance|him|her|them|it|you|me|a|the | lose
+slip! | [loosing] %my|weight|money|control|sight|track|touch|interest|faith|hope|heart|time|sleep|face|patience|everything|consciousness|count|ground|hair|balance|him|her|them|it|you|me|a|the|streak | losing
+slip! | [looses] %my|weight|money|control|sight|track|touch|interest|faith|hope|heart|time|sleep|face|patience|everything|consciousness|him|her|them | loses
+slip! | [lose] cannon|ends|fitting | loose
+# affect, effect
+slip! | the|an|any|no|its|this|that|some|little|great|negative|positive|profound|direct|lasting [affect] on|of|is|was|that|,|<STOP> | effect
+slip! | the|its|any|no|some|side|special|negative|positive|harmful [affects] on|of|are|were|, | effects
+slip! | side|special|sound|greenhouse|ripple|domino|knock [affect] | effect
+slip! | {take|have|come} [affect] | effect
+slip! | into|in [affect] | effect
+slip! | cause and [affect] | effect
+slip | will|would|can|could|may|might|doesn't|didn't|not|won't|don't|does|did|also [effect] %my|you|him|me|us|them|people|it | affect
+slip! | [effects] me|him|us|them|you|everyone|how|people | affects
+slip! | %be|not|badly|deeply|greatly|directly|most|severely [effected] by | affected
+# led, lead
+slip! | had|has|have|been|having|was|were|being|i've|he|she [lead] by|to|into|astray|away|me|him|us|them|the way | led
+slip | %have [lead] a|an|the|%my|on|up|down|out|off | led
+# past, passed
+slip! | {walk|run|drive|go|get|move|slip|rush|hurry|fly|sail|look|stare|gaze|push|brush|stride|march|ride|race|sweep|squeeze}/V [passed] <DT,PRP,PRP$,NN,NNS,NNP> | past
+slip! | {walk|run|drive|go|get|move|slip|rush|hurry|fly|sail|look|stare|gaze|push|brush|stride|march|ride|race|sweep|squeeze}/V right|straight|just [passed] | past
+slip! | half|quarter|minutes [passed] %ones|ten|eleven|twelve|noon|midnight | past
+slip! | in the [passed] | past
+slip! | the|these|this [passed] few|year|month|week|two|three|decade|days|day|couple|several|weeks|months|years|century | past
+# quite, quiet
+slip! | [quiet] often|different|sure|possible|possibly|simply|literally|frankly|good|nice|certain|clear|interesting|important|well | quite
+slip! | [quiet] a few|lot|bit|number | quite
+slip! | so|very|too|keep|kept|stay|stayed|remain|remained [quite] $|,|and|now | quiet
+slip! | peace and [quite] | quiet
+slip | %be [quite] $ | quiet
+# know, no, now
+slip! | ^ [know] one <F,RB,VB> | no
+slip! | [know] longer|doubt | no
+slip! | %they|don't|didn't|doesn't|let|you'll|never|not [no] that|what|how|why|who|where|when|if|it|him|her|me|them|anything|nothing|about | know
+slip! | don't|didn't|doesn't|never|you'll [now] how|what|why|who|that|it|where|if|anything|him|her | know
+slip! | right|until|till|by|just|up [know] $|, | now
+# new, knew
+slip! | %they|who|never|always [new] that|what|how|it|him|the|them|about|where|why|who|she|he|i|they|you|exactly|nothing|something|everything|better | knew
+slip! | a|the|brand|my|your|our|their [knew] <NN,NNS,JJ> | new
+# through, threw, though
+slip! | {go|walk|run|look|get|come|pass|drive|break|cut|push|climb|move|fly|read|live|see}|halfway|right|straight [threw] the|a|%my|it|them|this|that|an | through
+slip | he|she|i|they|we|who [through] it|him|himself|herself|them|up|away|open|himself|a | threw
+slip! | even [through] %they|there|it's|he's|she's|i'm | though
+slip! | as [through] | though
+# accept, except
+slip! | everyone|everything|nothing|anyone|nobody|anything|none|everybody [accept] for|me|him|her|the|that|when|us|them|%my|one|a|<NNP> | except
+slip | , [accept] for|that|when|one | except
+slip | to|will|can|can't|cannot|won't|please|would|could|must|don't|didn't|not [except] the|a|an|%my|that|it|this|him|them|responsibility|defeat|credit|gifts|payment|any | accept
+slip | widely|generally|%be|not [excepted] by|as|into|to|for|at | accepted
+# here, hear
+slip | to [here] you|him|them|it|what|about|from | hear
+slip! | can|can't|couldn't|could|didn't|cannot|don't|did [here] you|him|her|me|them|it|what|about|from|anything|that|the|us|how|a|this|%my | hear
+slip! | over|right|around|up|down|out|in|stay|sit [hear] $|,|and|with|for|on|in|to | here
+slip! | ^ [hear] is|are|comes|goes | here
+slip! | come|came|get|you're|i'm|we're|he's|is|are|was [hear] $ | here
+# where, were, we're
+slip! | they|we [where] <VBG,JJ,DT,RB,IN,VBN> | were
+slip | you [where] <VBG,JJ,VBN> | were
+slip! | there [where] many|two|no|some|a|several|people|three|few|still|also | were
+slip! | [were] is|are|did|do|does|was|have | where
+slip | know|knew|asked|wondered|remember|forgot|tell|see [were] he|she|it|they|i|we <F,VB> | where
+slip! | they|you|there|people [we're] | were
+slip | ^ [were] gonna|almost|getting|having|trying | we're
+# by, buy
+slip | want|wants|wanted|need|needs|needed|like|have|had|going|decided|able|went|plan|planned|trying|afford|try|here|how to [by] a|an|some|it|one|them|food|groceries|new|more|milk|me|him|us|you|another|two|tickets | buy
+slip | will|can't|couldn't|gonna|should|i'll|let's|we'll|could|can [by] a|an|some|it|one|them|food|groceries|new|more|milk|me|him|us|you|another|two|tickets | buy
+slip! | stood|walked|passed|sat|drove|written|made|done|caused|followed|surrounded|owned|eaten|created|killed|led|side|stand|nearby [buy] <DT,PRP,PRP$,NNP,NN,NNS,VBG> | by
+# advice, advise; breath, breathe; choose, chose
+slip! | %modal|please|strongly|%do [advice] %me|the|a|an|%my|against|that|<NNP> | advise
+slip | to [advice] %me|my|your|their|our | advise
+slip! | some|any|good|bad|the|%my|of|this|legal|medical|much|best|free|sound|professional|friendly|for [advise] | advice
+slip! | can|can't|cannot|couldn't|could|didn't|don't|barely|hardly [breath] $|,|in|again|the|deeply|and|easy|easily|through|for|properly|slowly|out | breathe
+slip! | to [breath] in|again|the|deeply|easy|easily|through|properly|slowly|out | breathe
+slip! | a|the|deep|of|every|shallow|single|quick|sharp|heavy|my|your|his|its|our|their [breathe] | breath
+slip! | to|%modal|didn't|don't|did|doesn't [chose] | choose
+slip! | %have [choose|chose] | chosen
+# principal, principle
+slip! | [principle] reason|cause|character|characters|source|investigator|dancer|city|role|actor|aim|concern|value|component|goal|sum|parts | principal
+slip! | school|vice|deputy [principle] | principal
+slip! | basic|guiding|first|general|fundamental|founding|moral|scientific [principal] of | principle
+slip! | basic|guiding|first|general|fundamental|founding|moral|scientific [principals] | principles
+slip! | on|in [principal] $|, | principle
+# clothes, cloths; dessert, desert
+slip | new|dirty|warm|expensive|wear|wearing|summer|winter|school|work|nice|%my [cloths] | clothes
+slip! | for [desert] $|,|and | dessert
+slip! | [desert] menu|wine|spoon|fork|bowl|recipe|recipes|trolley | dessert
+slip! | [dessert] island|sand|sands|storm|heat|sun|landscape|winds | desert
+# every day, may be, a while and their kind
+two-words! | [everyday] $ | every day
+two-words! | [everyday] <PRP,DT> | every day
+one-word! | %my|the|of|in|an [every day] life|lives|objects|tasks|use|activities|routine|items|clothes|language|speech | everyday
+two-words! | for|in|after|quite [awhile] | a while
+slip | [all ready] there|here|been|in|at|gone|done|a|the|<VBN,VBD> | already
+slip! | ^ [may be] <PRP,DT,EX> | maybe
+slip | it|there|he|she|they|that|this|which [maybe] a|an|the|that|some|<VBN,VBG,JJ,DT> | may be
+two-words! | %modal|didn't|don't|please|did [setup] | set up
+two-words! | %modal|didn't|don't|please|did|to [login] !<NN,NNS> | log in
+two-words! | %modal|didn't|don't|please|did|to [logout] | log out
+two-words! | %modal|didn't|don't|please|did [backup] | back up
+two-words! | %modal|didn't|don't|please|did [cleanup] | clean up
+two-words! | %modal|didn't|don't|please|did [checkout] | check out
+two-words! | %modal|didn't|don't|please|did [shutdown] | shut down
+two-words! | %modal|didn't|don't|please|did [pickup] | pick up
+two-words! | %modal|didn't|don't|please|did [startup] | start up
+two-words! | %modal|didn't|don't|please|did [workout] | work out
+two-words! | %modal|didn't|don't|please|did [breakdown] | break down
+two-words! | %modal|didn't|don't|please|did [breakup] | break up
+two-words | to [setup] <DT,PRP,PRP$> | set up
+two-words | to [pickup] <DT,PRP,PRP$> | pick up
+two-words | to [cleanup] <DT,PRP,PRP$> | clean up
+two-words | to [backup] <DT,PRP,PRP$> | back up
+one-word | [can not] !only|just|but | cannot
+one-word! | [through out] the|%my|a | throughout
+one-word! | [no where] $|near|to | nowhere
+
+# could of
+could-of! | could|would|should|couldn't|wouldn't|shouldn't|coulda [of] <VBN,VBD,RB,VB,JJ,NN,DT,PRP> | have | $1
+could-of! | must [of] <VBN,VBD,DT,PRP>|been|just | have | $1
+could-of! | might|may|might've [of] been|had|gone|done|never|not|also|just|<VBN> | have | $1
+
+# a form that cannot stand where it does
+after-modal! | needn't|can't|won't|couldn't|wouldn't|shouldn't|mustn't [to] <VB>-%nameverb | ~ | $1 ; $1
+after-modal! | <PRP,NNS,NNP> must|should|might|may|would|shall [to] <VB>-%nameverb | ~ | $2 ; $2
+after-modal! | ^ <PRP,NNS,NNP> can|could [to] <VB>-%nameverb | ~ | $3 ; $3
+after-modal! | !what|all|everything|best|whatever|much|way|things|anything|little|hard|well|fast <PRP,NNS,NNP> can|could [to] <VB>-%nameverb | ~ | $3 ; $3
+word-form! | {want} [that i] | me to | that I ; me to
+word-form! | want|wants|wanted [that he] | him to | that he ; him to
+word-form! | {want} [that she] | her to | that she ; her to
+word-form! | {want} [that we] | us to | that we ; us to
+word-form! | {want} [that they] | them to | that they ; them to
+word-form! | {want} [that you|it] | $2:plain to | that $2 ; $2:plain to
+missing-word | i'd|you'd|he'd|she'd|we'd|they'd [like|love|prefer] <VB>-%nounlike <DT,PRP,PRP$,NNP,TO,IN,RB,STOP> | $2 to
+missing-word | <PRP> would [like|love|prefer] <VB>-%nounlike <DT,PRP,PRP$,NNP,TO,IN,RB,STOP> | $3 to
+missing-word | ^|<COMMA>|if|because|but|and|so|when|think|hope|said <PRP> [want|wants|wanted|needs|needed|try|tried|tries|hope|hoped|decide|decided|plan|planned|begin|began] <VB>-%nounlike <DT,PRP,PRP$,TO,IN,RB,STOP> | $3 to
+missing-word | ^|<COMMA>|if|because|but|and|so|when|think|said i|we|they|you [need] <VB>-%nounlike|not|only|worry|fear|hardly <PRP,PRP$,TO,IN,STOP>|the|a|an|this|that|these|some | $3 to
+missing-word | %be [able|unable|going|willing|ready|supposed|allowed|about|happy|glad] <VB>-%nounlike <DT,PRP,PRP$,NNP,TO,IN,RB,STOP> | $2 to
+missing-word | ^ [he|she|it] <VBG>-being|having|barring|considering|including | $1 is / $1 was
+missing-word | ^ [we|they] <VBG>-being|having|barring|considering|including | $1 are / $1 were
+missing-word | ^ [you] <VBG>-being|having|barring|considering|including <DT,PRP,PRP$,TO,IN> | $1 are / $1 were
+missing-word | ^ [i] <VBG>-being|having <DT,TO,IN,PRP,PRP$,RB> | I am / I was
+missing-word! | ^ [i] so|very|too|really|not sorry|sure|happy|sad|tired|glad|afraid|hungry|angry|proud|excited | I am
+missing-word! | ^ [i] sorry|afraid|glad|happy|sad|tired|hungry | I am
+missing-word | ^|if|that|because|but|sure|certain|whether|when|although|though|since [it] possible|impossible|worse|better|worth|easy|hard|difficult|easier|harder|necessary|important|beyond|cheaper|nice|great|good|bad|cold|hot|late|raining|snowing <IN,TO,STOP,COMMA,CC,DT>|that | it is / it was
+missing-word! | ^|if|that|because|but|think|sorry|afraid|sure [we|they|you] able|unable|ready|willing|sorry|sure|happy|afraid|aware <TO,IN,STOP,DT,PRP>|that | $2 are / $2 were
+missing-word! | ^|if|that|because|but|sorry|afraid|sure [he|she|it] able|unable|ready|willing|sorry|sure|happy|afraid|aware <TO,IN,STOP,DT,PRP>|that | $2 is / $2 was
+missing-word | if|think|know|that|because|see|whether|sure [there] a|an|any|some|many|no|several|enough|too <NN,NNS,JJ> | there is / there are
+missing-word | ^|if|think|know|because|whether|sure|that [this] a|an <NN,JJ> <NN,NNS,STOP,COMMA> | $2 is
+word-form! | ^|how|why|what|when|where [do] you|we|they interested|able|ready|sure|afraid|aware|tired|happy|busy|free|hungry|sorry | are
+word-form! | ^|how|why|what|when|where [does] he|she|it interested|able|ready|sure|afraid|aware|tired|happy|busy|free|hungry|sorry | is
+word-form! | ^|how|why|what|when|where [did] you|we|they interested|able|ready|sure|afraid|aware|tired|happy|busy|free|hungry|sorry | were
+word-form! | <PRP,NNS,NN,NNP> [is] been <VBN,VBG,JJ,DT,IN> | has
+word-form! | <PRP,NNS,NN,NNP> [are] been <VBN,VBG,JJ,DT,IN> | have
+word-form | i [am] here|married|sick|ill|alone|awake|away since|for <CD,DT,NN,NNS,NNP,JJ> | have been
+word-form | he|she|it [is] here|married|sick|ill|alone|awake|away since <CD,DT,NN,NNS,NNP,JJ> | has been
+word-form | we|they|you [are] here|married|sick|ill|alone|awake|away since <CD,DT,NN,NNS,NNP,JJ> | have been
+word-form! | ^|<COMMA>|and|but|because|that|if there %be [not] <NN,NNS>-%crowd !enough | no
+word-form! | %do [no] <VB> !as | not
+
+word-form! | make|makes|made|making|let|lets|letting him|me|us|them|you|it [<VBZ>] | $3:plain | $3 ; $3:plain
+word-form | made|make|makes|let|lets him|me|us|them|you [<VBD>] | $3:plain | $3 ; $3:plain
+
+# other, others; an, and; every, ever; now, know; one, once
+slip | what|how|if|that|when|while|^|and|but|because|as|where [other] <MD,VBP,VBD,NVC>-%do !<NN,NNS,NNP,JJ> | others
+slip! | by|with|from|for|to|than|about [other] <STOP,COMMA> | others
+slip! | [an] he|she|they|we|the|his|her|their|my|your|then|has|had|went|said|to|so|if|when|who|that|from|with | and
+slip! | [an] i <VBP,VBD,MD> | and
+slip! | [an] it <VBZ,VBD,MD> | and
+slip! | [an] a <JJ,NN,NNS,RB>-priori|la|capella | and
+slip! | %few [an] a half | and
+slip | ^ [ever] <NN> <VBD,VBZ,MD,IN,NN> | every
+slip! | each and [ever] | every
+slip! | [ever] single|other day|night|morning|week|month|year|time|one|person|house|man|woman|child | every
+slip! | %they [every] <VB,VBN,VBD,VBP> | ever
+slip! | %have|%do|%modal|if %they [every] <VB,VBN> | ever
+slip! | don't|didn't|doesn't|you|to [now] that|how|what|why|who|where|whether|if|anything|nothing|something|everything|much|enough | know
+slip! | don't|didn't|doesn't [now] <STOP> | know
+slip! | every [know] and then|again | now
+slip! | well|better|best|also|is|was|are|were|been [know] for|as|by|to | known
+slip! | every|only|just|least|^|<COMMA> [one] in a while | once
+slip! | ^ [one] upon a time | once
+slip | <IN,CC,VBZ,VBP,COMMA>|is|was|^ [once] of the|these|those|my|your|his|her|our|their|them|us | one
+slip | %be|i'm|he's|she's|it's|feel|feels|felt|feeling|seems|seemed|looks|looked [bit] <JJ,RBR,JJR> | a bit
+slip! | %have|got|was|is|of|having|been [bit] of a|an | a bit
+slip! | please|can|could|to|will|would|i'll [contract] me|us|him|her|you | contact
+slip! | %my|our|the|a|this|that|his|her|their|last|first|next [massage] to|from|was|says|said|about | message
+slip! | give|gave|given|giving|some|any|need|good|bad|of|your|my|his|her|for|legal|medical [advise] <STOP,COMMA,IN,TO,CC> | advice
+slip! | i|you|we|they|to|would|strongly|will|can|please|should [advice] you|him|her|them|against|that|us|me|anyone|everyone | advise
+slip! | ^ [thank] to <DT,NNP,PRP$,PRP,JJ> | thanks
+preposition! | i|we {thank}/V [to] <DT,NNP,PRP$,PRP> | ~ | to ; thank
+
+# used to, supposed to
+used-to! | ^ %they [use] to <VB> | used | used to
+used-to | but|and|when|where|as|because|that %they [use] to be|go|live|play|have|work|love|like|do|think|say | used | used to
+used-to! | %be|got|get|getting|gotten|become|became|not [use] to | used | used to
+used-to! | %be|not [suppose] to | supposed | supposed to
+used-to! | didn't [used] to | use | didn't use to
+used-to! | did %they|it|the|there [used] to | use | did … use to
+
+# pronouns
+pronoun! | between %me|<NNP> and [i] | me
+pronoun! | between [he and i] | him and me
+pronoun! | between [she and i] | her and me
+pronoun | for|with|to|from|about|of|by|like|against|at <NNP> and [i] $ | me
+pronoun | for|with|to|from|about|of|by|like|against|at you|him|her|them and [i] $ | me
+pronoun | for|with|to|from|about|of|by|like|against|at %my <NN> and [i] $ | me
+pronoun | {give|tell|show|send|bring|ask|invite|let|help|want} %my <NN> and [i] | me
+pronoun | ^ [me and him] <F> | he and I
+pronoun | ^ [him and me] <F> | he and I
+pronoun | ^ [me and her] <F> | she and I
+pronoun | ^ [her and me] <F> | she and I
+pronoun | ^ [me and them] <F> | they and I
+pronoun | ^ [me and you] <F> | you and I
+pronoun | ^ [me and %my <NN>] <F> | $3 $4 and I
+pronoun | ^ [me and <NNP>] <F> | $3 and I
+pronoun | ^ [%my <NN> and me] <F> | $1 $2 and I
+pronoun | ^ [<NNP> and me] <F> | $1 and I
+pronoun! | ^ [him and i] | he and I
+pronoun! | ^ [her and i] | she and I
+pronoun! | ^ [him] and <NNP> <F> | he
+pronoun! | ^ [her] and <NNP> <F> | she
+pronoun | of|like|in|on|with|for|all [them] things|days|people|kids|boys|girls|guys|books|shoes|folks|men|women|dogs|horses|trees|hills | those
+pronoun | , [whom] is|was|are|were|has|had !<PRP,DT,NNP,PRP$> | who
+pronoun | ^ to|with|for|from [who] <MD,VBD,VBZ,VBP> | whom
+pronoun | {give|tell|show|send} [we] the|a|all | us
+
+pronoun | but|that|because|if|when|while|and|so|, [me and %my <NN>] <F> | $4 $5 and I
+pronoun | but|that|because|if|when|while|and|so|, [%my <NN> and me] <F> | $2 $3 and I
+pronoun | but|that|because|if|when|while|so [me and <NNP>] <F> | $4 and I
+pronoun | for|with|to|from|about|of|by|like|against|at|on|between <NNP> and [i] <STOP,COMMA>|about|for|at|in|on|but|to|with | me
+pronoun | and|or [myself] <F> | I
+pronoun | for|with|to|from|between|contact|email|call|see|ask|tell <NNP,PRP>|%me and|or [myself] | me
+
+# comparisons
+compare! | [more <JJR,RBR>] | $2
+compare! | [most <JJS>] | $2
+compare! | [less better|worse|easier|harder|bigger] | $2
+compare | [equally as] <JJ> | equally / as
+
+compare! | [more|most <JJR,JJS>] of | $2
+
+# less, fewer
+fewer | !or|no|and|the|a [less] people|things|words|calories|cars|friends|students|problems|mistakes|children|items|customers|errors|accidents|jobs|books|steps|chances|choices|options|clothes|trees|houses|birds|users|members|women|men|shops|trains|visitors|animals|rules|questions|players|reasons|patients|soldiers|games|pages|tears | fewer
+fewer | ^ [less] people|things|words|calories|cars|friends|students|problems|mistakes|children|items|customers|errors|accidents|jobs|books|women|men | fewer
+fewer | [amount] of people|times|books|cars|things|students|women|men|children|words|friends|errors|mistakes|items|users|customers|players|games|questions|problems|houses|trees|animals|stars|ships|soldiers|visitors | number
+fewer | large|small|huge|vast|enormous [amounts] of people|books|cars|things|students|women|men|children|words|friends|items|users|customers|players|questions|soldiers|visitors | numbers
+fewer! | [much] people|books|cars|things|friends|times|problems|students|children|words|questions|men|women|houses|days|animals | many
+fewer! | [many] information|advice|money|furniture|knowledge|homework|equipment|research|evidence|progress|traffic|luggage|music|bread|rain|sugar|happiness|patience|courage !<NN,NNS> | much
+
+# two negatives
+negative | don't|doesn't|didn't|can't|couldn't|won't|wouldn't|haven't|hasn't|hadn't <VB,VBN,VBD,VBP> [nothing] | anything
+negative | don't|doesn't|didn't|can't|couldn't|won't|wouldn't|haven't|hasn't|hadn't <VB,VBN,VBD,VBP> [nobody] | anybody
+negative | don't|doesn't|didn't|can't|couldn't|won't|wouldn't|haven't|hasn't|hadn't <VB,VBN,VBD,VBP> [nowhere] | anywhere
+negative | don't|doesn't|didn't|can't|couldn't|won't|wouldn't|haven't|hasn't|hadn't <VB,VBN,VBD,VBP> [no] <NN,NNS> | any
+negative | don't|doesn't|didn't|can't|couldn't|won't|wouldn't|haven't|hasn't|hadn't <VB,VBN,VBD,VBP> [none] $ | any
+negative! | [can't] hardly|barely|scarcely | can
+negative! | [couldn't] hardly|barely|scarcely | could
+negative! | [don't] hardly|scarcely | ~
+negative! | [without] hardly|barely|scarcely | with
+
+# agreement that a pattern can see
+agreement! | he|she|it|everyone|everybody|someone|nobody [don't] | doesn't | $1 ; doesn't
+agreement! | we|they [was] | were | $1 ; were
+agreement! | ^ you [was] | were | $1 ; were
+agreement | but|and|when|if|because|as|where|think|thought|knew|said|wish you [was] | were | $2 ; were
+agreement! | ^ i [is|are] | am | $1 ; am
+agreement! | but|when|if|because|think|that i [is|are] | am | $2 ; am
+agreement! | ^ i [has] | have | $1 ; have
+agreement! | we|they [is] | are | $1 ; are
+agreement! | we|they [has] | have | $1 ; have
+agreement! | we|they [does] | do | $1 ; do
+agreement! | we|they [doesn't] | don't | $1 ; don't
+agreement! | we|they [hasn't] | haven't | $1 ; haven't
+agreement! | we|they [isn't] | aren't | $1 ; aren't
+agreement! | we|they [wasn't] | weren't | $1 ; weren't
+agreement! | i|you|we|they <VBP> [doesn't] | don't | $1 ; don't
+agreement! | there [is] %few|dozens|hundreds|thousands|few <NNS,JJ,IN> | are | $3 ; are
+agreement! | there [was] %few|dozens|hundreds|thousands|few <NNS,JJ,IN> | were | $3 ; were
+agreement | there [are] a|an <NN>-%crowd <IN,STOP,COMMA,WDT,TO,VBG,VBN> | is | $3 $4 ; is
+number! | [these kind|type|sort] of | these $2:many / this $2 | these ; $2
+number! | [those kind|type|sort] of | those $2:many / that $2 | those ; $2
+
+
+# verb forms after other verbs
+word-form! | {look} forward to [see|hear|meet|have|be|get|go|visit|read|talk|speak|receive|discuss|learn|spend|join|find|try|play|watch|make|do|know] | $4:ing | $4 ; $4:ing
+word-form! | {enjoy|avoid|dislike|finish}/V [to <VB>] | $3:ing | to $3 ; $3:ing
+word-form! | {let} %me|it [to <VB>] | $4 | to $4 ; $4
+word-form | {make} me|him|us|them [to <VB>] | $4 | to $4 ; $4
+word-form | {make|let} me|him|us|them|you|it [<VBZ>] | $3:plain | $3 ; $3:plain
+word-form | {decide|refuse|agree|manage|afford|pretend}/V [<VBG>] | to $2:plain | $2 ; to $2:plain
+word-form! | capable|incapable [to <VB>] | of $3:ing | to $3 ; of $3:ing
+word-form | {insist} [to <VB>] | on $3:ing | to $3 ; on $3:ing
+word-form | {succeed} [to <VB>] | in $3:ing | to $3 ; in $3:ing
+word-form! | {prevent} %me|it|people [to <VB>] | from $4:ing | to $4 ; from $4:ing
+word-form! | [furnitures|luggages] | furniture & luggage | $1 ; furniture & luggage
+word-form! | [an information|advice] !<NN,NNS,JJ,NNP> | some $2 / a piece of $2 | an ; some
+
+word-form | ^|<COMMA>|if|because|but|and|so|when|think <PRP> {want|hope} [<VBG>-using] <DT,PRP,PRP$,IN,TO,RB> | to $4:plain | $4 ; to $4:plain
+word-form | i|we|they|he|she|would|^ suggest|suggests|suggested|recommend|recommends [to <VB>-please] | $4:ing | to $4 ; $4:ing
+word-form! | {postpone|contemplate|resist|fancy|enjoy|avoid|finish}/V [to <VB>] | $3:ing | to $3 ; $3:ing
+word-form | {help} %me [<VBG>] <DT,PRP,PRP$,IN,TO> | $3:plain | $3 ; $3:plain
+word-form! | [an accommodation|equipment|evidence|information|advice|assistance] !<NN,NNS> | $2 | an ; $2
+
+# adverbs
+adverb | [real] good|nice|hard|easy|fast|tired|bad|quick|slow|big|funny|pretty|cool|careful|cold|hot|happy|sad|soon|quiet|proud | really
+adverb! | [bad] written|made|damaged|hurt|injured|designed|needed|behaved|wounded | badly | bad ; badly
+adverb! | [good] written|designed|paid|dressed|known|organised|organized | well | good ; well
+adverb! | {take} it|him|her|them|me|this|that|us|things [serious] | seriously
+adverb | {speak|talk|say|move|walk|act|breathe|step|knock}/V [quiet] $|,|and|to | quietly
+adverb | {speak|talk|say|move|walk|act|breathe|step|knock|touch|kiss}/V [soft] $|,|and|to | softly
+adverb | {speak|talk|move|walk|act|step|drive|listen|look|think|tread|read}/V [careful] $|,|and|to | carefully
+adverb | {speak|talk|move|walk|act|run|work|learn|grow|leave|think|breathe}/V [quick] $|,|and|to | quickly
+adverb | {treat|behave|perform|hurt}/V _ [bad] $ | badly
+adverb | {behave|sleep|perform|sing|hurt}/V [bad] $ | badly
+adverb! | {work|run|fit|function|speak|eat|dress|behave} [proper] | properly
+adverb | %be [extreme|exceptional|unusual|surprising|incredible|terrible|awful] <JJ> | $2:ly
+
+adverb | %have [<JJ>-%doing] <VBN>-been | $2:ly
+adverb | to|%modal|%do [sustainable|voluntary|automatic|complete|successful|correct|proper|quick|easy|safe|direct|full|final|careful|constant|accurate|efficient|effective|gradual|regular|frequent|immediate|serious|significant] <VB> | $2:ly
+adverb! | %be [simple|complete|total|absolute|real|honest|serious|entire|perfect|slight|high|former|recent|badly] wrong|right|unnecessary|different|ridiculous|impossible|useless|sorry|expensive|dangerous|important|good|bad | $2:ly
+adverb! | %they [honesty] <VBP,MD,VBD,NVC,RB> | honestly
+
+# small words that go together
+preposition! | {depend|rely|insist}/V [of|from] | on
+preposition! | {consist}/V [from|with|by] | of
+preposition! | [{listen}] music|it|him|her|them|me|the | $1 to | $1 ; $1 to
+preposition! | [{discuss} about] | $1 | about ; $1
+preposition! | [{mention} about] | $1 | about ; $1
+preposition | {explain} [me|him|her|us|them] <DT,WRB,WP,WDT,IN,PRP$> | to $2 | $2 ; to $2
+preposition! | [accordingly] to the|a|%my|him|them|some|<NNP> | according
+preposition! | according [with] | to
+preposition | ^ [in] the other hand , | on
+preposition! | [in] the contrary | on
+preposition! | responsible [of] | for
+preposition! | in accordance [to] | with
+preposition! | {comply} [to|by] | with
+preposition! | superior|inferior|preferable|senior|junior [than] | to
+preposition! | {suffer}/V [of] | from
+preposition! | accustomed|addicted|dedicated [with|of] | to
+preposition | aware [about|from] | of
+preposition! | [despite of] | despite / in spite of
+preposition! | [in spite] the|%my|this|that|these|all | in spite of | in spite ; in spite of
+preposition | similar [with|as] | to
+preposition! | regardless [to|on|about|if] | of
+preposition! | with respect [of] | to
+preposition! | with|in [regards] to | regard | regards ; regard
+preposition! | [based off of] | based on | off ; based on
+preposition! | [based off] !of | based on | off ; based on
+preposition? | bored [of] | with / by
+preposition | married [with] %my|him|me|<NNP> | to
+preposition! | interested [on|about|for|at] | in
+preposition! | afraid|scared|frightened|jealous|envious|ashamed [from] | of
+preposition! | {accuse} _ [for|with] | of
+preposition! | {focus}/V [at|to] | on
+preposition! | [{ask} to] him|her|me|them|us | $1 | to ; $1
+preposition! | [{tell} to] me|him|her|them|us|everyone | $1 | to ; $1
+preposition | [{say}] me|him|us|them that|<WP,WRB>|, | told | $1 ; told
+preposition | [{suggest|describe}] me|us|him|them a|an|the|some|how|what | $1 to | $1 ; $1 to
+preposition | [in|at] %weekdays <STOP,COMMA,IN,PRP,DT> | on
+preposition | [on|at] january|february|april|june|july|august|september|october|november|december !<CD,NN,NNS,NNP> | in
+preposition | [since] %few years|months|weeks|days|hours !ago|later|before|after | for
+preposition! | {pay} attention|close [on|in|at] | to
+preposition! | {pay} close attention [on|in|at] | to
+preposition! | [{go|come|return} to home] !<NN,NNS,NNP> | $1 home | to ; $1 home
+preposition! | [{go} to shopping|swimming|fishing|dancing|skiing|hiking|camping] | $1 $3 | to ; $1 $3
+preposition! | [{emphasize|emphasise}/V on] | $1 | on ; $1
+preposition! | {participate|specialise|specialize} [on] | in
+preposition! | neither %me|he|she|they|we|i [or] | nor
+preposition | neither <NN,NNS,NNP,JJ> [or] | nor
+preposition! | either <NN,NNS,NNP,JJ,PRP> [nor] | or
+preposition! | no sooner <VBD,MD> <PRP,NNP> <VBN,VB> [when] | than
+preposition! | hardly|scarcely <VBD> <PRP,NNP> <VBN> [than] | when
+preposition! | {prefer} <NN,NNS,VBG> [than] | to
+
+# an apostrophe left out, where the word without it is a word too
+apostrophe! | [wont] <VB,RB>|be|have|go|do|let|even|ever|you|it|he|she|they | won't
+apostrophe! | %they|it|that|there|who|and|but [wont] | won't
+apostrophe! | [cant] <VB,RB>|be|have|go|do|even|ever|you|we|they | can't
+apostrophe! | %they|it|that|who|and|but [cant] | can't
+apostrophe! | ^ [lets] go|get|be|see|do|have|make|take|say|not|just|start|try|look|talk|play|eat|hope|face|call|put|keep|move|stop|leave|give|find|assume|consider|begin|all|face | let's
+apostrophe! | so|then|now|but|and|well|, [lets] go|get|be|see|do|have|make|take|say|not|just|start|try|look|talk|play|eat|hope|face|call|put|keep|move|stop|leave|give|find | let's
+apostrophe! | ^ [ill] be|have|go|get|see|take|make|give|do|tell|call|never|just|let|try|show|come|bring|find|leave|keep|put|ask|think | I'll
+apostrophe | and|but|then|so|think|, [ill] be|have|go|get|see|take|make|give|do|tell|call|never|just|let|try|show|come|bring|find|leave|keep|put|ask | I'll
+apostrophe! | [id] like|love|rather|say|never|prefer|been|better|hate|forgotten|always|have | I'd
+apostrophe | ^ [wed] like|love|be|have|better|rather|been|never | we'd
+apostrophe | ^ [shell|hell] be|have|never|come|get|go | she'll & he'll
+apostrophe | ^ [well] be <VBG,JJ,DT,IN,RB> | we'll
+
+# places that keep their article
+
+# to take into account, and its kind
+preposition! | take|takes|took|taken|taking [in to] account|consideration | into
+preposition! | {consider|discuss|mention|emphasise|emphasize|stress|answer}/V [about] <DT,PRP,PRP$> | ~ | about ; $1
+preposition! | into consideration [of] | ~ | of ; into consideration
+preposition! | {arrive}/V [to] <DT,NNP,PRP$> | at / in
+preposition | {return|go|travel|move}/V [in] <NNP> <STOP,COMMA> | to
+preposition! | {wait} [me|him|her|us|them] | for $2 | $2 ; for $2
+preposition! | [disappointed of] | disappointed with / disappointed by
+preposition! | %be|get|got|very|so|really [excited] <VBG> | excited about
+preposition? | excited [for] the|a|this|that|<VBG> | about
+preposition! | {enter}/V [in|into] the|a|%my room|house|building|office|shop|church|school|kitchen|garden|city|town | ~ | $2 ; $1
+preposition! | marry|marries|marrying [with] | ~ | with ; $1
+preposition | married [with] him|her|me|you|<NNP> | to
+preposition! | {lack}/V [of] | ~ | of ; $1
+missing-word! | [in|to|from|across|into|through|of|visit|visited|near] netherlands|philippines|bahamas|maldives|seychelles|hebrides|adriatic|mediterranean|baltic|caribbean|pacific|atlantic|thames|alps|himalayas|pyrenees|andes !<NN,NNS,JJ,NNP> | $1 the
+missing-word! | [in|to|from|across|into|through|of|visit|visited] united|czech|dominican states|kingdom|republic|nations !<NN,NNS,NNP,NNPS,IN> | $1 the
+missing-word | [in|to|from|across|into|through|near|on] arctic|atlantic|pacific|indian|southern|north|south|black|red|baltic|caspian|mediterranean|yellow|dead|aegean|irish|caribbean ocean|sea|pole !<NNP,NN,NNS,NNPS> | $1 the
+
+# more ways to leave a word out
+missing-word | don't|doesn't|didn't|really|just|also|still [want|need|like|love|hope|try] <VB>-%nounlike <DT,PRP,PRP$,TO,IN,RB,STOP> | $2 to
+missing-word | <PRP> [love|loves|loved|like|likes|liked|hate|hates|hated] <VB>-%nounlike <DT,PRP,PRP$,TO,NN,NNS> | $2 to
+missing-word | would|do|does|did|don't|didn't you [need|want|like|love] <VB>-%nounlike <DT,PRP,PRP$,TO,IN,RB,STOP> | $3 to
+missing-word! | {go}/VBG [tell|ask|show|give|make|take|buy|find|see|meet|help|call|start|write] <DT,PRP,PRP$,NNP> | to $2
+missing-word | %be possible|impossible|better|easier|harder|necessary|important|difficult|hard|easy|nice|good|great|useful|helpful|fun|best [<VB>-%nounlike] <DT,PRP,PRP$> | to $3
+missing-word | ^|if|because|but|think|know|that|so [it|he|she] a|an|the <JJ,NN>-%crowd | $2 is
+missing-word | ^|if|because|but|think|know|so [it|he|she] too|very|so|really|not <JJ>-%doing <STOP,COMMA,TO,IN>|for|and|but | $2 is
+missing-word | ^|if|because|but|think|know|so [they|we] a|an|the|too|very|not <JJ>-%doing <STOP,COMMA,TO,IN>|for|and|but | $2 are
+missing-word | ^|but|and|because [there] nothing|nobody|something|someone <DT,PRP,WDT,WP,IN,TO,JJ,VBN> | there is
+missing-word! | ^ [here] a|an|the|my|our|some <JJ>? <NN,NNS>-%crowd <STOP,PRP,WDT> | here is / here are
+missing-word | ^ what|where|why|how|who [we|you|they] <VBG> | are $2
+missing-word | ^ what|where|why|how|who [he|she|it] <VBG> | is $2
+missing-word! | {depend}/V [<PRP$,DT>] <NN,NNS> | on $2 | $2 ; on $2
+missing-word | in|on|at|to|from|of|with [same] <NN> | the same
+missing-word | %be [best|worst|biggest|smallest|highest|lowest|largest|greatest|cheapest|fastest|longest|shortest|oldest|youngest|tallest|strongest|easiest|hardest] <NN>-practice|friend|man|buddy|case|thought|known|interest <IN,PRP,STOP,WDT>|ever|possible | the $2
+
+# its and it's, once more
+slip! | [its] on|at|for|from|with|because|until|like|if <DT,PRP$,PRP,NN,NNP,NNS,JJ,CD,VBG> | it's
+slip! | [its] in|by|up <DT,PRP$,PRP> | it's
+slip! | [its] he|she|they|we|i|it|mine|yours|ours|theirs|who|when|which|this|that|these|those|everyone|everything|nothing|something|someone|nobody | it's
+slip! | [its] no good|use|problem|wonder|big|longer|secret|one|surprise|different|more | it's
+slip! | [its] very|too|so|really|quite|extremely|rather|pretty|absolutely <JJ,RB,VBG>-right|best|own|first|last|only|same <STOP,COMMA,TO,IN,CC>|that|for|to|how|when | it's
+slip! | [its] %weekdays|%months <STOP,COMMA,CC,PRP>|and|today|tomorrow|already | it's
+slip! | [its] necessary|friday|monday|christmas|raining|snowing|cold|hot|warm|sunny|midnight|noon|dark|late|early to|for|that|<STOP,COMMA,CC>|outside|out|here|there|now|today | it's
+slip | <V>-%say|{be|take|help|work} [it's] <JJ>? <NNS> | its
+slip! | %few|hundred|thousand|many times [it] size|height|weight|length|width|value|price | its
+slip | of|upon|from [it] <NNS>-folks|pros|guys|people|thanks|years|things|days|times !<VBP,VBD,MD> | its
+slip! | <NN,NNP,NNS,VBG,PRP> has|have [it] <JJ>? advantages|disadvantages|limitations|limits|problems|benefits|pitfalls|drawbacks|flaws|merits|uses|reasons|charms|downsides|ups|moments|roots|origins | its
+slip | of|upon|in [it] <JJ>-worth|possible|impossible|hard|easy|clear|difficult|able|ready|available <NNS> | its
+
+# your and you're, once more
+slip! | [your] everything|only|just|so|very|too|always|never|really|already|also|still|probably|definitely <DT,PRP,IN,TO,VBG,RB,CD> | you're
+slip! | [your] so|very|too|really|always|never|already|probably|definitely|absolutely <JJ,VBN> <STOP,COMMA,TO,CC,IN>|and|but|that | you're
+slip! | ^ [your] right|wrong|welcome|kidding|joking|crazy|amazing|beautiful|fired|late|early|lucky|safe|dead|alive|alone|sick|insane|mad|incredible|awesome <STOP,COMMA,CC,IN,TO>|and|but|to|that | you're
+slip! | thanks|you for [you] <JJ>? help|support|time|email|letter|message|reply|response|call|kindness|patience|interest|feedback|attention|work|comment|question|answer | your
+slip! | of|for|on|with|from|in|to|at|about|give|send|check|change|enter|update|told|tell|lost|love|like|read|got|get|open|use|need|see|visit|find|hope|know [you] email|own|father|mother|parents|wife|husband|son|daughter|name|address|password|quick|company|website|phone|passport|car|house | your
+
+# to and too, once more
+slip! | ^ [to] bad|many|much|late|little|few|soon|often <STOP,COMMA,NN,NNS>|that|for|you | too
+slip | %be|isn't|wasn't|aren't not [to] <JJ>-%doing <STOP,COMMA,IN> | too
+slip! | <V> way [to] <JJ,RB>-%doing <STOP,COMMA> | too
+
+# small words that turn into others
+slip! | happen|happens|open|closed|meeting|meet|held|week|once|run|runs [ever] <CD>|%weekdays|day|week|month|year|night|morning|hour|minute|second|weekend|summer|winter|other | every
+slip! | [ever] %few|half|hour|minute|year|month|week|night|morning|weekend|summer|winter <NN,NNS,STOP,COMMA,CC,PRP> | every
+slip! | i|you|he|she|it|we|they|this|that|who [cold] <VB,RB>|not|be|have|<PRP> | could
+slip! | %be|it's|he's|she's|we're|they're|i'm|you're|so|very|feel|feels|felt|keep|stay|too|more [save] <STOP,COMMA,TO,CC>|to|and|for|in|at|from|with|here | safe
+slip! | %modal|don't|didn't|doesn't|let's [us] <DT,PRP$> | use
+slip! | per|last|next|every|each|this|same|past|once [moth] <STOP,COMMA,IN,CC>|later|ago|before|after|and|or | month
+slip! | %few|past|last|next|for|couple [moths] <STOP,COMMA,IN,CC>|later|ago|before|after|old|and | months
+slip! | but|and|not|was|had|didn't|doesn't|don't|it's|is|are|can't|then|or|with [event] <PRP,DT,IN,JJR,VB,JJ,RB,TO>|if|though|when|more | even
+slip! | {come|hear|hail|suffer|differ|range|benefit|recover|escape}|back|away|far|letter|email|message|call|present|gift|apart|free [form] <DT,PRP,PRP$,NNP,CD,NN>|here|there|where | from
+slip! | [form] the|a|%my beginning|start|top|bottom|outside|inside|window|back|front|other|first|same | from
+slip! | [discus] <DT,PRP$,PRP,WRB,WP>|that|with|how|what | discuss
+slip! | ^|is|was|in|for|at|to|with|on|found|one|and|add|yet|just|not|have|has|need|want [anther] <NN,JJ>|one | another
+slip! | this|real|whole|new|third|entire [wold] | world
+slip! | in|of|around|across the [wold] <STOP,COMMA,WDT> | world
+slip! | i|you|he|she|it|we|they|who|that|what|how [wold] <VB,PRP,RB>|be|have|not | would
+slip! | %modal|to|don't|didn't [due] it|this|that|the|his|her|my|your|some|any|so|is | do
+slip! | he|she|they|we|i|it|users|customers|people [complaint] about|that|to|of | complained
+slip! | will|to|please|not|can|would|should|could|didn't|must [response] <STOP,COMMA,TO,IN>|to|with|by|quickly|within|and | respond
+slip! | he|she|they|we|i [response] <STOP,COMMA,TO,IN,RB>|to|with | responded
+slip! | instead|kind|sort|because|lots|couple|bunch|tired|sick|fond|proud|afraid|capable|most|on top [off] | of
+slip! | know|knew|tell|told|see|show|remember|forget|forgot|wonder|wondered|asked|ask [were] he|she|it|they|i|we|you <F,VB> | where
+slip | ^ [where] you|we|they|there <JJ,VBG,VBN>|happy|able|ready|sure|there|any|ever | were
+slip! | [where] is|are the|my|your|our them | ~
+slip! | [some one] !<NN,NNS,JJ,NNP,IN> | someone
+slip! | [any one] else|can|could|who|knows|has|have|here|there|<STOP> | anyone
+slip! | [every one] else|is|was|has|knows|loves|likes | everyone
+slip! | [no body] <STOP,COMMA,VBD,VBZ>|is|was|can|could|has|else | nobody
+slip! | [every body] knows|knew|loves|loved|wants|wanted|likes|liked|has|else|can|could | everybody
+slip! | {look|feel|sound|seem|smell|taste}|something|nothing|anything|just|more [likes] | like
+slip! | [{look} likes] | $1:plain like
+slip! | in|the|these|those [recent year] | recent years
+slip! | [these day] <STOP,COMMA> | these days
+slip! | [an other] !worldly | another
+slip! | [out side] <DT>|of|my|his|her|our|their | outside
+slip | [this] <NNS>-%crowd|species|means|series|gets|says|comes|makes|goes|looks|works are|were|have|do|<MD> | these
+slip! | ^ [this] are|were | these
+slip! | ^ [these] is|was|has | this
+slip! | ^ [those] is|was|has | that
+slip! | with|by|for|and [there] own | their
+
+# doing words for the thing done
+word-form! | the|a|an|my|your|his|its|our|their [propose|analyse|analyze|discover|behave|choose|decide|describe|explain|believe|invent|develop|achieve|improve|announce|appear|arrive|argue|assume|compare|complain|compete|conclude|contribute|define|deliver|destroy|differ|discuss|exist|expect|explode|explore|fail|grow|introduce|investigate|lose|observe|occur|perform|prefer|pronounce|protect|prove|recommend|reduce|refuse|remove|replace|require|resist|select|speak|succeed|suggest|survive|think|translate|treat|vary] <STOP,COMMA,VBZ,VBD,MD,IN>|of|for|is|was | proposal & analysis & analysis & discovery & behaviour & choice & decision & description & explanation & belief & invention & development & achievement & improvement & announcement & appearance & arrival & argument & assumption & comparison & complaint & competition & conclusion & contribution & definition & delivery & destruction & difference & discussion & existence & expectation & explosion & exploration & failure & growth & introduction & investigation & loss & observation & occurrence & performance & preference & pronunciation & protection & proof & recommendation & reduction & refusal & removal & replacement & requirement & resistance & selection & speech & success & suggestion & survival & thought & translation & treatment & variation
+word-form! | the|this|its|great|his|her|of|their|of the [important] of | importance
+word-form! | the|this|its|great|his|her|their|of the [different] between | difference
+word-form! | no|the|big|a|some|any|only|main [different] between|is|was | difference
+word-form! | a|the|any|no|some|great|good|high|low [possible|probable|able] of|that | possibility & probability & ability
+word-form! | <PRP,NNP,NNS> am|is|are|was|were <RB>? [interest] in | interested
+word-form! | i'm|you're|he's|she's|we're|they're|get|got|become|became <RB>? [interest] in | interested
+word-form! | i|we|they|he|she [interested] in <VBG,DT,PRP$> | am interested
+word-form | %be|very|so|too|really [bore|excite|confuse|surprise|disappoint|exhaust|embarrass|frighten] <STOP,COMMA,IN,TO,CC> | bored & excited & confused & surprised & disappointed & exhausted & embarrassed & frightened
+
+# after other verbs, once more
+word-form! | allows|enables|permits/VBZ [to <VB>] | you to $3 / $3:ing | to $3 ; you to $3
+word-form | {ask|tell|advise|order|encourage|persuade|remind|warn}/V %me|people [<VBG>] <DT,PRP$,TO> | to $3:plain | $3 ; to $3:plain
+word-form! | {ask|tell|advise|order|encourage|persuade|remind|warn}/V %me|people not [<VBG>] | to $4:plain | $4 ; to $4:plain
+word-form | ^ i|we|they|you don't|didn't|won't want|hope [<VBG>-using] | to $4:plain | $4 ; to $4:plain
+word-form! | {look} forward for|on|of | to
+word-form! | %be busy [to <VB>] | $4:ing | to $4 ; $4:ing
+word-form! | {spend} time|hours|days|money|years [to <VB>] | $4:ing | to $4 ; $4:ing
+word-form! | {stop|avoid|quit} [to smoke|drink|worry|cry|complain] | $3:ing | to $3 ; $3:ing
+word-form! | {be}|get|got|getting used to [<VB>] | $3:ing | $3 ; $3:ing
+word-form! | instead|tired|sick|fond|afraid|capable|accused|because|way|idea|chance|risk of [<VB>-%nounlike] <DT,PRP,PRP$,TO> | $3:ing | $3 ; $3:ing
+word-form! | without|by|before|after|despite [<VB>-%nounlike] <DT,PRP,PRP$> | $2:ing | $2 ; $2:ing
+word-form | i|we|they|you|he|she [have|has] born | was / were
+word-form | here|there since|for years|months [am|is] | ~
+agreement! | ^|that|when|because|if|but|and|as|<COMMA> people [is|was|has|isn't|wasn't|hasn't|doesn't|does] | are & were & have & aren't & weren't & haven't & don't & do | people ; are & were & have & aren't & weren't & haven't & don't & do
+agreement! | ^ %my|most|some|many|few|young|old|other|all|the people [is] !a|one|probably|why|what|how|where | are | people ; are
+agreement! | ^|if|when|because|but|and|think|hope|sure|<COMMA> you [is|has|doesn't|isn't|hasn't|does|wasn't] | are & have & don't & aren't & haven't & do & weren't | you ; are & have & don't & aren't & haven't & do & weren't
+agreement! | ^|that|because|but|when|says|said|<COMMA> he|she|it <RB>? [are|have|aren't|haven't] !<PRP> | is & has & isn't & hasn't | $2 ; is & has & isn't & hasn't
+agreement! | we|they <RB>-not [is|was|has|does] | are & were & have & do | $1 ; are & were & have & do
+number! | %few|various|all|these|those [kind|type|sort] of | kinds & types & sorts | $1 ; $2
+number! | %few different [kind|type|sort|way|thing] of|that|to|in | kinds & types & sorts & ways & things | $1 ; $3
+number! | %few [year|month|week|day|hour|minute|mile|second|time] ago|later|before|after|<STOP,COMMA,IN,CC,VBP> | years & months & weeks & days & hours & minutes & miles & seconds & times | $1 ; $2
+number! | last|past|next %few|couple [year|month|week|day|hour|minute] | years & months & weeks & days & hours & minutes | $2 ; $3
+number! | [a|an] <CD>-one|hundred|thousand|million|billion|dozen|half|quarter|third <NNS> <STOP,COMMA,PRP,WDT>|in|of|for|to|on|at|from|with|after|before|ago|later | ~ | $1 ; $3
+apostrophe! | last|this|next|yesterday|today|tomorrow [weeks|nights|years|months|mornings|evenings|afternoons|summers|winters|seasons] <NN,JJ> | week's & night's & year's & month's & morning's & evening's & afternoon's & summer's & winter's & season's
+negative | don't|doesn't|didn't|can't|couldn't|won't|wouldn't|haven't|hasn't|hadn't <VB,VBN,VBD,VBP> [no one] | anyone
+negative | don't|doesn't|didn't|can't|couldn't|won't|wouldn't|haven't|hasn't|hadn't <VB,VBN,VBD,VBP> [no more] | any more
+negative | don't|doesn't|didn't|can't|couldn't|won't|wouldn't|haven't|hasn't|hadn't <VB,VBN,VBD,VBP> <DT,PRP$> <NN,NNS> [nowhere] | anywhere
+negative! | don't|doesn't|didn't|can't|couldn't|won't|wouldn't|haven't|hasn't|hadn't [never] <VB,VBN> | ever
+negative! | could|can|would [not hardly|barely|scarcely] | $3
+slip! | %have [not] idea|clue|time|money|choice|doubt|problem|problems|reason|interest|evidence|suggestions|chance|questions|friends|plans|control|power|effect | no
+slip! | %be [no] nice|easy|happy|possible|clear|right|true|necessary|important|surprised|sure|able|ready|available|allowed|interested|worth|fair|funny | not
+fewer! | too|as [much] <JJ>? <NNS>-data|media|sports|thanks|politics|economics|mathematics|news|series|mass|as|savings | many
+
+# me and I, once more
+pronoun | {call|ask|see|tell|contact|email|join|visit|meet|help|thank|invite|give|let|show|send|take|bring|remind|teach}/V %me|<NNP> and|or [i] <STOP,COMMA,TO,RB>|if|about|to|for|with | me
+pronoun! | she|he|they|we|you|i and|or [me|him|her|them|us] <MD,VBP,VBZ,VBD> | I & he & she & they & we
+pronoun | ^ %my <NN> and [him|her|them|us] <F> | he & she & they & we
+pronoun! | ^ [them|him] <VBD,VBZ,VBP,MD> | they & he
+
+# hyphens for a measure that comes first
+hyphen | a|an|the|this|that|%my|each|every [<CD>-one foot|inch|year|month|week|day|hour|minute|mile|page|storey|story|bedroom|room|point|step|dollar|pound|ton|degree|man|star|door] <NN,JJ>-old|high|tall|long|wide|deep|%crowd | $2-$3
+hyphen! | a|an|the|this|that|%my [<CD> year|month|week|day old] <NN>-%crowd | $2-$3-$4
+
+# the words that go with a word
+collocation! | {fed} up [of] | with | of ; with
+collocation! | {cope} [up with] | with | up with ; cope with
+collocation! | [{return|go|come|get|drive|walk}/V at|to home] <STOP,COMMA,IN,CC,RB> | $1 home | at home ; $1 home
+collocation! | {explain|describe|mention|discuss}/VB,VBP,VBZ,VBG,VBD [about|on] <DT,PRP$>|%me | ~ | $2 ; $1
+collocation! | {obey|resemble|contact|phone|text|await}/V [to|with|for] <DT,PRP$>|%me | ~ | $2 ; $1
+collocation! | {request|demand}/V [for] a|the|%my | ~ | for ; $1
+collocation! | {depend} [in|at] | on | $2 ; depend on
+collocation! | congratulations|{congratulate} [for|with] | on | $2 ; congratulations on
+collocation! | {congratulate} %me [for|with] | on | $3 ; congratulate $2 on
+collocation | {divide}/V _? [in] three|four|five|parts|groups|sections !<NN> | into | in ; divided into
+collocation! | {translate}/V [in|to] english|french|german|spanish|italian|russian|latin|greek|chinese|japanese | into | $2 ; translate into
+collocation! | {result}/VBD,VBZ,VBP [to] <DT,NN,JJ> | in | to ; result in
+collocation! | {benefit}/V [of] | from | of ; benefit from
+collocation! | {apologise|apologize} [me|him|her|us|them|you] | to $2 | $2 ; to $2
+collocation! | {blame} %me [of] | for | of ; blame $2 for
+collocation! | {thank} %me [of] | for | of ; thank $2 for
+collocation! | {laugh|smile|stare|look|shout} [on] me|him|her|us|them|you <STOP,COMMA,CC> | at | on ; at
+collocation! | {point}/VB,VBP,VBZ,VBG,VBD [on] me|him|her|us|them|the|a | at / to | on ; at
+collocation! | {knock} [in|to] the|a|%my door|window | on / at | $2 ; on
+collocation | %be|very|really|so|not|pretty|quite good|bad|excellent|brilliant|terrible|hopeless [in] maths|math|english|science|sports|sport|cooking|drawing|football|tennis|swimming|writing|reading|chess|languages | at | in ; at
+collocation! | jealous|envious [from|on|at] | of | $2 ; jealous of
+collocation! | keen [in|for|to <VBG>] | on
+collocation! | typical [for] | of | for ; typical of
+collocation! | famous [by] <DT,PRP$,NNS> | for | by ; famous for
+collocation! | {fill}/VBD,VBN,VBG [of] | with | of ; filled with
+collocation! | full [with] | of | with ; full of
+collocation! | short [in] money|time|cash|breath|supplies | of | in ; short of
+collocation! | suitable [to] <DT,PRP$,NN,NNS> | for | to ; suitable for
+collocation? | independent [from] | of | from ; independent of
+collocation! | {belong} [for|at|of] %me|the | to | $2 ; belong to
+collocation! | {believe} [on|to] <DT,NNP,PRP$,VBG> | in | $2 ; believe in
+collocation! | [at|on] the evening|morning|afternoon <STOP,COMMA,CC,PRP> | in | $1 ; in the $3
+collocation! | [in] night <STOP,COMMA> | at | in ; at night
+collocation! | [in] weekends | at / on | in ; at weekends
+collocation! | [in] the phone|telephone|radio|television|internet|web|moon|bus|train|plane <STOP,COMMA> | on | in ; on the $3
+collocation! | [on] the picture|photo|photograph|sky|mirror|newspaper <STOP,COMMA,PRP> | in | on ; in the $3
+collocation! | [with|in] foot <STOP,COMMA,TO,IN> | on | $1 ; on foot
+collocation! | [on|in] the moment , | at | $1 ; at the moment
+collocation! | [in] the end of | at | in ; at the end of
+collocation! | [on] the beginning|start of | at | on ; at the $3 of
+collocation! | [in|at|on] last|next week|month|year|night|summer|winter|spring|autumn|time|%weekdays <STOP,COMMA,PRP> | ~ | $1 ; $2 $3
+collocation! | [in] this morning|evening|afternoon|weekend | ~ | in ; this $3
+collocation! | [on|in|at] yesterday|tomorrow|today|tonight <STOP,COMMA,PRP> | ~ | $1 ; $2
+collocation! | in [the] monday|tuesday|wednesday|thursday|friday|saturday|sunday <STOP,COMMA> | ~
+collocation! | [{make} a photo|photograph|exam|shower|bath|nap] !<NN,NNS> | take a $3 | $1 ; take a $3
+collocation! | [make|do] a|some photo|photos|photograph|photographs|exam|exams|shower|bath|nap !<NN,NNS> | take | $1 ; take $2 $3
+collocation! | [makes|does] a|some photo|photos|photograph|photographs|exam|exams|shower|bath|nap !<NN,NNS> | takes | $1 ; takes $2 $3
+collocation! | [made|did] a|some photo|photos|photograph|photographs|exam|exams|shower|bath|nap !<NN,NNS> | took | $1 ; took $2 $3
+collocation! | [making|doing] a|some photo|photos|photograph|photographs|exam|exams|shower|bath|nap !<NN,NNS> | taking | $1 ; taking $2 $3
+collocation! | <PRP,NNP,NNS,TO,MD,CC,NN> [do|does|did|doing|done] a|an|the|some|many|%my mistake|mistakes|decision|decisions|effort|efforts|noise|appointment|suggestion|suggestions|difference|progress|excuse|excuses|promise|complaint|attempt|phone|joke | make & makes & made & making & made | $1 ; make
+collocation! | [make|makes|made|making] %my|some|the|a homework|exercise|exercises|research|shopping|housework|dishes|laundry|favour|favor|washing|ironing|gardening|damage|harm | do & does & did & doing | $1 ; do
+collocation! | [make|makes|made|making] homework|sport|sports|exercise|exercises|research|shopping|housework <STOP,COMMA,CC,IN> | do & does & did & doing | $1 ; do
+collocation! | [say|says|said|saying] a|the lie|lies|truth|story|joke|secret | tell & tells & told & telling | $1 ; tell
+collocation! | [tell|tells|told|telling] hello|goodbye|sorry|thanks | say & says & said & saying | $1 ; say
+collocation! | [make|makes|made|making|do|does|did|doing] a|some|any|the question|questions <STOP,COMMA,TO,IN> | ask & asks & asked & asking & ask & asks & asked & asking | $1 ; ask
+collocation! | [learn|learned|learnt|learning] me|him|us|them how|to|a|about | teach & taught & taught & teaching | $1 ; teach
+collocation! | [borrow|borrowed] me|him|us|them %my|a|the|some | lend & lent | $1 ; lend
+collocation | [grow|grew|growing] %my|the|a child|children|kids|son|daughter|family | raise & raised & raising | $1 ; raise
+collocation | [big|strong] rain|rains|snow|traffic|smoker|drinker | heavy | $1 ; heavy $2
+collocation! | [according] <PRP$,DT,NNP> | according to | according ; according to
+collocation! | make|makes|made|making [a sense] | sense | a ; sense
+collocation! | {have} [a] fun|luck|breakfast|lunch|dinner <STOP,COMMA,IN,CC> | ~ | a $3 ; $3
+collocation! | {play} [the|a|with|in] football|tennis|basketball|chess|golf|cricket|rugby|hockey|baseball|cards | ~ | $2 $3 ; play $3
+collocation! | {go}/V [to] abroad|downtown|upstairs|downstairs|outside|there|here|home <STOP,COMMA,IN,TO,CC> | ~ | to $3 ; $3
+
+# the time it is, a day, a name
+slip! | ^|think|know|guess|say|says|means|mean|now|then|but|and|, [its] time|bedtime|lunchtime for|we|you|they|i|he|she|it|someone|somebody | it's
+slip! | think|know|hey|hope|guess|sure|maybe|believe|suppose [its] <NNP> <STOP,CC,IN,COMMA> | it's
+slip! | [its] <CD> am|pm|o'clock|degrees | it's
+slip! | [its] worth it|a|the|more|less|every|noting|<VBG,PRP$,TO> | it's
+slip! | for all [its] worth | it's
+slip! | ^|hope|trust|glad|know [your] well|fine|okay|ok|good <STOP>|and | you're
+slip! | <NN,NNS,NNP,PRP> [your] looking for|at|forward|into | you're
+slip! | [your] way better|worse|more|too|ahead|off|over|out | you're
+slip! | [your] a|an|the <NN,JJ> <STOP,COMMA,IN,CC,NN> | you're
+slip! | <NN,NNS,NNP> [whose] <VBG>-working|living|holding|building|writing|teaching|training|understanding <DT,PRP,PRP$,TO,IN,RB,STOP> | who's
+slip! | that's|this|that|these|those|is|are|was|were [they're] own|<JJ,JJS>? <NN,NNS> <STOP,COMMA> | their
+# you and your, after verbs that want a thing
+slip! | done|finish|finished|update|updated|review|reviewed|check|checked|submit|submitted|complete|completed|sign|signed|upload|describe|confirm|improve|protect|manage|received|receive|appreciate|enter|reset [you] <JJ>? <NN,NNS>-guys|guy|people|folks|both|all|two|today|tomorrow|tonight|yesterday|boys|girls|men|kids|lot|time|times|way <STOP,COMMA,IN,CC,TO,RB> | your
+slip! | what is|was|are [you] <JJ>? <NN>-doing|guy|man|today|tonight <STOP,IN,COMMA> | your
+# to and too, where a word follows that nobody can do
+slip! | %be|it's|he's|she's|we're|they're|i'm|you're|that's|isn't|wasn't|aren't|weren't|looks|seems|feels|got|getting not|still|just|probably|already|far|way|much|a|all? [to] late|early|old|young|big|small|high|expensive|far|tired|busy|new|great|bad|good|difficult|easy|hot|cold|heavy|long|short|strong|weak|loud|quiet|dark|dangerous|risky|common|rare|sick|lazy|aggressive|cluttered|novice|reliant|nervous|scared|shy|proud|weird|obvious|simple|complicated|cheap|hard|fast|slowly|quickly|often|soon|loudly <STOP,COMMA,TO,CC>|to|for|now|and|when|because|with|on|ago | too
+slip! | years|year|days|weeks|hours|minutes|bit|little|percent|miles|ah|oh|far|much [to] late|early|old|young|big|small|high|long|short|far|soon|fast|slow|hot|cold|heavy|hard <STOP,COMMA>|to|for | too
+slip! | one [to] many | too
+slip! | because|have|has|had|having|avoid|drink|eat|spend|spent|put|ask|there's|it's|with|got|takes|takes|took|cost|costs [to] much|many|little|few <NN,NNS,STOP,COMMA> | too
+slip! | {try|work|drive|go|run|walk|talk|speak|move|play|think|push|grow|eat|drink} [to] hard|fast|far|late|early|loud|loudly|quickly|slowly|often|much <STOP,COMMA>|because|and|for|when | too
+# the and they
+slip! | [the] are|were|have|would|could|should|cannot|can't|won't|wouldn't|couldn't|shouldn't|don't|didn't|aren't|weren't|haven't <VB,VBN,VBG,RB,JJ,DT,TO,IN,PRP>|not|be|have|been | they
+slip! | ^|that|if|when|because|but|so|and|think|hope|what|which|where|how|, [the] will|might|may|must|can <VB>-%nounlike <DT,PRP,PRP$,TO,IN,RB,JJ,VBN> | they
+slip! | ^|that|if|when|because|but|so|and|think|hope|what|which|where|how|way|, [the] also|always|never|probably|really|often|usually|still <VBP,VBD,MD,VB> | they
+slip! | if|when|because|that|what|and|but|so [the] <VBD> us|me|him|her|them|it | they
+# it, is and if
+slip! | ^ what [it] <DT>|your|my|his|her|our|their|wrong|happening|going|coming | is
+slip! | what|everything|nothing|something|anything|else|that|this [it] going|coming|happening|working|missing|wrong|available|responsible | is
+slip! | ^|which|that|and|but|when|if|because|so|think|say|says|, [is] was|is|has|does|would|should|could|might|doesn't|wasn't|isn't|hasn't|couldn't|wouldn't|had | it
+slip! | when|if|because|so that|until|unless|after|before [is] <VBZ> | it
+slip! | sure|wonder|wondering|unsure|ask|asked|know [it] there | if
+slip! | ^ and|but [it] you|he|we|they|she|i <VBP,VBZ,VBD,VB,MD> | if
+# latter, than, every, ever
+slip! | the [later] <STOP,COMMA,VBZ,VBD,MD,TO>|of the|half|part|two | latter
+slip! | <JJR,RBR>|more|less|fewer|rather|other|different [then] others|before|anywhere|ever|anyone|anything|usual|expected|mine|yours|most|average|normal|necessary|needed|the|a|an|i|you|he|she|it|we|they | than
+slip! | <JJR,RBR>|more|less|fewer|rather _ [then] others|before|anywhere|ever|anyone|anything|usual|expected|mine|yours|most|average|normal|necessary|needed | than
+slip! | <JJR,RBR>|more|less|fewer|rather _ _ [then] others|before|anywhere|ever|anyone|anything|usual|expected|mine|yours|most|average|normal|necessary|needed | than
+slip! | <JJR,RBR>|more|less|fewer|rather _ _ _ [then] others|before|anywhere|ever|anyone|anything|usual|expected|mine|yours|most|average|normal|necessary|needed | than
+slip | <JJR,RBR>|more|less|fewer _ [then] one|i|you|we|they|he|she would|could|thought|think|have|had|did|do|does|has|expected | than
+slip | <JJR,RBR>|more|less|fewer _ _ [then] one|i|you|we|they|he|she would|could|thought|think|have|had|did|do|does|has|expected | than
+slip | <JJR,RBR>|more|less|fewer [then] our|my|your|his|her|their|its|this|that|these|those | than
+slip! | easier|better|sooner said [then] done | than
+slip! | <JJR>|more|less|fewer|greater|higher|lower|better|bigger|smaller|longer [that] <CD>|a few|others|most|any|average|expected|usual|ever|before|half|twice | than
+slip! | [ever] <CD> <NNS> | every
+slip! | [ever] once in|so often | every
+slip! | [ever] day|time|one of|single|member|person|user|child|student|morning|night|week|month|year|hour|minute <VBZ,VBD,MD,STOP,COMMA,IN,PRP,TO>|i|we|you|they|it|he|she|is|was|has | every
+slip! | [every] since|after|lived|told|worked|been|seen|heard|made|written|recorded|existed|happened|again <DT,STOP,COMMA,TO,IN,PRP,RB,JJ>|the|then | ever
+slip! | %have|%be <PRP,DT,NN,NNP> [every] <VBN,VB> | ever
+# off and of, out and our, were and where
+slip! | instead|kind|sort|because|couple|ahead|front|top|aware|favour|favor|ease|outside|lot|most|some|plenty|care|think|dream|rest|proud|full|know|speaking [off] <DT,PRP$,PRP,NNS,NN,STOP,COMMA,CD>|yesterday|all|that|this|use | of
+slip! | {switch|shut|turn}/VBD,VBN,VBG,VBZ [of] <STOP,COMMA,DT,PRP$>|when|and|by | off
+slip! | {switch|shut|turn}/V the|%my <NN,NNS> [of] <STOP,COMMA>|when|and|before|at | off
+slip! | {switch|shut|turn}/V it|them|this|that [of] | off
+slip! | {turn|switch|shut} [of] the|your|my|his|her|our|their tv|television|light|lights|engine|heat|heating|phone|computer|power|water|gas|radio|music|alarm|oven|stove|tap|lamp|machine|car|sound|camera|fan|screen | off
+slip! | {pull}/VBD,VBN,VBG [of] a|an|the <NN,JJ> | off
+slip! | better|worse|well|badly|best|worst [of] <STOP,COMMA>|than|if|with|without | off
+slip! | on and|or [of] <STOP,COMMA>|again | off
+slip! | tell|say|think|name|guess _? _? [of] the top of my|your|his|her head | off
+slip! | to|from|with|for|at|in|on|before|about|use|test|see|visit|review [out] <JJ,NN>-%doing|loud|front|back|way|order|side|place|sync|date|there <NN,NNS,VBG> <STOP,COMMA,IN,VBZ,MD,CC,VBD>|is|was|will|has | our
+slip! | ^ [out] <NN,NNS>-side|loud <VBZ,MD,VBD,VBP>|is|was|are|were|will|has|have | our
+slip! | ^ [were] else|can|do|does|did|should|exactly | where
+slip! | sure|know|knows|see|tell|ask|asked|remember|decide|learn [were] to | where
+slip! | in|to|at|from|of|on a|an|the|every|any|another <JJ>? world|place|age|city|country|room|situation|time|society|house|area|town|environment|state|position|point|case|culture [were] <PRP,DT,NN,NNS,NNP,EX,JJ> | where
+# an and and
+slip! | [an] are|is|was|were|the|he|she|they|we|you|his|her|their|my|your|our|its|then|so|not|that|this|if|when|have|has|had | and
+slip! | once [an] for all | and
+slip! | on [an] off | and
+slip! | {come|go|try|wait|stop} [an] <VB> | and
+slip! | first [off] all | of
+slip! | as [off] yesterday|today|now|this|last|tomorrow|%months|<CD> | of
+slip | that's|there's|it's|because|have|had|with [to] many|much <NN,NNS> | too
+slip! | ^ [the] will|would|may|might|can never|not|always|probably|also|be|have|come|go|see|say|tell|make|take|do <VB,DT,PRP,VBN,TO,IN,RB,JJ> | they
+one-word! | {go|come|run|walk|step|jump|climb|fall|drive|burst|rush|sneak|break|look|bump|crash|move|slip|wander|stumble} [in to] a|an|the|%my|it|this|that|another | into
+slip! | {go|come|get|stay|live|move|fly|drive|travel|arrive|sit|stand}/V [their] last|next|yesterday|today|tomorrow|again|for|in|on|with|to|by|and|every|once|twice|when|because|often|<STOP,COMMA> | there
+missing-word! | {go}/VBG [work|school|bed|college|university|hospital] <STOP,COMMA,RB,IN,CC,PRP> | to $2
+adverb | {sing|dance|play|speak|write|act|paint|swim|drive|perform|behave|sleep|work|treat|move|walk|listen|breathe}/V [beautiful|perfect|horrible|terrible|quiet|careful|polite|rude|awful|fluent|brilliant|graceful|nervous|soft|gentle|bad|nice|slow|quick] <STOP,COMMA> | beautifully & perfectly & horribly & terribly & quietly & carefully & politely & rudely & awfully & fluently & brilliantly & gracefully & nervously & softly & gently & badly & nicely & slowly & quickly
+capital | {speak|learn|study|teach|understand|know}/V [french|polish|swiss|danish|turkish] <STOP,COMMA,CC,RB> | French & Polish & Swiss & Danish & Turkish
+capital | in|fluent|into|from|than [french|polish|swiss|danish|turkish] <STOP,COMMA,CC> | French & Polish & Swiss & Danish & Turkish
+redundant | [advance|future] plans | ~
+redundant! | [advance planning] | planning
+
+# more that a writer expects to be caught
+slip! | {need|try|have|want|learn|struggle|remember|forget|begin|start}|able|unable|hard|harder|easier|room|impossible|difficult to [breath] | breathe
+word-form | i'm|you're|we're|they're|he's|she's|i|you|we|they|he|she|who|people %be? !not? [interesting] in <NN,NNS,VBG,DT,PRP,PRP$> | interested
+agreement | the|this|that|no|any|some|good|bad|latest|terrible|local [news are] !reporting|running|saying | news is
+agreement | the|this|that|no|any|some|good|bad|latest|terrible|local [news were] | news was
+agreement | the|this|that|no|any|some|good|bad|latest|terrible|local [news have] | news has
+slip! | <JJR>-more|less [as] me|him|us|them | than
+word-form | i|he|she|we|they|you|who [told] that i|he|she|it|we|they|there | said
+word-form | ^ if %they|it [would have] <VBN> | had
+slip! | i|he|she|we|they [past] the|a|an|%my|it|him|me|us|them|out|away|on|over | passed
+slip | will|would|can|could|may|might|doesn't|didn't|not|won't|don't|does|did|also|to [effect] everyone|everybody|anyone|anybody|someone|others|how|those|every | affect
+slip | ^|because|but|that|if|when|think|says|said [there] <NN>-%crowd|nothing|nobody|something|someone|everything|everybody is|was|has|isn't|wasn't|looks|looked | their
+slip | {win|lose|play|finish|find|give|sell|build|begin|start|change|forget|close|eat|use|spend|raise|write|share|pay|clean|wash|do|make|take}/V [there] <NN>-yesterday|today|tomorrow|tonight|evening|morning|night|afternoon|noon|midnight|time|day|week|month|year $|<STOP,COMMA,CC,IN,TO> | their
+preposition | {be|get} married [with] him|her|me|a|an|the|<NNP> !child|son|daughter|kid|baby|family | to
+agreement | every one of the|these|those|%my <JJ>? <NNS> [are|were|have] | is & was & has
+agreement | every one of them|us|you [are|were|have] | is & was & has

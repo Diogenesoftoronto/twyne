@@ -1,0 +1,26 @@
+// Scales of meaning: plain to formal, cool to warm, unseen to seen.
+//
+// A scale is the way from one group of words to another among the vectors. The
+// groups are listed in `data/anchors.txt`; the build works the scales out.
+namespace corrector
+
+/// From plain to formal.
+pub const MANNER: u64 = 0
+/// From cool to warm.
+pub const WARMTH: u64 = 1
+/// From what is only thought to what can be seen and touched.
+pub const SIGHT: u64 = 2
+/// Not a scale but a place: words for people, and words for time.
+pub const PERSON: u64 = 3
+pub const TIME: u64 = 4
+
+@derive(Copy)
+pub struct Scales { bytes: [u8] }
+
+pub fn Scales.new(pack: [u8]) -> Scales { Scales { bytes: section(pack, b"ANCH") } }
+
+/// Where a word stands on a scale, in thousandths.
+pub fn Scales.place(s: Scales, which: u64, v: [i32]) -> i32 { (weigh(s.bytes, which * DIM * 2, v, 0).to_i64() * 1000 / (LENGTH * LENGTH)).to_i32() }
+
+/// Where the word of a row stands.
+pub fn Scales.of(s: Scales, which: u64, words: Words, row: u64) -> i32 { s.place(which, words.vector(row)) }

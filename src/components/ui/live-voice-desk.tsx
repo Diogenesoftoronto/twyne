@@ -90,7 +90,7 @@ const MIC_ICON = (
  * The editor's portrait is the whole interface: it opens its mouth in time
  * with the voice you hear, and a halo around it follows your microphone, so
  * you can tell who is talking without reading a status line. Everything that
- * is not the conversation — credit, consent, fine print — stays folded
+ * is not the conversation, credit, consent, fine print, stays folded
  * until it is needed.
  */
 export const LiveVoiceDesk = component$(() => {
@@ -575,7 +575,7 @@ export const LiveVoiceDesk = component$(() => {
                   )}
                   {!lastEditor && !lastUser && (
                     <p class="lvd-caption lvd-caption--hint">
-                      Say hello — or ask about the passage you’re stuck on.
+                      Say hello, or ask about the passage you’re stuck on.
                     </p>
                   )}
                 </>
@@ -769,7 +769,7 @@ export const LiveVoiceDesk = component$(() => {
                     </p>
                   ) : !affordable ? (
                     <p>
-                      ${(access.availableMicros / 1_000_000).toFixed(2)} left —
+                      ${(access.availableMicros / 1_000_000).toFixed(2)} left,
                       a conversation needs $0.50.{" "}
                       <a href="/pricing/">Add credit</a>
                     </p>

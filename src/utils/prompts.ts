@@ -5,8 +5,8 @@
  * into a small record; the body becomes the template body.
  *
  * `{name}` placeholders in the body are substituted by `renderPrompt()`
- * — language-agnostic, zero-dep, matches what every LLM prompt tutorial
- * already writes as "placeholder syntax". Unresolved placeholders are left
+ * (language-agnostic, zero-dep, and matching what every LLM prompt tutorial
+ * already writes as "placeholder syntax"). Unresolved placeholders are left
  * literal so a forgotten rename shows up as `{goal}` in the prompt
  * instead of silently dropping the line.
  *
@@ -25,7 +25,7 @@ export interface PromptFrontmatter {
   version?: string;
   /** Suggested model choice. Treated as advisory on the BYOK path. */
   model?: string;
-  /** Last optimization pass — written by evals/optimize-prompts.py. */
+  /** Last optimization pass, written by evals/optimize-prompts.py. */
   lastOptimized?: string;
   /** Free-form anything else. Not consumed by the loader. */
   [key: string]: unknown;
@@ -70,7 +70,7 @@ function splitFrontmatter(raw: string): {
  * Tiny key-value frontmatter parser. Each non-empty line is `key: value`.
  * Values are unquoted strings; quoted values have the wrapping double or
  * single quotes stripped. Comments (`# …`) and blank lines are ignored. No
- * nested structures — frontmatter is intentionally minimal so a writer
+ * nested structures. Frontmatter is intentionally minimal so a writer
  * can edit it without learning YAML.
  */
 function parseFrontmatterBlock(block: string): PromptFrontmatter {
@@ -189,7 +189,7 @@ export function prompt(
   return renderPrompt(loaded.body, vars);
 }
 
-/** Read only the frontmatter for a prompt — useful for editor/admin views. */
+/** Read only the frontmatter for a prompt. Useful for editor/admin views. */
 export function promptFrontmatter(name: string): PromptFrontmatter {
   return load(name).frontmatter;
 }
@@ -201,7 +201,7 @@ export function promptFrontmatter(name: string): PromptFrontmatter {
  * keeping the bundle's parse cost lazy.
  */
 export const promptNames = {
-  // Group A — named system prompts.
+  // Group A: named system prompts.
   personaSystem: "persona-system",
   editorialProtocol: "editorial-protocol",
   synthesisSystem: "synthesis-system",
@@ -219,7 +219,7 @@ export const promptNames = {
   interviewSystem: "interview-system",
   researchExtractSystem: "research-extract-system",
 
-  // Group B — single-file {var} substitutions for user-prompt bodies.
+  // Group B: single-file {var} substitutions for user-prompt bodies.
   evidenceJudgeUser: "evidence-judge-user",
   integrityJudgeUser: "integrity-judge-user",
   targetFitJudgeUser: "target-fit-judge-user",
@@ -235,7 +235,7 @@ export const promptNames = {
   dossierCheckUser: "dossier-check-user",
   researchExtractUser: "research-extract-user",
 
-  // Group C — small blocks the TS assembler concatenates conditionally.
+  // Group C: small blocks the TS assembler concatenates conditionally.
   personaBackstory: "blocks/persona-backstory",
   personaDoctrine: "blocks/persona-doctrine",
   personaVoiceprint: "blocks/persona-voiceprint",

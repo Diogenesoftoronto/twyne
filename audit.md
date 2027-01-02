@@ -194,7 +194,7 @@ For the review-site concept demo, present the new behavior as proposed: selectin
 
 ---
 
-# Twyne current model and card producer audit — 2026-10-05
+# Twyne current model and card producer audit, 2026-10-05
 
 Read-only source audit of the current local worktree. This verifies installed call sites and code paths, not the active browser's saved settings, the concrete live Not Organic model alias resolution, or a successful paid model request. Parent attention audit owns the detailed conductor/Zen branches.
 
@@ -294,7 +294,7 @@ Suggested discussion controls for the review site: Keep / Change / Drop per conc
 
 ---
 
-# Twyne history evidence — Entire search, 2026-10-05
+# Twyne history evidence: Entire search, 2026-10-05
 
 Historical intent and recorded implementation reports only; not evidence of current runtime behavior.
 

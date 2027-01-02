@@ -77,7 +77,7 @@ const branding = `
 const svg = (
   content: string,
 ) => `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-labelledby="desk-title">
-  <title id="desk-title">Twyne — Make room for your writing.</title>
+  <title id="desk-title">Twyne: Make room for your writing.</title>
   ${fontStyle}
   ${content}
   ${branding}

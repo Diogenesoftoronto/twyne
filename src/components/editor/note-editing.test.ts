@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { Superscript } from "@tiptap/extension-superscript";
 import { EndnoteNode } from "./extensions/endnote-node";
 import { InlineNoteNode } from "./extensions/inline-note-popover";
 import {
@@ -17,6 +18,26 @@ const NOTES_HTML =
   'C<sup data-endnote-text="Gamma" data-type="endnote"></sup></p>';
 
 describe("inline note editing utilities", () => {
+  test("reopening with superscript enabled preserves the linked note and ordinary raised text", async () => {
+    await withEditor(
+      {
+        content: "<p>10<sup>2</sup> people came.</p>",
+        extensions: [Superscript, InlineNoteNode],
+      },
+      ({ editor }) => {
+        editor.commands.setTextSelection(editor.state.doc.content.size - 1);
+        editor.commands.setFootnote({ text: "(Bell)", sourceId: "trade" });
+        const html = editor.getHTML();
+        expect(html).toContain('data-source-id="trade"');
+        editor.commands.setContent(html);
+        expect(collectInlineNotes(editor.state.doc)).toMatchObject([
+          { kind: "footnote", text: "(Bell)", number: 1, sourceId: "trade" },
+        ]);
+        expect(editor.getHTML()).toContain("<sup>2</sup>");
+      },
+    );
+  });
+
   test("derives independent footnote and endnote numbering from document order", async () => {
     await withEditor(
       { content: NOTES_HTML, extensions: [EndnoteNode] },
@@ -26,6 +47,20 @@ describe("inline note editing utilities", () => {
           { kind: "footnote", number: 1, pos: 5, text: "Beta" },
           { kind: "endnote", number: 2, pos: 8, text: "Gamma" },
         ]);
+      },
+    );
+  });
+
+  test("a locked manuscript leaves the displayed notes intact", async () => {
+    await withEditor(
+      { content: NOTES_HTML, extensions: [EndnoteNode] },
+      ({ editor }) => {
+        const before = editor.getHTML();
+        editor.setEditable(false);
+        expect(updateInlineNote(editor, 2, { text: "Changed" })).toBe(false);
+        expect(convertInlineNote(editor, 2, "footnote")).toBe(false);
+        expect(deleteInlineNote(editor, 2)).toBe(false);
+        expect(editor.getHTML()).toBe(before);
       },
     );
   });

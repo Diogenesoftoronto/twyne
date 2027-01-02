@@ -32,7 +32,7 @@ const CASES = [
     // Voice must not become a hosted-only feature: both reading aloud and
     // transcribing have to try the writer's own key first.
     path: "src/utils/speech.ts",
-    // Voice gates on a voice-capable provider, not a language one — a writer
+    // Voice gates on a voice-capable provider, not a language one. A writer
     // may have only Fish Audio configured, or only an LLM that cannot speak.
     mustInclude: ["hasConfiguredVoiceProvider", "runClientVoiceSpeech"],
   },

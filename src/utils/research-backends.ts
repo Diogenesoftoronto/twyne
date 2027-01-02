@@ -1,8 +1,8 @@
 /**
  * Search backends for the Apparatus.
  *
- * Claim-checking needs one thing from a search API — turn a query into sources
- * — and every vendor spells that differently. Each adapter here owns the two
+ * Claim-checking needs one thing from a search API: turn a query into sources,
+ * and every vendor spells that differently. Each adapter here owns the two
  * places the differences live: how the request is built, and where the results
  * hide in the response. Everything downstream sees `Source[]`.
  *
@@ -300,7 +300,7 @@ export async function runSearchBackend(
   if (!config.apiKey.trim() && adapter.id !== "custom") {
     return {
       ok: false,
-      message: `No ${adapter.label} key — add one in Settings to search claims.`,
+      message: `No ${adapter.label} key. Add one in Settings to search claims.`,
     };
   }
   const { url, init } = adapter.buildRequest(req, config);

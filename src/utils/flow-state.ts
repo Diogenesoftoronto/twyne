@@ -1,21 +1,21 @@
 /**
  * Reading flow from the rhythm of the keys.
  *
- * Nothing here looks at the words — only at when they arrive and how many are
+ * Nothing here looks at the words; it only looks at when they arrive and how many are
  * taken back. Five readings:
  *
  *   away      no keys for minutes; nothing should change around the page
  *   working   ordinary writing: pauses, rereads, small cuts
  *   settling  a steady run has begun; the chrome starts to dim
  *   flow      the run has held; the room goes quiet and the page stands alone
- *   stuck     a long pause after cutting and circling — help may land now
+ *   stuck     a long pause after cutting and circling (help may land now)
  *
  * The readings are sticky on purpose. Entering flow takes a sustained run;
  * leaving it takes a real pause (or the writer reaching for the room), never
  * a single deletion or a glance away. A rewrite inside flow is still flow.
  *
  * Thresholds are not constants: `thresholdsFor` in `flow-profile.ts` derives
- * them from how this writer actually pauses. Pure — `now` is passed in.
+ * them from how this writer actually pauses. Pure: `now` is passed in.
  */
 
 export type FlowMode = "away" | "working" | "settling" | "flow" | "stuck";

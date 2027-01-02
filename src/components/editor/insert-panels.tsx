@@ -7,7 +7,7 @@ const NOTE_MODAL_COPY = {
   footnote: {
     title: "Footnote",
     description:
-      "Footnote text appears at the foot of the page on the same sheet as the marker — for asides the reader needs on the same page as the line that prompted them.",
+      "Footnote text appears at the foot of the page on the same sheet as the marker, for asides the reader needs on the same page as the line that prompted them.",
     inputLabel: "Footnote text",
     placeholder: "e.g. See Smith 2019, p. 142, for the original formulation.",
     submitLabel: "Insert footnote",
@@ -15,7 +15,7 @@ const NOTE_MODAL_COPY = {
   endnote: {
     title: "Endnote",
     description:
-      "Endnote text collects under Notes at the end of the manuscript — for sourcing, citations, and longer remarks.",
+      "Endnote text collects under Notes at the end of the manuscript, for sourcing, citations, and longer remarks.",
     inputLabel: "Endnote text",
     placeholder:
       "e.g. The name 'Eleanor' surfaces across the archive in nine distinct hands.",
@@ -102,7 +102,7 @@ export const InsertPanels = component$<InsertPanelsProps>((props) => {
         open={props.codeLinesOpen != null}
         kicker="Code"
         title="Highlight lines"
-        description="List the lines to highlight, counted from 1 — for example 3,5-7. Leave empty to clear."
+        description="List the lines to highlight, counted from 1, for example 3,5-7. Leave empty to clear."
         inputLabel="Lines"
         placeholder="3,5-7"
         helpText="Cmd/Ctrl + Enter to apply · Esc to cancel"

@@ -1,0 +1,81 @@
+# What the corrector says. `code | pass | title | in a line | why, for the writer who asks`.
+# {0}, {1} are filled in from the text. Keep the line short and plain; never scold.
+
+spelling | slips | Spelling | *{0}* isn't a word I know. | Checked against the dictionary for your English, the names in your story, and the words you have kept.
+unknown | slips | Unknown word | I don't know *{0}*. | It may be a name or a word of your own. Let it stand and I won't raise it again.
+twice | slips | Twice over | *{0}* is there twice. | A word repeated by accident is easy to read past, because the eye skips it.
+capital | slips | Capital | *{0}* takes a capital. | Names of people, places, days, months and languages take a capital letter.
+capital-i | slips | Capital | *I* is always a capital. | The pronoun is a capital wherever it stands, and so are *I'm*, *I'll* and *I've*.
+sentence-capital | slips | Capital | A sentence starts with a capital. | The words before this ended a sentence.
+one-word | slips | One word | *{0}* is written as one word. | These two have grown together in modern English.
+two-words | slips | Two words | *{0}* is two words. | They run together in speech, but are written apart.
+apostrophe | slips | Apostrophe | *{0}* needs its apostrophe. | The apostrophe marks the letters left out.
+confused | slips | Wrong word | *{0}* or *{1}*? This place reads like *{1}*. | {2}
+slip | slips | Wrong word | Did you mean *{1}*? | *{0}* is a real word, but the words around it call for *{1}*.
+eggcorn | slips | Set phrase | The phrase is *{1}*. | It is often written the way it sounds.
+article | grammar | A or an | *{1}* before {2} sound. | The choice goes by how the next word sounds, not by how it is spelled.
+agreement | grammar | Agreement | *{0}* goes with *{1}*. | A verb takes the number of its subject, however many words stand between them.
+number | grammar | One or many | *{0}* and *{1}* don't agree in number. | Words such as *these*, *many* and *each* fix whether the noun is one or several.
+after-modal | grammar | Verb form | After *{0}* the verb is plain: *{1}*. | *Can*, *will*, *did*, *to* and their kind are followed by the plain form.
+participle | grammar | Verb form | *{0}* takes *{1}*. | After *have* or *be* the verb takes its past participle.
+could-of | grammar | Could have | *{0} have*, not *{0} of*. | *Could've* sounds like *could of*, but the word is *have*.
+used-to | grammar | Verb form | The phrase is *{0}*. | *Used to* and *supposed to* keep their *-d*.
+pronoun | grammar | Pronoun | *{1}*, not *{0}*, here. | Try the sentence with the other person left out: you would hear it at once.
+compare | grammar | Comparison | *{0}* says it twice. | *-er* already means *more*, and *-est* already means *most*.
+fewer | grammar | Less or fewer | *{1}* for things you can count. | *Less* goes with an amount; *fewer* goes with a number of things.
+negative | grammar | Double negative | Two negatives cancel out. | In standard English *don't have none* says that you have some. Dialogue may want it.
+preposition | grammar | Preposition | The usual word is *{1}*. | Which small word follows which is a matter of custom.
+adverb | grammar | Adverb | *{1}* describes the verb. | An adjective describes a thing; an adverb describes how something is done.
+missing-word | grammar | Missing word | A word seems to be missing. | Read it aloud and you will hear the gap.
+word-form | grammar | Word form | This place calls for *{1}*. | The word is right, but another form of it fits the sentence.
+splice | points | Comma splice | Two sentences are joined by a comma. | Each side could stand alone. A full stop, a semicolon or a joining word holds them better.
+opening-comma | points | Comma | A comma after the opening. | It shows where the opening words end and the sentence proper starts.
+joining-comma | points | Comma | A comma before *{0}*. | It joins two halves that could each stand alone.
+said-comma | points | Dialogue | A comma, not a full stop, before *{0}*. | The speech and its tag are one sentence.
+said-missing | points | Dialogue | The speech ends without a mark. | A comma, or a question mark, goes inside the closing mark, before the words that say who spoke.
+said-capital | points | Dialogue | A small letter for *{0}*. | The tag continues the sentence that the speech began.
+space-before | points | Space | No space before *{0}*. | The mark belongs to the word before it.
+space-after | points | Space | A space after *{0}*. | The next word needs room.
+spaces | points | Space | Two spaces where one will do. | One space is the rule in anything typeset.
+unclosed | points | Unclosed | This {0} is never closed. | A reader keeps waiting for its partner.
+unopened | points | Unopened | This {0} was never opened. | Its partner is missing.
+question | points | Question mark | This reads as a question. | The word order is that of a question.
+full-stop | points | Full stop | The paragraph ends without a stop. | Every other sentence here has one.
+doubled-point | points | Punctuation | One mark is enough. | Two marks say no more than one.
+hyphen | points | Hyphen | *{1}*, with a hyphen before the noun. | The words act as one adjective. The hyphen keeps them from being read apart.
+hyphen-number | points | Hyphen | *{1}* takes a hyphen. | Numbers from twenty-one to ninety-nine are hyphenated.
+no-hyphen | points | Hyphen | No hyphen after an *-ly* adverb. | The *-ly* already shows that it goes with the next word.
+plural-apostrophe | points | Apostrophe | A plain plural has no apostrophe. | The apostrophe shows belonging, or a missing letter.
+wordy | tighten | Wordy | *{1}* says the same. | The shorter form gives the sentence back its weight.
+redundant | tighten | Said twice | *{1}* already says it. | One of the words is inside the meaning of the other.
+filler | tighten | Filler | Does *{0}* earn its place? | Try the sentence without it. If nothing is lost, leave it out.
+passive | tighten | Passive | Who does this? | The passive hides whoever acts. Sometimes that is what you want.
+hidden-verb | tighten | Hidden verb | *{1}* is the verb in it. | A verb turned into a noun needs a weaker verb to carry it.
+there-is | tighten | There is | The sentence starts late. | Starting with the thing itself is more direct.
+long | tighten | Long sentence | {0} words in one breath. | Long sentences can be fine ones. Check that a reader can hold the start until the end.
+filter | tighten | Filter | We are already in {0} head. | *{1}* puts a pane of glass between the reader and the thing itself.
+echo | words | Echo | *{0}* again, {1} words later. | A repeated word rings. Keep it if you want the ring.
+cliche | words | Worn phrase | *{0}* has been used a great deal. | A reader slides over a phrase met a hundred times.
+vague | words | Vague | *{0}* could be anything. | A particular word gives the reader something to see.
+jargon | words | Office word | *{1}* is plainer. | Plain words are read faster and trusted more.
+overused | words | Leaned on | *{0}* {1} times in this piece. | Every writer has a word they reach for. This may be one of yours.
+same-start | words | Same start | {0} sentences in a row start with *{1}*. | A run of the same opening is a strong beat, wanted or not.
+same-meaning | words | Said before | This says much what the sentence before said. | The words differ, but they mean nearly the same.
+register | voice | Out of key | This sentence is {0} than those around it. | Measured from the meanings of its words against the rest of the piece.
+rhythm | voice | Even beat | {0} sentences in a row of about {1} words. | A change of length wakes the ear.
+tense | voice | Tense | The telling is in the {0} tense; this is in the {1}. | A shift of tense moves the reader in time.
+hedges | voice | Hedging | {0} hedges in one sentence. | Say it, or say what makes you unsure.
+exclaims | voice | Exclamation | {0} exclamation marks close together. | They are loud. One is louder than three.
+other-spelling | house | {2} spelling | *{1}* in {3} spelling. | Your house style is set to {3} English.
+mixed-spelling | house | Two spellings | *{0}* here, *{1}* elsewhere. | Both are right. Choose one and keep to it.
+mixed-hyphen | house | Two ways | *{0}* here, *{1}* elsewhere. | Both may be right. One piece should keep to one.
+mixed-capital | house | Two ways | *{0}* here, *{1}* elsewhere. | A name keeps its capital all the way through.
+near-name | house | Name | *{0}*, or *{1}*? | The names are a letter apart, and *{1}* is used far more often.
+mixed-quotes | house | Quotation marks | Straight and curly marks are mixed. | Curly marks are the typeset form.
+mixed-dash | house | Dashes | Dashes are set in more than one way. | A house keeps to one.
+digits | house | Numbers | *{1}* in words. | Most houses spell out numbers up to ten in running prose.
+inclusive | house | Kinder word | *{1}* leaves nobody out. | The older word is still understood, but it reads as dated or unkind.
+stronger | words | Stronger word | One strong word can do the work of *{0}*. | *Very* often props up a word that is too weak for its place.
+belonging | slips | Apostrophe | *{1}*, if the one belongs to the other. | An apostrophe shows who or what a thing belongs to: *the girl's hat*, *the girls' hats*.
+collocation | grammar | Usual word | We say *{1}*. | Which words keep company is a matter of custom, not of logic.
+calendar | slips | Calendar | {1} | Checked against the calendar. A story may keep a calendar of its own.

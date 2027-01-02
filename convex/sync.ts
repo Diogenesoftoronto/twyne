@@ -1,19 +1,19 @@
 /**
  * Per-user sync functions. Every mutation and query is auth-gated to
- * the calling user — the server-side identity is the source of truth,
+ * the calling user. The server-side identity is the source of truth,
  * never an argument. This is the contract the Convex AI guidelines
  * require: "NEVER accept a userId or any user identifier as a function
  * argument for authorization purposes."
  *
  * The functions cover everything the browser used to keep in IndexedDB:
- *   • briefs         — project dossier
- *   • folios         — list of pieces
- *   • folioContent   — per-folio manuscript HTML
- *   • customPersonas — user-edited editorial board
- *   • personaNotes   — the room's marginalia
- *   • personaReplies — threaded reply chains on each note
- *   • rubricResults  — latest galley-proof result
- *   • bibliographies — saved citation/source entries
+ *   • briefs: project dossier
+ *   • folios: list of pieces
+ *   • folioContent: per-folio manuscript HTML
+ *   • customPersonas: user-edited editorial board
+ *   • personaNotes: the room's marginalia
+ *   • personaReplies: threaded reply chains on each note
+ *   • rubricResults: latest galley-proof result
+ *   • bibliographies: saved citation/source entries
  *
  * For each table, a `getX` (read latest) and `putX` (upsert) is exposed.
  * `pullAll` and `pushAll` are bulk convenience wrappers used on sign-in
@@ -820,7 +820,7 @@ export const pushAll = mutation({
     // all, so each is authoritative: an item absent from the array has been
     // deleted, and `writeCollection` removes its row. The row-upserted
     // sections cannot claim the same, which is why the writer sends the
-    // `removed*` lists — a folio that no longer appears in the whole-folio
+    // `removed*` lists: a folio that no longer appears in the whole-folio
     // array also leaves the server for its content, brief, notes and rubric
     // result via those lists.
     if (args.folios !== undefined) {
@@ -921,7 +921,7 @@ export const pushAll = mutation({
     }
 
     if (args.removedPersonaNoteIds) {
-      // One read for the whole batch, mirroring the reply upsert below —
+      // One read for the whole batch, mirroring the reply upsert below;
       // per-note queries inside the loop would be quadratic in a long history.
       const existing = await ctx.db
         .query("personaNotes")
@@ -937,7 +937,7 @@ export const pushAll = mutation({
       // One read for the whole batch. Collecting inside the loop made a sync
       // quadratic in the number of replies a writer had ever received, and
       // past a few hundred it stopped being slow and started exceeding the
-      // transaction's read limit — taking the draft up with it.
+      // transaction's read limit, taking the draft up with it.
       const existing = await ctx.db
         .query("personaReplies")
         .withIndex("by_userId", (q) => q.eq("userId", userId))

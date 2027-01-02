@@ -40,7 +40,7 @@ describe("ElevenLabs character timing", () => {
   });
 
   test("keeps UTF-16 offsets, repeated words and punctuation attached to the exact source", () => {
-    const source = "😀 Café, café — don't stop. Stop!";
+    const source = "😀 Café, café; don't stop. Stop!";
     const ranges = mapElevenLabsTimestamps(source, [elevenChunk(source)]);
     expect(
       ranges.map((range) => source.slice(range.sourceStart, range.sourceEnd)),

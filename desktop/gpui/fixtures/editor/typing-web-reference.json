@@ -1,0 +1,656 @@
+[
+ {
+  "name": "double quotes around a word",
+  "before": "<p>¦</p><p>end</p>",
+  "typed": "\"hello\" said",
+  "after": "p\"“hello” said¦\" p\"end\""
+ },
+ {
+  "name": "double quotes after a space",
+  "before": "<p>she said ¦</p><p>end</p>",
+  "typed": "\"no\"",
+  "after": "p\"she said “no”¦\" p\"end\""
+ },
+ {
+  "name": "double quotes after a bracket",
+  "before": "<p>(¦</p><p>end</p>",
+  "typed": "\"no\")",
+  "after": "p\"(“no”)¦\" p\"end\""
+ },
+ {
+  "name": "double quotes after an em dash",
+  "before": "<p>wait—¦</p><p>end</p>",
+  "typed": "\"no\"",
+  "after": "p\"wait—”no”¦\" p\"end\""
+ },
+ {
+  "name": "single quotes and an apostrophe",
+  "before": "<p>¦</p><p>end</p>",
+  "typed": "'it's' a",
+  "after": "p\"‘it’s’ a¦\" p\"end\""
+ },
+ {
+  "name": "nested quotes",
+  "before": "<p>¦</p><p>end</p>",
+  "typed": "\"'tis\"",
+  "after": "p\"“‘tis”¦\" p\"end\""
+ },
+ {
+  "name": "a quote before existing text",
+  "before": "<p>¦word</p><p>end</p>",
+  "typed": "\"",
+  "after": "p\"“¦word\" p\"end\""
+ },
+ {
+  "name": "a dash from two hyphens",
+  "before": "<p>a¦b</p><p>end</p>",
+  "typed": "--",
+  "after": "p\"a—¦b\" p\"end\""
+ },
+ {
+  "name": "a dash and typing on",
+  "before": "<p>wait¦</p><p>end</p>",
+  "typed": "--what",
+  "after": "p\"wait—what¦\" p\"end\""
+ },
+ {
+  "name": "an ellipsis",
+  "before": "<p>and then¦</p><p>end</p>",
+  "typed": "... ",
+  "after": "p\"and then… ¦\" p\"end\""
+ },
+ {
+  "name": "arrows",
+  "before": "<p>a ¦</p><p>end</p>",
+  "typed": "-> <-",
+  "after": "p\"a → ←¦\" p\"end\""
+ },
+ {
+  "name": "copyright",
+  "before": "<p>¦</p><p>end</p>",
+  "typed": "(c) (tm) (sm) (r)",
+  "after": "p\"© ™ ℠ ®¦\" p\"end\""
+ },
+ {
+  "name": "fractions",
+  "before": "<p>add ¦</p><p>end</p>",
+  "typed": "1/2 cup 1/4 of 3/4 x",
+  "after": "p\"add ½ cup ¼ of ¾ x¦\" p\"end\""
+ },
+ {
+  "name": "a fraction at the start",
+  "before": "<p>¦</p><p>end</p>",
+  "typed": "1/2 ",
+  "after": "p\"½ ¦\" p\"end\""
+ },
+ {
+  "name": "a date is no fraction",
+  "before": "<p>¦</p><p>end</p>",
+  "typed": "11/2 ",
+  "after": "p\"11/2 ¦\" p\"end\""
+ },
+ {
+  "name": "plus or minus and not equal",
+  "before": "<p>a ¦</p><p>end</p>",
+  "typed": "+/- b != c",
+  "after": "p\"a ± b ≠ c¦\" p\"end\""
+ },
+ {
+  "name": "angle quotes",
+  "before": "<p>a ¦</p><p>end</p>",
+  "typed": "<<b>>",
+  "after": "p\"a «b»¦\" p\"end\""
+ },
+ {
+  "name": "multiplication",
+  "before": "<p>¦</p><p>end</p>",
+  "typed": "2x3 2 * 3",
+  "after": "p\"2×3 2 × 3¦\" p\"end\""
+ },
+ {
+  "name": "powers",
+  "before": "<p>m¦</p><p>end</p>",
+  "typed": "^2 m^3",
+  "after": "p\"m² m³¦\" p\"end\""
+ },
+ {
+  "name": "three hyphens in a line",
+  "before": "<p>word ¦</p><p>end</p>",
+  "typed": "---",
+  "after": "p\"word —-¦\" p\"end\""
+ },
+ {
+  "name": "backspace gives the literal hyphens back",
+  "before": "<p>a¦</p><p>end</p>",
+  "typed": "--⌫",
+  "after": "p\"a--¦\" p\"end\""
+ },
+ {
+  "name": "backspace gives the straight quote back",
+  "before": "<p>¦</p><p>end</p>",
+  "typed": "\"⌫",
+  "after": "p\"\\\"¦\" p\"end\""
+ },
+ {
+  "name": "a second backspace deletes",
+  "before": "<p>a¦</p><p>end</p>",
+  "typed": "--⌫⌫",
+  "after": "p\"a-¦\" p\"end\""
+ },
+ {
+  "name": "typing on after a restored quote",
+  "before": "<p>¦</p><p>end</p>",
+  "typed": "\"⌫hi",
+  "after": "p\"\\\"hi¦\" p\"end\""
+ },
+ {
+  "name": "undo gives the literal hyphens back",
+  "before": "<p>a¦</p><p>end</p>",
+  "typed": "--↶",
+  "after": "p\"a--¦\" p\"end\""
+ },
+ {
+  "name": "bold words give their mark to the dash",
+  "before": "<p><strong>a¦</strong></p><p>end</p>",
+  "typed": "--",
+  "after": "p\"[b:a—]¦\" p\"end\""
+ },
+ {
+  "name": "bold",
+  "before": "<p>a ¦</p><p>end</p>",
+  "typed": "**word** on",
+  "after": "p\"a [b:word] on¦\" p\"end\""
+ },
+ {
+  "name": "bold with underscores",
+  "before": "<p>a ¦</p><p>end</p>",
+  "typed": "__word__ on",
+  "after": "p\"a [b:word] on¦\" p\"end\""
+ },
+ {
+  "name": "italic",
+  "before": "<p>a ¦</p><p>end</p>",
+  "typed": "*word* on",
+  "after": "p\"a [i:word] on¦\" p\"end\""
+ },
+ {
+  "name": "italic with underscores",
+  "before": "<p>a ¦</p><p>end</p>",
+  "typed": "_two words_ on",
+  "after": "p\"a [i:two words] on¦\" p\"end\""
+ },
+ {
+  "name": "strike",
+  "before": "<p>a ¦</p><p>end</p>",
+  "typed": "~~word~~ on",
+  "after": "p\"a [s:word] on¦\" p\"end\""
+ },
+ {
+  "name": "highlight",
+  "before": "<p>a ¦</p><p>end</p>",
+  "typed": "==word== on",
+  "after": "p\"a [h:word] on¦\" p\"end\""
+ },
+ {
+  "name": "inline code",
+  "before": "<p>a ¦</p><p>end</p>",
+  "typed": "`let x` on",
+  "after": "p\"a [c:let x] on¦\" p\"end\""
+ },
+ {
+  "name": "bold at the start of a paragraph",
+  "before": "<p>¦</p><p>end</p>",
+  "typed": "**word**",
+  "after": "p\"[b:word]¦\" p\"end\""
+ },
+ {
+  "name": "no bold inside a word",
+  "before": "<p>a¦</p><p>end</p>",
+  "typed": "**word**",
+  "after": "p\"a**word**¦\" p\"end\""
+ },
+ {
+  "name": "no italic over spaces",
+  "before": "<p>a ¦</p><p>end</p>",
+  "typed": "* word *",
+  "after": "p\"a [i: word ]¦\" p\"end\""
+ },
+ {
+  "name": "bold keeps an italic word",
+  "before": "<p>a **<em>word</em>¦</p><p>end</p>",
+  "typed": "**",
+  "after": "p\"a [b+i:word]¦\" p\"end\""
+ },
+ {
+  "name": "bold before text",
+  "before": "<p>¦ after</p><p>end</p>",
+  "typed": "**word**",
+  "after": "p\"[b:word]¦ after\" p\"end\""
+ },
+ {
+  "name": "backspace gives the stars back",
+  "before": "<p>a ¦</p><p>end</p>",
+  "typed": "**word**⌫",
+  "after": "p\"a **word**¦\" p\"end\""
+ },
+ {
+  "name": "undo gives the stars back",
+  "before": "<p>a ¦</p><p>end</p>",
+  "typed": "**word**↶",
+  "after": "p\"a **word**¦\" p\"end\""
+ },
+ {
+  "name": "code is left alone",
+  "before": "<p><code>a¦</code></p><p>end</p>",
+  "typed": "--\"",
+  "after": "p\"[c:a--\\\"]¦\" p\"end\""
+ },
+ {
+  "name": "a code block is left alone",
+  "before": "<pre><code>a¦</code></pre><p>end</p>",
+  "typed": "--\"1/2 ",
+  "after": "pre\"a--\\\"1/2 ¦\" p\"end\""
+ },
+ {
+  "name": "code in a sentence with stars",
+  "before": "<p>a `*x*¦</p><p>end</p>",
+  "typed": "`",
+  "after": "p\"a [c:*x*]¦\" p\"end\""
+ },
+ {
+  "name": "a heading",
+  "before": "<p>¦</p><p>end</p>",
+  "typed": "# Title",
+  "after": "h1\"Title¦\" p\"end\""
+ },
+ {
+  "name": "a second level heading",
+  "before": "<p>¦</p><p>end</p>",
+  "typed": "## Title",
+  "after": "h2\"Title¦\" p\"end\""
+ },
+ {
+  "name": "a third level heading",
+  "before": "<p>¦</p><p>end</p>",
+  "typed": "### Title",
+  "after": "h3\"Title¦\" p\"end\""
+ },
+ {
+  "name": "four signs are no heading",
+  "before": "<p>¦</p><p>end</p>",
+  "typed": "#### Title",
+  "after": "p\"#### Title¦\" p\"end\""
+ },
+ {
+  "name": "a heading before text",
+  "before": "<p>¦Title</p><p>end</p>",
+  "typed": "## ",
+  "after": "h2\"¦Title\" p\"end\""
+ },
+ {
+  "name": "a heading changes level",
+  "before": "<h2>¦Title</h2><p>end</p>",
+  "typed": "# ",
+  "after": "h1\"¦Title\" p\"end\""
+ },
+ {
+  "name": "no heading in the middle",
+  "before": "<p>a ¦</p><p>end</p>",
+  "typed": "# b",
+  "after": "p\"a # b¦\" p\"end\""
+ },
+ {
+  "name": "a quote",
+  "before": "<p>¦</p><p>end</p>",
+  "typed": "> words",
+  "after": "quote(p\"words¦\") p\"end\""
+ },
+ {
+  "name": "a quote goes on with the one above",
+  "before": "<blockquote><p>one</p></blockquote><p>¦</p><p>end</p>",
+  "typed": "> two",
+  "after": "quote(p\"one\" p\"two¦\") p\"end\""
+ },
+ {
+  "name": "a bullet",
+  "before": "<p>¦</p><p>end</p>",
+  "typed": "- one",
+  "after": "ul(li(p\"one¦\")) p\"end\""
+ },
+ {
+  "name": "a bullet with a star",
+  "before": "<p>¦</p><p>end</p>",
+  "typed": "* one",
+  "after": "ul(li(p\"one¦\")) p\"end\""
+ },
+ {
+  "name": "a bullet with a plus",
+  "before": "<p>¦</p><p>end</p>",
+  "typed": "+ one",
+  "after": "ul(li(p\"one¦\")) p\"end\""
+ },
+ {
+  "name": "a bullet before text",
+  "before": "<p>¦one</p><p>end</p>",
+  "typed": "- ",
+  "after": "ul(li(p\"¦one\")) p\"end\""
+ },
+ {
+  "name": "a bullet goes on with the list above",
+  "before": "<ul><li><p>one</p></li></ul><p>¦</p><p>end</p>",
+  "typed": "- two",
+  "after": "ul(li(p\"one\") li(p\"two¦\")) p\"end\""
+ },
+ {
+  "name": "a bullet above a list",
+  "before": "<p>¦</p><ul><li><p>two</p></li></ul><p>end</p>",
+  "typed": "- one",
+  "after": "ul(li(p\"one¦\")) ul(li(p\"two\")) p\"end\""
+ },
+ {
+  "name": "a bullet after a numbered list",
+  "before": "<ol><li><p>one</p></li></ol><p>¦</p><p>end</p>",
+  "typed": "- two",
+  "after": "ol(li(p\"one\")) ul(li(p\"two¦\")) p\"end\""
+ },
+ {
+  "name": "a number",
+  "before": "<p>¦</p><p>end</p>",
+  "typed": "1. one",
+  "after": "ol(li(p\"one¦\")) p\"end\""
+ },
+ {
+  "name": "a number that starts later",
+  "before": "<p>¦</p><p>end</p>",
+  "typed": "4. four",
+  "after": "ol(li(p\"four¦\")) p\"end\""
+ },
+ {
+  "name": "a number goes on with the list above",
+  "before": "<ol><li><p>one</p></li></ol><p>¦</p><p>end</p>",
+  "typed": "2. two",
+  "after": "ol(li(p\"one\") li(p\"two¦\")) p\"end\""
+ },
+ {
+  "name": "a number that does not follow",
+  "before": "<ol><li><p>one</p></li></ol><p>¦</p><p>end</p>",
+  "typed": "5. five",
+  "after": "ol(li(p\"one\")) ol(li(p\"five¦\")) p\"end\""
+ },
+ {
+  "name": "a number goes on with a list that starts later",
+  "before": "<ol start=\"3\"><li><p>three</p></li></ol><p>¦</p><p>end</p>",
+  "typed": "4. four",
+  "after": "ol(li(p\"three\") li(p\"four¦\")) p\"end\""
+ },
+ {
+  "name": "a task",
+  "before": "<p>¦</p><p>end</p>",
+  "typed": "[ ] one",
+  "after": "tasks(li[ ](p\"one¦\")) p\"end\""
+ },
+ {
+  "name": "a task without a space",
+  "before": "<p>¦</p><p>end</p>",
+  "typed": "[] one",
+  "after": "tasks(li[ ](p\"one¦\")) p\"end\""
+ },
+ {
+  "name": "a done task",
+  "before": "<p>¦</p><p>end</p>",
+  "typed": "[x] one",
+  "after": "tasks(li[x](p\"one¦\")) p\"end\""
+ },
+ {
+  "name": "a task after a task list",
+  "before": "<ul data-type=\"taskList\"><li data-type=\"taskItem\" data-checked=\"false\"><p>one</p></li></ul><p>¦</p><p>end</p>",
+  "typed": "[ ] two",
+  "after": "tasks(li[ ](p\"one\")) tasks(li[ ](p\"two¦\")) p\"end\""
+ },
+ {
+  "name": "no list inside an item's first line",
+  "before": "<ul><li><p>¦</p></li></ul><p>end</p>",
+  "typed": "- one",
+  "after": "ul(li(p\"- one¦\")) p\"end\""
+ },
+ {
+  "name": "no heading inside an item's first line",
+  "before": "<ul><li><p>¦</p></li></ul><p>end</p>",
+  "typed": "# one",
+  "after": "ul(li(p\"# one¦\")) p\"end\""
+ },
+ {
+  "name": "a list in an item's second line",
+  "before": "<ul><li><p>one</p><p>¦</p></li></ul><p>end</p>",
+  "typed": "- two",
+  "after": "ul(li(p\"one\" ul(li(p\"two¦\")))) p\"end\""
+ },
+ {
+  "name": "no list from a heading",
+  "before": "<h2>¦Title</h2><p>end</p>",
+  "typed": "- ",
+  "after": "h2\"- ¦Title\" p\"end\""
+ },
+ {
+  "name": "a quote from a heading",
+  "before": "<h2>¦Title</h2><p>end</p>",
+  "typed": "> ",
+  "after": "quote(h2\"¦Title\") p\"end\""
+ },
+ {
+  "name": "a list inside a quote",
+  "before": "<blockquote><p>¦</p></blockquote><p>end</p>",
+  "typed": "- one",
+  "after": "quote(ul(li(p\"one¦\"))) p\"end\""
+ },
+ {
+  "name": "a list inside a cell",
+  "before": "<table><tbody><tr><td><p>¦</p></td><td><p>b</p></td></tr></tbody></table><p>end</p>",
+  "typed": "- one",
+  "after": "table(row(cell(ul(li(p\"one¦\"))) cell(p\"b\"))) p\"end\""
+ },
+ {
+  "name": "a rule from hyphens",
+  "before": "<p>¦</p><p>end</p>",
+  "typed": "---after",
+  "after": "hr p\"after¦\" p\"end\""
+ },
+ {
+  "name": "a rule from underscores",
+  "before": "<p>¦</p><p>end</p>",
+  "typed": "___ after",
+  "after": "hr p\"after¦\" p\"end\""
+ },
+ {
+  "name": "a rule from stars",
+  "before": "<p>¦</p><p>end</p>",
+  "typed": "*** after",
+  "after": "hr p\"after¦\" p\"end\""
+ },
+ {
+  "name": "a rule before text",
+  "before": "<p>¦after</p><p>end</p>",
+  "typed": "---",
+  "after": "hr p\"¦after\" p\"end\""
+ },
+ {
+  "name": "a code block",
+  "before": "<p>¦</p><p>end</p>",
+  "typed": "``` a",
+  "after": "pre\"a¦\" p\"end\""
+ },
+ {
+  "name": "a code block with its language",
+  "before": "<p>¦</p><p>end</p>",
+  "typed": "```rust a",
+  "after": "pre\"a¦\" p\"end\""
+ },
+ {
+  "name": "a code block from tildes",
+  "before": "<p>¦</p><p>end</p>",
+  "typed": "~~~ a",
+  "after": "pre\"a¦\" p\"end\""
+ },
+ {
+  "name": "backspace gives the bullet's hyphen back",
+  "before": "<p>¦</p><p>end</p>",
+  "typed": "- ⌫",
+  "after": "p\"- ¦\" p\"end\""
+ },
+ {
+  "name": "backspace gives the heading's sign back",
+  "before": "<p>¦</p><p>end</p>",
+  "typed": "# ⌫",
+  "after": "p\"# ¦\" p\"end\""
+ },
+ {
+  "name": "backspace gives the hyphens of a rule back",
+  "before": "<p>¦</p><p>end</p>",
+  "typed": "---⌫",
+  "after": "p\"—-¦\" p\"end\""
+ },
+ {
+  "name": "undo gives the bullet's hyphen back",
+  "before": "<p>¦</p><p>end</p>",
+  "typed": "- ↶",
+  "after": "p\"- ¦\" p\"end\""
+ },
+ {
+  "name": "enter after code signs opens a code block",
+  "before": "<p>¦</p><p>end</p>",
+  "typed": "```⏎a",
+  "after": "pre\"a¦\" p\"end\""
+ },
+ {
+  "name": "enter after code signs with a language",
+  "before": "<p>¦</p><p>end</p>",
+  "typed": "```rust⏎a",
+  "after": "pre\"a¦\" p\"end\""
+ },
+ {
+  "name": "enter after a hyphen starts a list",
+  "before": "<p>¦</p><p>end</p>",
+  "typed": "-⏎one",
+  "after": "ul(li(p\"one¦\")) p\"end\""
+ },
+ {
+  "name": "enter after a number starts a list",
+  "before": "<p>¦</p><p>end</p>",
+  "typed": "1.⏎one",
+  "after": "ol(li(p\"one¦\")) p\"end\""
+ },
+ {
+  "name": "enter after a quote sign starts a quote",
+  "before": "<p>¦</p><p>end</p>",
+  "typed": ">⏎one",
+  "after": "quote(p\"one¦\") p\"end\""
+ },
+ {
+  "name": "enter after words does nothing more",
+  "before": "<p>¦</p><p>end</p>",
+  "typed": "one - ⏎two",
+  "after": "p\"one - \" p\"two¦\" p\"end\""
+ },
+ {
+  "name": "an address becomes a link after a space",
+  "before": "<p>see ¦</p><p>end</p>",
+  "typed": "https://example.com/a?b=c now",
+  "after": "p\"see [link(https://example.com/a?b=c):https://example.com/a?b=c] now¦\" p\"end\""
+ },
+ {
+  "name": "an address without a scheme",
+  "before": "<p>see ¦</p><p>end</p>",
+  "typed": "example.com now",
+  "after": "p\"see [link(http://example.com):example.com] now¦\" p\"end\""
+ },
+ {
+  "name": "an address before a comma",
+  "before": "<p>see ¦</p><p>end</p>",
+  "typed": "example.com, now",
+  "after": "p\"see example.com, now¦\" p\"end\""
+ },
+ {
+  "name": "an address in brackets",
+  "before": "<p>see ¦</p><p>end</p>",
+  "typed": "(example.com) now",
+  "after": "p\"see ([link(http://example.com):example.com]) now¦\" p\"end\""
+ },
+ {
+  "name": "a mail address",
+  "before": "<p>write to ¦</p><p>end</p>",
+  "typed": "ada@example.com now",
+  "after": "p\"write to [link(mailto:ada@example.com):ada@example.com] now¦\" p\"end\""
+ },
+ {
+  "name": "an address after enter",
+  "before": "<p>see ¦</p><p>end</p>",
+  "typed": "example.com⏎now",
+  "after": "p\"see [link(http://example.com):example.com]\" p\"now¦\" p\"end\""
+ },
+ {
+  "name": "no link without a known ending",
+  "before": "<p>see ¦</p><p>end</p>",
+  "typed": "example.words now",
+  "after": "p\"see example.words now¦\" p\"end\""
+ },
+ {
+  "name": "no link for a number",
+  "before": "<p>see ¦</p><p>end</p>",
+  "typed": "1.5 and 10.0.0.1 now",
+  "after": "p\"see 1.5 and 10.0.0.1 now¦\" p\"end\""
+ },
+ {
+  "name": "no link for localhost",
+  "before": "<p>see ¦</p><p>end</p>",
+  "typed": "localhost now",
+  "after": "p\"see localhost now¦\" p\"end\""
+ },
+ {
+  "name": "no link in code",
+  "before": "<p><code>example.com¦</code></p><p>end</p>",
+  "typed": " now",
+  "after": "p\"[c:example.com now]¦\" p\"end\""
+ },
+ {
+  "name": "typing on inside a link's end",
+  "before": "<p><a href=\"https://example.com\">here¦</a></p><p>end</p>",
+  "typed": "after",
+  "after": "p\"[link(https://example.com):hereafter]¦\" p\"end\""
+ },
+ {
+  "name": "a space ends a link",
+  "before": "<p><a href=\"https://example.com\">here¦</a></p><p>end</p>",
+  "typed": " after",
+  "after": "p\"[link(https://example.com):here] after¦\" p\"end\""
+ },
+ {
+  "name": "a space inside a link stays linked",
+  "before": "<p><a href=\"https://example.com\">he¦re</a></p><p>end</p>",
+  "typed": " ",
+  "after": "p\"[link(https://example.com):he ]¦[link(https://example.com):re]\" p\"end\""
+ },
+ {
+  "name": "undo takes the space and the link",
+  "before": "<p>see example.com¦</p><p>end</p>",
+  "typed": " ↶",
+  "after": "p\"see example.com¦\" p\"end\""
+ },
+ {
+  "name": "a committed word",
+  "before": "<p>a ¦</p><p>end</p>",
+  "typed": "«word»",
+  "after": "p\"a word¦\" p\"end\""
+ },
+ {
+  "name": "a committed dash",
+  "before": "<p>a¦</p><p>end</p>",
+  "typed": "«--»",
+  "after": "p\"a—¦\" p\"end\""
+ },
+ {
+  "name": "a committed sign ends a mark",
+  "before": "<p>a **word*¦</p><p>end</p>",
+  "typed": "«*»",
+  "after": "p\"a [b:word]¦\" p\"end\""
+ }
+]

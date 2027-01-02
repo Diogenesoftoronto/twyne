@@ -3,8 +3,8 @@
  *
  * Twyne ships a fixed spine of criteria so that a 68 in March and a 68 in June
  * mean the same thing. What the writer owns is the weighting, whether a spine
- * criterion is shown at all, and any criteria of their own — "does this stay
- * in second person", "does every section end on a concrete image" — which the
+ * criterion is shown at all, and any criteria of their own, such as "does this stay
+ * in second person", "does every section end on a concrete image", which the
  * room judges alongside the built-ins.
  *
  * Both live in the existing `meta` IndexedDB store, so nothing here needs a
@@ -87,7 +87,7 @@ export function reconcileSpecs(
   return [...spine, ...custom];
 }
 
-/** The custom criteria that are switched on — the ones needing an LLM judge. */
+/** The custom criteria that are switched on: the ones needing an LLM judge. */
 export function activeCustomCriteria(
   specs: RubricCriterionSpec[],
 ): RubricCriterionSpec[] {
@@ -112,8 +112,8 @@ export function newCustomCriterion(
  * The writer's own weighted score, 0-100.
  *
  * Kept separate from the editorial grade rather than folded into it, for two
- * reasons. The grade is a fixed instrument — judges, harshest judge, gated
- * static features — and its meaning depends on not changing when a writer
+ * reasons. The grade is a fixed instrument (judges, harshest judge, gated
+ * static features), and its meaning depends on not changing when a writer
  * moves a slider. And one built-in criterion ("Reader Engagement") is derived
  * *from* the combined grade, so feeding the criteria back into it would be
  * circular. So this is a second, plainly-labelled number: "by your weights".

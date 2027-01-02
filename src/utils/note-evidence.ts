@@ -5,7 +5,7 @@
  *
  * Generation returns every passage the research tools resolved and the raw
  * typed readings. Neither is stored as is: passages are deduplicated against
- * the card's own anchor and capped, and readings become plain facts — a value
+ * the card's own anchor and capped, and readings become plain facts: a value
  * or a closest reading, with the verbatim passages it came from. Probabilities
  * are not kept; the card never shows them.
  */

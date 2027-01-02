@@ -1,12 +1,12 @@
-# Comments and passage connections — design reference
+# Comments and passage connections: design reference
 
 Reference material only. These files do not implement or enable application changes.
 
-- [Design specification](specification.md) — full specification with all 12 concepts linked to bundled local PNGs.
-- [Original Page snapshot](source-page.md) — unchanged source Markdown, retaining the original image references.
-- [Source asset inventory](source-assets.json) — exact source references, byte sizes, dimensions and SHA-256 checksums.
+- [Design specification](specification.md): full specification with all 12 concepts linked to bundled local PNGs.
+- [Original Page snapshot](source-page.md), unchanged source Markdown, retaining the original image references.
+- [Source asset inventory](source-assets.json): exact source references, byte sizes, dimensions and SHA-256 checksums.
 - [Original Page](https://chatgpt.com/space/page_b836188445fc8191a0fabf4c9add44b3).
-- [Checksums](SHA256SUMS) — checksums for the specification, snapshot, index, inventory, ZIP and all images.
+- [Checksums](SHA256SUMS): checksums for the specification, snapshot, index, inventory, ZIP and all images.
 
 ## Import and verification
 

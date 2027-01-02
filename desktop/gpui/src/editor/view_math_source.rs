@@ -290,7 +290,7 @@ impl RichEditorView {
         self.close_typing_group();
         self.editor.end_history_group();
         self.retire_math_source(cx);
-        self.selecting = false;
+        self.press = None;
         self.clear_comment_hover(cx);
         // Note flushing can advance the rich revision; recapture only the
         // original persistent node and real scalar position after that boundary.

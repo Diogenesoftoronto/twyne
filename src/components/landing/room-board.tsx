@@ -1,4 +1,6 @@
-import { component$, type PropFunction } from "@qwik.dev/core";
+import { component$, useStyles$, type PropFunction } from "@qwik.dev/core";
+import { marked, Sign } from "../copy/marks";
+import marks from "../copy/marks.css?inline";
 import { Icon } from "../ui/icon";
 import { BOARD_TABS } from "../editorial-board/board-tabs";
 import { WRITING_LENSES } from "../../utils/writing-lenses";
@@ -29,6 +31,7 @@ interface RoomBoardProps {
  */
 export const RoomBoard = component$<RoomBoardProps>(
   ({ tab, moments, personaId, onTab$, onPersona$, onClose$ }) => {
+    useStyles$(marks);
     const on = (moment: RoomMoment) => moments.includes(moment);
     const active = BOARD_TABS.find((t) => t.id === tab) ?? BOARD_TABS[0];
     const index = Math.max(0, BOARD_TABS.indexOf(active));
@@ -88,7 +91,7 @@ export const RoomBoard = component$<RoomBoardProps>(
             {tab === "personas" && (
               <div class="room-panel" key="personas">
                 <header class="room-panel__head">
-                  <h3>The Cast</h3>
+                  <h3>The Room</h3>
                   <p>{PREVIEW_BRIEF.answers.workingTitle}</p>
                 </header>
                 <div class="room-cast-bar">
@@ -241,14 +244,17 @@ export const RoomBoard = component$<RoomBoardProps>(
 
             {tab === "tools" && (
               <div class="room-panel room-tools" key="tools">
-                <h3>
-                  <Icon name="file-check" /> Grammar
-                </h3>
-                <div class="room-tools__card" data-room-target="tools">
-                  <span class="dept-label">1 suggestion · on this device</span>
-                  <span>
-                    <s>in order to</s> → <strong>to</strong>
-                  </span>
+                <div data-room-target="tools">
+                  <h3>
+                    <Icon name="edit" /> Copy desk
+                  </h3>
+                  <div class="room-proof" data-pencil="blue">
+                    <Sign note={{ code: "wordy", title: "Wordy" }} />
+                    <span class="room-proof__words">
+                      {marked("in order to", "to")} answer someone else’s
+                      argument.
+                    </span>
+                  </div>
                 </div>
                 <h3>
                   <Icon name="checklist" /> Writing checks

@@ -6,7 +6,7 @@ import {
   inFlowSnapshot,
   startInFlowTools,
 } from "./struggle-tracker";
-import * as grammar from "../../../utils/grammar";
+import * as copy from "../../copy/copy-desk";
 import * as idb from "../../../utils/idb";
 import * as context from "../../../utils/model-context";
 import * as judgement from "../../../utils/judgement-client";
@@ -41,7 +41,9 @@ async function bench(
     : never = [],
 ) {
   const spies = [
-    spyOn(grammar, "checkGrammar").mockResolvedValue([]),
+    spyOn(copy, "copyDesk").mockReturnValue({
+      spells: async () => true,
+    } as unknown as copy.CopyDesk),
     spyOn(idb, "loadAiSettingsFromIdb").mockResolvedValue(null),
     spyOn(idb, "loadMetaFromIdb").mockResolvedValue(false),
     spyOn(context, "loadModelBriefForFolio").mockResolvedValue(null),

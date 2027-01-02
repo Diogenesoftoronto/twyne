@@ -135,7 +135,7 @@ impl SelectItem for CollectionChoice {
 fn collection_choices(record: &HouseRecord) -> SearchableVec<CollectionChoice> {
     SearchableVec::new(
         std::iter::once(CollectionChoice {
-            label: "Loose — no collection".into(),
+            label: "Loose, no collection".into(),
             value: String::new(),
         })
         .chain(
@@ -1442,7 +1442,7 @@ impl HouseView {
                             .text_size(px(12.8))
                             .text_color(rgb(p.blue))
                             .child(if models.text.is_empty() {
-                                "Nothing yet — the context contains only the draft.".into()
+                                "Nothing yet. The context contains only the draft.".into()
                             } else {
                                 models.text
                             }),
@@ -1602,7 +1602,7 @@ impl HouseView {
                         .text_size(px(12.48))
                         .line_height(gpui_kit::relative(1.5))
                         .text_color(rgb(p.ink_muted))
-                        .child("Empty drawer — file folios from its sheet."),
+                        .child("Empty drawer: file folios from its sheet."),
                 );
             }
             tree = tree.child(drawer);
@@ -1662,7 +1662,7 @@ impl HouseView {
             .child(div().mt(px(10.4)).px(px(14.4)).py(px(13.6)).border_1().border_dashed().border_color(rgb(p.rule)).text_size(px(12.8)).line_height(gpui_kit::relative(1.5)).text_color(rgb(p.ink_light))
                 .children([
                     ("The House","You. Defaults every piece inherits, and the house charter."),
-                    ("Collection","A series — a column, a book's chapters, a newsletter. Narrows the House for its folios."),
+                    ("Collection","A series (a column, a book's chapters, a newsletter). Narrows the House for its folios."),
                     ("Folio","One piece. Its dossier has the last word on what it is for."),
                     ("Charter","Standards that follow you. Every article from above still applies below."),
                     ("Edition · Revision","An edition changes what the words are for; a revision changes the words."),
@@ -1685,7 +1685,7 @@ impl HouseView {
         let mut marks = if folio.brief.is_some() {
             "D".to_owned()
         } else {
-            "—".to_owned()
+            "none".to_owned()
         };
         if count > 0 {
             marks.push_str(&format!(" · §{count}"));
@@ -2018,7 +2018,7 @@ impl Render for HouseView {
                     .child(div().absolute().bottom(px(2.)).left_0().right_0().h(px(1.)).bg(rgb(p.ink)))
                     .child(div().flex_1().min_w_0().child(tracked("MAISON D’ÉDITION",9.92,3.3728,1.,p.vermilion))
                         .child(self.anchor("house-name",self.name_input((width*0.04).clamp(28.8,44.),cx).into_any_element()))
-                        .child(div().mt(px(5.6)).italic().font_family(SERIF_FONT).text_size(px(16.)).line_height(gpui_kit::relative(1.5)).text_color(rgb(p.ink_light)).child("Everything that tells Twyne what your writing is for — and how it has changed.")))
+                        .child(div().mt(px(5.6)).italic().font_family(SERIF_FONT).text_size(px(16.)).line_height(gpui_kit::relative(1.5)).text_color(rgb(p.ink_light)).child("Everything that tells Twyne what your writing is for, and how it has changed.")))
                     .child(div().flex().gap(px(8.)).child(paper_button("house-library","Library",cx).on_click(cx.listener(|this,_,window,cx|this.navigate(HouseEvent::LibraryRequested,window,cx))))
                         .child(press_button("house-desk","← The desk",cx).on_click(cx.listener(|this,_,window,cx|this.navigate(HouseEvent::BackToDesk,window,cx))))))
                 .child(tabs).child(if self.tab==HouseTab::Register{self.register(cx)}else{cabinet}))
@@ -2498,7 +2498,7 @@ impl Render for LibraryView {
                                     cx.listener(|_, _, _, cx| cx.emit(HouseEvent::HouseRequested)),
                                 ),
                             )
-                            .child(" — shared context and standards, down to each piece."),
+                            .child(": shared context and standards, down to each piece."),
                     )
                     .when(self.capabilities.library_filters, |page| {
                         page.child(
@@ -3052,13 +3052,13 @@ mod interaction {
             reveal(window, "house-collection-name", cx);
             window.click("house-collection-name", cx);
             window.press("ctrl-a", cx);
-            window.input("Letters from this street — Café", cx);
+            window.input("Letters from this street: Café", cx);
             let prepared = view.update(cx, |view, cx| {
                 view.prepare_pending_edits(cx).unwrap().unwrap()
             });
             assert_eq!(
                 prepared.candidate.state.collections[0].name,
-                "Letters from this street — Café"
+                "Letters from this street: Café"
             );
             assert_eq!(
                 view.read(cx).saved_record().state.collections[0].name,
@@ -3074,7 +3074,7 @@ mod interaction {
             ack(&view, &store, &prepared, window, cx);
             assert_eq!(
                 store.load().unwrap().record.state.collections[0].name,
-                "Letters from this street — Café"
+                "Letters from this street: Café"
             );
         })
         .unwrap();

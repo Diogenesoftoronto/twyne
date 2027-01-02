@@ -47,8 +47,13 @@ async function openEditorChrome(page: Page) {
   const drawer = page.getByRole("button", {
     name: "Toggle the drawer sidebar",
   });
+  // The editor settles its own view a moment after it opens, so a click that
+  // lands in between flips writing focus back on. Wait for it to stay off.
   await expect(async () => {
     if ((await zen.getAttribute("aria-pressed")) === "true") await zen.click();
+    await expect(zen).toHaveAttribute("aria-pressed", "false", {
+      timeout: 1500,
+    });
     await expect(drawer).toBeVisible({ timeout: 1500 });
   }).toPass({ timeout: 20000 });
   return drawer;
@@ -121,7 +126,6 @@ test("a filed and refined dossier survives into the editor", async ({
 
   await refine.click();
   await expect(page).toHaveURL(/\/dossier\/refine\//);
-  await page.locator(".brief-folder-tools summary").click();
   await page.getByRole("button", { name: "Talk live", exact: true }).click();
   const voiceDesk = page.getByRole("complementary", {
     name: "Live voice desk",
@@ -145,13 +149,11 @@ test("a filed and refined dossier survives into the editor", async ({
     page.getByText("opening.txt", { exact: false }).last(),
   ).toBeVisible();
   await prose.fill(revised);
-  await page.locator(".brief-folder-tools summary").click();
   await page.getByRole("button", { name: "Use conversation" }).click();
   await expect(overview.getByText("6 words", { exact: true })).toBeVisible();
   await expect(overview.locator(".dossier-readonly").first()).toContainText(
     "Libraries, Refined",
   );
-  await page.locator(".brief-folder-tools summary").click();
   await page.getByRole("button", { name: "Use form", exact: true }).click();
   await expect(prose).toHaveValue(revised);
   await page.getByRole("button", { name: "Save changes", exact: true }).click();
@@ -180,7 +182,6 @@ test("a filed and refined dossier survives into the editor", async ({
   await expect(
     page.getByRole("button", { name: "Saved", exact: true }),
   ).toBeDisabled();
-  await page.locator(".brief-folder-tools summary").click();
   await page.getByRole("button", { name: "Start over", exact: true }).click();
   await page
     .getByRole("dialog")

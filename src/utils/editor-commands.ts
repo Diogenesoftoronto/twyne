@@ -55,7 +55,7 @@ export type EditorCommandSurface =
 
 export interface SlashCommandMetadata {
   /** Label used for grouping in the slash menu. */
-  group: "Write" | "Structure" | "Insert" | "Review" | "Piece";
+  group: "Write" | "Structure" | "Insert" | "Review" | "Piece" | "Rooms";
   /** Extra fuzzy-search words that do not belong in the visible label. */
   keywords?: readonly string[];
   /** Lower values sort first within a group. */
@@ -407,6 +407,43 @@ export const EDITOR_COMMANDS = [
     slash: { group: "Review", order: 10, keywords: ["annotation", "note"] },
   },
   {
+    id: "review.story-file",
+    label: "File on the story wall",
+    description:
+      "File the selected words, or the sentence at the caret, as a clue, a happening, a claim, a fact or a law. Twyne makes the first guess.",
+    group: "review",
+    searchTerms: ["clue", "alibi", "plot", "plant", "character", "world"],
+    availability: "editable",
+    surfaces: INSERT_SURFACES,
+    slash: { group: "Review", order: 15, keywords: ["clue", "plot", "alibi"] },
+  },
+  {
+    id: "review.copy-next",
+    label: "Next correction",
+    description:
+      "Go to the next thing the copy desk has marked. Enter sets it right, S lets it stand, N goes on.",
+    group: "review",
+    searchTerms: ["grammar", "spelling", "proofread", "spellcheck", "typo"],
+    availability: "document",
+    surfaces: INSERT_SURFACES,
+    slash: {
+      group: "Review",
+      order: 20,
+      keywords: ["grammar", "spelling", "proofread"],
+    },
+  },
+  {
+    id: "review.copy-marks",
+    label: "Correction marks",
+    description:
+      "Mark what is wrong in the text while you write, or leave it clean.",
+    group: "review",
+    searchTerms: ["grammar", "spelling", "underline", "marks"],
+    availability: "document",
+    surfaces: INSERT_SURFACES,
+    slash: { group: "Review", order: 25, keywords: ["grammar", "marks"] },
+  },
+  {
     id: "review.alternatives",
     label: "Alternatives",
     description:
@@ -490,6 +527,88 @@ export const EDITOR_COMMANDS = [
     surfaces: TOOLBAR_AND_REFERENCE,
   },
   {
+    id: "view.composing-room",
+    label: "Composing room",
+    description: "Set the type, page, figures and cover.",
+    group: "view",
+    searchTerms: [
+      "typesetting",
+      "font",
+      "design",
+      "template",
+      "cover",
+      "style",
+    ],
+    availability: "always",
+    surfaces: INSERT_SURFACES,
+    slash: {
+      group: "Rooms",
+      order: 10,
+      keywords: ["typeset", "font", "cover"],
+    },
+  },
+  {
+    id: "view.typeset-here",
+    label: "How this is typeset",
+    description:
+      "Other settings for the heading, figure or passage at the cursor, right beside it.",
+    group: "view",
+    searchTerms: ["typesetting", "design", "heading style", "caption", "font"],
+    availability: "always",
+    surfaces: INSERT_SURFACES,
+    slash: {
+      group: "Rooms",
+      order: 15,
+      keywords: ["typeset", "heading", "style"],
+    },
+  },
+  {
+    id: "view.story-wall",
+    label: "Story wall",
+    description: "See what happened, who knows, and when the reader learns it.",
+    group: "view",
+    searchTerms: ["plot", "timeline", "clue", "character", "mystery", "world"],
+    availability: "always",
+    surfaces: INSERT_SURFACES,
+    slash: {
+      group: "Rooms",
+      order: 20,
+      keywords: ["plot", "clue", "timeline"],
+    },
+  },
+  {
+    id: "view.story-marks",
+    label: "Story marks",
+    description:
+      "Show or hide what is on the story wall as quiet marks in the text.",
+    group: "view",
+    searchTerms: ["clue", "plot", "highlight", "filed"],
+    availability: "always",
+    surfaces: INSERT_SURFACES,
+    slash: { group: "Rooms", order: 25, keywords: ["clue", "marks"] },
+  },
+  {
+    id: "view.set",
+    label: "The set",
+    description: "Stage the scene: the place, the light, who stands where.",
+    group: "view",
+    searchTerms: ["scene", "stage", "place", "location", "3d"],
+    availability: "always",
+    surfaces: INSERT_SURFACES,
+    slash: { group: "Rooms", order: 30, keywords: ["scene", "stage", "place"] },
+  },
+  {
+    id: "view.set-here",
+    label: "The set at this line",
+    description:
+      "The plan as it stands at this sentence: who is where, the light, and anything the words and the plan disagree about.",
+    group: "view",
+    searchTerms: ["scene", "stage", "plan", "floor", "where", "blocking"],
+    availability: "always",
+    surfaces: INSERT_SURFACES,
+    slash: { group: "Rooms", order: 35, keywords: ["scene", "plan", "where"] },
+  },
+  {
     id: "history.undo",
     label: "Undo",
     description: "Undo the last manuscript change.",
@@ -563,7 +682,7 @@ export const EDITOR_COMMANDS = [
   },
   // The removals carry the `slash` surface the additions do not. The floating
   // toolbar is a wide, horizontally scrolling strip, so its trailing buttons
-  // are easy to miss — writers reported being unable to get rid of a table at
+  // are easy to miss. Writers reported being unable to get rid of a table at
   // all. The slash menu gives them a second, searchable way in.
   {
     id: "table.delete-row",

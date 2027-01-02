@@ -7,18 +7,18 @@ import type { UserComment, UserCommentReply } from "./user-comments";
  * apart in three ways and the reconciliation partitions threads
  * into three buckets so the UI can show a writer what happened.
  *
- *   live      — the mark is in the doc and the body is in the
+ *   live      : the mark is in the doc and the body is in the
  *               store. The default state; nothing to do.
- *   ghost     — the body is in the store but no mark references
+ *   ghost     : the body is in the store but no mark references
  *               it (the marked passage was deleted, the mark was
  *               struck off, or the folio was wiped). The thread
  *               is unreachable from the manuscript and needs an
  *               explicit decision: re-anchor, strike, or keep as
  *               a folio-level note.
- *   headless  — the mark is in the doc but the body never made
+ *   headless  : the mark is in the doc but the body never made
  *               it to the store (the writer's tab died between
  *               setMark and persistNewComment, the upsert
- *               failed, etc.). Usually transient — the
+ *               failed, etc.). Usually transient, so the
  *               reconciliation primitive should NOT surface
  *               these aggressively, since the editor's own
  *               retry will land them in the store.
@@ -53,7 +53,7 @@ export function reconcileCommentAnchors(
   }
 
   // Headless: marks in the doc with no body in the store. We
-  // don't filter by age here — the caller decides whether to
+  // don't filter by age here; the caller decides whether to
   // show a "still syncing…" affordance or to wait silently.
   const headless: string[] = [];
   for (const id of present) {

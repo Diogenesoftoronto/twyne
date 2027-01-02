@@ -6,7 +6,7 @@ real application view. Numbered controls change the image and instruction;
 **Read all the steps** opens the full written sequence. A full-size image link
 keeps small controls inspectable on narrow screens.
 
-The manual contains 18 visual sequences with 65 illustrated steps, five original
+The manual contains 23 visual sequences with 85 illustrated steps, five original
 editor portraits, and eight contextual films. The films complement the single,
 locale-aware introduction already available at the end of the guide.
 
@@ -16,14 +16,15 @@ They introduce the room’s ideas or show a recorded path through the app. The
 
 ## Where the guides live
 
-| File                                        | Coverage                                                               |
-| ------------------------------------------- | ---------------------------------------------------------------------- |
-| `src/routes/docs/guide-at-the-desk.ts`      | Desk, dossier, House, collections and focus.                           |
-| `src/routes/docs/guide-editorial-room.ts`   | Cast management, rubric, margin threads and bibliography.              |
-| `src/routes/docs/guide-your-work.ts`        | Account, narration, Live, source/proof, folios, providers and privacy. |
-| `src/routes/docs/guide-manuscript-craft.ts` | Outline/search, tables/images, page layout, notes and equations.       |
-| `src/routes/docs/guide-living-desk.ts`      | The piece, local patterns, previews, undo, exceptions and presence.    |
-| `src/routes/docs/manual-editors.tsx`        | Illustrated cast profiles, prompts and source-backed example lines.    |
+| File                                           | Coverage                                                                    |
+| ---------------------------------------------- | --------------------------------------------------------------------------- |
+| `src/routes/docs/guide-at-the-desk.ts`         | Desk, dossier, House, collections and focus.                                |
+| `src/routes/docs/guide-editorial-room.ts`      | Cast management, rubric, margin threads and bibliography.                   |
+| `src/routes/docs/guide-your-work.ts`           | Account, narration, Live, source/proof, folios, providers and privacy.      |
+| `src/routes/docs/guide-manuscript-craft.ts`    | Outline/search, tables/images, page layout, the composing room, notes.      |
+| `src/routes/docs/guide-living-desk.ts`         | The piece, local patterns, previews, undo, exceptions and presence.         |
+| `src/routes/docs/guide-writing-instruments.ts` | Asking the room from a sentence, the copy desk, the set and the story wall. |
+| `src/routes/docs/manual-editors.tsx`           | Illustrated cast profiles, prompts and source-backed example lines.         |
 
 `manual-guide-types.ts` defines the common data contract. The route owns chapter
 order and placement; `manual-walkthrough.tsx` owns the shared interactions and
@@ -51,7 +52,7 @@ media waits for Play.
 5. Record the workflow as well as the stills. Keep the original, replay script
    and verification boundary with the footage for later video work.
 
-Stills live under `public/assets/manual/{desk,editorial,work,craft}/`. Each
+Stills live under `public/assets/manual/{desk,editorial,work,craft,copy-desk,composing-room,the-set,story-wall}/`. Each
 directory has a manifest describing its samples and source captures. Editor
 illustrations live under `public/assets/manual/editors/`; original artwork,
 alternatives and generation prompts are retained under `artifacts/manual-artwork/`.

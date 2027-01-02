@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 /**
- * Import used to parse the file, write it to IndexedDB, close the dialog —
+ * Import used to parse the file, write it to IndexedDB, close the dialog,
  * and stop. The editor was never told to reload, so it kept rendering the
  * previous manuscript and its next autosave wrote that straight back over
  * the import. The file was read correctly and then silently discarded.

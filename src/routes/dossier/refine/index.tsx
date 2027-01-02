@@ -83,8 +83,8 @@ interface RefiningStore {
 
 /**
  * The brief refinery. Two modes:
- *   - **form** (default) — the existing AntiTabulaRasa with pre-filled answers.
- *   - **conversational** — chat with the AI about which fields have drifted.
+ *   - **form** (default): the existing AntiTabulaRasa with pre-filled answers.
+ *   - **conversational**: chat with the AI about which fields have drifted.
  * Draft alignment is part of the live dossier preview: the room compares the
  * current manuscript with all seven fields, and the writer applies or dismisses
  * each proposed change in place.
@@ -466,7 +466,7 @@ export default component$(() => {
       <ThemedDialog
         open={store.startOverOpen}
         title="Start the dossier over?"
-        message="The brief, attachments, and probes will be cleared so you can rebuild the dossier from scratch. The manuscript text you've already written is kept — it will be inserted as the starting material when you re-file the dossier."
+        message="The brief, attachments, and probes will be cleared so you can rebuild the dossier from scratch. The manuscript text you've already written is kept. It will be inserted as the starting material when you re-file the dossier."
         confirmLabel="Start over"
         cancelLabel="Keep the dossier"
         tone="danger"

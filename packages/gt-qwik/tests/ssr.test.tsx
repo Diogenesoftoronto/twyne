@@ -3,7 +3,7 @@
  * renders Qwik trees with different locales through `renderToString`.
  *
  * The point is to prove that the published `dist/` is consumable by a Qwik
- * app — that `component$` was correctly extracted with the `.qwik.mjs`
+ * app: that `component$` was correctly extracted with the `.qwik.mjs`
  * suffix the Qwik optimizer recognizes, no stray `dist/_chunks/qwik.tsx`
  * is required at the wrong path, and the per-tree locale state stays
  * isolated between renders.

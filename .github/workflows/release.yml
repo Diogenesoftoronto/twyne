@@ -61,7 +61,7 @@ jobs:
           draft: false
           prerelease: false
 
-  # Native desktop builds (Electrobun) — one runner per OS, each uploads its
+  # Native desktop builds (Electrobun): one runner per OS, each uploads its
   # app bundle to the same release the `release` job created. This is what the
   # landing page's "Download Twyne for desktop" link points at.
   desktop:

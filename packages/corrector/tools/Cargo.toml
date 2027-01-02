@@ -1,0 +1,20 @@
+[package]
+name = "corrector-tools"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Builds the corrector's pack and measures it. Never shipped."
+
+[[bin]]
+name = "corrector-tools"
+path = "src/main.rs"
+
+[dependencies]
+twyne-corrector = { path = "../rust" }
+
+[profile.dev]
+opt-level = 2
+
+[profile.release]
+opt-level = 3
+debug = 1

@@ -10,7 +10,7 @@
  *
  * Absent means absent: a provider with no level set sends no reasoning options
  * and gets whatever the model does by default. That is deliberately distinct
- * from `"off"`, which asks the model *not* to think — on a reasoning model
+ * from `"off"`, which asks the model *not* to think. On a reasoning model
  * those are different requests, and only the writer knows which they meant.
  */
 import type {
@@ -37,9 +37,9 @@ export type ProviderOptions = Record<
  * Which family's option keys this provider answers to.
  *
  * Keyed off how {@link createModel} builds the model rather than off the
- * provider type alone: every OpenAI-shaped endpoint Twyne talks to — DeepSeek,
+ * provider type alone: every OpenAI-shaped endpoint Twyne talks to (DeepSeek,
  * OpenRouter, Ollama, Z.ai, MiniMax, LiteRT, Tinker and plain
- * OpenAI-compatible — is constructed with `createOpenAI`, which reports itself
+ * OpenAI-compatible) is constructed with `createOpenAI`, which reports itself
  * as `openai`, so they all read `providerOptions.openai`.
  */
 function optionFamily(
@@ -69,7 +69,7 @@ function optionFamily(
 /**
  * Can this provider family carry a thinking instruction at all?
  *
- * A necessary condition, not a sufficient one — whether the *model* reasons is
+ * A necessary condition, not a sufficient one. Whether the *model* reasons is
  * the question that actually decides it, and only the catalog knows that.
  * Settings uses this to rule out the families that could never work (a
  * voice-only endpoint), then defers to {@link ModelsDevModel.reasoning}.
@@ -84,8 +84,8 @@ export function supportsReasoningEffort(
  * Translate the level set for one model into that provider's
  * `providerOptions`.
  *
- * Returns undefined when there is nothing to say — no level set for this
- * model, or a family with no dial — so the caller can spread the result
+ * Returns undefined when there is nothing to say: no level set for this
+ * model, or a family with no dial, so the caller can spread the result
  * without planting an empty object in the request. This is the safety
  * property that keeps a thinking parameter away from a model that would
  * reject it: silence is the default, and only an explicit choice breaks it.

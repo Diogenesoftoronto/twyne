@@ -1,6 +1,6 @@
 ---
 notes: |
-  Anchor sentence block — the note must pin to this sentence.
+  Anchor sentence block: the note must pin to this sentence.
 version: "1"
 ---
 

@@ -35,7 +35,7 @@ function installStorage(seed: Record<string, string> = {}) {
   return store;
 }
 
-/** Stand-in for `<html>` — only the bits `applyTheme` touches. */
+/** Stand-in for `<html>`: only the bits `applyTheme` touches. */
 function fakeRoot() {
   const attrs = new Map<string, string>();
   const props = new Map<string, string>();

@@ -1,5 +1,5 @@
 /**
- * Sync indicator — the status bar's "Saved Xs ago · filed" line.
+ * Sync indicator: the status bar's "Saved Xs ago · filed" line.
  * It is wired to the `twyne:sync-status` event that `convex-sync`
  * fires when the underlying state changes. The helpers are pure
  * with respect to the event stream: they don't import convex-sync
@@ -42,9 +42,9 @@ export function statusLabel(
 ): string {
   switch (status.kind) {
     case "local-only":
-      return "Local only — sign in to sync across devices";
+      return "Local only: sign in to sync across devices";
     case "offline":
-      return "Offline — your changes are still being saved locally";
+      return "Offline: your changes are still being saved locally";
     case "pending":
       return "Queued for sync…";
     case "syncing":
@@ -55,7 +55,7 @@ export function statusLabel(
       const safetyCopy = /local work remains safe/i.test(status.message)
         ? ""
         : " Your local work remains safe on this device.";
-      return `Sync failed ${formatAge(status.lastErrorAt, now)} — ${status.message}${safetyCopy}`;
+      return `Sync failed ${formatAge(status.lastErrorAt, now)}, ${status.message}${safetyCopy}`;
     }
   }
 }

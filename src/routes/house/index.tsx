@@ -6,12 +6,12 @@ import {
 import { useConvexClient } from "../../utils/convex-context";
 import { startHouseSync } from "../../utils/house-sync";
 /**
- * The House — where a writer sees, and shapes, everything that tells Twyne
+ * The House, where a writer sees, and shapes, everything that tells Twyne
  * what their writing is for.
  *
  *   Cabinet      the hierarchy, drawn as a filing cabinet: the House on its
  *                letterhead, collections as drawers, folios as folders. Pick
- *                any of them to open its sheet — its dossier, its charter,
+ *                any of them to open its sheet: its dossier, its charter,
  *                and exactly what the models are handed.
  *   Register     every change to that context, newest first: who or what
  *                made it, from what, to what, and why.
@@ -243,7 +243,7 @@ const LEGEND: Array<[string, string]> = [
   ["The House", "You. Defaults every piece inherits, and the house charter."],
   [
     "Collection",
-    "A series — a column, a book's chapters, a newsletter. Narrows the House for its folios.",
+    "A series: a column, a book's chapters, a newsletter. Narrows the House for its folios.",
   ],
   ["Folio", "One piece. Its dossier has the last word on what it is for."],
   [
@@ -463,7 +463,7 @@ export default component$(() => {
           {brief ? (
             <span title="Dossier filed">D</span>
           ) : (
-            <span title="No dossier">—</span>
+            <span title="No dossier">none</span>
           )}
           {editions > 0 && (
             <span
@@ -945,7 +945,7 @@ export default component$(() => {
             </>
           ) : (
             <p class="house-folder__empty">
-              Nothing yet — the models see only the draft.
+              Nothing yet. The models see only the draft.
             </p>
           )}
         </section>
@@ -967,7 +967,7 @@ export default component$(() => {
             }
           >
             <option value="" selected={!stack.collection}>
-              Loose — no collection
+              Loose, no collection
             </option>
             {collections.map((c) => (
               <option
@@ -1114,7 +1114,7 @@ export default component$(() => {
                   .map(folder)}
                 {collection.folioIds.length === 0 && (
                   <p class="house-folder__empty">
-                    Empty drawer — file folios from its sheet.
+                    Empty drawer. File folios from its sheet.
                   </p>
                 )}
               </div>
@@ -1222,7 +1222,7 @@ export default component$(() => {
                   style={{ fontStyle: "normal" }}
                 >
                   {LEDGER_SOURCE_LABELS[entry.source]}
-                  {entry.field ? ` — ${fieldLabel(entry.field)}` : ""}
+                  {entry.field ? `: ${fieldLabel(entry.field)}` : ""}
                 </span>
                 {entry.from && (
                   <span class="house-register__from">{entry.from}</span>
@@ -1246,7 +1246,7 @@ export default component$(() => {
     <div class="house-engine">
       <p class="house-sheet__lede" style={{ margin: 0 }}>
         What the flow reader has learned about how you write, the thresholds it
-        derived from that, and every decision it made — for tuning the plumbing.
+        derived from that, and every decision it made, for tuning the plumbing.
         Logs can include draft excerpts, titles and dossier changes. They stay
         on this device; review them before exporting.
       </p>
@@ -1275,7 +1275,7 @@ export default component$(() => {
             ],
             [
               "Usual hours",
-              hoursLabel(writingHours(profile)) || "—",
+              hoursLabel(writingHours(profile)) || "none",
               "when you write most",
             ],
           ].map(([label, value, hint]) => (
@@ -1445,7 +1445,7 @@ export default component$(() => {
               }
             />
             <p class="house-letterhead__motto">
-              Everything that tells Twyne what your writing is for — and how it
+              Everything that tells Twyne what your writing is for, and how it
               has changed.
             </p>
           </div>
@@ -1510,7 +1510,7 @@ export const head: DocumentHead = {
     {
       name: "description",
       content:
-        "Your house, its collections, dossiers and charters — everything that tells Twyne what your writing is for.",
+        "Your house, its collections, dossiers and charters: everything that tells Twyne what your writing is for.",
     },
   ],
 };

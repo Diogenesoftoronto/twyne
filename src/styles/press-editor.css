@@ -1,5 +1,5 @@
 /* ─────────────────────────────────────────────────────────────
- * Lane A — the manuscript surface: wet ink, caret, selection, the selection
+ * Lane A: the manuscript surface: wet ink, caret, selection, the selection
  * popover, section drag, the file-drop overlay, the desk lamp.
  *
  * Build only from the tokens in ./motion.css (--ease-*, --dur-*, --lift-*,
@@ -402,3 +402,76 @@
   }
 }
 
+
+/* The manuscript pins superscript line height to zero for pagination.
+   Expand the hit area and cancel its contribution to the line box. */
+.twyne-endnote.twyne-inline-note-reference {
+  padding-block: .65em;
+  margin-block: -.65em;
+}
+
+/* The note on the sheet carries its number and a route back to its source. */
+.twyne-inline-note-popover {
+  --note-ink: var(--color-cobalt);
+  z-index: var(--z-modal);
+  width: min(22rem, calc(100vw - 2rem));
+  padding: .45rem .8rem;
+  color: var(--color-ink);
+  background: var(--color-paper-soft);
+  border: 1px solid var(--color-ink);
+  border-top: 3px double var(--note-ink);
+  box-shadow: 3px 4px 0 color-mix(in srgb, var(--color-ink) 17%, transparent);
+  font: .73rem var(--font-typewriter);
+}
+.twyne-inline-note-popover[data-kind="endnote"] {
+  --note-ink: var(--color-vermilion);
+}
+.twyne-inline-note-popover :is(header, footer) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .3rem;
+}
+.twyne-inline-note-popover strong {
+  color: var(--note-ink);
+  margin-right: auto;
+  text-transform: uppercase;
+  letter-spacing: .1em;
+}
+.twyne-inline-note-popover textarea {
+  display: block;
+  width: 100%;
+  resize: vertical;
+  background: transparent;
+  border-block: 1px solid var(--color-paper-3);
+  padding: .5rem .35rem;
+  margin-block: .3rem;
+  font: 1rem/1.5 var(--font-serif);
+}
+.twyne-inline-note-popover textarea:focus {
+  outline: 1px solid var(--note-ink);
+  outline-offset: 0;
+  background: var(--color-editor-bg);
+}
+.twyne-inline-note-popover :is(select, button), .manuscript-note-source {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2rem;
+  min-height: 2rem;
+  gap: .35rem;
+  cursor: pointer;
+  color: var(--color-ink-light);
+}
+.twyne-inline-note-popover [data-note-apparatus] {
+  color: var(--color-cobalt);
+  margin-left: auto;
+  padding-inline: .35rem;
+}
+.twyne-inline-note-popover button:disabled { opacity: .35; cursor: default; }
+.twyne-inline-note-popover button:enabled:hover, .manuscript-note-source:hover {
+  color: var(--color-vermilion);
+  background: var(--color-paper-2);
+}
+.manuscript-note-source { align-self: flex-start; min-height: 1.5rem; }
+.manuscript-note-text { overflow-wrap: anywhere; }

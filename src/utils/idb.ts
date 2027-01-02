@@ -11,7 +11,7 @@ async function recordPreference(
   (await import("./preference-outbox")).recordPreferenceChange(...args);
 }
 /**
- * IndexedDB layer for Twyne. Browser-only — every public function
+ * IndexedDB layer for Twyne. Browser-only: every public function
  * returns safe defaults (empty array / null) when `window` is undefined.
  *
  * Schema lives in a single `twyne` database. Object stores:
@@ -477,7 +477,7 @@ async function tx<T>(
 /**
  * Detach a value from Qwik's reactive store before it reaches IndexedDB.
  *
- * Anything read out of a `useStore` — including nested arrays and objects —
+ * Anything read out of a `useStore` (including nested arrays and objects)
  * is a Proxy, and structured clone rejects Proxies with DataCloneError. The
  * write helpers here swallow errors, so the write would silently vanish.
  * Plain values clone as-is; only a clone failure falls back to a JSON copy.
@@ -531,7 +531,7 @@ export async function saveFoliosToIdb(folios: Folio[]): Promise<void> {
       for (const f of folios) store.put(toStorable(f));
     });
   } catch {
-    /* swallow — write failure shouldn't crash the writer */
+    /* swallow: write failure shouldn't crash the writer */
   }
 }
 
@@ -591,9 +591,19 @@ export async function removeFolioWorkspaceFromIdb(id: string): Promise<void> {
         "rubric-criteria",
         "rubric-history",
         "room-analysis",
+        "room-log",
+        "set-scenes:v1",
+        "set:v1:folio",
+        "set-prints:v1:folio",
+        "story-wall:v1:folio",
+        "story-names:v1:folio",
+        "copy-desk-standing:v1:folio",
       ]) {
         meta.delete(`${key}:${id}`);
       }
+      meta.delete(
+        IDBKeyRange.bound(`set-file:folio:${id}:`, `set-file:folio:${id}:\uffff`),
+      );
       for (const name of ["comments", "voice-notes"]) {
         const request = t.objectStore(name).openCursor();
         request.onsuccess = () => {
@@ -1509,6 +1519,74 @@ export async function saveMetaToIdb(
   }
 }
 
+/**
+ * Read, change and write one `meta` value in a single step, so what another
+ * tab saved in between is not lost. Null removes it. Unlike `saveMetaToIdb`
+ * this reports a write that failed, for work the writer would want to know
+ * about.
+ */
+export async function updateMetaInIdb<T>(
+  key: string,
+  change: (before: T | null) => T | null,
+): Promise<void> {
+  if (!isBrowser()) return;
+  await tx("meta", "readwrite", async (t) => {
+    const store = t.objectStore("meta");
+    const rec = await reqAsPromise<MetaRecord | undefined>(store.get(key));
+    const value = change((rec?.value as T | undefined) ?? null);
+    if (value === null) store.delete(key);
+    else store.put({ key, value: toStorable(value), updatedAt: Date.now() });
+  });
+}
+
+/**
+ * The same for `meta` values that only make sense together: `change` gets them
+ * in the order of `keys`, and all of what it returns is written, or none of it.
+ * Null in place of a value removes it; null alone leaves everything as it was.
+ */
+export async function updateMetasInIdb(
+  keys: readonly string[],
+  change: (before: unknown[]) => unknown[] | null,
+): Promise<void> {
+  if (!isBrowser()) return;
+  await tx("meta", "readwrite", async (t) => {
+    const store = t.objectStore("meta");
+    const before = await Promise.all(
+      keys.map((key) =>
+        reqAsPromise<MetaRecord | undefined>(store.get(key)).then(
+          (rec) => rec?.value ?? null,
+        ),
+      ),
+    );
+    const after = change(before);
+    if (!after) return;
+    keys.forEach((key, i) => {
+      if (after[i] === before[i]) return;
+      if (after[i] === null) store.delete(key);
+      else
+        store.put({ key, value: toStorable(after[i]), updatedAt: Date.now() });
+    });
+  });
+}
+
+/** Every `meta` value whose key starts with `prefix`. */
+export async function listMetaFromIdb<T = unknown>(
+  prefix: string,
+): Promise<{ key: string; value: T }[]> {
+  if (!isBrowser()) return [];
+  try {
+    const records = await reqAsPromise<MetaRecord[]>(
+      (await openDb())
+        .transaction("meta")
+        .objectStore("meta")
+        .getAll(IDBKeyRange.bound(prefix, `${prefix}\uffff`)),
+    );
+    return records.map(({ key, value }) => ({ key, value: value as T }));
+  } catch {
+    return [];
+  }
+}
+
 /* ── Content-free local usage ledgers ─────────────────────────── */
 
 export interface StoredUsageCursor {
@@ -1779,7 +1857,7 @@ export async function loadAiSettingsFromIdb(): Promise<AiSettings | null> {
  * Announce that the AI settings changed.
  *
  * The orchestrator memoises the settings for the life of the page, so a key
- * added on the Settings route was invisible to every feature until a reload —
+ * added on the Settings route was invisible to every feature until a reload.
  * which is how a writer with a perfectly good OpenAI key ended up on the
  * hosted path being told they were not signed in. An event rather than a
  * direct call because `ai-orchestrator` already imports this module.

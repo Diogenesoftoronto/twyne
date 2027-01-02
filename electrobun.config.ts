@@ -20,7 +20,7 @@ if (localAiEnabled) {
  * Electrobun build config for the Twyne desktop shell.
  *
  * The desktop app is a thin native wrapper around the hosted web app at
- * https://twyne.love — SSR, Convex sync, Better Auth, and ATProto publishing
+ * https://twyne.love. SSR, Convex sync, Better Auth, and ATProto publishing
  * all run server-side, so the shell only needs a window pointed at the site.
  * There is no bundled `views://` frontend; the single Bun entrypoint
  * (`desktop/main.ts`) opens a BrowserWindow on the live URL.

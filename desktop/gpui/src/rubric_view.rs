@@ -1983,7 +1983,7 @@ impl RubricView {
         }
         let mut body=div().child(tracked("The Brutal Curve",10.,3.2,p.ink_muted))
             .child(div().mt(px(2.)).child(display_text("Why a \"good\" draft is still a C",18.,28.,p.ink)))
-            .child(div().mt(px(8.)).child(prose("The raw score is a blend, not a plain average: the judges' mean opinion counts for 45%, but the single harshest judge's score also counts on its own for 35% — so one editor who really isn't convinced can drag the grade down even if the rest of the room liked it. Mechanical polish (structure, pacing, citations) is the remaining 20%, deliberately a minor share, since clean prose around a hollow argument shouldn't read as a good draft. That raw blend is then curved: Twyne compresses the middle of the scale and stretches the top, so a 90+ is reserved for genuinely excellent work.",12.,20.,p.ink_light)));
+            .child(div().mt(px(8.)).child(prose("The raw score is a blend, not a plain average: the judges' mean opinion counts for 45%, but the single harshest judge's score also counts on its own for 35%, so one editor who really isn't convinced can drag the grade down even if the rest of the room liked it. Mechanical polish (structure, pacing, citations) is the remaining 20%, deliberately a minor share, since clean prose around a hollow argument shouldn't read as a good draft. That raw blend is then curved: Twyne compresses the middle of the scale and stretches the top, so a 90+ is reserved for genuinely excellent work.",12.,20.,p.ink_light)));
         let mut anchors = div().mt(px(16.));
         for (index, (raw, final_score, note)) in CURVE_ANCHORS.iter().enumerate() {
             anchors = anchors.child(

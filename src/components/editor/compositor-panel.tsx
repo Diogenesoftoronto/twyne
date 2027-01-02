@@ -28,6 +28,7 @@ import {
   PARAGRAPH_SPACINGS,
   type TextCase,
 } from "../../utils/typography-options";
+import { DesignChoice } from "../composing/design-choice";
 import { ColorPicker } from "../ui/color-picker";
 import { Icon } from "../ui/icon";
 import { SpeechTransport } from "../ui/speech-transport";
@@ -269,7 +270,7 @@ export const CompositorPanel = component$<CompositorPanelProps>((props) => {
             </button>
 
             {/* Highlight: a toggle for the last colour used, plus a caret to
-                change it. Splitting the two is what makes multicolor usable —
+                change it. Splitting the two is what makes multicolor usable,
                 Highlight has been configured `multicolor: true` since the
                 editor was written, and the toolbar only ever called the bare
                 toggle, so the capability shipped unreachable. */}
@@ -320,7 +321,7 @@ export const CompositorPanel = component$<CompositorPanelProps>((props) => {
               )}
             </div>
 
-            {/* Text colour, from the darker palette — every entry clears
+            {/* Text colour, from the darker palette; every entry clears
                 WCAG AA against the manuscript's paper. */}
             <div class="flex items-center relative">
               <button
@@ -556,7 +557,7 @@ export const CompositorPanel = component$<CompositorPanelProps>((props) => {
                       type="button"
                       disabled={!store.hasSelection}
                       aria-label={`${mode} case`}
-                      title={`${mode} case${store.hasSelection ? "" : " — select some text first"}`}
+                      title={`${mode} case${store.hasSelection ? "" : ": select some text first"}`}
                       onClick$={() => applyTextCase(mode as TextCase)}
                       class="flex-1 text-[0.65rem] py-1 border border-[var(--color-paper-3)] text-[var(--color-ink-light)] disabled:opacity-30 disabled:cursor-not-allowed"
                       style="border-radius: 1px;"
@@ -846,7 +847,7 @@ export const CompositorPanel = component$<CompositorPanelProps>((props) => {
             aria-label="Notes"
           >
             <button
-              title="Insert endnote — collected under Notes on export"
+              title="Insert endnote: collected under Notes on export"
               aria-label="Insert endnote"
               aria-pressed={store.noteInputKind === "endnote"}
               onClick$={() => {
@@ -860,7 +861,7 @@ export const CompositorPanel = component$<CompositorPanelProps>((props) => {
               <span class="compositor-tool-label">endnote</span>
             </button>
             <button
-              title="Insert footnote — collected under Footnotes on export"
+              title="Insert footnote: collected under Footnotes on export"
               aria-label="Insert footnote"
               aria-pressed={store.noteInputKind === "footnote"}
               onClick$={() => {
@@ -937,17 +938,17 @@ export const CompositorPanel = component$<CompositorPanelProps>((props) => {
               <span class="compositor-tool-label">Find</span>
             </button>
             <button
-              title="Grammar suggestions"
-              aria-label="Grammar suggestions"
-              aria-pressed={store.showGrammar}
+              title="Copy desk: spelling, grammar, points and style (F7 for the next mark)"
+              aria-label="Copy desk"
               onClick$={() => {
-                store.showGrammar = !store.showGrammar;
-                window.dispatchEvent(new CustomEvent("twyne:request-grammar"));
+                window.dispatchEvent(
+                  new CustomEvent("twyne:request-copy-desk"),
+                );
               }}
               class="tool-btn"
             >
-              <Icon name={COMPOSITOR_ICONS.grammar} size={16} />
-              <span class="compositor-tool-label">Grammar</span>
+              <Icon name={COMPOSITOR_ICONS.copyDesk} size={16} />
+              <span class="compositor-tool-label">Copy desk</span>
             </button>
           </div>
 
@@ -992,7 +993,7 @@ export const CompositorPanel = component$<CompositorPanelProps>((props) => {
             </button>
           </div>
 
-          {/* Layout popover — one control for width, margin, running header, page numbers */}
+          {/* Layout popover: one control for width, margin, running header, page numbers */}
           <div
             class="compositor-group relative"
             data-compositor-tab="view"
@@ -1041,6 +1042,19 @@ export const CompositorPanel = component$<CompositorPanelProps>((props) => {
                   class="layout-section disabled:opacity-60"
                   disabled={props.readOnly}
                 >
+                  <legend>Design</legend>
+                  <DesignChoice
+                    folioId={store.activeFolioId}
+                    layout={store.layout}
+                    kit={store.kit}
+                    readOnly={props.readOnly}
+                  />
+                </fieldset>
+
+                <fieldset
+                  class="layout-section disabled:opacity-60"
+                  disabled={props.readOnly}
+                >
                   <legend>Piece type</legend>
                   <select
                     class="layout-select w-full mb-1"
@@ -1078,10 +1092,15 @@ export const CompositorPanel = component$<CompositorPanelProps>((props) => {
                         key={value}
                         type="button"
                         aria-pressed={
-                          resolvePageSetup(store.layout).paper === value
+                          !store.drawn.trim &&
+                          resolvePageSetup(store.drawn).paper === value
                         }
                         onClick$={() =>
-                          emitLayout({ ...store.layout, paper: value })
+                          emitLayout({
+                            ...store.drawn,
+                            paper: value,
+                            trim: undefined,
+                          })
                         }
                         class="layout-choice"
                       >
@@ -1100,11 +1119,11 @@ export const CompositorPanel = component$<CompositorPanelProps>((props) => {
                         key={value}
                         type="button"
                         aria-pressed={
-                          resolvePageSetup(store.layout).orientation === value
+                          resolvePageSetup(store.drawn).orientation === value
                         }
                         onClick$={() =>
                           emitLayout({
-                            ...store.layout,
+                            ...store.drawn,
                             orientation: value,
                           })
                         }
@@ -1132,10 +1151,10 @@ export const CompositorPanel = component$<CompositorPanelProps>((props) => {
                         key={value}
                         type="button"
                         aria-pressed={
-                          resolvePageSetup(store.layout).pagination === value
+                          resolvePageSetup(store.drawn).pagination === value
                         }
                         onClick$={() =>
-                          emitLayout({ ...store.layout, pagination: value })
+                          emitLayout({ ...store.drawn, pagination: value })
                         }
                         class="layout-choice"
                       >
@@ -1147,7 +1166,7 @@ export const CompositorPanel = component$<CompositorPanelProps>((props) => {
                   {/* The column-width presets only mean anything without a
                     sheet. On a paginated canvas the paper decides the width
                     and the margins decide the column. */}
-                  {resolvePageSetup(store.layout).pagination ===
+                  {resolvePageSetup(store.drawn).pagination ===
                     "continuous" && (
                     <>
                       <p class="dept-label mb-2">Column</p>
@@ -1156,9 +1175,9 @@ export const CompositorPanel = component$<CompositorPanelProps>((props) => {
                           <button
                             key={w}
                             type="button"
-                            aria-pressed={store.layout.width === w}
+                            aria-pressed={store.drawn.width === w}
                             onClick$={() =>
-                              emitLayout({ ...store.layout, width: w })
+                              emitLayout({ ...store.drawn, width: w })
                             }
                             class="layout-choice"
                           >
@@ -1182,9 +1201,9 @@ export const CompositorPanel = component$<CompositorPanelProps>((props) => {
                         type="button"
                         class="layout-choice"
                         aria-label={`${columns} ${columns === 1 ? "column" : "columns"}`}
-                        aria-pressed={resolveColumns(store.layout) === columns}
+                        aria-pressed={resolveColumns(store.drawn) === columns}
                         onClick$={() =>
-                          emitLayout({ ...store.layout, columns })
+                          emitLayout({ ...store.drawn, columns })
                         }
                       >
                         {columns === 1
@@ -1195,13 +1214,13 @@ export const CompositorPanel = component$<CompositorPanelProps>((props) => {
                       </button>
                     ))}
                   </div>
-                  {resolveColumns(store.layout) > 1 && (
+                  {resolveColumns(store.drawn) > 1 && (
                     <>
                       <label class="block text-[0.7rem] text-[var(--color-ink-light)]">
                         <span class="flex items-baseline justify-between mb-1 gap-2">
                           <span>Column gap</span>
                           <span class="tabular-nums text-[0.65rem]">
-                            {resolveColumnGap(store.layout).toFixed(2)} rem
+                            {resolveColumnGap(store.drawn).toFixed(2)} rem
                           </span>
                         </span>
                         <input
@@ -1211,10 +1230,10 @@ export const CompositorPanel = component$<CompositorPanelProps>((props) => {
                           min={0.75}
                           max={3}
                           step={0.25}
-                          value={resolveColumnGap(store.layout)}
+                          value={resolveColumnGap(store.drawn)}
                           onInput$={(_, element) =>
                             emitLayout({
-                              ...store.layout,
+                              ...store.drawn,
                               columnGap: Number(element.value),
                             })
                           }
@@ -1246,13 +1265,13 @@ export const CompositorPanel = component$<CompositorPanelProps>((props) => {
                         type="button"
                         class="layout-choice"
                         aria-pressed={
-                          resolveOpeningInitial(store.layout).mode === mode
+                          resolveOpeningInitial(store.drawn).mode === mode
                         }
                         onClick$={() =>
                           emitLayout({
-                            ...store.layout,
+                            ...store.drawn,
                             openingInitial: {
-                              ...resolveOpeningInitial(store.layout),
+                              ...resolveOpeningInitial(store.drawn),
                               mode,
                             },
                           })
@@ -1262,7 +1281,7 @@ export const CompositorPanel = component$<CompositorPanelProps>((props) => {
                       </button>
                     ))}
                   </div>
-                  {resolveOpeningInitial(store.layout).mode ===
+                  {resolveOpeningInitial(store.drawn).mode ===
                     "illuminated" && (
                     <>
                       <p class="mb-2 text-[0.7rem] text-[var(--color-ink-light)]">
@@ -1281,14 +1300,14 @@ export const CompositorPanel = component$<CompositorPanelProps>((props) => {
                             class="layout-choice"
                             aria-label={`${label} botanical initials`}
                             aria-pressed={
-                              resolveOpeningInitial(store.layout).collection ===
+                              resolveOpeningInitial(store.drawn).collection ===
                               collection
                             }
                             onClick$={() =>
                               emitLayout({
-                                ...store.layout,
+                                ...store.drawn,
                                 openingInitial: {
-                                  ...resolveOpeningInitial(store.layout),
+                                  ...resolveOpeningInitial(store.drawn),
                                   collection,
                                 },
                               })
@@ -1298,7 +1317,7 @@ export const CompositorPanel = component$<CompositorPanelProps>((props) => {
                           </button>
                         ))}
                       </div>
-                      {resolveOpeningInitial(store.layout).collection ===
+                      {resolveOpeningInitial(store.drawn).collection ===
                         "alternate" && (
                         <p class="mb-3 text-[0.63rem] leading-4 text-[var(--color-ink-light)]">
                           A complete alternate A–Z collection, with a different
@@ -1307,7 +1326,7 @@ export const CompositorPanel = component$<CompositorPanelProps>((props) => {
                       )}
                     </>
                   )}
-                  {resolveOpeningInitial(store.layout).mode !== "off" && (
+                  {resolveOpeningInitial(store.drawn).mode !== "off" && (
                     <div
                       class="flex items-center gap-1"
                       role="group"
@@ -1319,13 +1338,13 @@ export const CompositorPanel = component$<CompositorPanelProps>((props) => {
                           type="button"
                           class="layout-choice capitalize"
                           aria-pressed={
-                            resolveOpeningInitial(store.layout).size === size
+                            resolveOpeningInitial(store.drawn).size === size
                           }
                           onClick$={() =>
                             emitLayout({
-                              ...store.layout,
+                              ...store.drawn,
                               openingInitial: {
-                                ...resolveOpeningInitial(store.layout),
+                                ...resolveOpeningInitial(store.drawn),
                                 size,
                               },
                             })
@@ -1358,10 +1377,10 @@ export const CompositorPanel = component$<CompositorPanelProps>((props) => {
                         type="button"
                         class="layout-choice"
                         aria-pressed={
-                          resolvePageBorder(store.layout) === pageBorder
+                          resolvePageBorder(store.drawn) === pageBorder
                         }
                         onClick$={() =>
-                          emitLayout({ ...store.layout, pageBorder })
+                          emitLayout({ ...store.drawn, pageBorder })
                         }
                       >
                         {label}
@@ -1388,7 +1407,7 @@ export const CompositorPanel = component$<CompositorPanelProps>((props) => {
                       ] as const
                     ).map(([label, rangeKey, field]) => {
                       const range = MARGIN_RANGE[rangeKey];
-                      const value = resolveMargins(store.layout)[rangeKey];
+                      const value = resolveMargins(store.drawn)[rangeKey];
                       return (
                         <label
                           key={field}
@@ -1410,7 +1429,7 @@ export const CompositorPanel = component$<CompositorPanelProps>((props) => {
                             value={value}
                             onInput$={(e) =>
                               emitLayout({
-                                ...store.layout,
+                                ...store.drawn,
                                 [field]: Number(
                                   (e.target as HTMLInputElement).value,
                                 ),
@@ -1433,10 +1452,10 @@ export const CompositorPanel = component$<CompositorPanelProps>((props) => {
                     <input
                       type="checkbox"
                       class="compositor-checkbox"
-                      checked={store.layout.showMarginGuides === true}
+                      checked={store.drawn.showMarginGuides === true}
                       onChange$={(e) =>
                         emitLayout({
-                          ...store.layout,
+                          ...store.drawn,
                           showMarginGuides: (e.target as HTMLInputElement)
                             .checked,
                         })
@@ -1445,8 +1464,8 @@ export const CompositorPanel = component$<CompositorPanelProps>((props) => {
                   </label>
                 </fieldset>
 
-                {/* Header, footer and page numbers are one subject — the
-                    running heads — and used to be interleaved with the margin
+                {/* Header, footer and page numbers are one subject. The
+                    running heads, and used to be interleaved with the margin
                     guides and each other. */}
                 <fieldset
                   class="layout-section disabled:opacity-60"
@@ -1458,10 +1477,10 @@ export const CompositorPanel = component$<CompositorPanelProps>((props) => {
                     <input
                       type="checkbox"
                       class="compositor-checkbox"
-                      checked={store.layout.runningHeader}
+                      checked={store.drawn.runningHeader}
                       onChange$={(e) =>
                         emitLayout({
-                          ...store.layout,
+                          ...store.drawn,
                           runningHeader: (e.target as HTMLInputElement).checked,
                         })
                       }
@@ -1472,10 +1491,10 @@ export const CompositorPanel = component$<CompositorPanelProps>((props) => {
                     <input
                       type="checkbox"
                       class="compositor-checkbox"
-                      checked={store.layout.pageNumbers}
+                      checked={store.drawn.pageNumbers}
                       onChange$={(e) =>
                         emitLayout({
-                          ...store.layout,
+                          ...store.drawn,
                           pageNumbers: (e.target as HTMLInputElement).checked,
                         })
                       }
@@ -1540,7 +1559,7 @@ export const CompositorPanel = component$<CompositorPanelProps>((props) => {
                     }}
                   />
                 </label>
-                {/* Page setup and "print it" belong together — this is the
+                {/* Page setup and "print it" belong together; this is the
                     panel where the writer just decided what the page looks
                     like, so it is where they look to commit it to paper. */}
                 <button

@@ -1,0 +1,336 @@
+// What is known about a word.
+
+/// What sort of word it is: one bit each.
+namespace kinds
+
+/// Used in small letters.
+pub const WORD: u32 = 1
+/// Used with a capital.
+pub const NAME: u32 = 2
+/// Used in capitals: an abbreviation.
+pub const SHORT: u32 = 4
+/// Written with an apostrophe: don't, o'clock.
+pub const JOINED: u32 = 8
+pub const RARE: u32 = 16
+/// Known only because the texts use it.
+pub const SEEN: u32 = 32
+/// Right when a writer means it, but never offered.
+pub const QUIET: u32 = 64
+/// Has capitals of its own: iPhone, McDonald.
+pub const SHOWN: u32 = 128
+/// A noun that is not counted: advice, furniture.
+pub const MASS: u32 = 256
+
+/// The end of a word that belongs to another one.
+namespace clitic
+
+pub const NONE: u8 = 0
+/// Tom's: belonging to, or is, or has
+pub const S: u8 = 1
+/// the dogs'
+pub const PLURAL: u8 = 2
+pub const LL: u8 = 3
+pub const D: u8 = 4
+pub const VE: u8 = 5
+pub const RE: u8 = 6
+pub const NT: u8 = 7
+pub const M: u8 = 8
+/// goin'
+pub const DROPPED_G: u8 = 9
+
+/// Which form of a verb.
+namespace form
+
+pub const PLAIN: u64 = 0
+pub const S: u64 = 1
+pub const PAST: u64 = 2
+pub const DONE: u64 = 3
+pub const ING: u64 = 4
+
+namespace corrector
+
+/// Bytes kept for each word: profile (2), kinds (2), frequency, dialects,
+/// sounds, and how far back its plain form is.
+const ENTRY: u64 = 8
+
+@derive(Copy)
+pub struct Lexicon {
+    pub words: WordList
+    entries: [u8]
+    shown: [u8]
+    far: [u8]
+    verbs: [u8]
+    nouns: [u8]
+    plurals: [u8]
+    adjectives: [u8]
+    spellings: [u8]
+}
+
+/// A word looked up: the entry, the entry without its ending, and the ending.
+@derive(Copy, Eq)
+pub struct Found {
+    /// The word as written, or NONE.
+    pub whole: u32
+    /// The word its ending hangs from; the same as `whole` without one.
+    pub base: u32
+    pub ending: u8
+}
+
+pub const UNKNOWN: Found = Found { whole: NONE, base: NONE, ending: clitic.NONE }
+
+pub fn Lexicon.new(pack: [u8]) -> Lexicon {
+    Lexicon {
+        words: WordList.new(section(pack, b"WORD"))
+        entries: section(pack, b"ENTR")
+        shown: section(pack, b"SHOW")
+        far: section(pack, b"FARL")
+        verbs: section(pack, b"VERB")
+        nouns: section(pack, b"NOUN")
+        plurals: section(pack, b"PLUR")
+        adjectives: section(pack, b"ADJS")
+        spellings: section(pack, b"SPEL")
+    }
+}
+
+/// Where a word's bytes start.
+@inline
+fn entry(word: u32) -> u64 { word.to_u64() * ENTRY }
+
+pub fn Lexicon.profile(l: Lexicon, word: u32) -> u32 { u16_at(l.entries, entry(word)) }
+
+pub fn Lexicon.kinds(l: Lexicon, word: u32) -> u32 {
+    if word == NONE { 0 } else { u16_at(l.entries, entry(word) + 2) }
+}
+
+pub fn Lexicon.has(l: Lexicon, word: u32, kind: u32) -> bool { (l.kinds(word) & kind) != 0 }
+
+/// Ten times the base-two logarithm of how often the texts use it.
+pub fn Lexicon.frequency(l: Lexicon, word: u32) -> i32 {
+    if word == NONE { 0 } else { l.entries[entry(word) + 4].to_i32() }
+}
+
+/// 0: not a spelling used there; 1: the usual one; 2: also right.
+pub fn Lexicon.at_home(l: Lexicon, word: u32, dialect: u8) -> u8 {
+    (l.entries[entry(word) + 5] >> (dialect * 2)) & 3
+}
+
+/// How many syllables, or 0 when that is not known.
+pub fn Lexicon.beats(l: Lexicon, word: u32) -> u32 {
+    if word == NONE { 0 } else { (l.entries[entry(word) + 6] & 15).to_u32() }
+}
+
+/// 1: starts with a vowel sound; 2: does not; 0: not known.
+pub fn Lexicon.opening(l: Lexicon, word: u32) -> u8 {
+    if word == NONE { 0 } else { l.entries[entry(word) + 6] >> 4 }
+}
+
+/// The plain form: went is go, houses is house.
+pub fn Lexicon.plain(l: Lexicon, word: u32) -> u32 {
+    if word == NONE {
+        return NONE
+    }
+    let back = i8_at(l.entries, entry(word) + 7)
+    if back != -128 {
+        return (word.to_i64() - back.to_i64()).to_u32()
+    }
+    let at = search(l.far, 8, word)
+    if at == NONE { word } else { u32_at(l.far, at.to_u64() * 8 + 4) }
+}
+
+/// Exactly this key.
+pub fn Lexicon.find(l: Lexicon, key: [u8]) -> u32 { l.words.find(key) }
+
+/// The key, allowing for an ending and for accents nobody listed.
+pub fn Lexicon.look_up(l: Lexicon, key: [u8]) -> Found {
+    let whole = l.find(key)
+    if whole != NONE {
+        return Found { whole, base: whole, ending: clitic.NONE }
+    }
+    let (stem, ending) = split_ending(key)
+    if ending == clitic.NONE {
+        let base = l.find_plain(key)
+        return Found { whole: base, base, ending }
+    }
+    if ending == clitic.DROPPED_G {
+        let full = key[0..stem].to_vec()
+        full.push('g')
+        return Found { whole: NONE, base: l.find(full), ending }
+    }
+    let base = l.find(key[0..stem])
+    if base == NONE {
+        base = l.find_plain(key[0..stem])
+    }
+    Found { whole: NONE, base, ending }
+}
+
+/// Without its accents, when it has any.
+fn Lexicon.find_plain(l: Lexicon, key: [u8]) -> u32 {
+    if std.bytes.is_ascii(key) { NONE } else { l.find(without_accents(key)) }
+}
+
+/// The plain letters of a key: café is cafe, œuvre is oeuvre.
+pub fn without_accents(key: [u8]) -> Vec<u8> {
+    let simple: Vec<u8> = Vec.with_capacity(key.len())
+    let i: u64 = 0
+    while i < key.len() {
+        let (c, n) = decode(key, i)
+        i += n
+        push_plain(mut simple, c)
+    }
+    simple
+}
+
+pub fn push_plain(mut out: Vec<u8>, c: u32) {
+    match c {
+        0xE6 => out.push_bytes(b"ae"),
+        0x153 => out.push_bytes(b"oe"),
+        0xDF => out.push_bytes(b"ss"),
+        _ => push_char(mut out, plain(c)),
+    }
+}
+
+/// How the word is written when nothing asks for more: iPhone, Monday, cat.
+pub fn Lexicon.show(l: Lexicon, word: u32) -> Vec<u8> {
+    let known = l.kinds(word)
+    if (known & (kinds.WORD | kinds.SHOWN)) == kinds.SHOWN {
+        // `count`, then (word, where its spelling starts) pairs, then the spellings
+        let index = l.shown[4..4 + u32_at(l.shown, 0).to_u64() * 8]
+        let at = search(index, 8, word)
+        if at != NONE {
+            let from = u32_at(index, at.to_u64() * 8 + 4).to_u64()
+            return l.shown[from + 1..from + 1 + l.shown[from].to_u64()].to_vec()
+        }
+        return l.words.word(word)
+    }
+    let out = l.words.word(word)
+    if (known & (kinds.WORD | kinds.SHOWN | kinds.NAME)) == kinds.NAME {
+        raise(mut out)
+    }
+    out
+}
+
+/// One form of a verb, given any of its forms' plain word. The usual form for
+/// the dialect; NONE when the verb is not known.
+pub fn Lexicon.verb(l: Lexicon, plain: u32, which: u64, dialect: u8) -> u32 {
+    let first = search(l.verbs, 20, plain)
+    if first == NONE {
+        return NONE
+    }
+    let best = NONE
+    let at = first.to_u64() * 20
+    while at < l.verbs.len() && u32_at(l.verbs, at) == plain {
+        let word = u32_at(l.verbs, at + which * 4)
+        if word != NONE && (best == NONE || (l.at_home(best, dialect) != 1 && l.at_home(word, dialect) == 1)) {
+            best = word
+        }
+        at += 20
+    }
+    best
+}
+
+pub fn Lexicon.is_verb(l: Lexicon, plain: u32) -> bool { search(l.verbs, 20, plain) != NONE }
+
+/// The plural, or NONE.
+pub fn Lexicon.plural(l: Lexicon, singular: u32) -> u32 { paired(l.nouns, singular) }
+
+/// The singular of a plural noun, or NONE.
+pub fn Lexicon.singular(l: Lexicon, plural: u32) -> u32 { paired(l.plurals, plural) }
+
+fn paired(pairs: [u8], word: u32) -> u32 {
+    let at = search(pairs, 8, word)
+    if at == NONE { NONE } else { u32_at(pairs, at.to_u64() * 8 + 4) }
+}
+
+/// `more` 1: larger; 2: largest.
+pub fn Lexicon.compared(l: Lexicon, plain: u32, more: u64) -> u32 {
+    let at = search(l.adjectives, 12, plain)
+    if at == NONE { NONE } else { u32_at(l.adjectives, at.to_u64() * 12 + more * 4) }
+}
+
+/// The same word as this dialect spells it, or NONE.
+pub fn Lexicon.spelled(l: Lexicon, word: u32, dialect: u8) -> u32 {
+    let at = search(l.spellings, 20, word)
+    if at == NONE { NONE } else { u32_at(l.spellings, at.to_u64() * 20 + 4 + dialect.to_u64() * 4) }
+}
+
+/// The first record whose leading number is `want`, in records of `size` bytes
+/// sorted by it.
+pub fn search(records: [u8], size: u64, want: u32) -> u32 {
+    let low: u64 = 0
+    let high = records.len() / size
+    while low < high {
+        let mid = (low + high) / 2
+        if u32_at(records, mid * size) < want {
+            low = mid + 1
+        } else {
+            high = mid
+        }
+    }
+    if low * size < records.len() && u32_at(records, low * size) == want { low.to_u32() } else { NONE }
+}
+
+/// Where a key's stem ends, and which ending follows it.
+pub fn split_ending(key: [u8]) -> (u64, u8) {
+    let n = key.len()
+    if n < 3 {
+        return (n, clitic.NONE)
+    }
+    let last = key[n - 1]
+    if last == '\'' {
+        if key[n - 2] is 's' | 'x' | 'z' {
+            return (n - 1, clitic.PLURAL)
+        }
+        if n >= 4 && key[n - 2] == 'n' && key[n - 3] == 'i' {
+            return (n - 1, clitic.DROPPED_G)
+        }
+        return (n, clitic.NONE)
+    }
+    if key[n - 2] == '\'' {
+        if last == 't' && n > 3 && key[n - 3] == 'n' {
+            return (n - 3, clitic.NT)
+        }
+        return match last {
+            's' => (n - 2, clitic.S),
+            'd' => (n - 2, clitic.D),
+            'm' => (n - 2, clitic.M),
+            _ => (n, clitic.NONE),
+        }
+    }
+    if n > 3 && key[n - 3] == '\'' {
+        return match (key[n - 2], last) {
+            ('l', 'l') => (n - 3, clitic.LL),
+            ('v', 'e') => (n - 3, clitic.VE),
+            ('r', 'e') => (n - 3, clitic.RE),
+            _ => (n, clitic.NONE),
+        }
+    }
+    (n, clitic.NONE)
+}
+
+/// Give a word its capital.
+pub fn raise(mut word: Vec<u8>) {
+    if word.is_empty() {
+        return
+    }
+    let (c, n) = decode(word, 0)
+    let out: Vec<u8> = Vec.with_capacity(word.len())
+    push_char(mut out, upper(c))
+    out.push_bytes(word[n..word.len()])
+    word = move out
+}
+
+test "endings" {
+    assert split_ending(b"tom's") == (3, clitic.S)
+    assert split_ending(b"dogs'") == (4, clitic.PLURAL)
+    assert split_ending(b"goin'") == (4, clitic.DROPPED_G)
+    assert split_ending(b"would've") == (5, clitic.VE)
+    assert split_ending(b"didn't") == (3, clitic.NT)
+    assert split_ending(b"rock") == (4, clitic.NONE)
+    assert split_ending(b"an") == (2, clitic.NONE)
+}
+
+test "capitals" {
+    let word = b"\xC3\xA9mile".to_vec()
+    raise(mut word)
+    assert word == b"\xC3\x89mile"
+}

@@ -1,0 +1,419 @@
+# What the corrector must see, and what it must leave alone. Both versions of it,
+# the Blood one and the Rust one, are held to every line.
+#
+#   code | a paragraph with [the words marked] | the first correction
+#   ok | a paragraph in which nothing is wrong
+#
+# `~` for the correction means that the words come out; nothing means none is offered.
+# A dialect may stand before the code: gb spelling | …
+
+# ---- slips ----
+spelling | The [begining] of the story is slow. | beginning
+spelling | She has a [definate] plan for the winter. | definite
+spelling | It was a [wierd] sort of evening. | weird
+spelling | They [recieved] the parcel on Tuesday. | received
+spelling | He could not [remeber] her name. | remember
+spelling | The [goverment] fell in the spring. | government
+unknown | The [zorblatt] hummed in the corner of the room. |
+twice | She went [to to] the market. | to
+twice | It was [the the] last train. | the
+ok | He had had enough of it.
+ok | She said that that was the point.
+ok | It was a long, long way home.
+capital | We leave on [monday] morning. | Monday
+capital | She was born in [paris]. | Paris
+capital | He speaks [french] and a little German. | French
+capital-i | Yesterday [i] saw her again. | I
+sentence-capital | The door closed. [nobody] moved. | Nobody
+one-word | He went [in to] the room. | into
+two-words | She has [alot] of books. | a lot
+apostrophe | They [didnt] come home. | didn’t
+apostrophe | We [cant] stay. | can’t
+confused | "We [cant] stay," he said. | can't
+confused | [Its] a long way down. | It’s
+confused | I think [its] too late now. | it’s
+confused | I hope [its] not raining. | it’s
+confused | The cat hurt [it's] paw. | its
+confused | [It's] tail was longer than the cat. | Its
+confused | If [your] thinking of leaving, tell me. | you’re
+confused | [Your] not alone in this. | You’re
+confused | [You're] brother is waiting outside. | Your
+confused | The man [who's] house burned down has gone. | whose
+confused | She lost [they're] keys. | their
+ok | The dog wagged its tail and lay down.
+ok | Its colour is hard to name.
+ok | Your being here is a comfort to us.
+ok | The engine and its working parts were clean.
+ok | It's Tom at the door.
+ok | It's people that matter most.
+ok | It's good people like you who keep the place alive.
+ok | The garden was at its finest in June.
+ok | Whose coat is this?
+ok | They lost their way in the fog.
+confused | She is taller [then] her brother. | than
+confused | We went [their] last summer. | there
+confused | The medicine had no [affect]. | effect
+confused | I did not want to [loose] the game. | lose
+confused | She lived in a small house by the [see]. | sea
+slip | Thank you for [you] help. | your
+slip | He turned [of] the light. | off
+slip | [The] will never know. | They
+confused | One [to] many drinks. | too
+confused | This is better [then] before. | than
+ok | They walked in single file through the snow.
+ok | Then he sat down again.
+ok | He was too tired to care.
+ok | The affair had affected them both.
+eggcorn | For all [intensive purposes], it was over. | intents and purposes
+belonging | We stayed at my [parents] house. | parent’s
+calendar | The letter is dated [31] June. |
+calendar | It was [Monday], 14 July 1789. | Tuesday
+ok | The letter is dated 30 June.
+
+# ---- grammar ----
+article | He ate [a] apple. | an
+article | She waited for [an] year. | a
+article | It took [a] hour to get there. | an
+article | He is [an] European. | a
+ok | It was an honour to be asked.
+ok | He gave a one-word answer.
+ok | She has an MA in history.
+agreement | He [don't] like it. | doesn't
+agreement | The list of names [are] on the table. | is
+agreement | She [walk] to work every day. | walks
+agreement | They [was] tired. | were
+agreement | There [is] many reasons for it. | are
+agreement | There [was] some letters on the mat. | were
+agreement | My mother and my father [was] there. | were
+agreement | The man who [have] the key is late. | has
+ok | The team are on their way.
+ok | If I were you, I would go.
+ok | Neither of them is ready.
+ok | I suggest that he go home.
+ok | There was a pen and two books on the table.
+ok | Two years later was too soon.
+number | [These book] is mine. | These books
+number | He has [many friend]. | many friends
+number | She is one of the best [writer] in the city. | writers
+ok | It was a five-mile walk.
+ok | He bought two dozen eggs.
+after-modal | She can [goes] home. | go
+after-modal | He did not [went] there. | go
+after-modal | They will [left] soon. | leave
+ok | The will left everything to him.
+participle | He has [went] home. | gone
+participle | I [seen] him yesterday. | saw
+participle | The song was [sang] by a child. | sung
+ok | The bread was cut and the wine poured.
+could-of | You should [of] told me. | have
+could-of | I could [of] won. | have
+used-to | We [use] to live here. | used
+pronoun | [Me and him] went out. | He and I
+pronoun | Between you and [I], it is over. | me
+compare | This road is [more longer]. | longer
+fewer | There were [less] people than before. | fewer
+negative | I don't have [no] money. | any
+preposition | It depends [of] the weather. | on
+adverb | She sings [beautiful]. | beautifully
+missing-word | I am going [work]. | to work
+word-form | She is good at [sing]. | singing
+collocation | He [did] a mistake. | made
+
+# ---- points ----
+splice | The rain had stopped[, we] went outside. | ; we
+ok | The rain had stopped, and we went outside.
+opening-comma | When the rain [stopped] we went outside. | stopped,
+said-comma | "I know[."] she said. | ,"
+said-capital | "I know," [She] said. | she
+said-missing | "I [know"] she said. | know,"
+space-before | It was late[ .] | .
+space-after | It was late[,]but we stayed. |
+spaces | It was[  ]late. |
+question | Where did you put the key[.] | ?
+doubled-point | It was over[,,] and we left. | ,
+hyphen | She is a [well known] writer. | well-known
+hyphen-number | He was [twenty five] that year. | twenty-five
+no-hyphen | It was a [newly-built] house. | newly built
+plural-apostrophe | We ate two [apple's] each. | apples
+ok | "I know," she said.
+ok | "Where did you put it?" he asked.
+ok | It was, she thought, a good day.
+
+# ---- tighten ----
+wordy | He left [due to the fact that] it rained. | because
+wordy | She came [in order to] help. | to
+redundant | We made [advance] plans for it. | ~
+hidden-verb | They [made a decision] to leave. | decided
+passive | [The ball was thrown by the boy]. |
+there-is | [There were three men who] waited at the gate. |
+
+# ---- words ----
+cliche | It was [raining cats and dogs]. |
+vague | She sold [all sorts of things]. |
+jargon | We should [utilize] the space. | use
+stronger | He was [very tired]. | exhausted
+
+# ---- house ----
+other-spelling | The [colour] of the sky changed. | color
+gb other-spelling | The [color] of the sky changed. | colour
+gb ok | The colour of the harbour changed.
+digits | He had [3] brothers. | three
+inclusive | The [chairman] opened the meeting. | chair
+
+# ---- what people write on purpose ----
+ok | Rain. Nothing but rain.
+ok | He sat, he waited, he slept.
+ok | "Ain't no use," he said.
+ok | The old man looked at the sea for a long time.
+ok | She had been there before, once, as a child.
+ok | Nobody spoke. The clock went on ticking.
+ok | They called it the Long Winter, and nobody laughed.
+ok | He ordered tea; she had already paid.
+ok | What he does is his own affair.
+ok | All they had was a map and half a loaf.
+ok | She made him wait, then let him go.
+ok | I saw him leave and heard the gate shut.
+
+# ---- style: a fix takes out its own words and no others ----
+hedges | [Perhaps it] might seem that he could be late. | It
+hedges | [Perhaps it] may seem odd. He went home. | It
+hedges | It was late. [Perhaps it] may seem that he might not come. | It
+hedges | [Perhaps, it] might seem that he could be late. | It
+hedges | It was[, perhaps,] the only thing that might seem fair and could last. | ~
+hedges | If so[, perhaps,] he might seem to be what he could never be. | ,
+hedges | It might seem that he could be late[, perhaps]. | ~
+hedges | It might seem that this could be [a rather] old story. | an
+hedges | It might seem that this could be [an apparently] small story. | a
+hedges | It seems that this is [probably] what he might say. | ~
+hedges | “[Perhaps it] might seem that he could be late,” she said. | It
+hedges | He might seem—[perhaps he] could be—a fool who may win. | he
+passive | [The ball is being thrown by me]. | I am throwing the ball
+passive | [The ball was being thrown by me]. | I was throwing the ball
+passive | [The ball was being thrown by them]. | They were throwing the ball
+passive | [The ball is being thrown by the boys]. | The boys are throwing the ball
+passive | [The ball is thrown by the boy]. | The boy throws the ball
+passive | [The ball is thrown by you]. | You throw the ball
+passive | [The ball has been thrown by me]. | I have thrown the ball
+passive | [The ball has been thrown by her]. | She has thrown the ball
+passive | [The ball will have been thrown by us]. | We will have thrown the ball
+passive | [I am being watched by them]. | They are watching me
+passive | The ball [is being thrown] by the crew. |
+passive | [The ball was thrown by the crew]. | The crew threw the ball
+passive | [French ships were sunk by the enemy] on Monday. | The enemy sank French ships
+passive | [The ball was often thrown by the boy], but the dog never saw it. | The boy often threw the ball
+there-is | [There are emotions that] seem to last for ever. | Some emotions
+there-is | [There are three letters that] say so. | Three letters
+there-is | [There were two men] standing at the door. | Two men were
+long | The boats had gone out before the sun was up, as they did on every day of the week but one[, and the] women went back to the houses and the fires and the bread that would not wait for anyone, least of all for the men who were on the water. | . The
+long | The boats had gone out before the sun was up, as they did on every day of the week but one[, but] the women did not go back to the houses and the fires and the bread that would not wait for anyone, least of all for the men who were on the water. | . But
+exclaims | “Stop!” he said. “Stop!” she said. “Stop[!]” they said. | ,
+exclaims | Oh! Yes! O my love[!] an old man sat there. | ,
+exclaims | What a day! What a sea! What a wind[!] | .
+other-spelling | He was [organisin’] the men. | organizin’
+gb other-spelling | He was [colorin’] the walls. | colourin’
+gb other-spelling | [Colorin’] the walls was slow. | Colourin’
+other-spelling | He saw the [harbour’s] edge. | harbor’s
+same-meaning | She was angry. [She was furious.] |
+
+# ---- style: what is well as it is ----
+# After `not` stands the note that none of the lines below may get.
+
+# not hedges
+ok | It might rain, it may snow, or it could be fine.
+ok | We could rather go now than wait, and he may come, or he might not.
+ok | He could not possibly know that it might be late, or that she may mind.
+# not passive
+ok | The city was founded by the Danes.
+ok | The city was invaded by Danes, Swedes, and other raiders from the north.
+ok | He was shot by a guard while escaping.
+ok | The ball was struck by the woman in black.
+ok | He is hated by the boys.
+ok | The letter was written by hand.
+ok | The house was finished by Monday.
+# not there-is
+ok | There is a battle that is worth fighting now.
+ok | There are clauses dealing with the matter at hand.
+ok | There is everything that can please the eye.
+ok | There are things that he’s seen in his time.
+# not long
+ok | The boats had gone out before the sun was up, as they did on every day of the week but one; the women went back to the houses and the fires and the bread that would not wait for anyone, least of all for the men who were on the water.
+# not digits
+ok | He bought a Windows 8 tablet.
+ok | We watched the season 3 finale at home.
+# not same-meaning
+ok | We had been there. Where were they?
+ok | How do you play a simple chord? Easy.
+ok | Maybe it did not make much difference what you believed. It was how you acted that mattered.
+# not echo
+ok | We walked round and round the garden.
+ok | The poison-bags of the snake are bags of skin.
+ok | The board is four inches wide and the shelf, by my rule, is six inches deep.
+
+# ---- speech: which mark, and which words are a tag ----
+question | “Where are you going[.”] he asked. | ?”
+question | "Where are you going[."] he said. | ?"
+question | “I could go there tomorrow[.”] she wondered. | ?”
+question | “You are sure of it[.”] he enquired. | ?”
+question | “Come in. Have you eaten[.”] said the old man. | ?”
+question | “Where are you going[.” He] asked. | ?” he
+said-missing | “Where are you [going”] he said. | going?”
+said-missing | “Where [to”] asked Tom. | to?”
+ok | “Where are you going?” he asked.
+said-comma | “Bring pens, paper, etc[.”] he said. | .,”
+said-comma | “He works for Smith and Sons, Ltd[.”] she said. | .,”
+question | “Do you need pens, paper, etc[.”] he asked. | .?”
+question | Do you need pens, paper, etc[.] | .?
+said-comma | “Yes, sir[.”] he said. | ,”
+ok | “Bring pens, paper, etc.,” he said.
+said-comma | “I like him[.”] she laughed. | ,”
+said-comma | “I like him[.”] he shrugged. | ,”
+said-comma | “I like him[.” She] said. | ,” she
+said-capital | “I like him,” [She] laughed. | she
+ok | “I like him.” She laughed.
+ok | “I like him!” She laughed.
+ok | “I like him.” Mara sighed.
+ok | “I like him.” He began again.
+ok | “I like him.” She went on.
+ok | “I like him.” She smiled.
+said-missing | “I like [him”] She laughed. | him.”
+said-missing | “[Go”] said Tom. | Go,”
+said-missing | “[Go”] he said. | Go,”
+said-missing | “[Yes”] said Mr. Smith quietly. | Yes,”
+said-missing | “[Go”] said the old man, smiling. | Go,”
+said-missing | “[No”] whispered the man at the door. | No,”
+said-missing | “It is [late”] added Tom. | late,”
+said-missing | “It is [late”] said Tom as he left. | late,”
+said-missing | “I will [come”] said Tom to his wife. | come,”
+ok | “The Times” said the report was wrong.
+ok | “The Times” said the report on the war was wrong.
+ok | “The Times” said Tom was wrong.
+ok | “The Times” asked Tom for his story.
+ok | “Hamlet” said more to him than any other play.
+ok | “O Worship the King” continues their tradition.
+ok | “Tiny” Smith said he was leaving.
+ok | “Moby Dick” he said was the best of them.
+ok | “The man next door” called the police.
+
+# ---- brackets, lists and smiles ----
+unopened | It was cold in 1953[)]. | ~
+unopened | We left the house at noon[)] and went home. | ~
+ok | i) one, ii) two, and iii) three.
+ok | There are two: a) the first, and b) the second.
+ok | We counted 99) and 100) on the list.
+ok | See 2a) and 2b) below.
+ok | Thanks for the help :) I liked it.
+ok | It rained all day :( but we went.
+ok | It was late ;) and we knew it :-).
+ok | We had a good time :D
+ok | We like this place (most of the time :) and we come back.
+ok | We like this place (most of the time :)) and we come back.
+ok | (: Thanks a lot for this.
+spaces | Thanks a lot[  ]:) We liked it. | 
+spaces | We had a good time[  ];-) all day. |
+unclosed | We like this place [(]most of the time. |
+ok | We like this place (most of the time ...
+space-before | It was late[ :] we went home. | :
+space-before | It was late[ ;]we went home. |
+
+# ---- does it ask? ----
+question | Have you seen him[.] | ?
+question | Had she been there before[.] | ?
+question | Should we leave the house now[.] | ?
+question | Should I start now or wait until he comes[.] | ?
+question | Were you at home last night[.] | ?
+ok | Should you need help, call me.
+ok | Should you need help call me.
+ok | Should you require more of them.
+ok | Had he known, he would have come.
+ok | Had he known he would have come.
+ok | Were I you, I would go.
+ok | Were they here they would help us.
+ok | Have it your own way.
+ok | Had it for years.
+ok | Which is a great pity.
+ok | Would that we had more of it.
+ok | Do you know, I rather like him.
+
+# ---- one mark too many ----
+doubled-point | He left the house[..] She stayed at home. | .
+doubled-point | She stayed at home[..] | .
+doubled-point | He waited[..] and went on waiting. | …
+doubled-point | He said “I am not sure[..]” and left. | …
+doubled-point | It was late[.,] and she left. | ,
+doubled-point | He came in[.,] and she left. | ,
+ok | He left the house... She stayed at home.
+ok | Pens, paper, etc., are on the desk.
+ok | It costs six per cent., or more.
+ok | See p., vol., and no., as given.
+ok | It lies in Washington, D.C., and in the U.S., too.
+ok | The values 0..9 and a..z are used.
+
+# ---- near in meaning ----
+cliche | A [chill ran down her spine]. |
+cliche | A [shiver ran down my spine]. |
+cliche | It [sent chills down my spine]. |
+cliche | The news sent a [shudder down his back]. |
+cliche | A [shudder went through him]. |
+cliche | [Relief washed over] him. |
+cliche | [Grief washed over] him. |
+cliche | [A wave of panic swept over] her. |
+cliche | Her [eyes sparkled with delight]. |
+
+# ---- repairs to the grammar pass ----
+ok | I saw my parents yesterday.
+ok | She met the girls tonight.
+ok | I will see the boys tomorrow morning.
+ok | We visited my parents last week.
+ok | He sees the kids every day.
+ok | He sent the workers food.
+ok | We told the girls stories.
+ok | He took the kids home.
+ok | I watched his guests diving from the tower.
+belonging | We went to my [parents] wedding. | parent’s
+belonging | She lay in a [kings] bed. | king’s
+ok | Season one of the show was better.
+ok | Part one of the book is slow.
+ok | Phase one of the project is done.
+number | She is one of the best [teacher]. | teachers
+ok | It's money you're after.
+ok | It's water we're short of.
+ok | Its being, he says, consists in being perceived.
+number | There is [1 reasons] for this. | 1 reason
+number | I have [one brothers]. | one brother
+ok | Level 1 students go first.
+ok | One hopes that it will work.
+ok | He has one works van and two cars.
+ok | We offer one on one classes in the evening.
+ok | It cost him one hundred and one dollars.
+number | There are [a several reasons] for it. | several reasons
+ok | Each fall the tree drops its leaves.
+ok | She was one of the household.
+ok | God have mercy on us.
+agreement | The guard [have] mercy on us. | has
+agreement | Each [have] their own room. | has
+
+# ---- written twice, slips and dates: what was mended ----
+twice | The salt [and and] pepper stood by the stove. | and
+twice | “Pass me the salt [and and] pepper,” she said. | and
+twice | The keys were [on on] the hook by the door. | on
+twice | The baker opened [the the] shutters early. | the
+ok | By noon she had had enough of the heat.
+ok | He knew that that was the last of the bread.
+ok | The nurse handed her her coat.
+ok | It was a very very long winter.
+ok | “No no, sit down,” said the old man.
+ok | We tried the lock again and again.
+ok | The students held a sit-in in the main hall.
+ok | He wrote it in in-depth detail.
+ok | The red fox, Vulpes vulpes, came down to the yard.
+calendar | We met on [Weds], 2 March 2021. | Tues
+calendar | We met on [Tues]. 3 March 2021 at the harbour. | Weds
+calendar | We met on [Tue], 3 March 2021. | Wed
+calendar | We met on [Mon], 4 March 2021. | Thu
+calendar | We met on [Tues], 4 March 2021. | Thurs
+ok | We met on Weds, 3 March 2021.
+ok | We met on Tues. 2 March 2021 at the harbour.
+ok | They left on Monday. 2 March 2021 was a quiet day.
+spelling | They took the night train to [Olndon] and slept badly. | London
+spelling | Put the [t'kettle] on before the others come home. | kettle
+ok | “Put t'kettle on, will you?” she said.

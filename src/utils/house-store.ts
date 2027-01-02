@@ -57,6 +57,19 @@ export async function replaceHouseState(
   next: HouseState,
   options: { remote?: boolean } = {},
 ): Promise<HouseState> {
+  if (options.remote) {
+    // Dissolved on another device: the wall kept here still needs an owner.
+    const staying = new Set(next.collections.map((c) => c.id));
+    const going = (await loadHouseState()).collections.filter(
+      (c) => !staying.has(c.id),
+    );
+    if (going.length) {
+      const { releaseStory } = await import("./story/store");
+      for (const collection of going)
+        // A full disk must not stop the sync; it is asked again next time.
+        await releaseStory(collection).catch(() => {});
+    }
+  }
   const state = toStorable({
     ...next,
     ledger: next.ledger.slice(0, MAX_LOCAL_LEDGER),
@@ -74,7 +87,7 @@ export async function replaceHouseState(
   return state;
 }
 
-/** Load, apply `change`, save — the one path every edit below takes. */
+/** Load, apply `change`, save: the one path every edit below takes. */
 let pendingUpdate: Promise<unknown> = Promise.resolve();
 function update(
   change: (state: HouseState, now: number) => HouseState,
@@ -261,7 +274,10 @@ export function updateCollection(
   });
 }
 
-export function deleteCollection(id: string): Promise<HouseState> {
+export async function deleteCollection(id: string): Promise<HouseState> {
+  const going = (await loadHouseState()).collections.find((c) => c.id === id);
+  // The story wall goes with the first chapter before its owner is gone.
+  if (going) await (await import("./story/store")).releaseStory(going);
   return update((state, now) => ({
     ...state,
     collections: state.collections.filter((c) => c.id !== id),

@@ -4,5 +4,5 @@ notes: |
 version: "1"
 ---
 
-- [doc] "{title}" — {why}
+- [doc] "{title}" ({why})
   Excerpt omitted to keep prompt size bounded.

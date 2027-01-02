@@ -1,0 +1,380 @@
+# Set phrases as they are often written, and as they are.
+eggcorn! | for all [intensive purposes] | intents and purposes
+eggcorn! | [case and point] | case in point
+eggcorn! | %be [one in the same] $ | one and the same
+eggcorn! | {nip} it|this|that|them|things in the [butt] | bud
+eggcorn! | [peaked|peeked] %my|the|some|any|enough interest|curiosity | piqued
+eggcorn! | [peak|peek] %my|the|some|any|enough interest|curiosity | pique
+eggcorn! | [peaks|peeks] %my|the|some|any|enough interest|curiosity | piques
+eggcorn! | [peaking|peeking] %my|the|some|any|enough interest|curiosity | piquing
+eggcorn! | sneak [peak|pique] | peek
+eggcorn! | sneak [peaks] | peeks
+eggcorn! | [extract] revenge | exact
+eggcorn! | [extracted] revenge | exacted
+eggcorn! | [extracting] revenge | exacting
+eggcorn | [tow] the line | toe
+eggcorn | [towed] the line | toed
+eggcorn | [tows] the line | toes
+eggcorn | [towing] the line | toeing
+eggcorn! | [wet|wets] %my|the appetite|appetites | whet
+eggcorn! | [baited] breath | bated
+eggcorn! | deep - [seeded] | seated
+eggcorn! | [deep seeded] | deep-seated
+eggcorn! | deeply [seeded] | seated
+eggcorn | [pour] over %my|the|a|some|these|those|old %papers | pore
+eggcorn | [pours] over %my|the|a|some|these|those|old %papers | pores
+eggcorn | [poured] over %my|the|a|some|these|those|old %papers | pored
+eggcorn | [pouring] over %my|the|a|some|these|those|old %papers | poring
+eggcorn | [hone] in on | home
+eggcorn | [honed] in on | homed
+eggcorn | [honing] in on | homing
+eggcorn | [hones] in on | homes
+eggcorn! | [by in large] | by and large
+eggcorn! | [by enlarge] | by and large
+eggcorn! | [mute] point | moot
+eggcorn! | free [reign] | rein
+eggcorn! | %modal|to|%do [reign] it|him|her|them|himself|herself|themselves|myself|yourself in | rein
+eggcorn! | [reign] in %my|the spending|costs|temper|anger|emotions|excesses|budget|deficit|inflation|imagination|impulses|enthusiasm|ambitions | rein
+eggcorn! | [reigned] in %my|the spending|costs|temper|anger|emotions|excesses|budget|deficit|inflation|imagination|impulses|enthusiasm|ambitions | reined
+eggcorn! | [reigning] in %my|the spending|costs|temper|anger|emotions|excesses|budget|deficit|inflation|imagination|impulses|enthusiasm|ambitions | reining
+eggcorn! | [beckon call] | beck and call
+eggcorn! | [beckoned call] | beck and call
+eggcorn! | [scape goat] | scapegoat
+eggcorn! | [escape goat] | scapegoat
+eggcorn! | [slight] of hand | sleight
+eggcorn! | [shoe - in] | shoo-in
+eggcorn! | a [shoe in] for|to | shoo-in
+eggcorn! | [wreck|reek] havoc | wreak
+eggcorn! | [wrecked|reeked] havoc | wreaked
+eggcorn! | [wrecks|reeks] havoc | wreaks
+eggcorn! | [wrecking|reeking] havoc | wreaking
+eggcorn! | [statue] of limitations | statute
+eggcorn! | [doggy dog] world | dog-eat-dog
+eggcorn! | on [tender hooks] | tenterhooks
+eggcorn | all for [not] $ | naught
+eggcorn! | one [foul|fowl|full] swoop | fell
+eggcorn! | [ex - patriot] | expatriate
+eggcorn! | [ex - patriots] | expatriates
+eggcorn! | [hare's|hair's|hairs|hair breath] | hair's breadth
+eggcorn! | heart - [rendering] | rending
+eggcorn! | [heart rendering] | heart-rending
+eggcorn! | last - [stitch] | ditch
+eggcorn! | [last stitch] effort|attempt|bid|try | last-ditch
+eggcorn! | {make} [due] with|without | do
+eggcorn | {make} [due] $ | do
+eggcorn! | %they [minus well] | might as well
+eggcorn! | nerve - [wrecking|wreaking] | racking
+eggcorn! | [nerve wrecking] | nerve-racking
+eggcorn? | {pass} [mustard] | muster
+eggcorn! | [past] muster | pass
+eggcorn! | [pre - madonna] | prima donna
+eggcorn! | self - [depreciating] | deprecating
+eggcorn! | {take} it|this|that|them|me|us|you|him|her|everything|things|people for [granite] | granted
+eggcorn! | taken|taking|take for [granite] | granted
+eggcorn! | tongue [and] cheek | in
+eggcorn! | tongue - [and] - cheek | in
+eggcorn! | [unchartered] territory|territories|waters|water|land|ground|lands|seas | uncharted
+eggcorn! | vocal [chords] | cords
+eggcorn! | vocal [chord] | cord
+eggcorn! | worse comes to [worse] | worst
+eggcorn! | [en mass] | en masse
+eggcorn! | per [say] | se
+eggcorn? | [could care less] | couldn't care less
+eggcorn | different|new|another|same [tact] | tack
+eggcorn | {change} [tact] | tack
+eggcorn! | [do] diligence | due
+eggcorn! | [eek] out | eke
+eggcorn | [flush] out %my|the|a|an|this|that|these|those|some idea|ideas|details|detail|plan|plans|concept|concepts|character|characters|story|plot|argument|arguments|proposal|theory|outline|scene|scenes | flesh
+eggcorn | [flushed] out %my|the|a|an|this|that|these|those|some idea|ideas|details|detail|plan|plans|concept|concepts|character|characters|story|plot|argument|arguments|proposal|theory|outline|scene|scenes | fleshed
+eggcorn | [flushing] out %my|the|a|an|this|that|these|those|some idea|ideas|details|detail|plan|plans|concept|concepts|character|characters|story|plot|argument|arguments|proposal|theory|outline|scene|scenes | fleshing
+eggcorn! | [full proof|- proof] plan|method|way|system|scheme | foolproof
+eggcorn! | [fool proof] | foolproof
+eggcorn! | [gorilla] war|warfare|tactics|fighter|fighters|marketing|army|attack|attacks|group|groups | guerrilla
+eggcorn | hand [and] hand | in
+eggcorn? | in the [mist] of a|an|all|chaos|war|battle|crisis|<VBG> | midst
+eggcorn! | in [layman|laymen|lame man's|laypeople] terms | layman's
+eggcorn! | [one and a while] | once in a while
+eggcorn! | once [and] a while | in
+eggcorn! | out of [sink] with | sync
+eggcorn! | [pigment|fragment] of %my|the imagination | figment
+eggcorn! | {play} it by [year|air] | ear
+eggcorn | a [right] of passage | rite
+eggcorn! | [rights] of passage | rites
+eggcorn! | tough|hard|long|difficult [road] to hoe | row
+eggcorn! | [signal] %me|it|himself|herself|themselves out | single
+eggcorn! | [signalled|signaled] %me|it out | singled
+eggcorn! | %be [signalled|signaled] out | singled
+eggcorn! | [soar] throat|throats|loser|losers|spot|point|muscles|thumb|eyes|feet | sore
+eggcorn! | %be|much|most|highly|so [sort] after | sought
+eggcorn! | [sort] - after | sought
+eggcorn! | [spurt] of the moment | spur
+eggcorn! | {strike} a [cord] | chord
+eggcorn! | {strike} a familiar|responsive|emotional|deep [cord] | chord
+eggcorn! | {get|understand|give|catch} the [jest] | gist
+eggcorn! | the [jest] of it|what | gist
+eggcorn! | in the [throws] of | throes
+eggcorn! | death [throws] | throes
+eggcorn! | [tie] %me over until|till|for | tide
+eggcorn! | the [upmost] importance|respect|care|confidence|urgency|secrecy | utmost
+eggcorn! | to the [upmost] | utmost
+eggcorn! | [vise|visa] versa | vice
+eggcorn! | vice [verse|versus] | versa
+eggcorn! | [whoa] is me | woe
+eggcorn! | without further|any|more [adieu|due] | ado
+eggcorn! | further [adieu] | ado
+eggcorn! | [wrapped|rapped] attention | rapt
+eggcorn! | [yay] or nay | yea
+eggcorn! | [bare] with me|us|him|her|them | bear
+eggcorn! | [bare] in mind | bear
+eggcorn! | [baring] in mind | bearing
+eggcorn! | grin and [bare] | bear
+eggcorn! | [chalk full] | chock-full
+eggcorn! | [chalk - full] | chock-full
+eggcorn! | dead [wringer] | ringer
+eggcorn! | dire|desperate [straights|straight] | straits
+eggcorn! | [do] to the fact | due
+eggcorn! | [do] to a lack|shortage|number|variety | due
+eggcorn! | [flaw] in the ointment | fly
+eggcorn! | [girdle] %my loins | gird
+eggcorn! | [hail] and hearty | hale
+eggcorn! | [low] and behold | lo
+eggcorn! | no [holes] barred | holds
+eggcorn! | no holds [bared] | barred
+eggcorn! | on the [lamb] from|again|since | lam
+eggcorn! | %modal|didn't|don't|doesn't|not|never|hardly [phase] %me|it | faze
+eggcorn! | %be|not|never|hardly [phased] by | fazed
+eggcorn! | nothing [phases] | fazes
+eggcorn! | [phases] me|him|us|them | fazes
+eggcorn! | through the [ringer] | wringer
+eggcorn! | {run} the [gambit] | gamut
+eggcorn! | [shutter] to think | shudder
+eggcorn! | a|the|with [sight|site] of relief | sigh
+eggcorn! | stark [raven|craving] mad | raving
+eggcorn! | [trite] and true | tried
+eggcorn! | under the [guys|disguise] of | guise
+eggcorn? | [veil] of tears | vale
+eggcorn! | [viscous] circle|cycle|circles|cycles|rumour|rumor|rumours|rumors|attack|attacks|dog|dogs | vicious
+eggcorn! | [wile] away | while
+eggcorn! | world - [renown] | renowned
+eggcorn! | [world renown] | world-renowned
+eggcorn! | [as follow] : | as follows
+eggcorn! | {let|cut|break|come|turn|set|get} [lose] | loose
+eggcorn! | at [lose] ends | loose
+eggcorn! | on the [lose] $ | loose
+eggcorn! | [piece] of mind | peace
+eggcorn! | [peace] of cake|paper|advice|pie|work|furniture|wood|meat|bread|land|music|art|equipment|news|clothing|string | piece
+eggcorn | a|this|that [whole] in the|%my | hole
+eggcorn | on the [hole] , | whole
+eggcorn! | the [hole] time|world|day|thing|truth|story|family|point|way|night|week|place|lot|town|country | whole
+eggcorn! | [waist] of time|money|space|energy|breath|life|effort|talent|resources | waste
+eggcorn! | {go} to [waist] | waste
+eggcorn! | in [vein|vane] $ | vain
+eggcorn! | in the same|similar [vain|vane] | vein
+eggcorn! | {hit|slam|pump|apply} the [breaks] | brakes
+eggcorn! | on the [breaks] $ | brakes
+eggcorn! | [break] pedal|pads|lights|light|fluid|pad | brake
+eggcorn! | a|coffee|lunch|tea|lucky [brake] from|$ | break
+eggcorn! | {learn|teach} _ a|the [lessen] | lesson
+eggcorn! | a|valuable|important|hard [lessen] | lesson
+eggcorn! | [ring] %my neck | wring
+eggcorn! | to [rest] control | wrest
+eggcorn! | bird|birds of [pray] | prey
+eggcorn! | {fall} [pray] to | prey
+eggcorn! | let|let's|we|please|to [prey] for|that | pray
+eggcorn! | [sell] phone|phones | cell
+eggcorn! | for [sell] $ | sale
+eggcorn! | at [steak] | stake
+eggcorn! | high|higher|raise|raised|raises|the [steaks] are|were|have been|had been|high|higher | stakes
+eggcorn! | to|%modal|nice to [meat] %me|with | meet
+eggcorn! | [week] at the knees | weak
+eggcorn! | [week] point|spot|link|points|spots|links|excuse|smile|voice|knees|stomach | weak
+eggcorn! | a|last|next|this|every|each|per [weak] ago|later|before|after|$ | week
+eggcorn | of|in|at|with|for|from|to|by|on|into [are] <NN,NNS> | our
+eggcorn! | half an|an [our] | hour
+eggcorn! | %be|not|never [aloud] to|in|at|on | allowed
+eggcorn! | {read|think|speak|wonder|laugh} [allowed] | aloud
+eggcorn! | of [coarse] | course
+eggcorn! | nerves|man|men|made|gates|bars|will of [steal] | steel
+eggcorn! | stainless [steal] | steel
+eggcorn! | [petal|peddle] to the metal | pedal
+eggcorn! | gas|brake|bike|clutch|accelerator [petal|peddle] | pedal
+eggcorn! | flower|rose [pedal|peddle] | petal
+eggcorn! | flower|rose [pedals|peddles] | petals
+eggcorn! | back|soft - [peddle] | pedal
+eggcorn! | back|soft - [peddling] | pedalling
+eggcorn! | [role] of the dice|thunder | roll
+eggcorn! | [roll] model | role
+eggcorn! | [roll] models | role
+eggcorn! | {play} a|an|the|no [roll] in | role
+eggcorn! | {play} a|an|the <JJ> [roll] | role
+eggcorn! | [soul] purpose|reason|survivor|survivors|owner|responsibility|heir|provider|author | sole
+eggcorn! | {sell} %my [sole] | soul
+eggcorn! | heart and [sole] | soul
+eggcorn! | to|%modal|%do [stair] at | stare
+eggcorn! | up|down the [stares] | stairs
+eggcorn! | [tale] light|lights|end|wind|winds|feathers | tail
+eggcorn! | fairy|tall|cautionary [tail] | tale
+eggcorn! | fairy|tall|cautionary [tails] | tales
+eggcorn! | wear and [tare] | tear
+eggcorn! | [whether] forecast|report|permitting|forecasts | weather
+eggcorn! | [weather] or not | whether
+eggcorn! | under the [whether|wether] | weather
+eggcorn! | [witch] means|one|way|ones | which
+eggcorn | , [witch] is|was|are|were|had|has | which
+eggcorn! | for|on [sail] $ | sale
+eggcorn! | {set} [sale] | sail
+eggcorn! | {make|cause} a [seen] | scene
+eggcorn! | crime|murder [seen] | scene
+eggcorn! | [grizzly] murder|murders|scene|death|accident|crime|end|discovery|find|sight|details | grisly
+eggcorn! | [grisly|gristly] bear | grizzly
+eggcorn! | [hoarse] race|riding|races|drawn | horse
+eggcorn! | [horse] voice|whisper|throat|cry|shout|laugh | hoarse
+eggcorn! | [idle] worship | idol
+eggcorn! | [idol] chatter|hands|gossip|threat|threats|curiosity|moment|moments|talk | idle
+eggcorn! | {test|prove|show} %my [metal|medal] | mettle
+eggcorn! | {win|take} a|the|%my gold|silver|bronze [metal] | medal
+eggcorn! | {boost|raise|improve|lift|lower|sap|damage} %my|the|staff|team [moral] | morale
+eggcorn! | military|sales|medical|emergency|key|security|authorised|authorized [personal] $ | personnel
+eggcorn! | in [plane] english|sight|view|clothes|terms|language | plain
+eggcorn! | [plain] crash|ticket|tickets|ride|crashes | plane
+eggcorn! | [rein] of king|queen|terror|emperor | reign
+eggcorn! | {take|hold|seize|loosen|tighten} the [reigns] | reins
+eggcorn! | {take|hand} over the [reigns] | reins
+eggcorn! | en|on [root] to|from | route
+eggcorn! | [route] cause|causes|canal | root
+eggcorn! | it|he|she|that|this|there|everything|nobody|everyone [seams] to|like|that|as|<JJ> | seems
+eggcorn! | at the [seems] | seams
+eggcorn! | [shear] size|volume|number|numbers|force|luck|will|joy|terror|scale|weight|panic|drop|cliff|madness|nonsense|delight|determination|exhaustion | sheer
+eggcorn! | %be|a|the|so|not|do|felt|feel|look|looks [vary] much|good|well|few|different|important|long|little|bad|happy|sad|nice|hard|big|small|close | very
+eggcorn! | us|good|man|him|me|them|you [verses] them|evil|nature|machine|us|him|me|you|the | versus
+eggcorn! | [yolk] of oppression|slavery|tyranny|empire | yoke
+eggcorn! | egg [yoke] | yolk
+eggcorn! | egg [yokes] | yolks
+eggcorn! | not [adverse] to | averse
+eggcorn! | [averse] effect|effects|reaction|reactions|conditions|weather | adverse
+eggcorn! | [alluded] capture|me|him|us|them | eluded
+eggcorn! | an|the|this|funny [antidote] about | anecdote
+eggcorn! | noah's [arc] | ark
+eggcorn! | story|character|narrative [ark] | arc
+eggcorn! | [balling] %my eyes out | bawling
+eggcorn! | [balled] %my eyes out | bawled
+eggcorn! | [ball] %my eyes out | bawl
+eggcorn! | [bail] of hay|straw|cotton | bale
+eggcorn! | [bails] of hay|straw|cotton | bales
+eggcorn! | wide [birth] | berth
+eggcorn! | {give} [berth] to | birth
+eggcorn! | [boarder] patrol|crossing|control|security|guard|guards|between|with | border
+eggcorn! | [bridle] shower|gown|party|suite|dress|shop | bridal
+eggcorn! | spinal|umbilical|phone|power|extension|electrical [chord] | cord
+eggcorn! | spinal|umbilical|phone|power|extension|electrical [chords] | cords
+eggcorn! | guitar|piano|minor|major [cord] | chord
+eggcorn! | guitar|piano|minor|major [cords] | chords
+eggcorn! | [complementary] breakfast|drink|drinks|shuttle|wine|meal|ticket|tickets|copy|coffee | complimentary
+eggcorn! | [complimentary] colours|colors|angles|skills|medicine|therapy|strengths | complementary
+eggcorn! | marine|peace|press|army|drum|diplomatic [corpse] | corps
+eggcorn! | up the|shit [creak] | creek
+eggcorn! | as if on|right on [queue] | cue
+eggcorn! | pool [queue] | cue
+eggcorn! | [currant] events|affairs|situation|state|version|status|president|job|climate|events | current
+eggcorn! | a|the|any [descent] job|person|man|woman|meal|living|salary|chance|wage|amount|size|human | decent
+eggcorn | will|would|is|are|was|were|i'll|can|it's|should|we'll|i'd|most [defiantly] | definitely
+eggcorn! | morning [due] | dew
+eggcorn! | in [do] course|time | due
+eggcorn! | [elicit] affair|affairs|drugs|drug|trade|substances|sex|material|activity|activities|behaviour|behavior|goods | illicit
+eggcorn! | [feint] of heart|hearted | faint
+eggcorn! | bus|taxi|train|air|cab|tram [fair] | fare
+eggcorn! | bus|taxi|train|air|cab|tram [fairs] | fares
+eggcorn! | [fare] enough|play|share|game|trade|deal|chance|and square | fair
+eggcorn! | a|no|incredible|remarkable|heroic|mean|impressive [feet] of <NN> | feat
+eggcorn! | [flee] market|markets|bite|bites|circus | flea
+eggcorn! | [grate] deal|time|job|idea|news|day|britain|aunt|uncle|grandfather|grandmother | great
+eggcorn! | [heal] of %my foot|shoe|hand|boot | heel
+eggcorn! | achilles|high [heals] | heels
+eggcorn! | a [heard] of | herd
+eggcorn! | %have|never|%they [herd] of|that|about|from | heard
+eggcorn! | %my|the|a|no|%they|don't|didn't [knead] to|for|a | need
+eggcorn! | last|every|all|good [knight] $ | night
+eggcorn! | [night] in shining armour|armor | knight
+eggcorn! | thunder and [lightening] | lightning
+eggcorn! | [lightening] bolt|bolts|strike|strikes|struck|flash|flashes|flashed|storm|storms|rod|speed|fast|quick | lightning
+eggcorn! | bolt|bolts|flash|flashes|streak|crack|fork|strike of [lightening] | lightning
+eggcorn! | like|by [lightening] $ | lightning
+eggcorn! | [loan] wolf|ranger|survivor|gunman|figure|voice|star | lone
+eggcorn! | [mail] voice|voices|chauvinist|model|and female | male
+eggcorn! | in this|that|any|some [manor] | manner
+eggcorn! | [manner] house|houses | manor
+eggcorn! | bad|good|table|no [manors] | manners
+eggcorn! | [marshal|marshall] arts|law|art|artist|artists | martial
+eggcorn! | court [marshal|marshall] | martial
+eggcorn! | fire|field|air|grand [martial] | marshal
+eggcorn! | [navel] base|officer|battle|fleet|forces|academy|history|warfare | naval
+eggcorn! | [naval] gazing | navel
+eggcorn! | window [pain] | pane
+eggcorn! | window [pains] | panes
+eggcorn! | [pane] in the|killer|killers | pain
+eggcorn! | colour|color [pallet|palate] | palette
+eggcorn! | wooden|shipping [palette|palate] | pallet
+eggcorn! | wooden|shipping [palettes|palates] | pallets
+eggcorn! | sophisticated|refined|cleft|discerning [palette|pallet] | palate
+eggcorn! | %they|who|%have [past] away|out | passed
+eggcorn! | [peel] of laughter|thunder|bells | peal
+eggcorn! | [peels] of laughter|thunder|bells | peals
+eggcorn! | [pier] pressure|review|group | peer
+eggcorn! | [precede] to|with | proceed
+eggcorn! | [preceded] to <VB> | proceeded
+eggcorn! | christmas|birthday|wedding|wrapped [presence] | presents
+eggcorn! | in the|%my [presents] of | presence
+eggcorn! | [prostrate] cancer|exam|gland | prostate
+eggcorn! | {lie} [prostate] | prostrate
+eggcorn | [raised] to the ground | razed
+eggcorn! | [wrapped] on|at the|%my door|window|table|desk | rapped
+eggcorn! | %they [recent] the|that|%my|%me|it|being | resent
+eggcorn! | exercise|diet|training|treatment|daily|skincare [regiment] | regimen
+eggcorn! | [respectively] submitted|yours|disagree|decline | respectfully
+eggcorn! | by [wrote] $ | rote
+eggcorn! | %they|who [rote] | wrote
+eggcorn! | sweet|faint|strong|familiar|warm|heavy|rich|sharp [sent|cent] of | scent
+eggcorn! | breakfast|of [serial] $ | cereal
+eggcorn! | [cereal] killer|killers|number|numbers|port | serial
+eggcorn! | [sew] the seeds|seed | sow
+eggcorn! | [sewing] the seeds|seed | sowing
+eggcorn! | [sow] a|the button|buttons|dress|patch | sew
+eggcorn | sun|moon|stars|lamp|lantern [shown] | shone
+eggcorn! | web|construction|building|camp|burial|crash [sight|cite] | site
+eggcorn! | web|construction|building|camp|burial|crash [sights|cites] | sites
+eggcorn! | at first [site|cite] | sight
+eggcorn! | {lose|catch} [site] of | sight
+eggcorn! | [stationary] shop|store|cupboard|set|supplies|drawer | stationery
+eggcorn! | {remain|stand}|%be [stationery] $ | stationary
+eggcorn! | [stationery] bike|car|vehicle|object|front|target | stationary
+eggcorn! | [strait] line|away|ahead|face|up|to|lines | straight
+eggcorn! | [straight] jacket|- jacket | strait
+eggcorn! | honeymoon|hotel|hospitality|executive|presidential|bridal [suit] | suite
+eggcorn! | {follow} [suite|soot] | suit
+eggcorn! | {pull|stretch} [taught] | taut
+eggcorn! | [taught] rope|muscles|skin|wire|string|line|muscle | taut
+eggcorn! | central|basic|key|core|fundamental [tenant] of | tenet
+eggcorn! | central|basic|key|core|fundamental [tenants] of | tenets
+eggcorn! | %be|%have|got|get|getting [throne] <IN,RP,DT,PRP,RB> | thrown
+eggcorn! | to|on|from|behind the [thrown] | throne
+eggcorn! | high|low|rising [tied] | tide
+eggcorn! | {get|be} [tide] up|to|down|together | tied
+eggcorn! | [undo] influence|stress|pressure|attention|delay|hardship|burden|harm|haste | undue
+eggcorn! | weather [vein|vain] | vane
+eggcorn! | a|the|small|glass [vile] of | vial
+eggcorn! | round|around|about %my [waste] | waist
+eggcorn! | {lose|gain} [wait] | weight
+eggcorn! | to|%modal|%do|please [weight] for|until|till | wait
+eggcorn! | [wave] %my|the|all right|rights|fee|fees | waive
+eggcorn! | [waived] goodbye|hello|at|%my hand|hands|arms|arm | waved
+eggcorn! | in|for|after|once in a [wile] | while
+eggcorn! | a [wile] ago|later|since|longer | while
+eggcorn! | [wholly] bible|grail|spirit|ghost|land|war|moly | holy
+eggcorn | [wandered] why|if|whether|what|how|who | wondered
+eggcorn | [wander] why|if|whether|what|how|who | wonder
+eggcorn | [wandering] why|if|whether|what|how|who | wondering
+eggcorn | [wondered] around|off|aimlessly|into|away|down | wandered
+eggcorn | [wondering] around|off|aimlessly|into|away|down | wandering
+eggcorn! | days|knights|tales of [your] $ | yore
+eggcorn! | [on] accident $ | by
+eggcorn! | {beat} a dead|- dead [hoarse] | horse

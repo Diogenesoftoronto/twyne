@@ -1,0 +1,18 @@
+[package]
+name = "twyne-corrector"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.92"
+description = "Twyne's corrector of the press: spelling, grammar, style and tone, on the device"
+publish = false
+
+[lib]
+name = "corrector"
+crate-type = ["rlib", "cdylib"]
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

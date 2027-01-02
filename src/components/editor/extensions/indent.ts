@@ -27,7 +27,7 @@ const LIST_ITEMS = ["listItem", "taskItem"];
  *
  * Tab did nothing in the editor: inside a list Tiptap already nested the item,
  * but everywhere else the key fell through to the browser and moved focus out
- * of the document entirely — pressing Tab while writing a paragraph threw the
+ * of the document entirely, pressing Tab while writing a paragraph threw the
  * writer out of their own draft.
  *
  * The rule now matches a word processor: Tab indents the current block one
@@ -130,7 +130,7 @@ export const Indent = Extension.create({
 
     return {
       Tab: () => {
-        // Tables own Tab — it walks to the next cell.
+        // Tables own Tab. It walks to the next cell.
         if (this.editor.isActive("table")) return false;
         if (inList()) {
           // Nest the item. The first item of a list has no sibling to nest
@@ -160,7 +160,7 @@ export const Indent = Extension.create({
        * The escape hatch that makes swallowing Tab acceptable. With Tab bound
        * to indentation there is otherwise no keyboard route out of the
        * document, which is a keyboard trap (WCAG 2.1.2). Returns false so the
-       * editor's own Escape handling — closing popovers — still runs.
+       * editor's own Escape handling, closing popovers, still runs.
        */
       Escape: () => {
         this.editor.commands.blur();

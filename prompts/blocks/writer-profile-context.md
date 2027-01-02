@@ -1,6 +1,6 @@
 ---
 notes: |
-  Personal context block — multi-line.
+  Personal context block, multi-line.
 version: "1"
 ---
 

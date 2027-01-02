@@ -87,7 +87,7 @@ describe("stripReasoningTags", () => {
 
 /**
  * The generators discard and regenerate any reply that reached for the
- * reasoning channel, so the *detection* has to be exact — a false negative
+ * reasoning channel, so the *detection* has to be exact. A false negative
  * ships a note with the model's thinking in it, and a false positive spends a
  * second call on a perfectly good one.
  */

@@ -27,7 +27,8 @@
     ],
     "speechVoice": "onyx",
     "speechVoices": {
-      "fishaudio": "91f2fedea8bc4465a6c668b2776be809"
+      "fishaudio": "91f2fedea8bc4465a6c668b2776be809",
+      "hosted": "pZIyRnPuZJXRixGBNcMh"
     },
     "temperature": 0.3
   },
@@ -59,7 +60,8 @@
     ],
     "speechVoice": "shimmer",
     "speechVoices": {
-      "fishaudio": "23c1b755b9994a68a1d21d6a67562445"
+      "fishaudio": "23c1b755b9994a68a1d21d6a67562445",
+      "hosted": "po9BUcAKIPQKcr5Mdneo"
     },
     "temperature": 0.6
   },
@@ -91,7 +93,8 @@
     ],
     "speechVoice": "echo",
     "speechVoices": {
-      "fishaudio": "c5f56a6cc2ec4fa8920cb4c5889a3fb7"
+      "fishaudio": "c5f56a6cc2ec4fa8920cb4c5889a3fb7",
+      "hosted": "PPl4eNdRTvYBjP58HxGr"
     },
     "temperature": 0.3
   },
@@ -123,7 +126,8 @@
     ],
     "speechVoice": "ash",
     "speechVoices": {
-      "fishaudio": "3274bdf8143c4378a2cb779582d26364"
+      "fishaudio": "3274bdf8143c4378a2cb779582d26364",
+      "hosted": "UCGp0NP0rprZlCln8AbB"
     },
     "temperature": 0.4
   },
@@ -155,7 +159,8 @@
     ],
     "speechVoice": "alloy",
     "speechVoices": {
-      "fishaudio": "125d6460953a443d8c65909adf87ca3f"
+      "fishaudio": "125d6460953a443d8c65909adf87ca3f",
+      "hosted": "6DAsfztLZHTsBguSpmwI"
     },
     "temperature": 0.7
   }

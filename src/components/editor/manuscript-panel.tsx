@@ -29,6 +29,8 @@ import {
 import { PageChrome, type PageChromeProps } from "./page-chrome";
 import { PageRuler } from "./page-ruler";
 import { PageBorder } from "./page-border";
+import { Icon } from "../ui/icon";
+import { SHOW_APPARATUS_NOTE } from "./note-editing";
 import { ManuscriptOpening } from "./manuscript-opening";
 
 export const MANUSCRIPT_READING_ID = "manuscript";
@@ -100,7 +102,7 @@ export const ManuscriptPanel = component$<ManuscriptPanelProps>((props) => {
    *
    * This used to be Qwik's `preventdefault:dragover` / `:drop` attributes, but
    * those fire from qwikloader's single document-level *capture* listener, so
-   * they cancelled the event before ProseMirror ever saw it — and ProseMirror
+   * they cancelled the event before ProseMirror ever saw it, and ProseMirror
    * ignores any event whose default is already prevented. That silently
    * disabled dragging a selection, the drop cursor that shows where it will
    * land, and image file drops, all at once.
@@ -179,7 +181,7 @@ export const ManuscriptPanel = component$<ManuscriptPanelProps>((props) => {
         {props.supportingReady && (
           <div hidden={store.zenMode}>
             <PageRuler
-              layout={store.layout}
+              layout={store.drawn}
               pageWidthRem={props.pageWidthRem}
               zen={store.zenMode}
               onChange$={props.onLayoutChange$}
@@ -191,15 +193,15 @@ export const ManuscriptPanel = component$<ManuscriptPanelProps>((props) => {
           class={[
             "mx-auto twyne-editor page-canvas relative",
             {
-              "show-margin-guides": store.layout.showMarginGuides,
+              "show-margin-guides": store.drawn.showMarginGuides,
               "zen-mode": store.zenMode,
               "is-paginated": store.paginationActive,
-              "has-ornate-border": hasOrnateBorder(store.layout),
+              "has-ornate-border": hasOrnateBorder(store.drawn),
             },
           ]}
           style={{
-            "--manuscript-columns": resolveColumns(store.layout),
-            "--manuscript-column-gap": `${resolveColumnGap(store.layout)}rem`,
+            "--manuscript-columns": resolveColumns(store.drawn),
+            "--manuscript-column-gap": `${resolveColumnGap(store.drawn)}rem`,
             ...(store.paginationActive
               ? {
                   width: "var(--page-w)",
@@ -220,13 +222,13 @@ export const ManuscriptPanel = component$<ManuscriptPanelProps>((props) => {
           {/* Page decoration waits for the editor; the draft sheet covers
               the page until then. */}
           {store.editor && !store.paginationActive && (
-            <PageBorder layout={store.layout} />
+            <PageBorder layout={store.drawn} />
           )}
           {store.editor && (
             <PageChrome
               pageCount={store.pageCount}
               active={store.paginationActive}
-              layout={store.layout}
+              layout={store.drawn}
               title={store.meta.title}
               headerText={store.headerText}
               footerText={store.footerText}
@@ -308,6 +310,24 @@ export const ManuscriptPanel = component$<ManuscriptPanelProps>((props) => {
                               : note.number}
                           </button>
                           <span class="manuscript-note-text">{note.text}</span>
+                          <button
+                            type="button"
+                            class="manuscript-note-source focus-ring"
+                            title="Show in the Apparatus"
+                            aria-label={`Show ${kind} ${note.number} in the Apparatus`}
+                            onClick$={() =>
+                              window.dispatchEvent(
+                                new CustomEvent(SHOW_APPARATUS_NOTE, {
+                                  detail: { ...note },
+                                }),
+                              )
+                            }
+                          >
+                            <Icon
+                              name={note.sourceId ? "link" : "book-open"}
+                              size={15}
+                            />
+                          </button>
                         </li>
                       ))}
                     </ol>

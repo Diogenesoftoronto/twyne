@@ -50,7 +50,7 @@ class TiktokenSplitter:
         if model.startswith("gpt-4.1"):
             model = "gpt-4"
         # twyne extension: claude-* and gemini-* tokenizers aren't in tiktoken.
-        # Fall through to the same fallback the SDK uses for other providers —
+        # Fall through to the same fallback the SDK uses for other providers:
         # we still get a counting estimate; tiktoken is only used for cost
         # budgeting and batch sizing, not correctness of the optimization.
         if model.startswith("claude-") or model.startswith("gemini-"):

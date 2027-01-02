@@ -1,5 +1,5 @@
 /**
- * Editorial roles — named, typographically distinct blocks that a piece of
+ * Editorial roles: named, typographically distinct blocks that a piece of
  * writing has beyond "paragraph" and "heading": subtitle, kicker, standfirst,
  * epigraph, scene break, and the kit-specific abstract / cue / direction.
  *

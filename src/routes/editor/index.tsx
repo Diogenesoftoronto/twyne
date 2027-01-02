@@ -8,6 +8,9 @@ import {
 import { Icon } from "../../components/ui/icon";
 import type { Editor } from "@tiptap/core";
 import { WritingToolsPanel } from "../../components/writing-tools/writing-tools-panel";
+import { WorkingRooms } from "../../components/rooms/working-rooms";
+import { StoryBeside } from "../../components/story/story-beside";
+import { SetBeside } from "../../components/set/set-beside";
 import { IN_FLOW_OPEN_EVENT } from "../../utils/in-flow-events";
 import {
   component$,
@@ -91,12 +94,20 @@ import { ShareDialog } from "../../components/collaboration/share-dialog";
 import { PersonasPanel } from "../../components/personas/personas-panel";
 import { RubricPanel } from "../../components/rubric/rubric-panel";
 import { CommentsPanel } from "../../components/comments/comments-panel";
+import {
+  SHOW_APPARATUS_NOTE,
+  type ManuscriptNote,
+} from "../../components/editor/note-editing";
 import { CitationsPanel } from "../../components/citations/citations-panel";
 import {
   EditorialBoardOverlay,
   type EditorialBoardTab,
 } from "../../components/editorial-board/editorial-board-overlay";
-import { BOARD_TABS } from "../../components/editorial-board/board-tabs";
+import {
+  BOARD_TABS,
+  SET_TAB,
+  STORY_TAB,
+} from "../../components/editorial-board/board-tabs";
 import { folioNumeral } from "../../utils/editorial-format";
 import {
   DEFAULT_EDITOR_VIEW_PREFERENCES,
@@ -195,7 +206,7 @@ interface LayoutStore {
   rightPanelOpen: boolean;
   /** Panel state to restore when zen mode is turned back off. Null when not in zen mode. */
   panelsBeforeZen: { left: boolean; right: boolean } | null;
-  /** True while zen mode is active — drives masthead/toolbar hiding. */
+  /** True while zen mode is active; drives masthead/toolbar hiding. */
   zenActive: boolean;
   /** The dossier was just filed on the way here; its stamp finishes on the desk. */
   filedOnArrival: "filed" | "revised" | null;
@@ -236,7 +247,7 @@ interface LayoutStore {
  * ──────────────────────────────────────────────────────────────── */
 
 /**
- * The writer's room — the full editorial desk: the Drawer of folios on
+ * The writer's room, the full editorial desk: the Drawer of folios on
  * the left, the manuscript in the centre, and the Editorial Board (Cast,
  * Rubric, Marginalia, Apparatus, Versions) on the right. The Apparatus runs research
  * agents in the background, debounced on the draft.
@@ -393,18 +404,29 @@ export default component$(() => {
   const editorialMigrationStarted = useSignal(false);
   const folioSwitchRequest = useSignal(0);
   const sharedOpenGeneration = useSignal(0);
+  const requestedNote = useSignal<ManuscriptNote>();
+  const hasStory = useSignal(false);
+  const hasSet = useSignal(false);
+  const opensApparatus = location.url.searchParams.get("panel") === "citations";
   const opensVersionHistory =
     location.url.searchParams.get("panel") === "history";
   const store = useStore<LayoutStore>({
-    rightPanel: opensVersionHistory ? "history" : "personas",
+    rightPanel: opensApparatus
+      ? "citations"
+      : opensVersionHistory
+        ? "history"
+        : "personas",
     leftSidebarOpen: false,
     // Begin with the manuscript, not the entire editorial apparatus. The
     // board remains one click away and retains its unread badges.
-    rightPanelOpen: opensVersionHistory,
+    rightPanelOpen: opensVersionHistory || opensApparatus,
     panelsBeforeZen: null,
     // Arriving through the folder's Desk divider keeps the folder in view so
     // the leaf turn reads as one motion; a plain visit still opens in Zen.
-    zenActive: !opensVersionHistory && !location.url.searchParams.has("folio"),
+    zenActive:
+      !opensApparatus &&
+      !opensVersionHistory &&
+      !location.url.searchParams.has("folio"),
     filedOnArrival: null,
     hydrated: false,
     brief: null,
@@ -897,7 +919,7 @@ export default component$(() => {
           pendingDraftFolioId = folioId;
           unacknowledgedDrafts.set(folioId, html);
           // When the editor flushes its derive because the page is going away,
-          // there is no later tick to coalesce into — write it out now.
+          // there is no later tick to coalesce into, so write it out now.
           if (pageLeaving || document.visibilityState === "hidden") {
             flushLocalPersistNow(true);
           } else {
@@ -911,7 +933,7 @@ export default component$(() => {
         window.removeEventListener("twyne:content", contentHandler),
       );
 
-      // A hidden tab is a reliable cue that the writer is leaving — flush the
+      // A hidden tab is a reliable cue that the writer is leaving. Flush the
       // pending draft synchronously instead of waiting on the coalesce window.
       window.addEventListener("pagehide", onLocalPersistPageHide);
       window.addEventListener("pageshow", onLocalPersistPageShow);
@@ -1084,8 +1106,9 @@ export default component$(() => {
             room: "personas",
             comments: "comments",
             research: "citations",
+            story: "story",
           } as const
-        )[detail.target as "room" | "comments" | "research"];
+        )[detail.target as "room" | "comments" | "research" | "story"];
         if (panel) {
           store.rightPanel = panel;
           store.rightPanelOpen = true;
@@ -1109,6 +1132,17 @@ export default component$(() => {
         setVisiblePanel("personas");
       };
       window.addEventListener("twyne:persona-reply", onPersonaReply);
+
+      const onShowNote = (event: Event) => {
+        store.rightPanel = "citations";
+        store.rightPanelOpen = true;
+        setVisiblePanel("citations");
+        requestedNote.value = {
+          ...(event as CustomEvent<ManuscriptNote>).detail,
+        };
+      };
+      window.addEventListener(SHOW_APPARATUS_NOTE, onShowNote);
+      cleanup(() => window.removeEventListener(SHOW_APPARATUS_NOTE, onShowNote));
 
       // A margin card's expand button: show its full thread on the board.
       const onOpenFullThread = (event: Event) => {
@@ -1317,6 +1351,8 @@ export default component$(() => {
   useVisibleTask$(({ track, cleanup }) => {
     const folioId = track(() => store.activeFolioId);
     const settled = track(() => workspaceSettled.value);
+    // An import into the piece already open brings its own brief.
+    track(() => store.folioKey);
     if (!folioId || !settled) return;
     let disposed = false;
     let generation = 0;
@@ -1581,6 +1617,49 @@ export default component$(() => {
     });
   });
 
+  // The story wall runs through every chapter of a book: it asks for others,
+  // and its page on the board is only there once something is filed.
+  // eslint-disable-next-line qwik/no-use-visible-task
+  useVisibleTask$(({ cleanup }) => {
+    const onOpenFolio = (event: Event) => {
+      const { folioId } = (event as CustomEvent<{ folioId: string }>).detail;
+      const folio = store.folios.find((f) => f.id === folioId);
+      if (folio) void activateFolio(folio);
+    };
+    const onStoryDesk = async (event: Event) => {
+      if ((event as CustomEvent<string>).detail === "caret") return;
+      const { storyDesk } =
+        await import("../../components/story/story-desk");
+      hasStory.value = !!storyDesk()?.filed();
+    };
+    window.addEventListener("twyne:open-folio", onOpenFolio);
+    window.addEventListener("twyne:story-desk", onStoryDesk);
+    cleanup(() => {
+      window.removeEventListener("twyne:open-folio", onOpenFolio);
+      window.removeEventListener("twyne:story-desk", onStoryDesk);
+    });
+  });
+
+  // The plan's page on the board is there once a scene has a place.
+  // eslint-disable-next-line qwik/no-use-visible-task
+  useVisibleTask$(({ track, cleanup }) => {
+    const id = track(() => store.activeFolioId);
+    if (!track(() => supportingFolioId.value === id) || !id) return;
+    let left = false;
+    const look = async () => {
+      const { hasSet: drawn } = await import("../../utils/set/store");
+      const found = await drawn(id);
+      if (!left) hasSet.value = found;
+    };
+    const onSet = () => void look();
+    onSet();
+    window.addEventListener("twyne:set-changed", onSet);
+    cleanup(() => {
+      left = true;
+      window.removeEventListener("twyne:set-changed", onSet);
+    });
+  });
+
   const copyPassagesToFolio = $(
     async (sourceId: string, name: string, passages: string[]) => {
       if (
@@ -1699,7 +1778,11 @@ export default component$(() => {
 
   // The board's tabs live in board-tabs.ts so the landing preview renders
   // the same contexts. Keep the explicit type so a shape change here is loud.
-  const panelTabs: EditorialBoardTab[] = BOARD_TABS;
+  const panelTabs: EditorialBoardTab[] = [
+    ...BOARD_TABS,
+    ...(hasStory.value || store.rightPanel === "story" ? [STORY_TAB] : []),
+    ...(hasSet.value || store.rightPanel === "set" ? [SET_TAB] : []),
+  ];
   const dossierPending =
     !!store.activeFolioId && store.dossierFolioId !== store.activeFolioId;
   const activeBrief = !dossierPending ? store.brief : null;
@@ -2028,7 +2111,7 @@ export default component$(() => {
               >
                 {/* Opens the Board's Tools tab, so it carries the tab's name. */}
                 <span class="dept-label block">Tools</span>
-                Grammar, revisions, voice, and evidence
+                Copy desk, revisions, voice, and evidence
               </button>
 
               <Link
@@ -2225,7 +2308,7 @@ export default component$(() => {
                       // IndexedDB and may have created a folio for it. Without
                       // this the dialog just closed: the editor kept showing the
                       // old manuscript, and its next autosave wrote that back
-                      // over the import — so importing appeared to do nothing.
+                      // over the import, so importing appeared to do nothing.
                       stopBackgroundWork();
                       const [folios, activeId] = await Promise.all([
                         loadFoliosFromIdb(),
@@ -2535,6 +2618,12 @@ export default component$(() => {
             <div class={store.rightPanel === "citations" ? "h-full" : "hidden"}>
               {!editorialLoading && (
                 <CitationsPanel
+                  editor={manuscriptEditor.value ?? null}
+                  requestedNote={requestedNote}
+                  onCoverClose$={() => {
+                    store.rightPanelOpen = false;
+                    setVisiblePanel(null);
+                  }}
                   key={`citations-${store.activeFolioId ?? "none"}`}
                   activeFolio={
                     store.folios.find(
@@ -2553,6 +2642,32 @@ export default component$(() => {
                 />
               )}
             </div>
+            <div class={store.rightPanel === "story" ? "h-full" : "hidden"}>
+              {supportingReady && (
+                <StoryBeside
+                  active={store.rightPanelOpen && store.rightPanel === "story"}
+                />
+              )}
+            </div>
+            {store.rightPanel === "set" &&
+              supportingReady &&
+              store.activeFolioId && (
+                <SetBeside
+                  key={`set-${store.activeFolioId}`}
+                  active={store.rightPanelOpen}
+                  folioId={store.activeFolioId}
+                  editor={manuscriptEditor.value}
+                  readOnly={store.sharedRole === "commenter"}
+                  onPassage$={(passage) => {
+                    manuscriptEditor.value
+                      ?.chain()
+                      .setTextSelection(passage)
+                      .scrollIntoView()
+                      .focus()
+                      .run();
+                  }}
+                />
+              )}
             <div class={store.rightPanel === "history" ? "h-full" : "hidden"}>
               {!editorialLoading && store.activeFolioId && (
                 <VersionHistoryPanel
@@ -2569,6 +2684,19 @@ export default component$(() => {
           </EditorialBoardOverlay>
         )}
       </div>
+      {store.hydrated && supportingReady && store.activeFolioId && (
+        <WorkingRooms
+          folioId={store.activeFolioId}
+          folio={
+            store.folios.find((folio) => folio.id === store.activeFolioId) ??
+            null
+          }
+          editor={manuscriptEditor.value}
+          brief={activeBrief}
+          readOnly={store.sharedRole === "commenter"}
+          link={location.url.searchParams.get("room")}
+        />
+      )}
     </div>
   );
 });

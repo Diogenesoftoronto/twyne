@@ -57,7 +57,7 @@ function snap(rem: number, step: number): number {
  *
  * Dragging is done with pointer capture rather than document-level listeners
  * so a drag that leaves the window still ends cleanly, and the keyboard gets
- * the same control — arrows nudge by one step, shift by four — because a
+ * the same control, arrows nudge by one step, shift by four, because a
  * drag-only affordance is unusable without a mouse.
  */
 export const PageRuler = component$<PageRulerProps>((props) => {
@@ -105,8 +105,8 @@ export const PageRuler = component$<PageRulerProps>((props) => {
 
   /**
    * Stop the arrow keys from scrolling the page out from under the writer.
-   * Must be synchronous — an async QRL runs after the browser has already
-   * acted on the event — and self-contained, which is what `sync$` enforces.
+   * Must be synchronous, an async QRL runs after the browser has already
+   * acted on the event, and self-contained, which is what `sync$` enforces.
    * Tab is deliberately left alone so the handles stay reachable.
    */
   const preventScrollKeys = sync$((e: KeyboardEvent) => {
@@ -168,7 +168,7 @@ export const PageRuler = component$<PageRulerProps>((props) => {
           type="button"
           class="ruler-handle"
           style={{ left: `${leftPct}%` }}
-          title="Left margin — drag, or use the arrow keys"
+          title="Left margin: drag, or use the arrow keys"
           aria-label="Left margin"
           role="slider"
           aria-orientation="horizontal"
@@ -186,7 +186,7 @@ export const PageRuler = component$<PageRulerProps>((props) => {
           type="button"
           class="ruler-handle"
           style={{ left: `${100 - rightPct}%` }}
-          title="Right margin — drag, or use the arrow keys"
+          title="Right margin: drag, or use the arrow keys"
           aria-label="Right margin"
           role="slider"
           aria-orientation="horizontal"

@@ -112,7 +112,7 @@ describe("CommentMark", () => {
 
   test("the mark survives a non-overlapping edit (anchor stability)", async () => {
     // The writer types after a marked passage. The mark's id must
-    // stay attached to the same text — that anchor is what the
+    // stay attached to the same text. That anchor is what the
     // thread is bound to.
     await withEditor({ content: "<p>marked trailing</p>" }, ({ editor }) => {
       editor.commands.setTextSelection({ from: 1, to: 7 });

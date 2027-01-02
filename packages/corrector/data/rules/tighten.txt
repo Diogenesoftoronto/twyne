@@ -1,0 +1,567 @@
+# Longer than it needs to be.
+wordy | [in order to] <VB> | to
+wordy | [so as to] <VB> | to
+wordy | [due to the fact that] | because
+wordy | [owing to the fact that] | because
+wordy | [in view of the fact that] | because
+wordy | [in light of the fact that] | because
+wordy | [on account of the fact that] | because
+wordy | [because of the fact that] | because
+wordy | [given the fact that] | since / because
+wordy | [on the grounds that] | because
+wordy | [for the reason that] | because
+wordy | [the reason why is that] | because
+wordy | [the reason is|was because] | the reason $3 that
+wordy | [despite the fact that] | although
+wordy | [in spite of the fact that] | although
+wordy | [regardless of the fact that] | although
+wordy | [notwithstanding the fact that] | although
+wordy | [with the exception of] | except for
+wordy | [aside from the fact that] | although
+wordy | [apart from the fact that] | although
+wordy | [at this point in time] | now
+wordy | [at that point in time] | then
+wordy | [at the present time] | now
+wordy | [at the present moment] | now
+wordy | [at this moment in time] | now
+wordy | [at the current time] | now
+wordy | [in this day and age] | today / now
+wordy | [during the course of] | during
+wordy? | [in the course of] | during
+wordy | [in the event that] | if
+wordy | [in the event of] | if there is
+wordy | [on the off chance that] | in case
+wordy | [under circumstances in which] | when
+wordy | [in the near future] | soon
+wordy | [in the not too distant future] | soon
+wordy | [until such time as] | until
+wordy | [until such a time as] | until
+wordy? | [prior to] | before
+wordy | [previous to] | before
+wordy | [subsequent to] | after
+wordy? | [at the time that|when] | when
+wordy | [for the duration of] | during / throughout
+wordy | [on a daily basis] | daily / every day
+wordy | [on a weekly basis] | weekly / every week
+wordy | [on a monthly basis] | monthly / every month
+wordy | [on a yearly|annual basis] | yearly / every year
+wordy | [on a regular basis] | regularly
+wordy | [on a temporary basis] | temporarily
+wordy | [on a case by case basis] | case by case
+wordy | [on a frequent basis] | often
+wordy | [in a timely manner|fashion] | promptly / in time
+wordy | [in a hasty|hurried manner|fashion] | hastily / in haste
+wordy | [in a careful manner|fashion] | carefully
+wordy | [in a similar manner|fashion] | similarly / in the same way
+wordy | [in a <JJ> manner|fashion] | $3:ly
+wordy | [has|have the ability to] <VB> | can
+wordy | [had the ability to] <VB> | could
+wordy | [has|have the capacity|capability to] <VB> | can
+wordy | [has|have the opportunity to] <VB> | can
+wordy? | [is|are able to] <VB> | can
+wordy? | [was|were able to] <VB> | could / managed to
+wordy | [is|are capable of <VBG>] | can $4:plain
+wordy | [is|are in a position to] <VB> | can
+wordy | [has|have a tendency to] <VB> | tends to & tend to
+wordy | [had a tendency to] <VB> | tended to
+wordy | [has|have no choice but to] <VB> | must
+wordy | [it is necessary that|to] | must
+wordy | [it is possible that] | perhaps / maybe
+wordy | [there is a chance|possibility that] | perhaps / maybe
+wordy | [it would appear that] | apparently / it seems
+filler | [it should be noted that] | ~
+filler | [it is important to note that] | ~
+filler | [it is worth noting that] | ~
+filler | [it is interesting to note that] | ~
+filler | [it must be remembered that] | ~
+filler | [it goes without saying that] | ~
+filler | [needless to say ,?] | ~
+filler | [the fact of the matter is that?] | ~
+filler | [the point i am trying to make is] | ~
+filler | [what i mean to say is] | ~
+wordy? | [as a matter of fact] | in fact
+wordy | [as far as i am concerned] | to me / I think
+wordy | [for all intents and purposes] | in effect
+wordy? | [for the most part] | mostly
+wordy | [for the purpose of <VBG>] | to $5:plain
+wordy | [for the purposes of <VBG>] | to $5:plain
+wordy | [with the intention of <VBG>] | to $5:plain
+wordy | [with a view to <VBG>] | to $5:plain
+wordy | [in an effort|attempt to] <VB> | to
+wordy | [with regard to] | about
+wordy | [with respect to] | about
+wordy | [in regard to] | about
+wordy | [with reference to] | about
+wordy | [in reference to] | about
+wordy | [in relation to] | about
+wordy | [in connection with] | about
+wordy | [on the subject of] | about / on
+wordy | [in the vicinity of] | near
+wordy | [in close proximity to] | near / close to
+wordy? | [in the direction of] | towards
+wordy | [in the absence of] | without
+wordy | [in addition to that|this] | besides
+wordy | [in conjunction with] | with
+wordy? | [in accordance with] | by / under
+wordy | [in excess of] <CD> | more than
+wordy? | [in terms of] | in / for / by
+wordy? | [in the form of] | as
+wordy | [in the nature of] | like
+wordy | [by means of] | by / with
+wordy | [by virtue of] | by / because of
+wordy? | [as a result of] | because of
+wordy | [as a consequence of] | because of
+wordy | [as to whether] | whether
+wordy? | [whether or not] | whether
+wordy | [the question as to whether] | whether
+wordy | [a large|great number of] | many
+wordy | [a good|great many] <NNS> | many
+wordy | [a small number of] | a few
+wordy | [a sufficient number of] | enough
+wordy | [a sufficient amount of] | enough
+wordy | [an adequate number|amount of] | enough
+wordy | [a majority of] | most
+wordy? | [the majority of] | most
+wordy | [the vast majority of] | most / nearly all
+wordy | [a significant number of] | many
+wordy | [a considerable amount of] | much / a lot of
+wordy | [in the amount of] | for
+wordy | [each and every] | each / every
+wordy | [any and all] | all
+wordy | [first and foremost] | first / above all
+wordy | [over and over again] | again and again
+wordy | [all of the] <NNS> | all the
+wordy? | [off of] | off
+wordy? | [inside of] | inside
+wordy? | [outside of] <DT,NNP,PRP$> | outside
+wordy | [all of a sudden] | suddenly
+wordy | [the manner in which] | how
+wordy | [the extent to which] | how far / how much
+wordy | [the process of <VBG>] | $4
+wordy | [in the process of <VBG>] | $5
+wordy | [is|are|was|were in the process of <VBG>] | $1 $6
+filler | [the month of] %months | ~
+wordy | [the state|field|area of being] | being
+wordy? | [the fact that] | that
+wordy | [is of the opinion that] | thinks
+wordy | [are|am of the opinion that] | think
+wordy | [is|are aware of the fact that] | knows & know
+wordy | [has|have the effect of <VBG>] | $5
+wordy | [is|are in agreement] with | agrees & agree
+wordy | [is|are in favour|favor of] | supports & support
+wordy | [is|are in need of] | needs & need
+wordy | [was|were in need of] | needed
+wordy | [is|are in possession of] | has & have
+wordy | [was|were in possession of] | had
+wordy | [is|are in contact with] | knows & know
+wordy | [is|are indicative of] | shows & show
+wordy | [is|are reflective of] | reflects & reflect
+wordy | [is|are representative of] | represents & represent
+wordy | [is|are supportive of] | supports & support
+wordy | [is|are desirous of] | wants & want
+wordy | [is|are cognizant of] | knows & know
+wordy | [is|are appreciative of] | appreciates & appreciate
+wordy | [is|are dependent on|upon] | depends on & depend on
+wordy | [is|are required to] <VB> | must
+wordy | [was|were required to] <VB> | had to
+filler? | [be able to] <VB> | ~
+wordy | [come|came to the realization|realisation that] | realise that & realised that
+wordy | [when it comes to] | for / with / in
+wordy | [if at all possible] | if possible
+wordy | [in all likelihood|probability] | probably
+wordy | [in many cases|instances] | often
+wordy | [in most cases|instances] | usually
+wordy | [in some cases|instances] | sometimes
+wordy | [in few cases|instances] | seldom
+wordy | [at an early date] | soon
+wordy | [at the conclusion of] | after / at the end of
+wordy | [in the final|last analysis] | in the end
+wordy | [in such a way that] | so that
+wordy | [in such a manner that|as] | so that
+wordy | [to the effect that] | that
+wordy | [to the extent that] | as far as / if
+wordy? | [to a certain|some extent] | partly / somewhat
+wordy | [to a large|great extent] | largely / mostly
+wordy | [who|which|that is known as] | called
+wordy | [who|which goes by the name of] | called
+wordy | [by the name of] <NNP> | named / called
+wordy | [has been proven|proved|shown to be] | is
+wordy | [as of yet] | yet / so far
+wordy | [as of late] | lately
+wordy | [as of right now] | now
+wordy | [and also] | and / also
+wordy | [but however|nevertheless] | but
+wordy | [such as for example] | such as
+wordy? | [with the help|aid of] | with
+wordy | [with the result that] | so that
+wordy | [without a shadow of a doubt] | without doubt
+wordy | [not in a position to] | unable to
+wordy | [did not remember] | forgot
+wordy | [did not pay attention to] | ignored
+wordy | [not very often] | seldom / rarely
+wordy | [had been unaware of] | had not known of
+wordy | [the majority of the time] | mostly / usually
+wordy | [the entirety of] | all of
+wordy? | [the whole of] <DT,PRP$> | all
+wordy? | [pretty much] | almost / nearly
+wordy? | [quite a few|number of] | many
+wordy | [there is no doubt that] | no doubt
+wordy | [take into account|consideration] | consider
+wordy | [took into account|consideration] | considered
+
+# The verb is hiding in a noun.
+hidden-verb | [make a decision] | decide
+hidden-verb | [made a decision] | decided
+hidden-verb | [makes a decision] | decides
+hidden-verb | [making a decision] | deciding
+hidden-verb | [make an attempt] to | try
+hidden-verb | [made an attempt] to | tried
+hidden-verb | [making an attempt] to | trying
+hidden-verb | [make a suggestion] | suggest
+hidden-verb | [made a suggestion] | suggested
+hidden-verb | [make use of] | use
+hidden-verb | [makes use of] | uses
+hidden-verb | [made use of] | used
+hidden-verb | [making use of] | using
+hidden-verb | [make an assumption] | assume
+hidden-verb | [made an assumption] | assumed
+hidden-verb | [make a choice] | choose
+hidden-verb | [made a choice] | chose
+hidden-verb | [make an improvement to|in] | improve
+hidden-verb | [make improvements to|in] | improve
+hidden-verb | [make changes to] | change
+hidden-verb | [made changes to] | changed
+hidden-verb | [make a comparison of|between] | compare
+hidden-verb | [make reference to] | refer to / mention
+hidden-verb | [made reference to] | referred to / mentioned
+hidden-verb | [make mention of] | mention
+hidden-verb | [made mention of] | mentioned
+hidden-verb | [make a statement saying] | say
+hidden-verb | [made a statement saying] | said
+hidden-verb | [make an announcement] | announce
+hidden-verb | [made an announcement] | announced
+hidden-verb | [make an arrangement|arrangements] | arrange
+hidden-verb | [made an arrangement|arrangements] | arranged
+hidden-verb | [make a recommendation] | recommend
+hidden-verb | [made a recommendation] | recommended
+hidden-verb | [make a complaint] | complain
+hidden-verb | [made a complaint] | complained
+hidden-verb | [make a promise] | promise
+hidden-verb | [made a promise] | promised
+hidden-verb | [make an exit] | leave
+hidden-verb | [made an exit] | left
+hidden-verb | [make an appearance] | appear
+hidden-verb | [made an appearance] | appeared
+hidden-verb | [make an agreement] | agree
+hidden-verb | [made an agreement] | agreed
+hidden-verb | [make contact with] | reach / meet
+hidden-verb | [made contact with] | reached / met
+hidden-verb? | [take action] | act
+hidden-verb? | [took action] | acted
+hidden-verb | [take a look at] | look at
+hidden-verb | [took a look at] | looked at
+hidden-verb | [taking a look at] | looking at
+hidden-verb | [have a look at] | look at
+hidden-verb | [had a look at] | looked at
+hidden-verb | [take into consideration] | consider
+hidden-verb | [took into consideration] | considered
+hidden-verb | [taking into consideration] | considering
+hidden-verb | [give consideration to] | consider
+hidden-verb | [gave consideration to] | considered
+hidden-verb | [give an explanation of|for] | explain
+hidden-verb | [gave an explanation of|for] | explained
+hidden-verb | [give a description of] | describe
+hidden-verb | [gave a description of] | described
+hidden-verb | [give an indication of|that] | show
+hidden-verb | [gave an indication of|that] | showed
+hidden-verb | [give assistance to] | help
+hidden-verb | [gave assistance to] | helped
+hidden-verb | [give permission to|for] | let / allow
+hidden-verb | [gave permission to|for] | let / allowed
+hidden-verb | [give rise to] | cause
+hidden-verb | [gave rise to] | caused
+hidden-verb? | [gave a nod] | nodded
+hidden-verb? | [gave a shrug] | shrugged
+hidden-verb? | [gave a sigh] | sighed
+hidden-verb? | [gave a laugh] | laughed
+hidden-verb? | [gave a smile] | smiled
+hidden-verb | [let out a sigh] | sighed
+hidden-verb | [let out a laugh] | laughed
+hidden-verb | [let out a scream] | screamed
+hidden-verb | [let out a groan] | groaned
+hidden-verb | [let out a gasp] | gasped
+hidden-verb | [heaved a sigh] | sighed
+hidden-verb | [provide assistance to] | help
+hidden-verb | [provided assistance to] | helped
+hidden-verb | [provide support to|for] | support
+hidden-verb | [provided support to|for] | supported
+hidden-verb | [provide an explanation of|for] | explain
+hidden-verb | [provided an explanation of|for] | explained
+hidden-verb | [provide a description of] | describe
+hidden-verb | [perform an analysis of] | analyse
+hidden-verb | [performed an analysis of] | analysed
+hidden-verb | [carry out an analysis of] | analyse
+hidden-verb | [carried out an analysis of] | analysed
+hidden-verb | [conduct an investigation into|of] | investigate
+hidden-verb | [conducted an investigation into|of] | investigated
+hidden-verb | [conduct a review of] | review
+hidden-verb | [conducted a review of] | reviewed
+hidden-verb | [conduct an interview with] | interview
+hidden-verb | [conducted an interview with] | interviewed
+hidden-verb | [conduct a study of] | study
+hidden-verb | [conducted a study of] | studied
+hidden-verb | [reach a conclusion] | conclude
+hidden-verb | [reached a conclusion] | concluded
+hidden-verb | [came to the conclusion] | concluded
+hidden-verb | [come to the conclusion] | conclude
+hidden-verb | [came to a decision] | decided
+hidden-verb | [reach an agreement] | agree
+hidden-verb | [reached an agreement] | agreed
+hidden-verb | [came to an agreement] | agreed
+hidden-verb | [come to an agreement] | agree
+hidden-verb | [came to a halt|stop] | stopped
+hidden-verb | [come to a halt|stop] | stop
+hidden-verb? | [had a conversation] | talked
+hidden-verb | [had a discussion] | talked / discussed
+hidden-verb | [have a discussion] | talk / discuss
+hidden-verb | [had an argument] | argued
+hidden-verb | [had a preference for] | preferred
+hidden-verb | [has a preference for] | prefers
+hidden-verb? | [had an effect|impact on] | affected
+hidden-verb? | [has an effect|impact on] | affects
+hidden-verb? | [have an effect|impact on] | affect
+hidden-verb | [had a need for] | needed
+hidden-verb | [has a need for] | needs
+hidden-verb | [had doubts about] | doubted
+hidden-verb | [had an expectation of|that] | expected
+hidden-verb | [place emphasis on] | stress
+hidden-verb | [placed emphasis on] | stressed
+hidden-verb | [put an end to] | end / stop
+hidden-verb | [bring to an end] | end
+hidden-verb | [brought to an end] | ended
+hidden-verb? | [bring about] | cause
+hidden-verb | [put pressure on] | press / push
+hidden-verb | [serves the function|purpose of] <VBG> | ~
+hidden-verb | [shot a glance at] | glanced at
+hidden-verb | [cast a glance at] | glanced at
+hidden-verb | [threw a glance at] | glanced at
+hidden-verb | [did an assessment of] | assessed
+hidden-verb | [undertake a study of] | study
+hidden-verb | [is in violation of] | violates / breaks
+hidden-verb | [was in violation of] | violated / broke
+hidden-verb | [has knowledge of] | knows
+hidden-verb | [had knowledge of] | knew
+
+# One of the words is inside the other.
+redundant | [advance planning] | planning
+redundant | [advance warning] | warning
+redundant | [advance notice] | notice
+redundant | [past history] | history
+redundant? | [past experience] | experience
+redundant | [past memories] | memories
+redundant | [future plans] | plans
+redundant | [end result] | result
+redundant | [end results] | results
+redundant | [final outcome] | outcome
+redundant | [final result] | result
+redundant | [final conclusion] | conclusion
+redundant | [free gift|gifts] | $2
+redundant | [unexpected surprise] | surprise
+redundant | [added bonus] | bonus
+redundant | [added benefit] | benefit
+redundant? | [close proximity] | proximity
+redundant | [completely|totally|utterly destroyed|demolished|annihilated|obliterated] | $2
+redundant | [completely|totally|entirely eliminated|finished|empty|full|unanimous|opposite|unique|surrounded|filled] | $2
+redundant | [completely|totally eliminate|destroy|finish|fill|surround] | $2
+redundant | [absolutely essential|necessary|certain|crucial|vital] | $2
+redundant | [actual fact|facts] | $2
+redundant | [true fact|facts] | $2
+redundant | [armed gunman|gunmen] | $2
+redundant | [{ascend} up] | $1
+redundant | [{descend} down] | $1
+redundant | [basic fundamentals|essentials|necessities] | $2
+redundant | [{collaborate|cooperate|combine|merge|join|connect|assemble|gather|mix|blend} together] | $1
+redundant | [consensus of opinion] | consensus
+redundant | [general consensus] | consensus
+redundant | [{continue} on] <IN,TO,STOP,COMMA,CC> | $1
+redundant | [current incumbent] | incumbent
+redundant | [present incumbent] | incumbent
+redundant | [difficult dilemma] | dilemma
+redundant | [empty void] | void
+redundant | [exact replica] | replica
+redundant | [exact same] | same
+redundant | [same identical|exact] | same
+redundant | [foreign imports] | imports
+redundant | [few in number] | few
+redundant | [large|small in size] | $1
+redundant | [{grow} in size] | $1
+redundant | [round|square in shape] | $1
+redundant | [red|green|blue|yellow|black|white|brown|grey|gray|pink in colour|color] | $1
+redundant | [first began|started] | $2
+redundant | [first originated] | originated
+redundant | [originally created] | created
+redundant | [introduced for the first time] | introduced
+redundant | [invited guest|guests] | $2
+redundant | [joint collaboration] | collaboration
+redundant | [mutual cooperation] | cooperation
+redundant | [mutual agreement] | agreement
+redundant | [knowledgeable expert|experts] | $2
+redundant | [major breakthrough] | breakthrough
+redundant | [may|might|could possibly] | $1
+redundant | [may|might|could perhaps] | $1
+redundant | [natural instinct|instincts] | $2
+redundant | [necessary requirement|requirements|prerequisite] | $2
+redundant | [new innovation|innovations] | $2
+redundant | [new invention|inventions] | $2
+redundant | [new beginning] | beginning
+redundant | [new recruit|recruits] | $2
+redundant | [old adage] | adage
+redundant | [old proverb] | proverb
+redundant | [old cliché] | cliché
+redundant | [over exaggerate|exaggerated|exaggerating] | $2
+redundant | [{exaggerate} too much] | $1
+redundant | [pair of twins] | twins
+redundant | [two twins] | twins
+redundant | [passing fad] | fad
+redundant | [period of time] | time / period
+redundant | [length of time] | time
+redundant | [amount of time] | time
+redundant | [point in time] | moment / time
+redundant | [personal friend|friends|opinion|opinions|belief|beliefs] | $2
+redundant | [{postpone} until later] | $1
+redundant | [pre - planned] | planned
+redundant | [pre - plan] | plan
+redundant? | [reason why] | reason
+redundant? | [reasons why] | reasons
+redundant | [{refer|return|revert|reply|retreat|recoil|rebound} back] | $1
+redundant | [{repeat|restate|redo} again] | $1
+redundant | [regular routine] | routine
+redundant | [usual custom|habit] | $2
+redundant? | [{share} in common] | $1
+redundant | [have in common with each other] | have in common
+redundant? | [still remains] | remains
+redundant? | [still remain] | remain
+redundant | [still persists] | persists
+redundant | [sudden impulse] | impulse
+redundant? | [sudden explosion] | explosion
+redundant | [sum total] | total
+redundant | [surrounded on all sides] | surrounded
+redundant | [terrible tragedy] | tragedy
+redundant | [terrible disaster] | disaster
+redundant? | [ultimate goal] | goal
+redundant | [unintentional mistake] | mistake
+redundant? | [unsolved mystery|mysteries] | $2
+redundant | [unmarried bachelor] | bachelor
+redundant | [very|quite|rather|most|more|so unique] | unique
+redundant | [visible to the eye] | visible
+redundant | [audible to the ear] | audible
+redundant | [more preferable] | preferable
+redundant | [various different] | various / different
+redundant | [wept|cried tears] | $1
+redundant? | [brief moment] | moment
+redundant | [brief summary] | summary
+redundant | [short summary] | summary
+redundant? | [tiny little] | tiny
+redundant? | [little tiny] | tiny
+redundant? | [complete opposite] | opposite
+redundant | [direct opposite] | opposite
+redundant | [{lean} over against] | $1 against
+redundant | [filled to capacity] | full
+redundant | [{enter} into|in] the|a|%my room|house|building|kitchen|office|church|shop|hall|cave | $1
+redundant? | [{lift|raise|rise|hoist} up] <DT,PRP$,STOP,COMMA,IN,TO> | $1
+redundant? | [{fall|drop|sink|plunge|plummet|tumble} down] <STOP,COMMA,TO,IN> | $1
+redundant? | [{kneel|crouch|squat} down] | $1
+redundant | [{penetrate} into|through] | $1
+redundant | [{protrude|emerge|emit} out] | $1
+redundant | [{circle|surround|revolve} around] | $1
+redundant | [nodded %my head] | nodded
+redundant | [nodding %my head] | nodding
+redundant | [nod %my head] | nod
+redundant | [shrugged %my shoulders] | shrugged
+redundant | [shrugging %my shoulders] | shrugging
+redundant | [shrug %my shoulders] | shrug
+redundant | [blinked %my eyes] | blinked
+redundant | [blinking %my eyes] | blinking
+redundant | [squinted %my eyes] | squinted
+redundant | [squinting %my eyes] | squinting
+redundant | [winked an|%my|one eye] | winked
+redundant | [tiptoed on %my toes] | tiptoed
+redundant | [thought to himself|herself|myself|themselves|itself] | thought
+redundant | [wondered to himself|herself|myself] | wondered
+redundant | [whispered quietly|softly] | whispered
+redundant | [whispered in a low|quiet|soft voice] | whispered
+redundant | [shouted|yelled|screamed loudly] | $1
+redundant | [shouted|yelled in a loud voice] | $1
+redundant | [murmured|mumbled quietly|softly] | $1
+redundant | [crept|tiptoed quietly|slowly|silently] | $1
+redundant | [sprinted|raced|dashed quickly|fast] | $1
+redundant | [ambled|strolled|sauntered slowly] | $1
+redundant | [smiled happily] | smiled
+redundant | [frowned unhappily] | frowned
+redundant | [grinned broadly|widely] | grinned
+redundant | [clenched tightly] | clenched
+redundant | [gripped|clutched|grasped tightly] | $1
+redundant | [slammed shut loudly] | slammed shut
+redundant | [saw with %my own eyes] | saw
+redundant | [heard with %my own ears] | heard
+redundant | [felt with %my hands] | felt
+redundant | [gave birth to a baby] | gave birth
+redundant | [dead corpse|body] | $2
+redundant | [frozen ice] | ice
+redundant | [wet water] | water
+redundant | [hollow tube] | tube
+redundant | [assembled|gathered together in a group] | $1
+redundant | [the general public] | the public
+redundant | [overused cliché] | cliché
+redundant | [important essentials] | essentials
+redundant | [other alternative|alternatives] | $2
+redundant | [possible chance] | chance
+redundant | [proposed plan] | plan
+redundant | [prototype model] | prototype
+redundant | [specific example|examples] | $2
+redundant | [temporary reprieve] | reprieve
+redundant? | [total stranger] | stranger
+redundant | [whole entire] | whole / entire
+redundant? | [young child|children|baby|infant] | $2
+redundant | [little baby] | baby
+
+# Does it earn its place?
+filler | ^ [basically|essentially|actually|honestly|literally|frankly|obviously|clearly|seriously ,] | ~
+filler? | [really|quite|rather|pretty|fairly|somewhat] <JJ> | ~
+filler? | [actually|basically|literally|essentially|virtually] <VBD,VBN,VBG,VBZ,JJ> | ~
+filler? | [just|simply] <VBD> | ~
+filler? | [kind|sort of] <JJ,VBD,RB> | ~
+filler? | [a bit] <JJ> | ~
+filler | [a little bit] | ~
+filler | [in my opinion ,?] | ~
+filler | [to be honest ,?] | ~
+filler | [if you will ,?] | ~
+filler | [so to speak ,?] | ~
+filler | [as it were ,?] | ~
+filler | [at the end of the day ,?] | ~
+filler | [when all is said and done ,?] | ~
+filler | [all things considered ,?] | ~
+filler | [for what it's worth ,?] | ~
+filler | [the thing is ,|that] | ~
+filler | [the truth is ,|that] | ~
+filler? | [began|started to <VB>] | $3:past
+filler | [proceeded to <VB>] | $3:past
+filler? | [suddenly] | ~
+
+# We are already in their head.
+filter? | he|she|they [saw] <DT,PRP$,NNP,NNS> | - | his & her & their ; $2
+filter? | he|she|they [saw] that | - | his & her & their ; $2
+filter? | he|she|they [heard] <DT,PRP$,NNP,NNS> | - | his & her & their ; $2
+filter? | he|she|they [felt] <DT,PRP$,NNP,NNS> | - | his & her & their ; $2
+filter? | he|she|they [noticed|realised|realized|observed] that|<DT,PRP$,NNP,NNS,PRP> | - | his & her & their ; $2
+filter? | he|she|they could [see|hear|feel|smell|taste] | - | his & her & their ; $3
+filter? | he|she|they [watched] as|<DT,PRP$,NNP,NNS> | - | his & her & their ; $2
+
+redundant | [atm machine|machines] | $1
+redundant | [pin number|numbers] | $1
+redundant | [hiv virus] | HIV
+redundant | [twelve noon] | noon
+redundant | [twelve midnight] | midnight
+redundant | [<CD> noon] | noon
+redundant | [<CD> midnight] | midnight
+redundant | [am|pm in the morning|evening|afternoon] | $1

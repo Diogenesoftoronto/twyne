@@ -41,6 +41,8 @@ const OPENING_TREE = new Set([
   "components/onboarding/writing-format-input.tsx",
   "components/brief/answer-strength.tsx",
   "components/brief/dossier-preview.tsx",
+  "components/brief/line-voice.tsx",
+  "components/brief/room-thread.tsx",
   "components/brief/use-brief-strength.ts",
   "components/house/folio-binder.tsx",
   "components/ui/application-notice.tsx",

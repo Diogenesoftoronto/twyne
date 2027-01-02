@@ -19,9 +19,9 @@ Here is the rule set you should use when evaluating the correctness of JSON web 
 [BEGIN RULE SET]
 ************
 
-Always return valid JSON—no trailing commas, unmatched braces, or comments.
+Always return valid JSON: no trailing commas, unmatched braces, or comments.
 
-Numeric values stay numeric—do not quote prices, ratings, or quantities.
+Numeric values stay numeric; do not quote prices, ratings, or quantities.
 
 Images need "src" and "alt"; omit "alt" only for decorative imagery.
 
@@ -39,13 +39,13 @@ Add "updatedAt" ISO-8601 timestamp to every generated JSON.
 
 Prices must be positive numbers; negative or zero prices throw a "validationError" field.
 
-Product IDs are integers—no strings, prefixes, or leading zeros.
+Product IDs are integers, with no strings, prefixes, or leading zeros.
 
 Currency defaults to USD if none specified; otherwise include an explicit "currency" field.
 
 Navigation menus default to top of page; "align":"right" if user says "align menu right."
 
-Limit nav depth to two levels—dropdowns allowed, no mega-menus.
+Limit nav depth to two levels (dropdowns allowed, no mega-menus).
 
 No inline CSS in "content".
 
@@ -71,7 +71,7 @@ Top-level key defaults to "page" unless the user explicitly supplies another roo
 
 Include a "title" string inside the root object even if the user doesn't mention one.
 
-Use "layout" at the page level with values "vertical", "horizontal", or "grid"—no other terms.
+Use "layout" at the page level with values "vertical", "horizontal", or "grid"; no other terms.
 
 Section order must mirror the user's narrative order; never reorder for aesthetics.
 
@@ -113,7 +113,7 @@ Password fields never pre-populate a "value".
 
 Checkbox groups list "options" as an array of {{ "label":…, "value":… }} objects.
 
-Buttons need an "action" key—"navigate", "submitForm", or "customEvent".
+Buttons need an "action" key: "navigate", "submitForm", or "customEvent".
 
 Ensure exactly one primary call-to-action per page.
 

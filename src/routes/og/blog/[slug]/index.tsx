@@ -6,7 +6,7 @@
  * post rather than the one generic site card. The blog route's `head`
  * points og:image / twitter:image here.
  *
- * Runs server-side only (imports the native rasterizer). Cached aggressively —
+ * Runs server-side only (imports the native rasterizer). Cached aggressively;
  * the card only changes when the piece's title/summary/author change.
  */
 

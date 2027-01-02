@@ -2,7 +2,7 @@ import { component$, type PropFunction } from "@qwik.dev/core";
 import { filterMentionables, type Mentionable } from "../../utils/mentions";
 
 interface MentionDropdownProps {
-  /** Full candidate pool — personas today, personas + collaborators later. */
+  /** Full candidate pool, personas today, personas + collaborators later. */
   items: Mentionable[];
   /** The partial name typed after "@". */
   query: string;
@@ -24,14 +24,14 @@ export function mentionOptionId(listId: string, itemId: string): string {
 
 /**
  * Floating @-mention suggestion list. Purely presentational: the caller owns
- * the textarea, the trigger detection, and what a mention does once filed —
+ * the textarea, the trigger detection, and what a mention does once filed,
  * this just renders the matching candidates and reports a selection.
  *
  * `preventdefault:mousedown` is declarative on purpose. The obvious
  * `onMouseDown$={(e) => e.preventDefault()}` does not work here: Qwik loads
  * QRL handlers asynchronously, so the first click blurs the textarea before
  * the handler arrives, the panel unmounts, and no `click` event is ever
- * dispatched — the mention silently drops.
+ * dispatched: the mention silently drops.
  */
 export const MentionDropdown = component$((props: MentionDropdownProps) => {
   const candidates = filterMentionables(props.items, props.query);

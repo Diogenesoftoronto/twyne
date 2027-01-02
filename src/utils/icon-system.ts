@@ -11,7 +11,9 @@ import Clapperboard from "reicon/icons/Clapperboard";
 import Code from "reicon/icons/Code";
 import Command from "reicon/icons/Command";
 import CommentPlus from "reicon/icons/CommentPlus";
+import BranchUp from "reicon/icons/BranchUp";
 import Devices from "reicon/icons/Devices";
+import Eraser from "reicon/icons/Eraser";
 import Diagram from "reicon/icons/Diagram";
 import FileCheck from "reicon/icons/FileCheck";
 import Fullscreen from "reicon/icons/Fullscreen";
@@ -21,8 +23,10 @@ import History from "reicon/icons/History";
 import Headphones from "reicon/icons/Headphones";
 import Image from "reicon/icons/Image";
 import Iphone from "reicon/icons/Iphone";
+import Key from "reicon/icons/Key";
 import Keyboard from "reicon/icons/Keyboard";
 import Layout from "reicon/icons/Layout";
+import MapPoint from "reicon/icons/MapPoint";
 import Link from "reicon/icons/Link";
 import LinkBroken from "reicon/icons/LinkBroken";
 import List3 from "reicon/icons/List3";
@@ -79,6 +83,28 @@ import InfoCircle from "reicon/icons/InfoCircle";
 import Mobile from "reicon/icons/Mobile";
 import Monitor from "reicon/icons/Monitor";
 import Refresh from "reicon/icons/Refresh";
+import Paperclip from "reicon/icons/Paperclip";
+import Microphone from "reicon/icons/Microphone";
+import ChatRoundDots from "reicon/icons/ChatRoundDots";
+import Globe from "reicon/icons/Globe";
+import Restart from "reicon/icons/Restart";
+import Soundwave from "reicon/icons/Soundwave";
+import Copy from "reicon/icons/Copy";
+import Lock from "reicon/icons/Lock";
+import LockOpen from "reicon/icons/LockOpen";
+import Palette from "reicon/icons/Palette";
+import ChartBar from "reicon/icons/ChartBar";
+import Crop2 from "reicon/icons/Crop2";
+import Glasses from "reicon/icons/Glasses";
+import Library from "reicon/icons/Library";
+import SidebarTop from "reicon/icons/SidebarTop";
+import TextTool from "reicon/icons/TextTool";
+import Ruler from "reicon/icons/Ruler";
+import SearchZoomIn from "reicon/icons/SearchZoomIn";
+import SearchZoomOut from "reicon/icons/SearchZoomOut";
+import Text from "reicon/icons/Text";
+import Book3 from "reicon/icons/Book3";
+import ScanBarcode from "reicon/icons/ScanBarcode";
 import type { IconFunction, IconWeight } from "reicon/createIcon";
 
 const TWYNE_ICONS = {
@@ -112,6 +138,12 @@ const TWYNE_ICONS = {
   mobile: Mobile,
   monitor: Monitor,
   refresh: Refresh,
+  paperclip: Paperclip,
+  microphone: Microphone,
+  chat: ChatRoundDots,
+  globe: Globe,
+  restart: Restart,
+  soundwave: Soundwave,
   add: Add,
   "align-horizontal-spacing": AlignHSpacing,
   "arrow-down": ArrowDown,
@@ -126,7 +158,9 @@ const TWYNE_ICONS = {
   command: Command,
   "comment-add": CommentPlus,
   devices: Devices,
+  branch: BranchUp,
   diagram: Diagram,
+  eraser: Eraser,
   "file-check": FileCheck,
   fullscreen: Fullscreen,
   grid: Grid,
@@ -137,6 +171,8 @@ const TWYNE_ICONS = {
   iphone: Iphone,
   keyboard: Keyboard,
   layout: Layout,
+  key: Key,
+  "map-point": MapPoint,
   link: Link,
   "link-broken": LinkBroken,
   list: List3,
@@ -163,6 +199,22 @@ const TWYNE_ICONS = {
   trash: Trash,
   undo: Undo,
   "unordered-list": UnorderedList,
+  copy: Copy,
+  lock: Lock,
+  "lock-open": LockOpen,
+  palette: Palette,
+  "bar-chart": ChartBar,
+  crop: Crop2,
+  glasses: Glasses,
+  library: Library,
+  "page-head": SidebarTop,
+  initial: TextTool,
+  ruler: Ruler,
+  "zoom-in": SearchZoomIn,
+  "zoom-out": SearchZoomOut,
+  type: Text,
+  book: Book3,
+  barcode: ScanBarcode,
 } satisfies Record<string, IconFunction>;
 
 export type TwyneIconName = keyof typeof TWYNE_ICONS;
@@ -190,7 +242,7 @@ export const COMPOSITOR_ICONS = {
   pageBreak: "page",
   comment: "comment-add",
   find: "search",
-  grammar: "file-check",
+  copyDesk: "edit",
   history: "history",
   outline: "list",
   keyboard: "keyboard",

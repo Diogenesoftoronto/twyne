@@ -27,7 +27,7 @@ export function revealPassage(quote: string, context: string): void {
  * card's own anchor stays the blockquote above the note, so this list only
  * holds what the anchor does not.
  *
- * Passages are listed open — they are what turns "A and B are connected" into
+ * Passages are listed open; they are what turns "A and B are connected" into
  * something the writer can check in two clicks. Facts sit in a closed
  * disclosure: they support the note, they are not the note.
  */

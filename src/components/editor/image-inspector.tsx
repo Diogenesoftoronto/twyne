@@ -1,4 +1,5 @@
 import { component$, type PropFunction } from "@qwik.dev/core";
+import { Icon } from "../ui/icon";
 import {
   IMAGE_WIDTH_PRESETS,
   normalizeImageWidth,
@@ -12,6 +13,8 @@ export interface ImageInspectorProps {
   onChooseFiles$?: PropFunction<() => void>;
   onRetry$?: PropFunction<() => void>;
   onRemove$?: PropFunction<() => void>;
+  /** The ways every caption in the piece could be set. */
+  onTypeset$?: PropFunction<() => void>;
   disabled?: boolean;
 }
 
@@ -97,8 +100,22 @@ export const ImageInspector = component$<ImageInspectorProps>((props) => {
         />
       </label>
 
-      <label class="grid gap-1">
-        <span>Caption</span>
+      <div class="grid gap-1">
+        <span class="flex items-center justify-between">
+          Caption
+          {props.onTypeset$ && (
+            <button
+              type="button"
+              class="focus-ring -my-2 grid h-8 w-8 place-items-center text-[var(--color-ink-light)] hover:text-[var(--color-ink)]"
+              disabled={disabled}
+              title="How the captions of this piece are set (Shift F9)"
+              aria-label="How the captions of this piece are set"
+              onClick$={() => props.onTypeset$?.()}
+            >
+              <Icon name="type" size={16} />
+            </button>
+          )}
+        </span>
         <textarea
           aria-label="Image caption"
           value={props.attributes.caption}
@@ -107,7 +124,7 @@ export const ImageInspector = component$<ImageInspectorProps>((props) => {
           class="resize-y border border-[var(--color-paper-3)] bg-[var(--color-paper-soft)] px-2 py-1.5"
           onInput$={(_, element) => props.onPatch$({ caption: element.value })}
         />
-      </label>
+      </div>
 
       <div class="grid gap-1">
         <span>Alignment</span>

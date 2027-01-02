@@ -5,7 +5,7 @@ import { AUTH_CALLBACK_PATH, SCOPE } from "../../utils/atproto";
  * ATProto OAuth client-metadata document.
  *
  * Served at `/oauth-client-metadata.json`. The `client_id` must equal this
- * document's own URL, so we derive everything from the request origin —
+ * document's own URL, so we derive everything from the request origin:
  * that way every deploy origin (production, preview, branch builds) is
  * self-describing without configuration. Loopback dev skips this endpoint
  * entirely (see src/utils/atproto.ts).

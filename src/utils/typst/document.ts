@@ -1197,6 +1197,13 @@ function nativeList(s: string): string | null {
   const html = level(0);
   return index === items.length ? html : null;
 }
+/** A coloured, commented or mathematical opening belongs to its paragraph. */
+function opensParagraph(source: string, start: number): boolean {
+  const tag = /^#twyne-node\(\s*"([a-z\d]+)"/.exec(
+    source.slice(start, start + 48),
+  )?.[1];
+  return tag !== undefined && tag !== "img" && !blockTags.has(tag);
+}
 function pieces(source: string): Piece[] {
   const body = bodyOf(source);
   const result: Piece[] = [];
@@ -1208,7 +1215,7 @@ function pieces(source: string): Piece[] {
       if (result.length) result[result.length - 1].source += body.slice(begin);
       break;
     }
-    if (body.startsWith("#twyne-node(", i)) {
+    if (body.startsWith("#twyne-node(", i) && !opensParagraph(body, i)) {
       try {
         const p = parseWrapper(body, i, 0);
         result.push({ source: body.slice(begin, p.end), html: p.html });

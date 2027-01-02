@@ -275,35 +275,36 @@ steeringFailure(
   steeringStatements[6],
   "!aiSettings || !hasConfiguredAiProvider(aiSettings)",
 );
-// The editor supplies block text, then applies this exact ECMAScript whitespace
-// operation. Do not substitute DOM textContent or a Rust whitespace predicate.
-const routeSource = await readFile(
-  resolve(root, "../../src/routes/editor/index.tsx"),
+// The editor supplies block text; the background worker's facade then applies
+// this exact ECMAScript whitespace operation before the research watcher sees
+// it. Do not substitute DOM textContent or a Rust whitespace predicate.
+const workSource = await readFile(
+  resolve(root, "../../src/utils/background-work.ts"),
   "utf8",
 );
-const routeAst = ts.createSourceFile(
-  "editor/index.tsx",
-  routeSource,
+const workAst = ts.createSourceFile(
+  "background-work.ts",
+  workSource,
   ts.ScriptTarget.Latest,
   true,
-  ts.ScriptKind.TSX,
 );
 const flattenArguments: ts.Expression[] = [];
 function findDraftFlatten(node: ts.Node) {
   if (
     ts.isCallExpression(node) &&
-    ts.isIdentifier(node.expression) &&
-    node.expression.text === "onDraftChanged"
+    ts.isPropertyAccessExpression(node.expression) &&
+    node.expression.name.text === "onDraftChanged" &&
+    node.expression.expression.getText(workAst) === "research"
   ) {
     if (node.arguments.length !== 1) steeringContract();
     flattenArguments.push(node.arguments[0]);
   }
   ts.forEachChild(node, findDraftFlatten);
 }
-findDraftFlatten(routeAst);
+findDraftFlatten(workAst);
 if (
   flattenArguments.length !== 1 ||
-  printed(flattenArguments[0], routeAst) !== 'text.replace(/\\s+/g, " ").trim()'
+  printed(flattenArguments[0], workAst) !== 'text.replace(/\\s+/g, " ").trim()'
 )
   steeringContract();
 const steeringGuards = researchSource.slice(
@@ -325,7 +326,7 @@ await writeFile(
     "  instructions: string,\n  folioId: string | null,\n  text: string,\n" +
     "): Promise<ResearchCommandResult & { ok: false; message: string }> {\n" +
     "  const activeFolioId = folioId;\n" +
-    `  const lastDraftText = ${flattenArguments[0].getText(routeAst)};\n` +
+    `  const lastDraftText = ${flattenArguments[0].getText(workAst)};\n` +
     "  // Begin unchanged original steering guards.\n" +
     steeringGuards +
     "// End unchanged original steering guards.\n" +

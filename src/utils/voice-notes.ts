@@ -1,5 +1,5 @@
 /**
- * Voice notes — recording, storing the audio, and turning it into text.
+ * Voice notes: recording, storing the audio, and turning it into text.
  *
  * The audio is kept, not discarded after transcription. That is the difference
  * between a voice note and dictation: transcription is lossy about tone,
@@ -28,6 +28,9 @@ import type { AppError } from "../types/application-errors";
 /** Recording stops itself here. Long enough for a real thought, short enough
  *  that a forgotten open mic can't fill the disk or the API bill. */
 export const MAX_RECORDING_MS = 3 * 60_000;
+
+/** Lifts the waveform's RMS, where a speaking voice is ~0.1, onto the 0-1 meter. */
+const LOUDNESS_GAIN = 4;
 
 /** Preferred container. Falls back through what the browser actually supports. */
 const CANDIDATE_MIME_TYPES = [
@@ -74,11 +77,19 @@ export interface RecorderHandle {
   elapsed: () => number;
   /** Current input level, 0-1, for a live meter. */
   level: () => number;
+  /**
+   * How loud the microphone is at this instant, 0-1, with no smoothing.
+   *
+   * `level` is eased for the eye: read ten times a second it trails a voice
+   * by a second or more, which is pleasant to watch and no use for telling
+   * when someone has stopped talking. This is the raw measure for that.
+   */
+  loudness: () => number;
 }
 
 /**
  * Start recording. Rejects with a structured error when the microphone is
- * unavailable or permission is refused — the caller shows it, and must not
+ * unavailable or permission is refused; the caller shows it, and must not
  * treat a refusal as a bug.
  */
 export async function startRecording(): Promise<RecorderHandle> {
@@ -117,17 +128,28 @@ export async function startRecording(): Promise<RecorderHandle> {
   // A live level meter, so the writer can see the mic is actually hearing
   // them. Failing to build one is not a reason to fail the recording.
   let analyser: AnalyserNode | null = null;
+  let gauge: AnalyserNode | null = null;
   let audioContext: AudioContext | null = null;
   let levelData: Uint8Array | null = null;
+  let gaugeData: Float32Array | null = null;
   try {
     audioContext = new AudioContext();
+    // A context can start suspended; until it runs, every meter reads zero.
+    if (audioContext.state === "suspended")
+      void audioContext.resume().catch(() => {});
     const source = audioContext.createMediaStreamSource(stream);
     analyser = audioContext.createAnalyser();
     analyser.fftSize = 256;
     source.connect(analyser);
     levelData = new Uint8Array(analyser.frequencyBinCount);
+    // A second, wider window on the waveform itself, for `loudness`.
+    gauge = audioContext.createAnalyser();
+    gauge.fftSize = 2048;
+    source.connect(gauge);
+    gaugeData = new Float32Array(gauge.fftSize);
   } catch {
     analyser = null;
+    gauge = null;
   }
 
   const startedAt = Date.now();
@@ -219,6 +241,14 @@ export async function startRecording(): Promise<RecorderHandle> {
       for (const v of levelData) sum += v;
       return Math.min(1, sum / levelData.length / 128);
     },
+    loudness: () => {
+      if (!gauge || !gaugeData) return 0;
+      gauge.getFloatTimeDomainData(gaugeData);
+      let squares = 0;
+      for (const sample of gaugeData) squares += sample * sample;
+      // Speech sits around a tenth of full scale; the meter runs 0-1.
+      return Math.min(1, Math.sqrt(squares / gaugeData.length) * LOUDNESS_GAIN);
+    },
   };
 }
 
@@ -296,7 +326,7 @@ export async function transcribeRecording(args: {
   blob: Blob;
   mimeType: string;
   client?: ConvexClient | null;
-  /** Terms likely to appear — the brief's title and audience work well. */
+  /** Terms likely to appear: the brief's title and audience work well. */
   prompt?: string;
   /** Lets the writer stop an in-flight transcription. */
   signal?: AbortSignal;

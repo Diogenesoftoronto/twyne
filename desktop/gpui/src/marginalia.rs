@@ -769,7 +769,7 @@ mod tests {
             author_kind: UserCommentAuthor::User,
             persona_id: None,
             color: None,
-            text: "  Café — exactly typed.  ".into(),
+            text: "  Café, exactly typed.  ".into(),
             created_at: 2000,
             extra: ExtraFields::new(),
         }

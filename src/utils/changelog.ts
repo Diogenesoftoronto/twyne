@@ -1,6 +1,6 @@
 /**
  * Minimal CHANGELOG.md reader for the downloads page's release-notes
- * section. The changelog is the release notes — parsed at build time from
+ * section. The changelog is the release notes, parsed at build time from
  * the repo's own file so visitors read what changed without leaving the
  * site, and the notes can never drift from the published history.
  *

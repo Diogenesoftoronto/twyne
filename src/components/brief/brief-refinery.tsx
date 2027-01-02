@@ -23,13 +23,13 @@ const FIELDS: FieldDef[] = [
     label: "Working Title",
     numeral: "I",
     hint: "Give the piece a working name so the room has something to hold onto.",
-    placeholder: "A working title — anything you can carry across a desk",
+    placeholder: "A working title, anything you can carry across a desk",
   },
   {
     key: "format",
     label: "Format",
     numeral: "II",
-    hint: "Essay, memo, chapter, dispatch, proposal, profile, polemic — or something stranger.",
+    hint: "Essay, memo, chapter, dispatch, proposal, profile, polemic, or something stranger.",
     placeholder: "Essay",
   },
   {

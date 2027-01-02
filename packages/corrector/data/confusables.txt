@@ -1,0 +1,418 @@
+# Words that are written for one another. Each line is a set, then what each one
+# is for. The engine weighs which of them the words around it call for.
+# `~` marks a set whose members are slips of the finger rather than of the mind,
+# `!` one that everybody mixes up now and then: these are questioned more readily.
+! their there they're | *Their* belongs to them, *there* is a place, *they're* is they are.
+! your you're | *Your* belongs to you; *you're* is you are.
+! its it's | *Its* belongs to it; *it's* is it is, or it has.
+! whose who's | *Whose* asks who owns it; *who's* is who is, or who has.
+! were we're where | *Were* is a verb, *we're* is we are, *where* is a place.
+! to too two | *To* goes somewhere, *too* is also or more than enough, *two* is a number.
+! then than | *Then* is about time; *than* compares.
+! affect effect | To *affect* is to change something; an *effect* is the change.
+affects effects | *Affects* is what it does; *effects* are what follows.
+affected effected | *Affected* is changed; *effected* is brought about.
+! accept except | To *accept* is to take; *except* leaves out.
+! loose lose | *Loose* is not tight; to *lose* is to mislay or be beaten.
+! choose chose | *Choose* is now; *chose* is then.
+! lead led | *Lead* is now, or the metal; *led* is then.
+! past passed | *Past* is a place or a time; *passed* is the verb.
+! quiet quite quit | *Quiet* is without noise, *quite* is fairly, *quit* is stop.
+! weather whether | *Weather* is rain and sun; *whether* is if.
+! here hear | *Here* is this place; to *hear* is to listen.
+! knew new | *Knew* is the past of know; *new* is not old.
+! know now no | To *know* is to be sure, *now* is this moment, *no* is not any.
+! through threw though thought | *Through* is from end to end, *threw* is the past of throw, *though* is although.
+principal principle | A *principal* is a head or the main thing; a *principle* is a rule.
+principals principles | *Principals* are heads; *principles* are rules.
+complement compliment | A *complement* completes; a *compliment* praises.
+complements compliments | *Complements* complete; *compliments* praise.
+complementary complimentary | *Complementary* things complete each other; *complimentary* things are free, or flattering.
+stationary stationery | *Stationary* stands still; *stationery* is paper.
+desert dessert | A *desert* is dry; a *dessert* is sweet.
+! advice advise | *Advice* is given; to *advise* is to give it.
+! breath breathe | A *breath* is taken; to *breathe* is to take it.
+bare bear | *Bare* is uncovered; to *bear* is to carry or put up with.
+brake break | A *brake* stops a car; a *break* is a crack or a rest.
+! buy by bye | To *buy* is to pay for, *by* is next to or through, *bye* is a farewell.
+cell sell | A *cell* is a small room; to *sell* is to take money for.
+cite site sight | To *cite* is to quote, a *site* is a place, *sight* is seeing.
+coarse course | *Coarse* is rough; a *course* is a path or a class.
+conscience conscious conscientious | A *conscience* knows right from wrong; *conscious* is awake, or aware.
+council counsel | A *council* meets; *counsel* is advice.
+cue queue | A *cue* is a signal; a *queue* is a line.
+dairy diary | A *dairy* has milk; a *diary* has days.
+device devise | A *device* is a thing; to *devise* is to think it up.
+discreet discrete | *Discreet* is careful; *discrete* is separate.
+draw drawer | To *draw* is to pull or sketch; a *drawer* slides.
+dual duel | *Dual* is double; a *duel* is a fight.
+dying dyeing | *Dying* ends a life; *dyeing* changes a colour.
+elicit illicit | To *elicit* is to draw out; *illicit* is not allowed.
+eminent imminent | *Eminent* is famous; *imminent* is about to happen.
+ensure insure assure | *Ensure* is make certain, *insure* is cover against loss, *assure* is tell someone.
+envelop envelope | To *envelop* is to wrap; an *envelope* holds a letter.
+fair fare | *Fair* is just or light; a *fare* is what a ride costs.
+farther father further | *Farther* is more distant; a *father* is a parent.
+flair flare | *Flair* is talent; a *flare* is a burst of light.
+flea flee | A *flea* bites; to *flee* is to run away.
+flour flower | *Flour* makes bread; a *flower* grows.
+formally formerly | *Formally* is with ceremony; *formerly* is before.
+forth fourth | *Forth* is onward; *fourth* comes after third.
+foul fowl | *Foul* is nasty; a *fowl* is a bird.
+gait gate | A *gait* is a way of walking; a *gate* opens.
+gorilla guerrilla | A *gorilla* is an ape; a *guerrilla* is a fighter.
+grate great | To *grate* is to scrape; *great* is large or very good.
+hair hare heir | *Hair* grows, a *hare* runs, an *heir* inherits.
+heal heel | To *heal* is to mend; a *heel* is part of a foot.
+heard herd | *Heard* is the past of hear; a *herd* is cattle.
+hoard horde | A *hoard* is a hidden store; a *horde* is a crowd.
+hoarse horse | *Hoarse* is a rough voice; a *horse* gallops.
+hole whole | A *hole* is a gap; the *whole* is all of it.
+idle idol | *Idle* is doing nothing; an *idol* is worshipped.
+incidence incidents | *Incidence* is how often; *incidents* are events.
+instance instants | An *instance* is an example; *instants* are moments.
+knight night | A *knight* has armour; *night* is dark.
+knot not | A *knot* is tied; *not* is no.
+later latter | *Later* is after; the *latter* is the second of two.
+lessen lesson | To *lessen* is to reduce; a *lesson* teaches.
+lightening lightning | *Lightening* is making lighter; *lightning* strikes.
+loan lone | A *loan* is lent; *lone* is alone.
+made maid | *Made* is the past of make; a *maid* cleans.
+mail male | *Mail* is letters; *male* is a sex.
+main mane | *Main* is chief; a *mane* is a horse's hair.
+manner manor | A *manner* is a way; a *manor* is a house.
+meat meet | *Meat* is food; to *meet* is to come together.
+moral morale | A *moral* is a lesson; *morale* is spirit.
+morning mourning | *Morning* is early; *mourning* is grief.
+pain pane | *Pain* hurts; a *pane* is glass.
+pair pear | A *pair* is two; a *pear* is fruit.
+patience patients | *Patience* waits; *patients* see a doctor.
+peace piece | *Peace* is quiet; a *piece* is a part.
+peak peek pique | A *peak* is a top, a *peek* is a look, *pique* is hurt pride.
+personal personnel | *Personal* is private; *personnel* are staff.
+plain plane | *Plain* is simple; a *plane* flies.
+poor pore pour | *Poor* is without money, to *pore* is to study, to *pour* is to tip out.
+pray prey | To *pray* is to ask God; *prey* is hunted.
+precede proceed | To *precede* is to go before; to *proceed* is to go on.
+presence presents | *Presence* is being there; *presents* are gifts.
+profit prophet | A *profit* is money; a *prophet* foretells.
+rain reign rein | *Rain* falls, a *reign* is a king's, a *rein* is a horse's.
+raise rise | You *raise* something; it *rises* by itself.
+rapped wrapped | *Rapped* is knocked; *wrapped* is covered.
+right write rite | *Right* is correct, to *write* is to set down words, a *rite* is a ceremony.
+road rode | A *road* is a way; *rode* is the past of ride.
+role roll | A *role* is a part to play; to *roll* is to turn over.
+root route | A *root* is under a plant; a *route* is a way.
+sail sale | A *sail* catches wind; a *sale* is of goods.
+scene seen | A *scene* is a place or part of a play; *seen* goes with have or be.
+sea see | The *sea* is water; to *see* is to look.
+seam seem | A *seam* joins cloth; to *seem* is to appear.
+sense since | *Sense* is judgement; *since* is from then, or because.
+serial cereal | A *serial* comes in parts; *cereal* is breakfast.
+shear sheer | To *shear* is to cut; *sheer* is steep, thin or utter.
+shone shown | *Shone* gave light; *shown* was put on view.
+sole soul | *Sole* is only; a *soul* is a spirit.
+some sum | *Some* is a few; a *sum* is a total.
+son sun | A *son* is a child; the *sun* shines.
+stair stare | A *stair* is a step; to *stare* is to look hard.
+stake steak | A *stake* is a post or a bet; a *steak* is meat.
+steal steel | To *steal* is to take; *steel* is metal.
+straight strait | *Straight* is without a bend; a *strait* is narrow water.
+suite sweet | A *suite* is a set of rooms; *sweet* is sugary.
+tail tale | A *tail* wags; a *tale* is told.
+team teem | A *team* plays; to *teem* is to swarm.
+tide tied | The *tide* goes out; *tied* is knotted.
+throne thrown | A *throne* is sat on; *thrown* is the past of throw.
+toe tow | A *toe* is on a foot; to *tow* is to pull.
+vain vein vane | *Vain* is proud, or useless; a *vein* carries blood; a *vane* turns in the wind.
+vale veil | A *vale* is a valley; a *veil* hides a face.
+waist waste | A *waist* is round the middle; to *waste* is to squander.
+wait weight | To *wait* is to stay; *weight* is heaviness.
+waive wave | To *waive* is to give up a right; to *wave* is to move a hand.
+wander wonder | To *wander* is to roam; to *wonder* is to ask yourself.
+wandered wondered | *Wandered* is roamed; *wondered* is asked oneself.
+wandering wondering | *Wandering* is roaming; *wondering* is asking oneself.
+warn worn | To *warn* is to tell of danger; *worn* is used, or on somebody.
+way weigh | A *way* is a road or a method; to *weigh* is to measure weight.
+weak week | *Weak* is not strong; a *week* is seven days.
+wear ware | To *wear* is to have on; *ware* is goods.
+which witch | *Which* is a question; a *witch* casts spells.
+wood would | *Wood* comes from trees; *would* is a verb.
+yoke yolk | A *yoke* joins oxen; a *yolk* is in an egg.
+allusion illusion | An *allusion* hints; an *illusion* deceives.
+altar alter | An *altar* is in a church; to *alter* is to change.
+appraise apprise | To *appraise* is to value; to *apprise* is to inform.
+ascent assent | An *ascent* goes up; *assent* agrees.
+born borne | *Born* is come into the world; *borne* is carried.
+canvas canvass | *Canvas* is cloth; to *canvass* is to ask for votes.
+capital capitol | A *capital* is a city, or money; a *capitol* is a building.
+censor censure | To *censor* is to cut; to *censure* is to blame.
+climactic climatic | *Climactic* is at the peak; *climatic* is of the weather.
+clothes cloths | *Clothes* are worn; *cloths* are pieces of cloth.
+decent descent | *Decent* is proper; a *descent* goes down.
+defuse diffuse | To *defuse* is to make safe; to *diffuse* is to spread.
+disburse disperse | To *disburse* is to pay out; to *disperse* is to scatter.
+faint feint | *Faint* is weak; a *feint* is a trick.
+flaunt flout | To *flaunt* is to show off; to *flout* is to ignore a rule.
+hangar hanger | A *hangar* holds aeroplanes; a *hanger* holds coats.
+ingenious ingenuous | *Ingenious* is clever; *ingenuous* is innocent.
+lose loss | To *lose* is the verb; a *loss* is the thing.
+marshal martial | A *marshal* is an officer; *martial* is of war.
+medal metal meddle | A *medal* is won, *metal* is iron or tin, to *meddle* is to interfere.
+miner minor | A *miner* digs; *minor* is small.
+naval navel | *Naval* is of ships; a *navel* is a belly button.
+palate palette pallet | A *palate* tastes, a *palette* holds paint, a *pallet* holds goods.
+peal peel | A *peal* is of bells; to *peel* is to take the skin off.
+pedal peddle petal | A *pedal* is pushed, to *peddle* is to sell, a *petal* is on a flower.
+perspective prospective | A *perspective* is a view; *prospective* is likely to be.
+prescribe proscribe | To *prescribe* is to order; to *proscribe* is to forbid.
+respectfully respectively | *Respectfully* is with respect; *respectively* is in that order.
+ring wring | To *ring* is to sound; to *wring* is to twist.
+sleight slight | *Sleight* is of hand; *slight* is small.
+statue statute stature | A *statue* is carved, a *statute* is a law, *stature* is height.
+taught taut | *Taught* is the past of teach; *taut* is tight.
+venal venial | *Venal* can be bribed; *venial* can be forgiven.
+veracious voracious | *Veracious* is truthful; *voracious* is greedy.
+wary weary | *Wary* is careful; *weary* is tired.
+whine wine | To *whine* is to complain; *wine* is drunk.
+wreath wreathe | A *wreath* is flowers; to *wreathe* is to encircle.
+well we'll | *Well* is in good health; *we'll* is we will.
+ill i'll | *Ill* is sick; *I'll* is I will.
+lets let's | *Lets* allows; *let's* is let us.
+hell he'll | *Hell* is below; *he'll* is he will.
+wont won't | *Wont* is a habit; *won't* is will not.
+cant can't | *Cant* is empty talk; *can't* is cannot.
+shell she'll | A *shell* is on a beach; *she'll* is she will.
+id i'd | *Id* is from Freud; *I'd* is I had, or I would.
+sit set | You *sit* down; you *set* something down.
+~ from form
+~ of off
+~ of if
+~ or of
+~ or for
+~ on in
+~ on of
+~ on no
+~ is in
+~ is it
+~ is his
+~ it if
+~ it in
+~ an and
+~ and any
+~ an any
+~ as at
+~ as is
+~ has as
+~ at a
+~ the then
+~ the they
+~ the he
+~ they then
+~ them then
+~ this his
+~ he her
+~ her here
+~ our or
+~ our out
+~ are our
+~ be by
+~ be he
+~ but put
+~ but bit
+~ you your
+~ they them
+~ when went
+~ want what
+~ what that
+~ that than
+~ who how
+~ was saw
+~ was has
+~ with which
+~ were was
+~ will well
+~ been being
+~ been bean
+~ from fro
+~ for four fore
+~ own won
+~ own on
+~ my may
+~ any nay
+~ man many
+~ only on
+~ even ever
+~ ever every
+~ every very
+~ over offer
+~ trail trial
+~ casual causal
+~ angel angle
+~ united untied
+~ marital martial
+~ manger manager
+~ scared sacred
+~ calender calendar
+~ through thorough
+~ tough though
+~ thing think
+~ things thinks
+~ felt left
+~ live life
+~ sign sing
+~ widow window
+~ filed field
+~ files flies
+~ signal single
+~ diner dinner
+~ latter letter
+~ brought bought
+~ word work world
+~ words works worlds
+~ hard heard
+~ head heard
+~ hand had
+~ hers here
+~ look took
+~ like life
+~ just must
+~ back black
+~ lack lake
+~ there three
+~ these three
+~ thee the
+~ were wear
+~ story sorry
+~ door poor
+~ house horse
+~ mouth month
+~ board broad
+~ bread beard
+~ breast beast
+~ create crate
+~ county country
+~ further father
+~ finger figure
+~ prefect perfect
+~ expect except
+~ expand expend
+~ except expect
+~ party partly
+~ pubic public
+~ asses assess
+~ reality realty
+~ united unite
+~ singe single
+~ staring starring starting
+~ striped stripped
+~ planed planned
+~ hoping hopping
+~ hoped hopped
+~ taped tapped
+~ scrap scrape
+~ later letter
+~ ones once
+~ your you
+~ mush much
+~ sand and
+~ ant and
+~ chance change
+~ changed chanced
+~ dose does
+~ dies dyes
+~ causal casual
+~ costumes customs
+~ custom costume
+~ addition edition
+~ adapt adopt
+~ adapted adopted
+~ belief believe
+~ relief relieve
+~ prove proof
+~ safe save
+~ grief grieve
+~ bath bathe
+~ cloth clothe
+~ loath loathe
+~ sooth soothe
+~ teeth teethe
+~ human humane
+~ carton cartoon
+~ statement settlement
+~ intense intents
+~ prosecute persecute
+~ emigrate immigrate
+~ elude allude
+~ collage college
+~ comma coma
+~ costal coastal
+~ ballet ballot
+~ biding bidding
+~ bating batting
+~ slaver slave
+~ slow show
+~ smell small
+~ snack snake
+~ sever severe
+~ solider soldier
+~ corps corpse
+~ quote quota
+~ quarts quartz
+~ rational rationale
+~ aide aid
+~ aisle isle
+~ allowed aloud
+~ already ready
+~ apart part
+~ assistance assistants
+~ attendance attendants
+~ base bass
+~ beach beech
+~ been bin
+~ berry bury
+~ berth birth
+~ blew blue
+~ board bored
+~ bough bow
+~ boy buoy
+~ cast caste
+~ chord cord
+~ cheap cheep
+~ creak creek
+~ crews cruise
+~ dear deer
+~ die dye
+~ earn urn
+~ fir fur
+~ flew flu flue
+~ hail hale
+~ hall haul
+~ him hymn
+~ hour our
+~ key quay
+~ lain lane
+~ leak leek
+~ lie lye
+~ links lynx
+~ mind mined
+~ missed mist
+~ none nun
+~ oar ore
+~ one won
+~ paws pause
+~ pole poll
+~ praise prays
+~ read red
+~ sauce source
+~ scent sent cent
+~ sew sow so
+~ side sighed
+~ stile style
+~ ton tonne tun
+~ vary very
+~ wail whale
+~ wet whet
+~ wholly holy
+~ worst worse
+~ wrote rote

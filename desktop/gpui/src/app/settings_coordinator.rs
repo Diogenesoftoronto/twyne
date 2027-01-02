@@ -70,7 +70,7 @@ impl WritingRoom {
         self.cast.route = None;
         self.rubric.route = false;
         self.apparatus.route = false;
-        self.find_visible = false;
+        self.retire_find(cx);
         self.source_go_to_line = false;
         self.new_folio_form = false;
         window.focus(

@@ -151,7 +151,7 @@ export const DeveloperAccess = component$(() => {
             class="text-[0.65rem] tracking-[0.14em] uppercase text-[var(--color-accent-green)] mb-2"
             style={{ fontFamily: "var(--font-typewriter)" }}
           >
-            Copy this token now — it won&apos;t be shown again
+            Copy this token now; it won&apos;t be shown again
           </p>
           <textarea
             readOnly

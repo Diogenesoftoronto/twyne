@@ -58,7 +58,7 @@ export async function reviewHouseStyle(
   if (!draft.trim())
     throw new Error("Add manuscript text before asking for feedback.");
   const window = selectPassageWindow(draft, rule?.text ?? "", 16_000);
-  const standard = rule ? rule.kind + " — " + rule.text : "";
+  const standard = rule ? rule.kind + ": " + rule.text : "";
   const extraction = await extract({
     state: window.state,
     fields: {

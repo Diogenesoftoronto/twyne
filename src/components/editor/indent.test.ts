@@ -44,7 +44,7 @@ describe("indent", () => {
         editor.commands.indent();
         expect(editor.commands.outdent()).toBe(true);
         expect(html()).not.toContain("data-indent");
-        // Nothing left to give back — the command reports no change.
+        // Nothing left to give back; the command reports no change.
         expect(editor.commands.outdent()).toBe(false);
       },
     );

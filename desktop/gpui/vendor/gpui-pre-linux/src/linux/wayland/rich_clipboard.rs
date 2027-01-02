@@ -32,6 +32,11 @@ use wayland_client::{
 pub const NATIVE_MIME: &str = "application/x-twyne-rich-fragment+json";
 pub const MAX_BYTES: usize = 64 * 1024 * 1024;
 pub const MAX_HTML_BYTES: usize = 32 * 1024 * 1024;
+/// The largest picture the manuscript takes, and one byte more to tell.
+const MAX_PICTURE_BYTES: usize = 10 * 1024 * 1024 + 1;
+const MAX_FILES_BYTES: usize = 1024 * 1024;
+const FILES_MIME: &str = "text/uri-list";
+const PICTURE_MIMES: [&str; 4] = ["image/png", "image/jpeg", "image/webp", "image/gif"];
 const MAX_TRANSFERS: usize = 8;
 const MAX_OFFERS: usize = 8;
 const MAX_MIMES: usize = 64;
@@ -140,6 +145,11 @@ pub struct ReceivedFormats {
     pub html: Option<String>,
     pub native_metadata: Option<String>,
     pub rtf_offered: bool,
+    /// A copied picture, or why it could not be read. It never keeps the words
+    /// from arriving, and is left alone when another Twyne wrote the clipboard.
+    pub picture: Option<Result<Vec<u8>>>,
+    /// The addresses of copied files, one to a line.
+    pub files: Option<String>,
 }
 
 struct Shared {
@@ -319,6 +329,8 @@ impl PendingRead {
             html: None,
             native_metadata: None,
             rtf_offered: pipes.rtf_offered,
+            picture: None,
+            files: None,
         };
         let mut budget = MAX_BYTES;
         for (kind, fd) in pipes.pipes {
@@ -335,13 +347,26 @@ impl PendingRead {
                 self.deadline,
                 pipes.selection,
                 budget.min(kind.limit()),
-            )?;
+            );
+            match kind {
+                MimeKind::Files => {
+                    result.files = bytes.ok().and_then(|bytes| String::from_utf8(bytes).ok());
+                    continue;
+                }
+                MimeKind::Picture => {
+                    result.picture = Some(bytes);
+                    continue;
+                }
+                _ => {}
+            }
+            let bytes = bytes?;
             budget -= bytes.len();
             let value = String::from_utf8(bytes).context("Wayland clipboard data is not UTF-8")?;
             match kind {
                 MimeKind::Text => result.text = Some(value),
                 MimeKind::Html => result.html = Some(value),
                 MimeKind::Native => result.native_metadata = Some(value),
+                MimeKind::Files | MimeKind::Picture => {}
             }
         }
         check_live(
@@ -364,11 +389,15 @@ enum MimeKind {
     Text,
     Html,
     Native,
+    Files,
+    Picture,
 }
 impl MimeKind {
     fn limit(self) -> usize {
         match self {
             Self::Html => MAX_HTML_BYTES,
+            Self::Files => MAX_FILES_BYTES,
+            Self::Picture => MAX_PICTURE_BYTES,
             _ => MAX_BYTES,
         }
     }
@@ -644,6 +673,8 @@ impl RichClipboard {
                         bail!("The Wayland clipboard offer was destroyed");
                     }
                     let selection = self.handle.0.shared.token();
+                    let offers = |mime: &str| offer.mimes.iter().any(|item| item == mime);
+                    let foreign = !offers(NATIVE_MIME);
                     let wanted = [
                         (
                             MimeKind::Text,
@@ -665,6 +696,17 @@ impl RichClipboard {
                             HTML_MIMES
                                 .iter()
                                 .find(|mime| offer.mimes.iter().any(|item| item == **mime))
+                                .copied(),
+                        ),
+                        (
+                            MimeKind::Files,
+                            (foreign && offers(FILES_MIME)).then_some(FILES_MIME),
+                        ),
+                        (
+                            MimeKind::Picture,
+                            PICTURE_MIMES
+                                .iter()
+                                .find(|mime| foreign && offers(mime))
                                 .copied(),
                         ),
                     ];

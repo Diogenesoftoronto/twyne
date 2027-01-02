@@ -14,6 +14,9 @@ interface NumericStepperProps extends NumericBounds {
   suffix?: string;
   disabled?: boolean;
   density?: "regular" | "compact";
+  /** The caller's own rule refused this value; `describedBy` names the reason. */
+  invalid?: boolean;
+  describedBy?: string;
   class?: string;
   title?: string;
   onValue$: PropFunction<(value: number | null) => void>;
@@ -113,6 +116,8 @@ export const NumericStepper = component$<NumericStepperProps>((props) => {
           placeholder={props.placeholder}
           disabled={props.disabled}
           aria-label={props.ariaLabel}
+          aria-invalid={props.invalid}
+          aria-describedby={props.describedBy}
           onInput$={(_, element) => {
             const next = element.value === "" ? null : Number(element.value);
             props.onValue$(Number.isFinite(next) ? next : null);
@@ -149,3 +154,44 @@ export const NumericStepper = component$<NumericStepperProps>((props) => {
     </div>
   );
 });
+
+interface NumberFieldProps extends NumericBounds {
+  value: number | "" | null | undefined;
+  id?: string;
+  /** Not needed where a label already names the field. */
+  ariaLabel?: string;
+  placeholder?: string;
+  title?: string;
+  disabled?: boolean;
+  /**
+   * Called when the writer is done. A number it answers with is shown in place
+   * of what was typed.
+   */
+  onCommit$: PropFunction<(value: number | null) => number | void>;
+}
+
+/**
+ * The field alone, for a measure set among words, where the stepper's keys
+ * would crowd it. It has no styles of its own.
+ */
+export const NumberField = component$<NumberFieldProps>((props) => (
+  <input
+    id={props.id}
+    type="number"
+    min={props.min}
+    max={props.max}
+    step={props.step ?? 1}
+    value={props.value ?? ""}
+    placeholder={props.placeholder}
+    title={props.title}
+    disabled={props.disabled}
+    aria-label={props.ariaLabel}
+    onChange$={async (_, input) => {
+      const typed = input.value.trim() === "" ? null : Number(input.value);
+      const kept = await props.onCommit$(
+        typed !== null && Number.isFinite(typed) ? typed : null,
+      );
+      if (typeof kept === "number") input.value = String(kept);
+    }}
+  />
+));

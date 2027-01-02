@@ -468,6 +468,42 @@ describe("resident connected SDK transport (local fixture, no real account)", ()
     });
   });
 
+  test("field names Convex reserves cross the wire in both directions", async () => {
+    const f = fixture();
+    const receipt = await f.signIn();
+    const catalog = {
+      data: [
+        {
+          id: "notes",
+          label: "Notes",
+          resources_allowed: true,
+          tools: [
+            {
+              name: "search",
+              inputSchema: { type: "object", $schema: "https://example.org/s" },
+            },
+          ],
+        },
+      ],
+    };
+    f.catalog(JSON.stringify(catalog));
+    expect(
+      await f.connected.request(receipt.leaseId, "knowledge.sources", {}),
+    ).toEqual(catalog);
+    const call = (value: Record<string, unknown>) =>
+      f.connected.request(receipt.leaseId, "knowledge.call", {
+        sourceId: "notes",
+        tool: "search",
+        arguments: value,
+      });
+    await call({ $ref: "#/x" });
+    await call({ query: "plain" });
+    const sent = f.requests
+      .filter((request) => request.body.path === "knowledge:call")
+      .map((request) => request.body.args[0].arguments);
+    expect(sent).toEqual(['{"$ref":"#/x"}', { query: "plain" }]);
+  });
+
   test("a keychain save finishing after sign-out cannot leave remembered credentials", async () => {
     const f = fixture();
     const entered = deferred(),

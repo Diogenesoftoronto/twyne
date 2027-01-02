@@ -9,7 +9,7 @@ import { reconcileTypstSource } from "./typst/document";
  *
  * The heavy work is delegated to `@lix-js/sdk` + `@lix-js/plugin-json`.
  * The file-backed primitives (`readFileAsJson` / `writeFileAsJson`) treat
- * a Lix "file" as a JSON document keyed by path — that's the contract
+ * a Lix "file" as a JSON document keyed by path. That's the contract
  * the rest of the app uses.
  */
 
@@ -457,7 +457,7 @@ export function splitBlocks(html: string): DraftBlock[] {
  *
  * Session changes clear this folio's caches. If a remote change-set
  * overwrites a block underneath us, the local html is by definition unchanged
- * too, so skipping the write is the correct outcome — the remote value wins,
+ * too, so skipping the write is the correct outcome: the remote value wins,
  * which is the point of pulling it.
  */
 const mirroredBlocks = new Map<string, Map<string, string>>();
@@ -477,7 +477,7 @@ export async function getDraftTypstSource(
  *
  * This used to `await` a SELECT-then-UPDATE per top-level block, in sequence.
  * Lix is SQLite compiled to WASM running on the main thread, and the JSON
- * change-control plugin records a change row per write — so a 300-paragraph
+ * change-control plugin records a change row per write, so a 300-paragraph
  * manuscript cost 600 serialized statements and 300 change records on every
  * autosave. `await` yielded to the microtask queue between them but the CPU
  * work stayed on the main thread, which is what made typing stutter after a
@@ -567,7 +567,7 @@ export async function getDraftBlocks(
 /**
  * Apply a block edit on an agent's branch, then return to the writer's
  * version so their working copy is untouched until they accept. Replaces the
- * broken file-based `writeDraftInVersion` — key_value isolates correctly.
+ * broken file-based `writeDraftInVersion`; key_value isolates correctly.
  */
 export async function writeBlockInVersion(
   versionId: string,

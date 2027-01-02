@@ -88,7 +88,7 @@ export function normalizeText(text: string): string {
 }
 
 /**
- * The first substantive sentence of a draft — a deterministic anchor for the
+ * The first substantive sentence of a draft: a deterministic anchor for the
  * local fallback generator, which has no model and so cannot call the tool.
  */
 export function firstSubstantiveSentence(

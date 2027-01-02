@@ -1,0 +1,609 @@
+# Phrases a reader has met a hundred times.
+cliche | [avoid|avoided|avoiding %me|it like the plague]
+cliche | [avoid|avoided|avoiding like the plague]
+cliche | [needle in a haystack]
+cliche | [quiet as a mouse]
+cliche | [let the cat out of the bag]
+cliche | [time stood still]
+cliche | [heart skipped|missed a beat]
+cliche | [%my blood ran|run cold]
+cliche | [blood ran cold]
+cliche | [white|pale as a sheet|ghost]
+cliche | [cold as ice]
+cliche | [light as a feather]
+cliche | [sigh of relief]
+cliche | [crystal clear]
+cliche | [clear as crystal|day]
+cliche | [clear as mud]
+cliche | [deafening silence]
+cliche | [silence was deafening]
+cliche | [dead of night]
+cliche | [butterflies in %my stomach]
+cliche | [breath %they didn't know|realize|realise %they was|were|had holding|held]
+# ~ goes by meaning, and the number says how near it has to be, in hundredths: 42 takes
+# chills, shudders and tingles for shivers, but not sweat
+cliche | [~shiver@42|~thrill@60 ran|run|runs|running|went|shot|crept|raced|trickled down|up|through %my spine|back|body|veins]
+cliche | [~shiver@42|~thrill@60 ran|run|runs|running|went|shot|crept|raced|trickled down|up|through the spine]
+cliche | [~shiver@42|~thrill@60 ran|run|went|shot|passed through %me]
+cliche | [~shiver@42|~thrill@60 down|up %my spine|spines|back|backs]
+cliche | [~shiver@42|~thrill@60 down|up the spine|spines]
+cliche | [sent|send|sends|sending ~shiver@42|~thrill@60 down|up|through %my spine|spines|back|backs|body|veins]
+cliche | [sent|send|sends|sending ~shiver@42|~thrill@60 down|up|through the spine|spines]
+cliche | [tears streamed|streaming|ran|running|rolled|rolling down %my face|cheeks|cheek]
+cliche | [single tear rolled|ran|slid down %my cheek]
+cliche | [with bated breath]
+cliche | [in the nick of time]
+cliche | [low - hanging fruit]
+cliche | [low hanging fruit]
+cliche | [outside the box]
+cliche | [outside of the box]
+cliche | [a dime a dozen]
+cliche | [tip of the iceberg]
+cliche | [a blessing in disguise]
+cliche | [the calm before the storm]
+cliche | [calm before the storm]
+cliche | [every cloud has a silver lining]
+cliche | [silver lining]
+cliche | [actions speak louder than words]
+cliche | [the grass is always greener]
+cliche | [easier said than done]
+cliche | [better late than never]
+cliche | [better safe than sorry]
+cliche | [the best of both worlds]
+cliche | [best of both worlds]
+cliche | [the ball is in %my court]
+cliche | [hit|hits|hitting the nail on the head]
+cliche | [bite|bit|biting the bullet]
+cliche | [beat|beating around|about the bush]
+cliche | [burn|burning|burned|burnt the midnight oil]
+cliche | [burning the candle at both ends]
+cliche | [add|adding|adds insult to injury]
+cliche | [back to square one]
+cliche | [back to the drawing board]
+cliche | [barking up the wrong tree]
+cliche | [between a rock and a hard place]
+cliche | [bit|bite|bitten off more than %they can|could chew]
+cliche | [by the skin of %my teeth]
+cliche | [can't judge a book by its cover]
+cliche | [cost|costs an arm and a leg]
+cliche | [cry|crying over spilled|spilt milk]
+cliche | [curiosity killed the cat]
+cliche | [cut|cutting|cuts corners]
+cliche | [cut to the chase]
+cliche | [devil's advocate]
+cliche | [the elephant in the room]
+cliche | [elephant in the room]
+cliche | [every fibre|fiber of %my being]
+cliche | [fit|fits as a fiddle]
+cliche | [fit like a glove]
+cliche | [fits like a glove]
+cliche | [game changer]
+cliche | [game - changer]
+cliche | [get|got|getting out of hand]
+cliche | [give|gave|given the benefit of the doubt]
+cliche | [go|going|goes the extra mile]
+cliche | [went the extra mile]
+cliche | [the extra mile]
+cliche | [happily ever after]
+cliche | [hang|hung|hanging by a thread]
+cliche | [head over heels]
+cliche | [hit|hits|hitting the sack|hay]
+cliche | [in a nutshell]
+cliche | [in the blink of an eye]
+cliche | [blink of an eye]
+cliche | [in the heat of the moment]
+cliche | [heat of the moment]
+cliche | [it takes two to tango]
+cliche | [jump|jumped|jumping on the bandwagon]
+cliche | [jump|jumped|jumping the gun]
+cliche | [kill|killed|killing two birds with one stone]
+cliche | [last straw]
+cliche | [let sleeping dogs lie]
+cliche | [like a deer in the|- headlights]
+cliche | [like a deer in headlights]
+cliche | [like a kid|child in a candy|sweet store|shop]
+cliche | [like a moth to a flame]
+cliche | [like a bat out of hell]
+cliche | [like a bull in a china shop]
+cliche | [like a fish out of water]
+cliche | [fish out of water]
+cliche | [peas in a pod]
+cliche | [like clockwork]
+cliche | [like father like son]
+cliche | [little did %they know]
+cliche | [long story short]
+cliche | [love at first sight]
+cliche | [make|makes|made ends meet]
+cliche | [method to %my madness]
+cliche | [miss|missed the boat]
+cliche | [more than meets the eye]
+cliche | [neck of the woods]
+cliche | [nip|nipped it in the bud]
+cliche | [no pain no gain]
+cliche | [on the same page]
+cliche | [on cloud nine]
+cliche | [on thin ice]
+cliche | [once in a blue moon]
+cliche | [only time will tell]
+cliche | [time will tell]
+cliche | [out of the blue]
+cliche | [out of the frying pan]
+cliche | [over the moon]
+cliche | [piece of cake]
+cliche | [play|playing|played with fire]
+cliche | [plenty of fish in the sea]
+cliche | [pull|pulling|pulled %my leg]
+cliche | [pull|pulled yourself|himself|herself|myself together]
+cliche | [pushing up daisies]
+cliche | [put|putting all %my eggs in one basket]
+cliche | [raining cats and dogs]
+cliche | [read|reading between the lines]
+cliche | [rome wasn't built in a day]
+cliche | [sick and tired]
+cliche | [sick as a dog]
+cliche | [sit|sat|sitting on the fence]
+cliche | [skeletons in the|%my closet|cupboard]
+cliche | [slept|sleep|sleeping like a baby|log]
+cliche | [smooth sailing]
+cliche | [spill|spilled|spilt the beans]
+cliche | [steal|stole %my thunder]
+cliche | [stick out like a sore thumb]
+cliche | [stuck out like a sore thumb]
+cliche | [strong as an ox]
+cliche | [take|took it with a grain|pinch of salt]
+cliche | [the apple of %my eye]
+cliche | [the best thing since sliced bread]
+cliche | [the last straw]
+cliche | [the rest is history]
+cliche | [the writing on the wall]
+cliche | [writing on the wall]
+cliche | [writing's on the wall]
+cliche | [think|thinking outside the box]
+cliche | [through thick and thin]
+cliche | [throw|threw|throwing caution to the wind]
+cliche | [throw|threw|thrown in the towel]
+cliche | [tick|ticking time bomb]
+cliche | [tried and true]
+cliche | [turn|turned|turning over a new leaf]
+cliche | [turned %my life upside down]
+cliche | [twist of fate]
+cliche | [under the weather]
+cliche | [up in arms]
+cliche | [up in the air]
+cliche | [vanished|disappeared into thin air]
+cliche | [out of thin air]
+cliche | [walk|walking on eggshells]
+cliche | [walked on eggshells]
+cliche | [weight of the world on %my shoulders]
+cliche | [weight of the world]
+cliche | [when hell freezes over]
+cliche | [when pigs fly]
+cliche | [wild goose chase]
+cliche | [with flying colours|colors]
+cliche | [without a care in the world]
+cliche | [without further ado]
+cliche | [wolf in sheep's clothing]
+cliche | [word of advice]
+cliche | [you can't have %my cake and eat it]
+cliche | [eyes|eye like saucers]
+cliche | [eyes as big|wide as saucers]
+cliche | [eyes sparkled|sparkling|sparkle|twinkled|twinkling|twinkle|shone|shining|danced|dancing|gleamed|gleaming with ~joy@42|~excitement@42|~mischief|mirth|merriment|glee]
+cliche | [face lit up]
+cliche | [%my eyes lit up]
+cliche | [heart was racing|pounding|hammering]
+cliche | [heart pounded|raced|hammered in %my chest]
+cliche | [%my heart sank]
+cliche | [%my stomach dropped|churned|lurched]
+cliche | [%my jaw dropped]
+cliche | [%my knees went|turned weak]
+cliche | [knees buckled]
+cliche | [legs turned|went to jelly]
+cliche | [world came crashing down]
+cliche | [%my whole life flashed before]
+cliche | [life flashed before %my eyes]
+cliche | [red as a beetroot|beet|tomato]
+cliche | [black as night|coal|pitch]
+cliche | [pitch black]
+cliche | [pitch - black]
+cliche | [bright and early]
+cliche | [sharp as a tack|razor]
+cliche | [stubborn as a mule]
+cliche | [thick as thieves]
+cliche | [tough as nails]
+cliche | [old as the hills]
+cliche | [dead as a doornail]
+cliche | [blind as a bat]
+cliche | [busy as a bee]
+cliche | [cool as a cucumber]
+cliche | [drunk as a skunk]
+cliche | [dry as a bone]
+cliche | [easy as pie]
+cliche | [flat as a pancake]
+cliche | [free as a bird]
+cliche | [good as gold]
+cliche | [good as new]
+cliche | [happy as a clam|lark]
+cliche | [hard as nails|stone]
+cliche | [innocent as a lamb]
+cliche | [mad as a hatter|march]
+cliche | [plain as day]
+cliche | [pretty as a picture]
+cliche | [proud as a peacock]
+cliche | [right as rain]
+cliche | [slippery as an eel]
+cliche | [slow as molasses]
+cliche | [sly as a fox]
+cliche | [snug as a bug]
+cliche | [solid as a rock]
+cliche | [steady as a rock]
+cliche | [straight as an arrow]
+cliche | [sturdy as an oak]
+cliche | [sweet as honey|sugar]
+cliche | [thin as a rail|rake]
+cliche | [ran|run|running like the wind]
+cliche | [spread like wildfire]
+cliche | [spreading like wildfire]
+cliche | [fought|fight tooth and nail]
+cliche | [tooth and nail]
+cliche | [at the drop of a hat]
+cliche | [at %my wits|wits' end]
+cliche | [at %my wit's end]
+cliche | [at a crossroads]
+cliche | [armed to the teeth]
+cliche | [as luck would have it]
+cliche | [at the crack of dawn]
+cliche | [crack of dawn]
+cliche | [bitter end]
+cliche | [bolt from the blue]
+cliche | [born with a silver spoon]
+cliche | [chip off the old block]
+cliche | [cold sweat]
+cliche | [cut from the same cloth]
+cliche | [dark and stormy night]
+cliche | [diamond in the rough]
+cliche | [drop|dropping|dropped like flies]
+cliche | [face the music]
+cliche | [faced the music]
+cliche | [few and far between]
+cliche | [for better or worse]
+cliche | [from the bottom of %my heart]
+cliche | [bottom of %my heart]
+cliche | [fresh as a daisy]
+cliche | [grasping|clutching at straws]
+cliche | [green with envy]
+cliche | [heart of gold]
+cliche | [in cold blood]
+cliche | [in broad daylight]
+cliche | [in the lap of luxury]
+cliche | [knight in shining armour|armor]
+cliche | [last - ditch effort|attempt]
+cliche | [leave|left no stone unturned]
+cliche | [no stone unturned]
+cliche | [lock|locked stock and barrel]
+cliche | [mind over matter]
+cliche | [nerves of steel]
+cliche | [nothing to write home about]
+cliche | [off the beaten track|path]
+cliche | [pain in the neck]
+cliche | [picture of health]
+cliche | [pillar of strength|society]
+cliche | [powers that be]
+cliche | [race against time|the clock]
+cliche | [rags to riches]
+cliche | [read|reads|reading %me like a book]
+cliche | [rude awakening]
+cliche | [sands of time]
+cliche | [see|saw eye to eye]
+cliche | [sea of faces]
+cliche | [shadow of %my former self]
+cliche | [ships that pass in the night]
+cliche | [sink or swim]
+cliche | [slept like a log]
+cliche | [so near and yet so far]
+cliche | [stand|stood the test of time]
+cliche | [test of time]
+cliche | [swept|sweep %me off %my feet]
+cliche | [the eleventh hour]
+cliche | [the end of the line]
+cliche | [the light at the end of the tunnel]
+cliche | [light at the end of the tunnel]
+cliche | [the straw that broke the camel's back]
+cliche | [the whole nine yards]
+cliche | [tie|tied|tying the knot]
+cliche | [to the bitter end]
+cliche | [took %my breath away]
+cliche | [takes|take %my breath away]
+cliche | [up the creek without a paddle]
+cliche | [water under the bridge]
+cliche | [wealth of experience|knowledge|information]
+cliche | [when push comes to shove]
+cliche | [push comes to shove]
+cliche | [wreak|wreaked|wreaking havoc]
+cliche | [at this juncture]
+cliche | [perfect storm]
+cliche | [paradigm shift]
+cliche | [win - win]
+cliche | [take it to the next level]
+cliche | [to the next level]
+cliche | [push|pushing|pushed the envelope]
+cliche | [hit the ground running]
+cliche | [move|moving|moved the needle]
+cliche | [boil|boiling the ocean]
+cliche | [food for thought]
+cliche | [the bottom line]
+cliche | [a stone's throw]
+cliche | [stone's throw from|away]
+cliche | [take|took the bull by the horns]
+cliche | [bull by the horns]
+cliche | [open %my can of worms]
+cliche | [can of worms]
+cliche | [the tables have|had turned]
+cliche | [turn|turned|turning a blind eye]
+cliche | [turned|turn a deaf ear]
+cliche | [drive|drives|driving|drove %me up the wall]
+cliche | [drop|dropped in the bucket|ocean]
+cliche | [a drop in the ocean|bucket]
+cliche | [bide|biding|bided %my time]
+cliche | [couldn't believe %my eyes|ears]
+cliche | [could cut the tension with a knife]
+cliche | [cut the tension with a knife]
+cliche | [tension was palpable]
+cliche | [the silence was palpable]
+cliche | [the air was thick with tension]
+cliche | [thick with tension]
+cliche | [electricity in the air]
+cliche | [sparks flew]
+cliche | [chiselled|chiseled jaw]
+cliche | [porcelain skin]
+cliche | [raven|ebony hair]
+cliche | [piercing blue eyes|eye]
+cliche | [steely gaze|eyes|glare]
+cliche | [lips curled into a smile|smirk]
+cliche | [smile didn't reach %my eyes]
+cliche | [smile that didn't reach %my eyes]
+cliche | [did not reach %my eyes]
+cliche? | [let out a breath]
+cliche? | [rolled %my eyes]
+cliche | [ran a hand|%my hand|fingers through %my hair]
+cliche | [ran %my fingers|hand|hands through %my hair]
+# a feeling, and never water, light or an army; those that nothing stands near go by name
+cliche | [a wave of ~sadness@50|~fear@50|~anger@50|~shame@49|~joy@47|~calm@50|~excitement@50|~emotion@50|~despair@50|relief|exhaustion|fatigue|tiredness|weariness|weakness|faintness|dizziness|nausea|sickness|horror|guilt|remorse|pride|indignation|homesickness|nostalgia|gratitude|euphoria|exhilaration|contentment|jealousy|desire|love washed|washes|swept|sweeps over|through]
+cliche | [~sadness@50|~fear@50|~anger@50|~shame@49|~joy@47|~calm@50|~excitement@50|~emotion@50|~despair@50|relief|exhaustion|fatigue|tiredness|weariness|weakness|faintness|dizziness|nausea|sickness|horror|guilt|remorse|pride|indignation|homesickness|nostalgia|gratitude|euphoria|exhilaration|contentment|jealousy|desire|love washed|washes|washing|swept|sweeps|sweeping|flooded|floods|flooding|surged|surges|surging|coursed|courses|coursing over|through]
+cliche | [awoke|woke|wakes with a start]
+cliche | [it was all a dream]
+cliche | [cold hard cash|truth|facts|fact]
+cliche | [stark contrast]
+cliche | [breath of fresh air]
+cliche | [a breath of fresh air]
+cliche | [labour|labor of love]
+cliche | [rich tapestry]
+cliche | [a testament to]
+cliche | [stands as a testament]
+
+# Plainer words for the office.
+jargon | [utilize|utilise] | use
+jargon | [utilized|utilised] | used
+jargon | [utilizes|utilises] | uses
+jargon | [utilizing|utilising] | using
+jargon | [utilization|utilisation] | use
+jargon? | [{facilitate}] | help / ease
+jargon? | [commence] | begin / start
+jargon? | [commenced] | began / started
+jargon? | [commencing] | beginning / starting
+jargon? | [terminate] | end / stop
+jargon? | [terminated] | ended / stopped
+jargon? | [ascertain] | find out
+jargon? | [ascertained] | found out
+jargon? | [endeavour|endeavor/VB,VBP] | try
+jargon? | [endeavoured|endeavored/VBD,VBN] | tried
+jargon? | [{assist}/V] <PRP,PRP$,DT,NNP,IN,TO> | help
+jargon? | [assistance] | help
+jargon? | [obtain] | get
+jargon? | [obtained] | got
+jargon? | [numerous] | many
+jargon? | [sufficient] | enough
+jargon? | [insufficient] | not enough
+jargon? | [additional] | more / extra
+jargon? | [subsequently] | later / then
+jargon? | [approximately] | about
+jargon? | [{prioritize|prioritise}] | put first
+jargon | [synergy|synergies]
+jargon? | [paradigm]
+jargon? | [holistic] | whole
+jargon | [actionable] | useful / practical
+jargon | [going forward] ,|<STOP> | from now on
+jargon | [moving forward] , | from now on
+jargon | [{touch} base] | talk
+jargon | [{circle} back] to|with|on | return
+jargon | [deep dive] | close look
+jargon | [impactful] | powerful / effective
+jargon | [learnings] | lessons
+jargon | [key takeaway|takeaways] | main point
+jargon | [value - add]
+jargon | [value add]
+jargon? | [bandwidth] to|for | time
+jargon | [incentivize|incentivise] | encourage
+jargon | [{reach} out to] | $1 / write to
+jargon | [ideation] | thinking
+jargon | [{ideate}] | think
+jargon | [best practices] | good practice
+jargon | [best - in - class] | best
+jargon | [core competency|competencies] | strength
+jargon | [mission - critical] | vital
+jargon | [mission critical] | vital
+jargon | [cutting - edge] | newest / latest
+jargon | [cutting edge] <NN,NNS> | newest / latest
+jargon | [state - of - the - art] | newest / latest
+jargon | [thought leader|leaders|leadership]
+jargon | [low - hanging fruit] | easy wins
+jargon | [move the goalposts]
+jargon | [drill down] | look closely
+jargon | [ecosystem] of <NNS>
+jargon | [leverage/VB,VBP] | use
+jargon | [leveraged/VBD,VBN] | used
+jargon | [leveraging] | using
+jargon | [stakeholders] | people involved
+jargon? | [robust] <NN> | strong
+jargon | [scalable]
+jargon | [streamline] | simplify
+jargon | [streamlined] | simplified
+jargon | [seamless] | smooth
+jargon | [seamlessly] | smoothly
+jargon | [{empower}] | let / help
+jargon | [aforementioned] | this / these
+jargon | [heretofore] | until now
+jargon | [hereinafter] | from here on
+jargon | [herein] | here
+jargon | [henceforth] | from now on
+jargon | [thereafter] | after that
+jargon | [therein] | in it
+jargon | [whereby] | by which
+jargon | [notwithstanding] <DT,PRP$> | despite
+jargon | [pursuant to] | under
+jargon | [per annum] | a year
+jargon | [as per] | as / according to
+jargon | [viz] | namely
+jargon? | [in lieu of] | instead of
+jargon? | [vis - à - vis] | about
+jargon? | [ameliorate] | improve
+jargon? | [cognisant|cognizant] | aware
+jargon? | [disseminate] | spread / send
+jargon? | [elucidate] | explain
+jargon? | [enumerate] | list
+jargon? | [expedite] | speed up
+jargon? | [fabricate] | make / make up
+jargon? | [initiate] | start
+jargon? | [initiated] | started
+jargon? | [necessitate|necessitates] | need & needs
+jargon? | [necessitated] | needed
+jargon? | [peruse] | read
+jargon? | [remuneration] | pay
+jargon? | [reside] | live
+jargon? | [resided] | lived
+jargon? | [requisite] | needed
+jargon? | [proficiency] | skill
+jargon? | [functionality] | features / use
+jargon? | [individuals/NNS] | people
+jargon? | [amongst] | among
+jargon? | [whilst] | while
+jargon? | [firstly] , | first
+jargon? | [secondly] , | second
+jargon? | [thirdly] , | third
+
+# Words that could be anything.
+vague | [things like that]
+vague | [and things]
+vague | [stuff like that]
+vague | [and stuff]
+vague | [and so on and so forth]
+vague | [a lot of things|stuff]
+vague | [lots of things|stuff]
+vague | [something or other]
+vague | [some thing or other]
+vague? | [nice/JJ] <NN,NNS>
+vague | [all sorts|kinds of things|stuff]
+vague | [whatnot]
+vague | [and the like]
+
+# One strong word for a weak one and its prop.
+stronger? | [very|really|so big] | huge / enormous
+stronger? | [very|really|so large] | huge / vast
+stronger? | [very|really|so small] | tiny / minute
+stronger? | [very little] | tiny / slight
+stronger? | [very good] | excellent / fine
+stronger? | [very|really|so bad] | terrible / dreadful
+stronger? | [very|really|so happy] | delighted / overjoyed
+stronger? | [very|really|so sad] | miserable / heartbroken
+stronger? | [very|really|so tired] | exhausted / worn out
+stronger? | [very|really|so angry] | furious / livid
+stronger? | [very|really|so scared] | terrified / petrified
+stronger? | [very|really|so afraid] | terrified / fearful
+stronger? | [very|really|so hot] | scorching / boiling
+stronger? | [very|really|so cold] | freezing / icy
+stronger? | [very|really|so hungry] | starving / ravenous
+stronger? | [very|really|so thirsty] | parched
+stronger? | [very old] | ancient / aged
+stronger? | [very young] | youthful / childlike
+stronger? | [very new] | brand new / fresh
+stronger? | [very|really|so fast] | swift / rapid
+stronger? | [very|really|so quick] | swift / rapid
+stronger? | [very|really|so slow] | sluggish / plodding
+stronger? | [very|really|so loud] | deafening / thunderous
+stronger? | [very|really|so quiet] | silent / hushed
+stronger? | [very|really|so bright] | dazzling / brilliant
+stronger? | [very|really|so dark] | pitch-dark / black
+stronger? | [very|really|so clean] | spotless / immaculate
+stronger? | [very|really|so dirty] | filthy / grimy
+stronger? | [very|really|so wet] | soaked / drenched
+stronger? | [very|really|so dry] | parched / arid
+stronger? | [very|really|so rich] | wealthy / loaded
+stronger? | [very|really|so poor] | destitute / penniless
+stronger? | [very|really|so clever] | brilliant / shrewd
+stronger? | [very|really|so smart] | brilliant / sharp
+stronger? | [very|really|so stupid] | idiotic / foolish
+stronger? | [very|really|so funny] | hilarious / uproarious
+stronger? | [very|really|so boring] | tedious / dull
+stronger? | [very|really|so interesting] | fascinating / gripping
+stronger? | [very|really|so beautiful] | gorgeous / stunning
+stronger? | [very|really|so pretty] | beautiful / lovely
+stronger? | [very|really|so ugly] | hideous / grotesque
+stronger? | [very|really|so strong] | powerful / sturdy
+stronger? | [very|really|so weak] | feeble / frail
+stronger? | [very|really|so hard] | gruelling / arduous
+stronger? | [very|really|so difficult] | arduous / gruelling
+stronger? | [very|really|so easy] | effortless / simple
+stronger? | [very|really|so important] | crucial / vital
+stronger? | [very|really|so necessary] | essential / vital
+stronger? | [very different] | distinct / unlike
+stronger? | [very|really|so careful] | cautious / meticulous
+stronger? | [very|really|so nervous] | anxious / jittery
+stronger? | [very|really|so worried] | anxious / distressed
+stronger? | [very|really|so excited] | thrilled / eager
+stronger? | [very|really|so surprised] | astonished / amazed
+stronger? | [very sure] | certain / positive
+stronger? | [very|really|so certain] | positive / convinced
+stronger? | [very|really|so serious] | grave / solemn
+stronger? | [very kind] | generous / gentle
+stronger? | [very|really|so nice] | pleasant / kind
+stronger? | [very|really|so polite] | courteous / gracious
+stronger? | [very|really|so rude] | insolent / brusque
+stronger? | [very|really|so brave] | fearless / courageous
+stronger? | [very|really|so shy] | timid / bashful
+stronger? | [very|really|so proud] | haughty / arrogant
+stronger? | [very|really|so jealous] | envious / covetous
+stronger? | [very|really|so lazy] | idle / indolent
+stronger? | [very|really|so busy] | swamped / hectic
+stronger? | [very|really|so crowded] | packed / teeming
+stronger? | [very|really|so empty] | deserted / bare
+stronger? | [very|really|so full] | crammed / brimming
+stronger? | [very|really|so heavy] | hefty / leaden
+stronger? | [very light] | weightless / feathery
+stronger? | [very|really|so thin] | gaunt / skinny
+stronger? | [very|really|so fat] | obese / corpulent
+stronger? | [very|really|so tall] | towering / lofty
+stronger? | [very short] | brief / squat
+stronger? | [very long] | lengthy / endless
+stronger? | [very|really|so wide] | broad / vast
+stronger? | [very|really|so deep] | profound / bottomless
+stronger? | [very|really|so sharp] | keen / razor-sharp
+stronger? | [very|really|so smooth] | sleek / polished
+stronger? | [very|really|so rough] | coarse / jagged
+stronger? | [very|really|so soft] | downy / velvety
+stronger? | [very|really|so sweet] | sugary / syrupy
+stronger? | [very|really|so tasty] | delicious / mouth-watering
+stronger? | [very|really|so expensive] | costly / dear
+stronger? | [very|really|so cheap] | dirt-cheap / inexpensive
+stronger? | [very|really|so painful] | excruciating / agonising
+stronger? | [very|really|so dangerous] | perilous / deadly
+stronger? | [very|really|so strange] | bizarre / uncanny
+stronger? | [very|really|so common] | widespread / everyday
+stronger? | [very|really|so rare] | scarce / exceptional
+stronger? | [very close] | near / intimate
+stronger? | [very often] | frequently / repeatedly
+stronger? | [very much] | greatly / a great deal
+stronger? | [very|really|so quickly] | swiftly / rapidly
+stronger? | [very|really|so slowly] | gradually / sluggishly
+stronger? | [very|really|so quietly] | silently / softly
+stronger? | [very|really|so loudly] | at the top of the voice / thunderously
+stronger? | [very well] | superbly / expertly
+stronger? | [very|really|so badly] | terribly / dreadfully

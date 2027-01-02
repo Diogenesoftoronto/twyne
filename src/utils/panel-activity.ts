@@ -2,7 +2,7 @@
  * Unread counts for the editorial board tabs.
  *
  * The four panels sit mounted-but-hidden, so work that lands in a panel the
- * writer isn't looking at is invisible — the background room can leave five
+ * writer isn't looking at is invisible, and the background room can leave five
  * notes in Cast and the writer, staring at Marginalia, never knows. This is
  * the smallest thing that fixes it: a count per tab, cleared when the tab is
  * opened.
@@ -17,7 +17,9 @@ export type PanelId =
   | "comments"
   | "citations"
   | "history"
-  | "tools";
+  | "tools"
+  | "story"
+  | "set";
 
 export type ActivityCounts = Record<PanelId, number>;
 
@@ -28,6 +30,8 @@ const EMPTY: ActivityCounts = {
   citations: 0,
   history: 0,
   tools: 0,
+  story: 0,
+  set: 0,
 };
 
 const counts: ActivityCounts = { ...EMPTY };

@@ -1,5 +1,5 @@
 /**
- * ATProto / Bluesky OAuth — client-only.
+ * ATProto / Bluesky OAuth, client-only.
  *
  * Everything here is reached through dynamic `import()` so the heavy
  * `@atproto/*` browser bundles never enter an SSR module graph (the same
@@ -198,7 +198,7 @@ async function restoreSession(): Promise<AtprotoSession | null> {
 /**
  * Redirects the browser to the Bluesky consent screen. Never returns.
  * @param handle  The user's full Bluesky handle (e.g. `alice.bsky.social`)
- *                or a DID. Required — the public PDS host (`bsky.social`)
+ *                or a DID. Required; the public PDS host (`bsky.social`)
  *                is not a valid identifier and will fail to resolve.
  */
 export async function signInWithBluesky(handle: string): Promise<void> {

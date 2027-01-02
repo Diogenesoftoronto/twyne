@@ -10,7 +10,7 @@ import { customDomainDnsRecordValidator } from "./lib/customDomainProvider";
 /**
  * One item of a per-user collection.
  *
- * Three collections — folios, custom personas, bibliography entries — used to
+ * Three collections (folios, custom personas, bibliography entries) used to
  * live as an array inside a single document each. Every edit rewrote the whole
  * document, and the collection could never outgrow Convex's 1MB document cap.
  * These tables replace that arrangement with a row per item.
@@ -160,7 +160,7 @@ export default defineSchema({
     .index("by_userId", ["userId"])
     .index("by_userId_streamId", ["userId", "streamId"])
     // The browser clears its own rows when a turn settles. This is for the
-    // turns whose browser never came back — a closed tab, a lost connection —
+    // turns whose browser never came back (a closed tab or a lost connection),
     // so the sweep can find them by age instead of scanning the table.
     .index("by_updatedAt", ["updatedAt"]),
 
@@ -286,6 +286,15 @@ export default defineSchema({
   })
     .index("by_userId", ["userId"])
     .index("by_tokenHash", ["tokenHash"]),
+
+  // A writer's own World Labs key, sealed. Only `atlas.ts` opens it.
+  atlasKeys: defineTable({
+    ownerId: v.string(),
+    iv: v.bytes(),
+    sealed: v.bytes(),
+    lastFour: v.string(),
+    savedAt: v.number(),
+  }).index("by_ownerId", ["ownerId"]),
 
   // Uploaded manuscript images. The editor stores the resolved URL in its
   // document while this row preserves ownership and the underlying storage
@@ -430,7 +439,7 @@ export default defineSchema({
     updatedAt: v.number(),
   }).index("by_userId", ["userId"]),
 
-  // ── Persona feedback notes — the room's marginalia, persisted per user. ──
+  // ── Persona feedback notes: the room's marginalia, persisted per user. ──
   // Stored server-side so a signed-in user can re-read their notes across
   // devices. Brief is denormalized so the panel can render summaries cheaply.
   personaNotes: defineTable({
@@ -507,7 +516,7 @@ export default defineSchema({
     .index("by_userId_folioId", ["userId", "folioId"])
     .index("by_userId_noteId", ["userId", "noteId"]),
 
-  // ── Rubric results — one per folio; legacy rows may omit folioId. ──
+  // ── Rubric results: one per folio; legacy rows may omit folioId. ──
   rubricResults: defineTable({
     userId: v.string(),
     folioId: v.optional(v.string()),
@@ -542,14 +551,14 @@ export default defineSchema({
     .index("by_userId_folioId", ["userId", "folioId"])
     .index("by_userId_suggestionId", ["userId", "suggestionId"]),
 
-  // ── Room settings (tunable assistance) — one per user, latest wins. ──
+  // ── Room settings (tunable assistance), one per user, latest wins. ──
   roomSettings: defineTable({
     userId: v.string(),
     settings: v.any(),
     updatedAt: v.number(),
   }).index("by_userId", ["userId"]),
 
-  // ── Appearance (theme) — one per user, latest wins.
+  // ── Appearance (theme): one per user, latest wins.
   // Its own table rather than a key inside `roomSettings`: that record is
   // written whole by the personas panel, which knows nothing about themes
   // and would drop the key on every assistance change. `updatedAt` is what
@@ -571,16 +580,16 @@ export default defineSchema({
     updatedAt: v.number(),
   }).index("by_userId", ["userId"]),
 
-  // ── Writer bibliographies — saved sources synced with folio state. ──
+  // ── Writer bibliographies: saved sources synced with folio state. ──
   bibliographies: defineTable({
     userId: v.string(),
     entries: v.array(v.any()),
     updatedAt: v.number(),
   }).index("by_userId", ["userId"]),
 
-  // ── Published pieces — public read-by-slug, owner-only writes. ──
+  // ── Published pieces: public read-by-slug, owner-only writes. ──
   // Each row is a snapshot of a folio at publish time. The slug is the
-  // ── Published pieces (post + blog). Same table — kind
+  // ── Published pieces (post + blog). Same table; kind
   // discriminates. The reader route is /<handle>/<slug> for writers who
   // have claimed a handle, falling back to /p/[slug] for legacy links.
   // The blog stream at /blog only shows "blog" pieces authored by an
@@ -657,7 +666,7 @@ export default defineSchema({
     addedAt: v.number(),
   }).index("by_userId", ["userId"]),
 
-  // ── Writer handles — one per user, claimed on first publish or from
+  // ── Writer handles: one per user, claimed on first publish or from
   // Settings. The handle is the public identity on share URLs
   // (/<handle>/<slug>) and profile pages (/<handle>). Lowercase,
   // slugified, validated in convex/profiles.ts. By-handle index is
@@ -885,7 +894,7 @@ export default defineSchema({
     .index("by_lixId", ["lixId"])
     .index("by_ownerId", ["ownerId"]),
 
-  // ── Push-serialization locks — one row per in-flight push. ──
+  // ── Push-serialization locks: one row per in-flight push. ──
   // Prevents two concurrent /lsp/push-v1 requests from both reading the
   // same base blob and the later write clobbering the earlier one.
   // Stale locks (older than LIX_LOCK_TTL_MS) are reclaimed automatically.
@@ -930,7 +939,7 @@ export default defineSchema({
     .index("by_userId", ["userId"])
     .index("by_lixId_userId", ["lixId", "userId"]),
 
-  // ── Mobile app waitlist — public, unauthenticated signups. ──
+  // ── Mobile app waitlist: public, unauthenticated signups. ──
   // One row per (email, platform); dedupe is enforced in convex/waitlist.ts
   // via the index below rather than a unique constraint (Convex has none).
   waitlist: defineTable({
@@ -939,7 +948,7 @@ export default defineSchema({
     createdAt: v.number(),
   }).index("by_email_platform", ["email", "platform"]),
 
-  // ── Rate-limit buckets — one row per (action, identifier). ──
+  // ── Rate-limit buckets: one row per (action, identifier). ──
   // Identifier is usually the user's Convex tokenIdentifier; for
   // unauthed paths (OTP request) it's the email or IP. `count` is
   // reset when `windowStart` is older than the action's window.

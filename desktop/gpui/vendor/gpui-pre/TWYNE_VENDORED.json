@@ -682,13 +682,35 @@
       {
         "path": "src/window.rs",
         "archiveSha256": "f8b04c37c6c18cc78b3ddd80844e5aa225e7ebafa689df5d04d1493fd45e61dc",
-        "currentSha256": "c92daa1dd3a3bdcb477bed4d9368f7c47851453c6a387d31aa793860abefbc9b"
+        "currentSha256": "a068d1fb4214e026c58bd28f48b8f3b3117c0c0a6d423186696668a7906d0e33"
+      },
+      {
+        "path": "src/style.rs",
+        "archiveSha256": "b4a0e838fc7050cef25f71aae623cf86010c2ec361600479d24ce1aaff91bdc1",
+        "currentSha256": "dfc06030c630ed9cd2be4e456692a361defbc84b186d427af48eeffbcc221d7f"
+      },
+      {
+        "path": "src/styled.rs",
+        "archiveSha256": "c6e62fe136bedf887ee755c886df5466d5fe0b398a004b35d1a3530fef809c8d",
+        "currentSha256": "3e172536e1efe390ba79d1991ff3e9f029f9218b98682f25b6d7e714785e8aaf"
+      },
+      {
+        "path": "src/taffy.rs",
+        "archiveSha256": "dd561fcc6b693cfcd15b343b5e2935b9cff2ee8fb373d5e7166ca71ff1f74880",
+        "currentSha256": "5e74e8fa3405505210622248f23de85deff87f74e5a26cfce2dbf7ee12470967"
+      },
+      {
+        "path": "src/assets.rs",
+        "archiveSha256": "44e116678b8b351ecb7fb45a3163b58288d551fbc72049ddc7a8d255d589bcff",
+        "currentSha256": "cc079b6848c3765c0dbed6102e62a6a89fe4a6cc87a468f5dafc833837127258"
       }
     ],
     "purpose": [
       "Premultiplied destination-multiply sprite scene and guarded opaque-backdrop API",
       "Live backend capability refuses unsupported formats before allocation/recording",
-      "One current tab order entry per focus identity, including cached paint replay"
+      "One current tab order entry per focus identity, including cached paint replay",
+      "Grid columns of different widths (GridTrack, Styled::grid_col_tracks) for manuscript tables",
+      "Averaged smaller copies of a picture painted at less than half its size (RenderImage::fitting)"
     ],
     "testsRecordedSeparately": [
       "desktop/gpui/target/verification/tab-stop-dedup-core-tests.log",

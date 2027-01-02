@@ -23,7 +23,7 @@ pub(super) struct ToolState {
     anchor: Option<PassageAnchor>,
     document: Option<RichDocument>,
     revision: u64,
-    kind: Option<ToolKind>,
+    pub(super) kind: Option<ToolKind>,
     highlight: Option<usize>,
     rhythm_task: Option<Task<()>>,
     store: Option<ToolStore>,

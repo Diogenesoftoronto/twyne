@@ -12,8 +12,8 @@
  * `ask` as a Noul. The form and the filed-brief review therefore grade
  * against one rubric and cannot disagree about what "Specific" means.
  *
- * Jev does not write, so every line a writer sees — facet names, the "Add"
- * line, the stranger's question — is authored here and selected by a
+ * Jev does not write, so every line a writer sees (facet names, the "Add"
+ * line, the stranger's question) is authored here and selected by a
  * judgement.
  */
 
@@ -485,33 +485,33 @@ export const FIELD_ARCHETYPES: Partial<Record<BriefField, ArchetypeSet>> = {
       {
         id: "newcomer",
         option:
-          "Newcomer — little background, needs the basics before anything else",
+          "Newcomer: little background, needs the basics before anything else",
         label: "New to the subject and needs the basics",
       },
       {
         id: "practitioner",
         option:
-          "Practitioner — does this work already and wants something usable",
+          "Practitioner. Does this work already and wants something usable",
         label: "Does this work and wants something usable",
       },
       {
         id: "skeptic",
-        option: "Skeptic — has heard the case before and doubts it",
+        option: "Skeptic: has heard the case before and doubts it",
         label: "Has heard the case and doubts it",
       },
       {
         id: "decider",
-        option: "Decision-maker — has a choice to make and needs grounds",
+        option: "Decision-maker (has a choice to make and needs grounds)",
         label: "Has a decision to make and needs grounds",
       },
       {
         id: "expert",
-        option: "Expert — knows the field and will check the reasoning",
+        option: "Expert: knows the field and will check the reasoning",
         label: "Knows the field and will check the reasoning",
       },
       {
         id: "ally",
-        option: "Ally — already agrees and wants it said well",
+        option: "Ally, already agrees and wants it said well",
         label: "Already agrees and wants it said well",
       },
     ],
@@ -524,27 +524,27 @@ export const FIELD_ARCHETYPES: Partial<Record<BriefField, ArchetypeSet>> = {
       {
         id: "understand",
         option:
-          "Understand — the reader can explain something they could not before",
+          "Understand: the reader can explain something they could not before",
         label: "They understand something they did not before",
       },
       {
         id: "believe",
-        option: "Believe — the reader changes their mind about a claim",
+        option: "Believe: the reader changes their mind about a claim",
         label: "They change their mind about a claim",
       },
       {
         id: "decide",
-        option: "Decide — the reader makes a particular choice",
+        option: "Decide. The reader makes a particular choice",
         label: "They make a particular choice",
       },
       {
         id: "do",
-        option: "Do — the reader takes a specific action",
+        option: "Do: the reader takes a specific action",
         label: "They take a specific action",
       },
       {
         id: "feel",
-        option: "Feel — the reader is moved, unsettled, consoled or amused",
+        option: "Feel (the reader is moved, unsettled, consoled or amused)",
         label: "They feel something",
       },
     ],
@@ -556,32 +556,32 @@ export const FIELD_ARCHETYPES: Partial<Record<BriefField, ArchetypeSet>> = {
     options: [
       {
         id: "argument",
-        option: "Argument — builds a case toward a conclusion",
+        option: "Argument: builds a case toward a conclusion",
         label: "An argument that builds to a conclusion",
       },
       {
         id: "narrative",
-        option: "Narrative — tells what happened, in scenes or in sequence",
+        option: "Narrative: tells what happened, in scenes or in sequence",
         label: "A story told in scenes or sequence",
       },
       {
         id: "explainer",
-        option: "Explainer — walks through how or why something works",
+        option: "Explainer, walks through how or why something works",
         label: "An explainer of how or why something works",
       },
       {
         id: "report",
-        option: "Report — sets out findings or the state of things",
+        option: "Report: sets out findings or the state of things",
         label: "A report of findings",
       },
       {
         id: "guide",
-        option: "Guide — tells the reader how to do something",
+        option: "Guide: tells the reader how to do something",
         label: "A guide to doing something",
       },
       {
         id: "reflection",
-        option: "Reflection — thinks a question through without a verdict",
+        option: "Reflection (thinks a question through without a verdict)",
         label: "A reflection without a verdict",
       },
     ],
@@ -593,34 +593,34 @@ export const FIELD_ARCHETYPES: Partial<Record<BriefField, ArchetypeSet>> = {
     options: [
       {
         id: "saysBack",
-        option: "Says it back — a reader can state the point or retell it",
+        option: "Says it back: a reader can state the point or retell it",
         label: "A reader can say the point back",
       },
       {
         id: "acts",
         option:
-          "Acts — a reader decides, signs, buys or changes what they do",
+          "Acts: a reader decides, signs, buys or changes what they do",
         label: "A reader acts on it",
       },
       {
         id: "passesOn",
-        option: "Passes it on — a reader forwards, shares, cites or quotes it",
+        option: "Passes it on. A reader forwards, shares, cites or quotes it",
         label: "A reader passes it on",
       },
       {
         id: "gatekeeper",
         option:
-          "Gatekeeper approves — an editor, reviewer, funder or boss says yes",
+          "Gatekeeper approves: an editor, reviewer, funder or boss says yes",
         label: "A gatekeeper says yes",
       },
       {
         id: "number",
-        option: "A number moves — signups, replies, sales or scores",
+        option: "A number moves: signups, replies, sales or scores",
         label: "A number moves",
       },
       {
         id: "writer",
-        option: "The writer is satisfied — it feels right to its author",
+        option: "The writer is satisfied. It feels right to its author",
         label: "It feels right to you",
       },
     ],
@@ -659,63 +659,63 @@ export const TENSION_PAIRS: TensionPair[] = [
     a: "tone",
     b: "audience",
     option:
-      "`tone` against `audience` — the voice would put off or talk past the reader described",
+      "`tone` against `audience`: the voice would put off or talk past the reader described",
     reason: "That voice loses the reader you named.",
   },
   {
     a: "tone",
     b: "goal",
     option:
-      "`tone` against `goal` — the voice works against what the piece is meant to achieve",
+      "`tone` against `goal`. The voice works against what the piece is meant to achieve",
     reason: "That voice works against what the piece is for.",
   },
   {
     a: "audience",
     b: "goal",
     option:
-      "`audience` against `goal` — the reader described cannot do, or does not need, what the goal asks",
+      "`audience` against `goal`: the reader described cannot do, or does not need, what the goal asks",
     reason: "This reader cannot do, or does not need, what the goal asks.",
   },
   {
     a: "format",
     b: "goal",
     option:
-      "`format` against `goal` — the form is too small or the wrong shape for the goal",
+      "`format` against `goal`. The form is too small or the wrong shape for the goal",
     reason: "The form is too small, or the wrong shape, for that goal.",
   },
   {
     a: "constraints",
     b: "goal",
     option:
-      "`constraints` against `goal` — a stated rule would stop the piece doing what the goal asks",
+      "`constraints` against `goal`: a stated rule would stop the piece doing what the goal asks",
     reason: "A rule you set stops the piece doing what the goal asks.",
   },
   {
     a: "constraints",
     b: "successSignal",
     option:
-      "`constraints` against `successSignal` — a stated rule puts the success signal out of reach",
+      "`constraints` against `successSignal`. A stated rule puts the success signal out of reach",
     reason: "A rule you set puts the landing out of reach.",
   },
   {
     a: "constraints",
     b: "format",
     option:
-      "`constraints` against `format` — a stated rule does not fit inside the form",
+      "`constraints` against `format`: a stated rule does not fit inside the form",
     reason: "A rule you set does not fit inside the form.",
   },
   {
     a: "goal",
     b: "successSignal",
     option:
-      "`goal` against `successSignal` — the signal would not show that the goal was met",
+      "`goal` against `successSignal`. The signal would not show that the goal was met",
     reason: "That landing would not show the goal was met.",
   },
   {
     a: "audience",
     b: "successSignal",
     option:
-      "`audience` against `successSignal` — the signal depends on someone other than the reader described",
+      "`audience` against `successSignal`: the signal depends on someone other than the reader described",
     reason: "That landing depends on someone other than the reader you named.",
   },
 ];
@@ -751,15 +751,15 @@ export const CONSTRAINT_NOTES: Record<ConstraintKind, string> = {
 
 /**
  * How a line is read. One Choice over all four kinds never picked
- * "uncheckable" on the fixtures — "make it feel fresh" came back as the
+ * "uncheckable" on the fixtures. "make it feel fresh" came back as the
  * writer's firm decision, which it is, and that is exactly the line the note
  * gate must not veto on. So checkability is asked on its own, twice from
  * opposite sides, and the kind is asked only among the three that remain.
  */
 export const CONSTRAINT_KIND_OPTIONS = [
-  "Hard — imposed from outside the writer: a law, a contract, a publication's limit, an embargo, a platform rule",
-  "Editorial — the writer's own firm rule for this piece",
-  "Preference — a wish: the writer would rather, ideally, if possible",
+  "Hard: imposed from outside the writer, such as a law, a contract, a publication's limit, an embargo, or a platform rule",
+  "Editorial: the writer's own firm rule for this piece",
+  "Preference: a wish, where the writer would rather, ideally, if possible",
 ];
 const KIND_OF_OPTION: ConstraintKind[] = ["hard", "editorial", "preference"];
 
@@ -823,7 +823,7 @@ export function declaresNoConstraints(text: string): boolean {
 /**
  * One constraint per line, bullet, semicolon or sentence; that is how writers
  * actually type them. Commas and mid-line dashes are left alone: "no jargon,
- * ever" and "under 1,800 words — the journal's limit" are each one rule.
+ * ever" and "under 1,800 words (the journal's limit)" are each one rule.
  */
 export function splitConstraints(text: string): string[] {
   if (declaresNoConstraints(text)) return [];
@@ -1145,7 +1145,7 @@ function facet(id: string, span: Span | null | boolean): QuickFacet {
 
 /**
  * The local read of one field: which facets a regex can see, and the level
- * they add up to. Capped at Specific — telling Specific from Sharp is a
+ * they add up to. Capped at Specific, since telling Specific from Sharp is a
  * judgement about what an answer excludes, and that is Jev's to make.
  */
 export function quickRead(field: BriefField, raw: string): QuickRead {

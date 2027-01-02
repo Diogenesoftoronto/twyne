@@ -1,0 +1,9 @@
+// Twyne's corrector of the press, in Blood: spelling, grammar, style and tone, on
+// the device. The Rust crate next door is the same engine; `conformance` holds
+// the two to the same bytes.
+Package {
+    name: "corrector"
+    version: "0.1.0"
+    caps: []
+    ffi: Ffi { symbols: ["corrector_*"] }
+}

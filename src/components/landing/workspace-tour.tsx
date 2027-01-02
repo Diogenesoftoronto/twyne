@@ -152,7 +152,7 @@ export const TOUR_STOPS: TourStop[] = [
   {
     id: "tools",
     tag: "Writing Tools",
-    note: "Grammar is checked on your device, beside the writing checks on the same board. A suggestion sits on the words it would change, yours to accept.",
+    note: "The copy desk reads for slips, grammar and style on your device. Its marks sit on the words they are about: set the correction, or let it stand.",
     accent: "var(--color-vermilion-2)",
     tab: "tools",
     folioId: "folio-1",
@@ -161,7 +161,7 @@ export const TOUR_STOPS: TourStop[] = [
     pane: "board",
     moments: [...READ, "graded", "anchors", "verified"],
     target: ["tools"],
-    reveal: { moments: ["grammar"], target: ["grammar"], pane: "page" },
+    reveal: { moments: ["copy"], target: ["copy"], pane: "page" },
   },
   {
     id: "versions",
@@ -186,6 +186,10 @@ const STOP_FOR_TAB: Record<PanelId, string> = {
   citations: "apparatus",
   history: "versions",
   tools: "tools",
+  // Only pieces with something on their story wall have this tab.
+  story: "manuscript",
+  // Nor this one, before a place is drawn.
+  set: "manuscript",
 };
 
 /** How far into a stop (0 → 1) its second beat lands while scrolling. */

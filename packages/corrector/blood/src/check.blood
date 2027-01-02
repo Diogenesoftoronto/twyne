@@ -1,0 +1,81 @@
+// A paragraph read from first pass to last.
+namespace corrector
+
+/// Read one paragraph and add what is found to `out`, and the names it uses to
+/// `names`.
+pub fn Desk.mark(mut desk: Desk, sheet: Sheet, mut out: Vec<Finding>, mut names: Vec<Vec<u8>>) {
+    let found: Vec<Finding> = []
+    desk.mark_slips(sheet, mut found, mut names)
+    desk.mark_rules(sheet, mut found)
+    desk.mark_grammar(sheet, mut found)
+    desk.mark_points(sheet, mut found)
+    mark_dates(sheet, mut found)
+    desk.mark_style(sheet, mut found)
+    for i in 0..found.len() {
+        found[i].block = sheet.number
+        if desk.is_loose(sheet, found[i]) {
+            found[i].sure = PERHAPS
+        }
+    }
+    desk.settle(move found, mut out)
+}
+
+pub fn Desk.mark_rules(desk: Desk, sheet: Sheet, mut out: Vec<Finding>) {
+    for s in 0..sheet.t.sentence_count() {
+        desk.rules.run(desk, sheet, sheet.t.sentences[s].to_u64(), sheet.t.sentences[s + 1].to_u64(), mut out)
+    }
+}
+
+/// People speak as they please: in speech a fault of grammar is only a thought.
+fn Desk.is_loose(desk: Desk, sheet: Sheet, f: Finding) -> bool {
+    if desk.notes.pass(f.note) != pass.GRAMMAR {
+        return false
+    }
+    let i: u64 = 0
+    while i < sheet.len() && sheet.t.end[i] <= f.from {
+        i += 1
+    }
+    sheet.speech(i)
+}
+
+/// How much a finding matters when two want the same words.
+fn Desk.weight(desk: Desk, f: Finding) -> u32 {
+    // what is wrong comes before what could be better
+    let wrong: u32 = if desk.notes.pass(f.note) <= pass.POINTS { 1000 } else { 0 }
+    wrong + f.sure.to_u32() * 100 + std.num.min(f.to - f.from, 90)
+}
+
+/// Notes about a whole sentence stand beside those about its words.
+fn is_wide(what: u64) -> bool { what is note.SAME_MEANING | note.REGISTER | note.RHYTHM | note.TENSE }
+
+/// Do two findings want the same words?
+fn Finding.clashes(a: Finding, b: Finding) -> bool {
+    is_wide(a.note) == is_wide(b.note) && ((a.from < b.to && b.from < a.to) || (a.from == b.from && a.to == b.to))
+}
+
+/// In order, and no two over the same words: the one that matters more stays.
+fn Desk.settle(desk: Desk, move found: Vec<Finding>, mut out: Vec<Finding>) {
+    // by weight, then by place
+    found.sort_by { (a: Finding, b: Finding) -> std.Ordering =>
+        let x = desk.weight(a)
+        let y = desk.weight(b)
+        if x != y { y.cmp(x) } else { a.from.cmp(b.from) }
+    }
+    let kept: Vec<Finding> = []
+    for f in move found {
+        let free = true
+        for k in kept {
+            if f.clashes(k) {
+                free = false
+                break
+            }
+        }
+        if free {
+            kept.push(move f)
+        }
+    }
+    kept.sort_by { (a: Finding, b: Finding) -> std.Ordering => a.from.cmp(b.from) }
+    for f in move kept {
+        out.push(move f)
+    }
+}

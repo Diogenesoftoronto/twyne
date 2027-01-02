@@ -1,6 +1,6 @@
 /**
- * The three forecasts the writer sees — today's pace, reaching a word
- * target, and how long hosted credit lasts — each a baseline from
+ * The three forecasts the writer sees: today's pace, reaching a word
+ * target, and how long hosted credit lasts, each a baseline from
  * `forecast-baselines`, optionally replaced by one Clairic forecast a day.
  *
  * Nothing here renders. Callers get a central estimate and a scenario
@@ -189,7 +189,7 @@ function paceState(ledger: PaceLedger, today: string, hour: number): string {
 /**
  * The writer's stated length, if the brief states one in words. Pages and
  * "a chapter" are left alone: turning those into a word count would be
- * inventing a target. A range resolves to its lower end — the draft is
+ * inventing a target. A range resolves to its lower end; the draft is
  * long enough once it is inside the range.
  */
 export function briefWordTarget(brief: ProjectBrief | null | undefined): number | null {

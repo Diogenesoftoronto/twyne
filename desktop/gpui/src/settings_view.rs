@@ -25,7 +25,7 @@ use gpui_kit::{
 use std::{collections::BTreeMap, time::Duration};
 use uuid::Uuid;
 
-const APPEARANCE_DESCRIPTION: &str = "The palette the room is printed in. This changes the app only — colours you apply to your own prose are written into the document and stay exactly as you set them, in Twyne and in anything you export.";
+const APPEARANCE_DESCRIPTION: &str = "The palette the room is printed in. This changes the app only. Colours you apply to your own prose are written into the document and stay exactly as you set them, in Twyne and in anything you export.";
 const OVERRIDES_DESCRIPTION: &str = "Overrides sit on top of whichever preset is selected, so changing preset keeps your edits. Anything you leave alone follows the preset.";
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -664,9 +664,9 @@ impl Render for SettingsView {
                 "{} Ink on paper: {ratio:.1}:1{}",
                 if passes { "✓" } else { "⚠" },
                 if passes {
-                    " — clears WCAG AA."
+                    ", clears WCAG AA."
                 } else {
-                    " — below the 4.5:1 needed for body text."
+                    "; below the 4.5:1 needed for body text."
                 }
             );
             let mut custom = div()
