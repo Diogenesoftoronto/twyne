@@ -11152,6 +11152,51 @@ body:has(
 .dossier-skeleton__line--short {
   width: 54%;
 }
+/* The loader: what is happening, and a rule being inked beneath it. CSS only,
+   because it has to move while the page's scripts are still arriving. The
+   short hold keeps it from flashing when the dossier opens at once. */
+.dossier-skeleton__status {
+  position: relative;
+  overflow: hidden;
+  padding-bottom: 0.6rem;
+  border-bottom: 1px solid var(--color-paper-3);
+  font-family: var(--font-typewriter);
+  font-size: 0.85rem;
+  color: var(--color-ink);
+  animation: dossier-skeleton-status 320ms ease-out backwards;
+}
+.dossier-skeleton__status::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    var(--color-vermilion),
+    var(--color-mustard)
+  );
+  transform-origin: left;
+  animation: dossier-skeleton-ink 1.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+@keyframes dossier-skeleton-status {
+  from,
+  50% {
+    opacity: 0;
+  }
+}
+@keyframes dossier-skeleton-ink {
+  from {
+    transform: scaleX(0);
+  }
+  70% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+  to {
+    transform: scaleX(1);
+    opacity: 0;
+  }
+}
 .dossier-skeleton__card,
 .dossier-skeleton__bubble {
   display: grid;
@@ -11201,6 +11246,8 @@ body:has(
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .dossier-skeleton__status,
+  .dossier-skeleton__status::after,
   .dossier-skeleton__line,
   .dossier-skeleton__rule,
   .dossier-skeleton__notch,

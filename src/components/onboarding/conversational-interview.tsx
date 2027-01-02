@@ -7,14 +7,12 @@ import {
   useComputed$,
   useVisibleTask$,
 } from "@qwik.dev/core";
-import {
-  type InterviewMessage,
-  type InterviewTurnResult,
-  type InterviewConfidence,
-  type InterviewDossierDraft,
-  type InterviewStreamUpdate,
-  hasConfiguredAiProvider,
-  runClientInterviewTurn,
+import type {
+  InterviewMessage,
+  InterviewTurnResult,
+  InterviewConfidence,
+  InterviewDossierDraft,
+  InterviewStreamUpdate,
 } from "../../utils/ai-client";
 import { loadAiSettingsFromIdb } from "../../utils/idb";
 import type {
@@ -407,10 +405,14 @@ export const ConversationalInterview = component$(
       try {
         const settings = await loadAiSettingsFromIdb();
         let result: InterviewTurnResult | null = null;
-        const hasByok = hasConfiguredAiProvider(settings);
+        // Only writers with their own provider need the provider SDKs.
+        const ai = settings?.advancedMode
+          ? await import("../../utils/ai-client")
+          : null;
+        const hasByok = !!ai?.hasConfiguredAiProvider(settings);
 
-        if (hasByok && settings) {
-          const clientResult = await runClientInterviewTurn(
+        if (ai && hasByok && settings) {
+          const clientResult = await ai.runClientInterviewTurn(
             {
               messages: outgoing,
               mode: props.mode,

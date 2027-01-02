@@ -11,6 +11,7 @@ import { fileURLToPath } from "node:url";
 import pkg from "./package.json" with { type: "json" };
 import { installLiveVoiceRelay } from "./scripts/live-voice-relay.mjs";
 import { editorCriticalPreloads } from "./scripts/vite-editor-critical-preloads.js";
+import { dossierCriticalPreloads } from "./scripts/vite-dossier-critical-preloads.js";
 
 type PkgDep = Record<string, string>;
 const { dependencies = {}, devDependencies = {} } = pkg as any as {
@@ -29,7 +30,7 @@ export default defineConfig((): UserConfig => {
     ...(process.env.TWYNE_VISUAL_RUN === "1" ? { cacheDir: `/tmp/twyne-visual-vite-${process.env.TWYNE_DEV_PORT || "5187"}` } : {}),
     // The lazily loaded Typst compiler imports its WASM wrapper inside a worker.
     worker: { format: "es" },
-    plugins: [editorCriticalPreloads(), tailwindcss(), qwikRouter(), qwikVite({ entryStrategy: { type: "component" } }), popmelt(), {
+    plugins: [editorCriticalPreloads(), dossierCriticalPreloads(), tailwindcss(), qwikRouter(), qwikVite({ entryStrategy: { type: "component" } }), popmelt(), {
       name: "twyne-live-voice",
       configureServer(server) {
         if (server.httpServer) installLiveVoiceRelay(server.httpServer, { origin: "" });

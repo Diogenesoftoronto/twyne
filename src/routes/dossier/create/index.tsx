@@ -52,6 +52,7 @@ import {
 } from "../../../utils/dossier-filing";
 
 import { DossierFolioSkeleton } from "../../../components/onboarding/dossier-folio-skeleton";
+import { DossierPreloads } from "../../../components/onboarding/dossier-preloads";
 import {
   interviewStyleHint,
   markDossierFiledForDesk,
@@ -325,6 +326,7 @@ export default component$(() => {
           backHref: "/editor/",
           backLabel: "Back to desk",
         })}
+        {DossierPreloads()}
       </div>
     );
   }

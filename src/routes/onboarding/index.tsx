@@ -5,6 +5,7 @@ import { AuthPanel } from "../../components/auth/auth-panel";
 import { loadProjectBrief } from "../../utils/anti-tabula-rasa";
 import { hasBriefOpening, sessionStore } from "../../utils/brief-opening";
 import { useAuth } from "../../utils/auth-context";
+import { warmDossierCode } from "../../utils/dossier-warm";
 import type { ApparatusCitationStyle, InterviewStyle } from "../../types";
 import {
   loadAiSettingsFromIdb,
@@ -109,6 +110,8 @@ export default component$(() => {
     }
 
     store.hydrated = true;
+    // The interview is the next page for almost everyone here.
+    warmDossierCode();
   });
 
   const goToAccount$ = $(() => {

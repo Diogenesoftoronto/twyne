@@ -502,6 +502,7 @@ export default component$(() => {
 
           // No dossier yet → the writer belongs in onboarding first.
           if (!legacyBrief && folios.length === 0 && !requestedSharedId) {
+            warmDossierCreate(null);
             void nav("/dossier/create/");
             return;
           }

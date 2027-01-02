@@ -53,7 +53,7 @@ export const DossierFolioSkeleton = (props: {
     leaf:
       props.surface === "conversational" ? (
         <div class="dossier-skeleton dossier-skeleton--leaf" role="status">
-          <span class="sr-only">Opening the interview…</span>
+          <span class="dossier-skeleton__status">Opening the interview…</span>
           <div class="dossier-skeleton__bubble" aria-hidden="true">
             <span class="dossier-skeleton__line dossier-skeleton__line--label" />
             <span class="dossier-skeleton__line" />
@@ -63,7 +63,7 @@ export const DossierFolioSkeleton = (props: {
         </div>
       ) : (
         <div class="dossier-skeleton dossier-skeleton--leaf" role="status">
-          <span class="sr-only">Opening the dossier…</span>
+          <span class="dossier-skeleton__status">Opening the dossier…</span>
           <p
             class="dept-label text-[var(--color-ink-light)]"
             style="font-family: var(--font-typewriter);"

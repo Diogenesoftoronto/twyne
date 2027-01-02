@@ -4,6 +4,7 @@ import { useNavigate } from "@qwik.dev/router";
 import { LandingPage } from "../components/landing/landing-page";
 import type { Folio } from "../types";
 import { useAuth } from "../utils/auth-context";
+import { warmDossierCode } from "../utils/dossier-warm";
 import {
   loadFoliosFromIdb,
   saveFoliosToIdb,
@@ -49,6 +50,7 @@ export default component$(() => {
         location,
         destination: signedIn ? "dossier" : "onboarding",
       });
+      if (signedIn) warmDossierCode();
       void nav(signedIn ? "/dossier/create/" : "/onboarding/");
     },
   );

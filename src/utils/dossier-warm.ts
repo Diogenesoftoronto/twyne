@@ -46,8 +46,35 @@ async function read(requested: string | null): Promise<DossierCreateData> {
   return { writer, folios, activeFolioId, folio, brief };
 }
 
+let codeWarmed = false;
+
+/**
+ * Fetch the dossier's bundles ahead of an in-app navigation. Opened by URL,
+ * the page lists them itself; arriving from another route, Qwik would only
+ * find them one render at a time.
+ */
+export function warmDossierCode(): void {
+  if (codeWarmed || typeof window === "undefined" || !import.meta.env.PROD)
+    return;
+  codeWarmed = true;
+  void fetch("/dossier/preloads.json")
+    .then((response) => (response.ok ? response.json() : []))
+    .then((hrefs: string[]) => {
+      for (const href of hrefs) {
+        const link = document.createElement("link");
+        link.rel = "modulepreload";
+        link.href = href;
+        document.head.appendChild(link);
+      }
+    })
+    .catch(() => {
+      codeWarmed = false;
+    });
+}
+
 export function warmDossierCreate(folioId: string | null): void {
   if (typeof window === "undefined") return;
+  warmDossierCode();
   if (warm && warm.folioId === folioId && Date.now() - warm.at < FRESH_MS)
     return;
   const data = read(folioId);

@@ -96,6 +96,23 @@ export function loadBriefFormDraft(
   // A changed canonical brief (including Start over) invalidates the pending form.
   return saved?.owner === owner && saved.base === base ? saved.draft : null;
 }
+/** Whether any account has a live recovery copy of this form in this tab. */
+export function hasBriefFormDraft(
+  storage: Pick<Storage, "getItem" | "key" | "length">,
+  scope: string,
+): boolean {
+  for (let index = 0; index < storage.length; index++) {
+    const key = storage.key(index);
+    if (!key?.startsWith(BRIEF_DRAFT_PREFIX)) continue;
+    try {
+      const [savedScope] = JSON.parse(key.slice(BRIEF_DRAFT_PREFIX.length));
+      if (savedScope === scope && read(storage, key)) return true;
+    } catch {
+      /* not one of ours */
+    }
+  }
+  return false;
+}
 export function saveBriefFormDraft(
   storage: Pick<Storage, "getItem" | "setItem">,
   scope: string,

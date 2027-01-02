@@ -3,6 +3,7 @@ import {
   briefDraftKey,
   claimBriefDraftHandoff,
   clearBriefFormDraft,
+  hasBriefFormDraft,
   loadBriefFormDraft,
   moveBriefFormDraft,
   prepareBriefDraftHandoff,
@@ -12,6 +13,10 @@ import {
 function storage() {
   const rows = new Map<string, string>();
   return {
+    get length() {
+      return rows.size;
+    },
+    key: (index: number) => [...rows.keys()][index] ?? null,
     getItem: (key: string) => rows.get(key) ?? null,
     setItem: (key: string, value: string) => {
       rows.set(key, value);
@@ -58,6 +63,17 @@ describe("brief form recovery", () => {
     saveBriefFormDraft(s, scope, null, "", newer);
     expect(loadBriefFormDraft(s, scope, null, "")).toEqual(newer);
   });
+  test("finds a recovery copy of this form for any account, and no other", () => {
+    const s = storage();
+    s.setItem("unrelated", "value");
+    s.setItem("twyne:brief-form:v1:not json", "value");
+    expect(hasBriefFormDraft(s, scope)).toBe(false);
+    saveBriefFormDraft(s, scope, "alice", "", draft);
+    expect(hasBriefFormDraft(s, scope)).toBe(true);
+    expect(hasBriefFormDraft(s, "create:other")).toBe(false);
+    clearBriefFormDraft(s, scope, "alice");
+    expect(hasBriefFormDraft(s, scope)).toBe(false);
+  });
   test("isolates folios and accounts; signing out cannot open an account draft", () => {
     const s = storage();
     saveBriefFormDraft(s, scope, "alice", "", draft);
@@ -98,7 +114,9 @@ describe("brief form recovery", () => {
     saveBriefFormDraft(s, scope, null, "", { ...draft, selection });
     saveBriefFormDraft(s, scope, null, "", draft);
     expect(prepareBriefDraftHandoff(s)).toEqual(handoff);
-    expect(loadBriefFormDraft(s, scope, null, "")?.selection).toEqual(selection);
+    expect(loadBriefFormDraft(s, scope, null, "")?.selection).toEqual(
+      selection,
+    );
     saveBriefFormDraft(s, scope, null, "", { ...draft, selection: null });
     expect(loadBriefFormDraft(s, scope, null, "")?.selection).toBeNull();
     expect(prepareBriefDraftHandoff(s)).toEqual(handoff);

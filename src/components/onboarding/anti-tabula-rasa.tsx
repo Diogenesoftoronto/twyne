@@ -42,11 +42,7 @@ import { FIELD_DEPARTMENTS, type Span } from "../../utils/brief-facets";
 import { useConvexClient } from "../../utils/convex-context";
 import { api } from "../../../convex/_generated/api";
 import { loadAiSettingsFromIdb } from "../../utils/idb";
-import {
-  hasConfiguredAiProvider,
-  runClientInterviewTurn,
-  type InterviewMessage,
-} from "../../utils/ai-client";
+import type { InterviewMessage } from "../../utils/ai-client";
 import { useBriefVoice } from "./use-brief-voice";
 import { reportApplicationDiagnostic } from "../../utils/application-diagnostics";
 import {
@@ -78,6 +74,7 @@ import type { BriefEdition } from "../../utils/brief-history";
 import {
   clearBriefFormDraft,
   FLUSH_BRIEF_DRAFT,
+  hasBriefFormDraft,
   loadBriefFormDraft,
   saveBriefFormDraft,
   type BriefFormDraft,
@@ -533,9 +530,13 @@ export const AntiTabulaRasa = component$(
     const draftOwner = useSignal<string | null>(null);
     const draftIdentityScope = useSignal("");
     const draftIdentityInitialized = useSignal(false);
+    /** The form is open, but the account it belongs to is still unknown. */
+    const draftOwnerPending = useSignal(false);
+    /** Counts drafts laid on the form, so each one starts on fresh fields. */
+    const draftSheet = useSignal(0);
     const draftStorageError = useSignal("");
     const persistDraft = $(() => {
-      if (!draftScope || !draftReady.value) return;
+      if (!draftScope || !draftReady.value || draftOwnerPending.value) return;
       try {
         saveBriefFormDraft(
           sessionStorage,
@@ -564,6 +565,33 @@ export const AntiTabulaRasa = component$(
         const owner = track(() => auth.value.user?.id ?? null);
         track(() => draftScope);
         if (!draftScope) return;
+        if (
+          loading &&
+          (draftOwnerPending.value ||
+            (!draftIdentityInitialized.value &&
+              !hasBriefFormDraft(sessionStorage, draftScope)))
+        ) {
+          // Recovery copies belong to an account, so a saved one has to wait
+          // for the session check. With none saved there is nothing to wait
+          // for: open on the filed answers, which the store already holds, and
+          // keep no recovery copy until the owner is known.
+          if (!draftOwnerPending.value) {
+            draftOwnerPending.value = true;
+            store.probesRequested = store.probes.length > 0;
+            store.probesAnswersKey = probeDraftKey(store.answers);
+            draftReady.value = true;
+          }
+          return;
+        }
+        const adopting = draftOwnerPending.value;
+        if (adopting) {
+          draftOwnerPending.value = false;
+          draftOwner.value = owner;
+          draftIdentityScope.value = draftScope;
+          draftIdentityInitialized.value = true;
+          // Already filed while the check was running: nothing left to recover.
+          if (!draftReady.value) return;
+        }
         const sameDraft =
           draftIdentityInitialized.value &&
           draftOwner.value === owner &&
@@ -576,6 +604,7 @@ export const AntiTabulaRasa = component$(
         }
         if (!sameDraft) {
           draftReady.value = false;
+          draftSheet.value++;
           draftOwner.value = owner;
           draftIdentityScope.value = draftScope;
           const saved = loadBriefFormDraft(
@@ -636,7 +665,7 @@ export const AntiTabulaRasa = component$(
           }
         };
         const flush = () => saveRecovery();
-        if (!sameDraft && fromConversation) flush();
+        if (adopting || (!sameDraft && fromConversation)) flush();
         const onPageHide = () => {
           const field = fieldRef.value;
           captureOpenField(store, field);
@@ -798,7 +827,12 @@ export const AntiTabulaRasa = component$(
       try {
         const collected: DossierProbe[] = [];
         const settings = await loadAiSettingsFromIdb();
-        const useByok = hasConfiguredAiProvider(settings) ? settings : null;
+        // The provider SDKs are most of this form's weight. Load them only for
+        // writers with their own provider, and only once questions are drafted.
+        const ai = settings?.advancedMode
+          ? await import("../../utils/ai-client")
+          : null;
+        const useByok = ai?.hasConfiguredAiProvider(settings) ? settings : null;
         const useHosted = !useByok && auth.value.user && clientSig.value;
 
         // Local-only writers already have useful questions. Do not call an
@@ -817,8 +851,8 @@ export const AntiTabulaRasa = component$(
             [...store.probes.filter(isAnswered), ...collected],
             focus,
           );
-          if (useByok) {
-            const client = await runClientInterviewTurn(
+          if (ai && useByok) {
+            const client = await ai.runClientInterviewTurn(
               { messages, mode: "first-run", currentBrief: null },
               useByok,
             );
@@ -1264,11 +1298,7 @@ export const AntiTabulaRasa = component$(
                 */}
           <div class="folio-column flex-1">
             <div
-              key={JSON.stringify([
-                draftIdentityScope.value,
-                draftOwner.value,
-                store.step,
-              ])}
+              key={`${draftSheet.value}:${store.step}`}
               class="folio-shift flex min-h-full flex-col justify-between px-5 py-4"
             >
               {/*

@@ -5,6 +5,7 @@ import { useLocation, useNavigate, Link } from "@qwik.dev/router";
 import type { DocumentHead } from "@qwik.dev/router";
 import { AntiTabulaRasa } from "../../../components/onboarding/anti-tabula-rasa";
 import { DossierFolioSkeleton } from "../../../components/onboarding/dossier-folio-skeleton";
+import { DossierPreloads } from "../../../components/onboarding/dossier-preloads";
 import {
   interviewStyleHint,
   invalidateWarmDossier,
@@ -28,10 +29,6 @@ import type {
   ProjectBrief,
   ProjectInterviewAnswers,
 } from "../../../types";
-import {
-  hasConfiguredAiProvider,
-  runClientDossierCheck,
-} from "../../../utils/ai-client";
 import {
   loadActiveFolioIdFromIdb,
   loadAiSettingsFromIdb,
@@ -127,14 +124,17 @@ export default component$(() => {
       "folio",
     );
     store.folioId = requestedFolioId ?? activeFolioId;
-    store.brief = await loadProjectBriefForFolio(store.folioId);
-    store.material = store.brief?.existingProse?.text ?? "";
-    store.filename = store.brief?.existingProse?.filename ?? "";
-    store.briefEditions = await loadBriefEditions(store.folioId);
-    store.draftText = store.folioId
-      ? await loadFolioContentFromIdb(store.folioId)
-      : await loadDraftHtml();
-    const writer = await loadWriterSettingsFromIdb();
+    const [brief, editions, draftText, writer] = await Promise.all([
+      loadProjectBriefForFolio(store.folioId),
+      loadBriefEditions(store.folioId),
+      store.folioId ? loadFolioContentFromIdb(store.folioId) : loadDraftHtml(),
+      loadWriterSettingsFromIdb(),
+    ]);
+    store.brief = brief;
+    store.material = brief?.existingProse?.text ?? "";
+    store.filename = brief?.existingProse?.filename ?? "";
+    store.briefEditions = editions;
+    store.draftText = draftText;
     store.style = writer.interviewStyle;
     store.hydrated = true;
   });
@@ -200,16 +200,20 @@ export default component$(() => {
         answers,
         updatedAt: Date.now(),
       };
-      const hasConfiguredProvider = hasConfiguredAiProvider(settings);
+      const ai = settings.advancedMode
+        ? await import("../../../utils/ai-client")
+        : null;
+      const hasConfiguredProvider = !!ai?.hasConfiguredAiProvider(settings);
       const hostedClient = auth.value.user ? clientSig.value : null;
       const result = await runDossierCheckWithHostedFallback({
-        runClient: hasConfiguredProvider
-          ? () =>
-              runClientDossierCheck(
-                { brief: currentBrief, draftText },
-                settings,
-              )
-          : null,
+        runClient:
+          ai && hasConfiguredProvider
+            ? () =>
+                ai.runClientDossierCheck(
+                  { brief: currentBrief, draftText },
+                  settings,
+                )
+            : null,
         runHosted: hostedClient
           ? () =>
               hostedClient.action(api.agents.runDossierCheck, {
@@ -310,6 +314,7 @@ export default component$(() => {
           backHref: "/editor/",
           backLabel: "Back to desk",
         })}
+        {DossierPreloads()}
       </div>
     );
   }

@@ -44,7 +44,7 @@ const RENDER_TREE = new Set([
 /** The route contributes its render only; Qwik requests its tasks itself. */
 const ROUTE = "routes/editor/index.tsx";
 
-type Manifest = {
+export type Manifest = {
   symbols: Record<string, { origin: string; ctxName: string }>;
   mapping: Record<string, string>;
   bundles: Record<string, { imports?: string[] }>;

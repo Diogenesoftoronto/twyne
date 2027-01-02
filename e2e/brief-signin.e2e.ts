@@ -615,3 +615,80 @@ test("editing and refreshing a dossier keeps a middle-of-text selection", async 
     )
     .toBe(14);
 });
+
+/** Keep the session check unanswered until the returned function is called. */
+async function holdSessionCheck(page: Page) {
+  let release = () => {};
+  const answered = new Promise<void>((resolve) => (release = resolve));
+  await page.route(/\/api\/auth\/get-session/, async (route) => {
+    await answered;
+    await route.fallback();
+  });
+  return release;
+}
+/** The accounts that hold a recovery copy in this tab, with its title. */
+async function recoveryCopies(page: Page) {
+  return page.evaluate(() =>
+    Object.keys(sessionStorage)
+      .filter((key) => key.startsWith("twyne:brief-form:v1:"))
+      .map((key) => [
+        JSON.parse(key.slice("twyne:brief-form:v1:".length))[1],
+        JSON.parse(sessionStorage.getItem(key)!).draft.answers.workingTitle,
+      ]),
+  );
+}
+test("the dossier opens before a slow sign-in check, and files what was typed meanwhile under the right account", async ({
+  page,
+}) => {
+  const auth = await mockAuth(page);
+  auth.switchAccount("slow-check-writer");
+  const release = await holdSessionCheck(page);
+  await page.goto("/dossier/create/");
+  const field = page.locator('[aria-labelledby="atr-question"]');
+  await expect(field).toBeVisible();
+  await field.fill(answers[0]);
+  await field.evaluate((element: HTMLInputElement) => {
+    (window as typeof window & { openField?: Element }).openField = element;
+    element.setSelectionRange(3, 3);
+  });
+  // Nobody's copy yet: it must not be left where a guest could open it.
+  expect(await recoveryCopies(page)).toEqual([]);
+
+  release();
+  await expect
+    .poll(() => recoveryCopies(page))
+    .toEqual([["slow-check-writer", answers[0]]]);
+  // The answer arriving must not disturb the writer's place.
+  expect(
+    await field.evaluate((element: HTMLInputElement) => [
+      (window as typeof window & { openField?: Element }).openField === element,
+      document.activeElement === element,
+      element.selectionStart,
+      element.value,
+    ]),
+  ).toEqual([true, true, 3, answers[0]]);
+  await page.reload();
+  await expect(field).toHaveValue(answers[0]);
+});
+test("a saved recovery copy stays closed until the sign-in check says whose it is", async ({
+  page,
+}) => {
+  const auth = await mockAuth(page);
+  auth.switchAccount("first-writer");
+  await page.goto("/dossier/create/");
+  const field = page.locator('[aria-labelledby="atr-question"]');
+  await field.fill(answers[0]);
+  await expect
+    .poll(() => recoveryCopies(page))
+    .toEqual([["first-writer", answers[0]]]);
+
+  auth.switchAccount("second-writer");
+  const release = await holdSessionCheck(page);
+  await page.reload();
+  await expect(page.getByText("Opening the dossier…")).toBeVisible();
+  await page.waitForTimeout(1500);
+  await expect(field).toHaveCount(0);
+  release();
+  await expect(field).toBeVisible();
+  await expect(field).toHaveValue("");
+});
