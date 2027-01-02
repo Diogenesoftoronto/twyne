@@ -8,10 +8,7 @@ import {
 } from "@qwik.dev/core";
 import { api } from "../../../convex/_generated/api";
 import type { DossierAttachment } from "../../types";
-import {
-  loadBibliographyForFolio,
-  type BibEntry,
-} from "../../utils/bibliography";
+import type { BibEntry } from "../../utils/bibliography";
 import { useAuth } from "../../utils/auth-context";
 import { useConvexClient } from "../../utils/convex-context";
 import { Icon } from "./icon";
@@ -186,7 +183,19 @@ export const InsertMaterial = component$<InsertMaterialProps>((props) => {
   // eslint-disable-next-line qwik/no-use-visible-task
   useVisibleTask$(async ({ track }) => {
     const folioId = track(() => props.folioId);
-    store.sources = folioId ? await loadBibliographyForFolio(folioId) : [];
+    // The Apparatus lives in the document-history engine, which is large. Only
+    // an opened sheet lists its sources, so a page that merely shows the key
+    // never pays for it.
+    if (!track(() => store.open)) return;
+    if (!folioId) {
+      store.sources = [];
+      return;
+    }
+    const { loadBibliographyForFolio } = await import(
+      "../../utils/bibliography"
+    );
+    const sources = await loadBibliographyForFolio(folioId);
+    if (props.folioId === folioId) store.sources = sources;
   });
 
   // eslint-disable-next-line qwik/no-use-visible-task

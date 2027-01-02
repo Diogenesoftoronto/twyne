@@ -18,7 +18,6 @@
 
 import type { DossierAttachment } from "../types";
 import type { BibEntry } from "./bibliography";
-import { stripHtml } from "./exchange";
 
 /** How much of one reference the dossier keeps. Roughly ten printed pages. */
 export const REFERENCE_MAX_CHARS = 20_000;
@@ -339,6 +338,7 @@ export async function readReferenceFile(
       });
       raw = result.value;
     } else if (format === "html") {
+      const { stripHtml } = await import("./exchange");
       raw = stripHtml(await file.text());
     } else {
       raw = await file.text();

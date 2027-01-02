@@ -13,11 +13,6 @@
 
 import type { ConvexClient } from "convex/browser";
 import { api } from "../../convex/_generated/api";
-import {
-  runClientVoiceTranscribe,
-  hasConfiguredVoiceProvider,
-} from "./ai-client";
-import { getCachedAiSettings } from "./ai-orchestrator";
 import { loadVoiceNoteBlob, saveVoiceNoteBlob } from "./idb";
 import {
   createAppError,
@@ -334,6 +329,15 @@ export async function transcribeRecording(args: {
   onDelta?: (text: string) => void;
 }): Promise<TranscriptionOutcome> {
   if (args.signal?.aborted) throw createAbortError();
+  // The provider SDKs are heavy, and every surface with a microphone imports
+  // this module just to draw the key. They load once there is a recording.
+  const [
+    { hasConfiguredVoiceProvider, runClientVoiceTranscribe },
+    { getCachedAiSettings },
+  ] = await abortable(
+    Promise.all([import("./ai-client"), import("./ai-orchestrator")]),
+    args.signal,
+  );
   const settings = await getCachedAiSettings();
 
   // Gate on a voice-capable provider, not a language one: a writer with only

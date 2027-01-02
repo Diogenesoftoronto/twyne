@@ -28,7 +28,7 @@ const OPENING_KINDS = new Set([
 ]);
 
 /** Everything on the folio when it opens, relative to src/. */
-const OPENING_TREE = new Set([
+export const OPENING_TREE = new Set([
   "routes/dossier/create/index.tsx",
   "routes/dossier/refine/index.tsx",
   "components/onboarding/anti-tabula-rasa.tsx",
@@ -47,6 +47,7 @@ const OPENING_TREE = new Set([
   "components/house/folio-binder.tsx",
   "components/ui/application-notice.tsx",
   "components/ui/chat-composer.tsx",
+  "components/ui/icon.tsx",
   "components/ui/insert-material.tsx",
   "components/ui/speak-button.tsx",
   // The shell around it, which has to resume before the folio can change.
